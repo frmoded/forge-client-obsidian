@@ -132,8 +132,8 @@ test('P3: NOTHING OUTSIDE THE MUSIC TABS CHANGED - the card, the "+" wrapper and
   const files = fs.readdirSync(src).filter((f) => /\.ts$/.test(f) && !/\.test\.ts$/.test(f) && !/\.generated\.ts$/.test(f));
   assert.ok(files.length > 300, `non-vacuity: walked ${files.length} files`);
   const importers = (mod: string): string[] => files.filter((f) => new RegExp(`^\\s*(?:import|export)[^;]*from\\s+'\\./${mod}\\.ts'`, 'm').test(fs.readFileSync(path.join(src, f), 'utf8'))).sort();
-  assert.deepEqual(importers('prompt-box-dom'), ['chat-panel-dom.ts', 'description-apply.ts'], 'the card is mounted by the panel (and typed by the controller) only');
-  assert.deepEqual(importers('chat-panel-dom'), ['description-apply.ts'], 'the panel is mounted by the music tabs\' description controller only');
+  assert.deepEqual(importers('prompt-box-dom'), ['chat-panel-dom.ts', 'description-apply.ts', 'list-model.full.ts'], 'the card is mounted by the panel (and typed by the controller) only; list-model.full takes its seam sentinel');          // 2026-11-27-1053 (deliberate): + list-model.full.ts: the composer UI is behind the list-model seam, which imports each module's sentinel
+  assert.deepEqual(importers('chat-panel-dom'), ['description-apply.ts', 'list-model.full.ts'], 'the panel reaches the music tabs\' description controller (which types it) through the seam (list-model.full) only');          // 2026-11-27-1053 (deliberate): + list-model.full.ts: the controller mounts the panel as `listModel.composer.mount` (lean's stand-in throws)
   const drawers = files.filter((f) => /forge-composer-|forge-prompt-box/.test(fs.readFileSync(path.join(src, f), 'utf8'))).sort();
   assert.deepEqual(drawers, ['chat-panel-dom.ts', 'prompt-box-dom.ts'], 'no other module names the card\'s classes');
   const css = CSS.replace(/\/\*[\s\S]*?\*\//g, '');

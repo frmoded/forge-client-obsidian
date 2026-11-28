@@ -24,6 +24,8 @@ import {
 import { setSrLabel } from './sr-label-core.ts';
 import { parseSvgMarkup } from './svg-markup-core.ts';
 
+export const LIST_MODEL_SENTINEL_PROMPT_BOX_DOM = 'forge-list-model-core:prompt-box-dom';          // 2026-11-27-1053: behind the list-model seam (the lean bundle does not carry this module)
+
 export const PROMPT_BOX_CLASS = 'forge-prompt-box';
 export const COMPOSER_ERROR_CLASS = 'forge-composer-error';
 

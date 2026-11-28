@@ -18,11 +18,13 @@
 import { setSrLabel } from './sr-label-core.ts';
 import { DESCRIPTION_BAR_CLASS } from './description-bar-dom.ts';
 import { mountPromptBox, type PromptBoxHandle, type PromptBoxPorts } from './prompt-box-dom.ts';
-import { type DialogEntry, type DialogStore } from './dialog-core.ts';
+import type { DialogEntry, DialogStore } from './dialog-core.ts';          // 2026-11-27-1053: `import type`, so loading this module does not load dialog-core, which reaches the list-model seam that imports THIS module (a cycle: the seam would read the sentinel below before it exists)
 import { PREVIEW_HINT } from './composer-core.ts';
 import { CHAT_WIDE_CLASS, layoutFor, type ChatLayout } from './chat-layout-core.ts';
 import { TICK_MS, relativeTime } from './relative-time-core.ts';
 import { mountDivider } from './chat-divider-dom.ts';
+
+export const LIST_MODEL_SENTINEL_CHAT_PANEL_DOM = 'forge-list-model-core:chat-panel-dom';          // 2026-11-27-1053: behind the list-model seam (the lean bundle does not carry this module)
 
 export const CHAT_HOST_CLASS = 'forge-chat-host';
 const CHOSEN = { applied: 'Applied.', cancelled: 'Discarded.', expired: 'No longer current.' } as const;

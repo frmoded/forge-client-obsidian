@@ -38,6 +38,11 @@ import { LIST_MODEL_SENTINEL_GROUP_NOTE_CORE, carryGroups, dropGroups, writeNote
 import { LIST_MODEL_SENTINEL_GROUP_CONTROLLER, createGroups, popCommand } from './group-controller.ts';
 import { LIST_MODEL_SENTINEL_GROUP_PROMPTS_DOM } from './group-prompts-dom.ts';
 import { LIST_MODEL_SENTINEL_BAR_ORDER_CORE } from './bar-order-core.ts';
+import { LIST_MODEL_SENTINEL_CHAT_PANEL_DOM, mountChatPanel } from './chat-panel-dom.ts';
+import { LIST_MODEL_SENTINEL_PROMPT_BOX_DOM } from './prompt-box-dom.ts';
+import { LIST_MODEL_SENTINEL_PROMPT_BOX_CORE } from './prompt-box-core.ts';
+import { LIST_MODEL_SENTINEL_CHAT_DIVIDER_DOM } from './chat-divider-dom.ts';
+import { LIST_MODEL_SENTINEL_RELATIVE_TIME_CORE } from './relative-time-core.ts';
 
 export const listModel: ListModel = {
   present: true,
@@ -47,6 +52,7 @@ export const listModel: ListModel = {
     LIST_MODEL_SENTINEL_DUPLICATE_SENTENCE_CORE, LIST_MODEL_SENTINEL_DUPLICATE_NOTE_CORE, LIST_MODEL_SENTINEL_DUPLICATE_UNDO_CORE,
     LIST_MODEL_SENTINEL_PHRASE_STEPS_LINEAGE_CORE, LIST_MODEL_SENTINEL_DID_YOU_MEAN_CORE, LIST_MODEL_SENTINEL_TYPED_STEP_CORE, LIST_MODEL_SENTINEL_SERVICE_LINES_CORE, LIST_MODEL_SENTINEL_UNDO_TRACE_CORE, LIST_MODEL_SENTINEL_RENAME_FOLLOW_CORE, LIST_MODEL_SENTINEL_DIALOG_FOLLOW_CORE, LIST_MODEL_SENTINEL_WAITING_LINE_CORE, LIST_MODEL_SENTINEL_SCRIPT_EDIT_CORE, LIST_MODEL_SENTINEL_RENAME_DESCRIPTION_CORE, LIST_MODEL_SENTINEL_FAILED_PROMPT_CORE, LIST_MODEL_SENTINEL_FAILED_PROMPT_STORE, LIST_MODEL_SENTINEL_FAILED_PROMPT_TAB_DOM, LIST_MODEL_SENTINEL_FAILED_PROMPT_SETUP_CORE,
     LIST_MODEL_SENTINEL_GROUP_CORE, LIST_MODEL_SENTINEL_GROUP_NOTE_CORE, LIST_MODEL_SENTINEL_GROUP_CONTROLLER, LIST_MODEL_SENTINEL_GROUP_PROMPTS_DOM, LIST_MODEL_SENTINEL_BAR_ORDER_CORE,          // 2026-11-27-1050 (the prompt stack)
+    LIST_MODEL_SENTINEL_CHAT_PANEL_DOM, LIST_MODEL_SENTINEL_PROMPT_BOX_DOM, LIST_MODEL_SENTINEL_PROMPT_BOX_CORE, LIST_MODEL_SENTINEL_CHAT_DIVIDER_DOM, LIST_MODEL_SENTINEL_RELATIVE_TIME_CORE,          // 2026-11-27-1053 (the composer UI)
   ],
   createBarList: createBarListWithMelody,          // 2026-11-23-1030: the rhythm bar's controller, untouched, and the melody bar's, each call sent to the kind the note is
   createBarBoxHost,
@@ -56,6 +62,7 @@ export const listModel: ListModel = {
   steps: { annotate: annotateWithSteps, lineageOf: stepLineageOf },
   typed: { preview: previewTyped, apply: applyTyped },
   repair: { offer: offerRepair, placeWords: placeWordSentence, notAsked: notAskedNote, duplicate: duplicateByLink, names: drawnBarNames, paintNames: paintBarNotes },
+  composer: { mount: mountChatPanel },          // 2026-11-27-1053
   trace: { create: createUndoTrace },          // 2026-11-20-1004z
   renamed: { follow: followRenamedDescription },          // 2026-11-20-1005 (F9)
   waiting: { line: waitingLine, words: waitingWords, translate: translateRequest, kept: keptMessage, is: isWaitingLine, already: alreadyWaiting, blocked: blockedMessage, tail: blockedTail },          // 2026-11-21-1015 (Part C)

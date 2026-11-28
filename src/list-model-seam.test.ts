@@ -13,12 +13,14 @@ import { listModel as selected } from './list-model-selected.ts';
 import { listModel as full } from './list-model.full.ts';
 import { listModel as lean } from './list-model.lean.ts';
 import { editionPlugin } from '../scripts/build-main.mjs';
+import { mountChatPanel } from './chat-panel-dom.ts';          // 2026-11-27-1053
 
 const SRC = path.join(process.cwd(), 'src');
 /** The cores behind the seam. A new core of the list model goes here AND gets its sentinel (see the cores' own line). */
 // 2026-11-23-1030 (deliberate): + melody-bar-core, melody-grammar-core, melody-list-core, melody-list-controller (pitch in bars, Stage 1a: a melody bar's data, its sentences, its list and its controller: music-composer code behind the seam, so lean does not carry them)
 // 2026-11-27-1050 (deliberate): + group-core, group-note-core, group-controller, group-prompts-dom, bar-order-core (the prompt stack: groups, pop, the Prompts block, the bar-order line: music-composer code, lean mounts no composer)
-const CORES = ['group-core', 'group-note-core', 'group-controller', 'group-prompts-dom', 'bar-order-core', 'bar-list-controller', 'bar-list-core', 'bar-grammar-core', 'bar-box-host-core', 'bar-list-note-core', 'duplicate-sentence-core', 'duplicate-note-core', 'duplicate-undo-core', 'phrase-steps-lineage-core', 'did-you-mean-core', 'typed-step-core', 'service-lines-core', 'failed-prompt-core', 'failed-prompt-store', 'failed-prompt-tab-dom', 'failed-prompt-setup-core', 'rename-follow-core', 'dialog-follow-core', 'waiting-line-core', 'script-edit-core', 'rename-description-core', 'undo-trace-core', 'melody-bar-core', 'melody-grammar-core', 'melody-list-core', 'melody-list-controller']          // 2026-11-20-1002 (deliberate): the last two (did you mean, the typed Undo and Redo reader)          // 2026-11-20-1000 (deliberate): + phrase-steps-lineage-core (the Inspector through the step lines: a Score-only core, behind the seam so lean does not carry it)
+const CORES = ['group-core', 'group-note-core', 'group-controller', 'group-prompts-dom', 'bar-order-core', 'bar-list-controller', 'bar-list-core', 'bar-grammar-core', 'bar-box-host-core', 'bar-list-note-core', 'duplicate-sentence-core', 'duplicate-note-core', 'duplicate-undo-core', 'phrase-steps-lineage-core', 'did-you-mean-core', 'typed-step-core', 'service-lines-core', 'failed-prompt-core', 'failed-prompt-store', 'failed-prompt-tab-dom', 'failed-prompt-setup-core', 'rename-follow-core', 'dialog-follow-core', 'waiting-line-core', 'script-edit-core', 'rename-description-core', 'undo-trace-core', 'melody-bar-core', 'melody-grammar-core', 'melody-list-core', 'melody-list-controller',          // 2026-11-20-1002 (deliberate): the last two (did you mean, the typed Undo and Redo reader)          // 2026-11-20-1000 (deliberate): + phrase-steps-lineage-core (the Inspector through the step lines: a Score-only core, behind the seam so lean does not carry it)
+  'chat-panel-dom', 'prompt-box-dom', 'chat-divider-dom', 'prompt-box-core', 'relative-time-core']          // 2026-11-27-1053 (deliberate): + the composer UI of a score tab (only a music score tab mounts it, so lean does not carry it)
 /** 2026-11-20-1004 (deliberate): modules that use the cores by value because they are reached ONLY from music-edition.full.ts (the Obsidian view of the failed-prompt review queue: ItemView, commands, the file adapter). The test below pins that nothing else imports them. */
 const MUSIC_ONLY = ['failed-prompt-view'];
 const read = (f: string): string => fs.readFileSync(path.join(SRC, f), 'utf8');
@@ -80,6 +82,15 @@ test('the lean stubs answer what lean answered before the list model: no action 
   assert.equal(lean.service.fields({ family: 'phrase', list: ['Keep bars 1 to 2.'], barCount: 4 }), null);
   for (const json of [{ ok: true, lines: ['Delete bar 2.'] }, { ok: true, question: 'Which?' }, { ok: true, plan: {} }]) assert.deepEqual(await lean.service.read({ status: 200, json }, async () => null), { kind: 'legacy' });
   assert.equal(lean.service.version, '');
+});
+
+// 2026-11-27-1053: the composer's stand-in is not a quiet "nothing": no lean pane is a composer tab (score-first.ts marks one only for the music edition's Score), so a call here is a defect and it says so by throwing, before it touches the tab.
+test('1053 the lean composer stand-in cannot be called quietly: it throws, names itself and leaves the element alone; the full one is the real panel', () => {
+  const touched: string[] = [];
+  const host = new Proxy({}, { get: (_t, k) => { touched.push(String(k)); return undefined; } });
+  assert.throws(() => lean.composer.mount(host as never, {} as never, ''), /composer is part of the music edition.*defect/);
+  assert.deepEqual(touched, [], 'nothing of the tab was read or changed');
+  assert.equal(full.composer.mount, mountChatPanel);
 });
 
 test('the FULL model is the real thing (the stubs above would pass if both sides were stubs): the same questions get the real answers', async () => {

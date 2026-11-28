@@ -29,7 +29,7 @@ import { isBarPath, type PhraseParams } from './phrase-core.ts';
 import type { BarAppendOpts, BarAppendResult } from './bar-list-controller.ts';
 import { listModel } from './list-model-selected.ts';       // 2026-11-19-0997: the bar list and Duplicate come through the list-model seam (music-edition.ts `ListModel`), not by import: the lean bundle carries none of their cores
 import type { PromptBoxHandle } from './prompt-box-dom.ts';
-import { mountChatPanel, type ChatPanelHandle } from './chat-panel-dom.ts';
+import type { ChatPanelHandle } from './chat-panel-dom.ts';          // 2026-11-27-1053: types only; the panel itself is `listModel.composer.mount` (the lean bundle carries no composer UI)
 import { append, expireOpen, fromOutcome, memoryStore, openSuggestion, resolveSuggestion, type DialogEntry, type DialogEvent, type DialogStore } from './dialog-core.ts';
 import { createUndoStack, defaultSeed, drawSeeds, isHeadLine, linesOfParams, planAppend, replayGrammar, splitSaid, withSaid, replay, sentencesOfText, stopNotice, type ListStop, type Plan, type ReplayCtx, type UndoEntry, type UndoStack } from './sentence-list-core.ts';
 import type { GroupOp } from './group-note-core.ts';
@@ -272,7 +272,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
         mounting.delete(contentEl);                                                                          // (a newer request would have changed `mounting`: there is no older box here to take down)
         const family = barPane ? null : familyOfPath(path)!;
         if (!lastText.has(path)) lastText.set(path, note);                                                // 2026-11-13-1214: the text the first control change is compared with
-        const chat = mountChatPanel(contentEl, {
+        const chat = listModel.composer.mount(contentEl, {
           box: {
             preview: (text, o) => previewFromBox(path, text, o?.instant === true),
             apply: (text, proposal) => applyProposal(path, text, proposal),

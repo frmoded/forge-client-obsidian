@@ -110,7 +110,9 @@ test("lean build stays lean in size: code-only, far below the music build, indep
   // 2026-11-27-1050 (deliberate): the cap moves from 1_503_100 to 1_505_900 (+2_800). Stage 2 of the prompt stack (every push a group, pop, the Prompts block, the bar-order line): the cores are behind the list-model seam (group-core, group-note-core, group-controller, group-prompts-dom, bar-order-core: none is in lean, asserted below),
   // and lean grew from 1_500_333 (1cdef1d) to 1_503_927 module bytes (+3_594: the shared controller's push, undo and redo of the stack +2_160, the undo stack's pop entry +444, the lean stubs +425, the card's bar line +264, the other writers' hooks and the command's +301). The 1044 estimate (+0.6 to 1.0 KB) was too low.
   // The cap is that plus about 2_000 (1_973). Counted from the 1047 cap, 2_800 of the driver's remaining 2_900 are used: 100 remain, and the cap may not pass 1_506_000 without the driver.
-  assert.ok(lean < 1_505_900, `lean code grew to ${lean} module bytes (code only, generated files stubbed; 1_510_599 at 2026-11-20-1004z, 1_512_470 at 2026-11-21-1011, 1_513_783 at 2026-11-21-1012, 1_537_781 at 2026-11-23-1023, 1_541_067 at 2026-11-23-1027, 1_544_072 at 2026-11-24-1033, 1_545_246 at 2026-11-24-1034, 1_554_033 at 2026-11-24-1031, 1_556_975 at 2026-11-25-1042, 1_500_072 at 2026-11-26-1047, 1_503_927 at 2026-11-27-1050; the cap is 1_505_900, raised on purpose at 2026-11-27-1050; lean has no users, the cap stays so lean does not rot)`);
+  // 2026-11-27-1053 (deliberate): the cap is LOWERED from 1_505_900 to 1_469_700 (-36_200). The composer UI of a score tab (chat-panel-dom, prompt-box-dom, chat-divider-dom, prompt-box-core, relative-time-core) moved behind the list-model seam, and the composer parts of composer-core and chat-layout-core
+  // leave with it (lean mounted no composer, so nothing lean does changes); lean went from 1_503_927 to 1_466_634 module bytes (-37_293), so the cap is that plus about 3_000 (3_066): a ratchet against growth. It is 87_400 under 1_557_100 (forge-core's reading in prompt 1053, for the driver to confirm: a raise that stays at or below 1_557_100 needs no new approval).
+  assert.ok(lean < 1_469_700, `lean code grew to ${lean} module bytes (code only, generated files stubbed; 1_510_599 at 2026-11-20-1004z, 1_512_470 at 2026-11-21-1011, 1_513_783 at 2026-11-21-1012, 1_537_781 at 2026-11-23-1023, 1_541_067 at 2026-11-23-1027, 1_544_072 at 2026-11-24-1033, 1_545_246 at 2026-11-24-1034, 1_554_033 at 2026-11-24-1031, 1_556_975 at 2026-11-25-1042, 1_500_072 at 2026-11-26-1047, 1_503_927 at 2026-11-27-1050, 1_466_634 at 2026-11-27-1053; the cap is 1_469_700, lowered on purpose at 2026-11-27-1053; lean has no users, the cap stays so lean does not rot)`);
   assert.ok(lean * 5 < music, `lean (${lean}) is no longer far below music (${music})`);
 });
 
@@ -138,6 +140,7 @@ const LIST_MODEL_CORES = [
   "melody-bar-core", "melody-grammar-core", "melody-list-core", "melody-list-controller",  // 2026-11-23-1030 (deliberate): pitch in bars, Stage 1a: a melody bar's data, sentences, list and controller (music-composer code)
   "group-core", "group-note-core", "group-controller", "group-prompts-dom", "bar-order-core",  // 2026-11-27-1050 (deliberate): the prompt stack: groups, pop, the Prompts block and the bar-order line (music-composer code: lean mounts no composer)
   "did-you-mean-core", "typed-step-core",  // 2026-11-20-1002 (deliberate): the repairs of a sentence the grammar cannot read, and the typed Undo / Redo reader (composer-only code)
+  "chat-panel-dom", "prompt-box-dom", "chat-divider-dom", "prompt-box-core", "relative-time-core",  // 2026-11-27-1053 (deliberate): the composer UI of a score tab (the dialog, the card, the divider, the box's state, the "minutes ago" words): only a music score tab mounts it, so lean does not carry it
 ];
 const sentinelOf = (core) => `forge-list-model-core:${core}`;
 
@@ -151,7 +154,7 @@ async function metafileOf(edition) {
     plugins: [editionPlugin(edition), stubInlinedAssetsPlugin()],
     outfile: path.join(os.tmpdir(), `forge-meta-${edition}.js`),
   });
-  return { inputs: Object.keys(r.metafile.inputs), text: r.outputFiles[0].text };
+  return { inputs: Object.keys(r.metafile.inputs), text: r.outputFiles[0].text, bytes: Object.fromEntries(Object.entries(Object.values(r.metafile.outputs)[0].inputs).map(([k, v]) => [k, v.bytesInOutput])) };          // 2026-11-27-1053: + each module's bytes in the output
 }
 
 test("0997 lean build: NONE of the list model's cores is in the bundle (no sentinel, and not even a reached-but-empty module)", async () => {
@@ -162,6 +165,24 @@ test("0997 lean build: NONE of the list model's cores is in the bundle (no senti
   }
   assert.equal(inputs.includes("src/list-model.full.ts"), false, "lean reached list-model.full.ts");
   assert.equal(inputs.includes("src/list-model.lean.ts"), true, "lean did not get list-model.lean.ts (the redirect is not in place: vacuous)");
+});
+
+// 2026-11-27-1053: the composer UI. The five modules above leave lean whole; composer-core.ts and chat-layout-core.ts are SHARED (lean reads the "+" menu's four Undo and Redo constants, the settings migration `withoutDialogDock` and
+// `sanitizeRatio`), so they stay and only their composer parts are shaken out. Both halves are asked of the bundle itself: words and functions only the composer has, and how much of the two shared files each edition carries.
+const COMPOSER_UI_TEXT = [
+  "forge-chat-resizer", "forge-chat-wide", "forge-chat-panel", "forge-composer-error", "forge-composer-menu", "forge-prompt-box-text",
+  "Press Enter to apply, Esc to discard", "Working... Esc cancels", "Describe the next step in a sentence",
+  "function mountChatPanel(", "function mountPromptBox(", "function mountDivider(", "layoutFor = (", "function announcement(", "function recallOlder(",
+];
+test("1053 the composer UI: lean carries none of its words or functions and only the shared parts of composer-core and chat-layout-core; music carries all of it", async () => {
+  const lean = await metafileOf("lean");
+  const music = await metafileOf("music");
+  assert.deepEqual(COMPOSER_UI_TEXT.filter((t) => lean.text.includes(t)), [], "lean main.js still carries composer UI");
+  assert.deepEqual(COMPOSER_UI_TEXT.filter((t) => !music.text.includes(t)), [], "music main.js is missing composer UI (the lean assertion would be vacuous)");
+  for (const t of ["function withoutDialogDock(", "sanitizeRatio", "__undo__", "__redo__"]) assert.equal(lean.text.includes(t), true, `lean lost ${t}, which it uses outside the composer`);
+  assert.ok(lean.bytes["src/composer-core.ts"] < 300, `lean carries ${lean.bytes["src/composer-core.ts"]} bytes of composer-core (only the Undo and Redo ids and labels belong there)`);
+  assert.ok(lean.bytes["src/chat-layout-core.ts"] < 800, `lean carries ${lean.bytes["src/chat-layout-core.ts"]} bytes of chat-layout-core (only the saved-data migration and the ratio's sanitizer belong there)`);
+  assert.ok(music.bytes["src/composer-core.ts"] > 3000 && music.bytes["src/chat-layout-core.ts"] > 1200, "music has the whole of both");
 });
 
 test("0997 music build: DOES contain every list-model core (guards the lean assertion against passing vacuously)", async () => {

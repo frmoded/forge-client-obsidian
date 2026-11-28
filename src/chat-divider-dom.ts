@@ -5,6 +5,8 @@
 import { clampRatio, ratioFromDrag, ratioRange, resetRatio, stepRatio } from './chat-layout-core.ts';
 import { setSrLabel } from './sr-label-core.ts';
 
+export const LIST_MODEL_SENTINEL_CHAT_DIVIDER_DOM = 'forge-list-model-core:chat-divider-dom';          // 2026-11-27-1053: behind the list-model seam (the lean bundle does not carry this module)
+
 export const RESIZER_CLASS = 'forge-chat-resizer';
 export const DRAGGING_CLASS = 'forge-chat-dragging';
 const VAR = '--forge-chat-left';

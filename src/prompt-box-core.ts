@@ -1,6 +1,7 @@
 // 2026-11-12-1203 - the docked prompt box: the pure part (no Obsidian, no DOM). The box is an EDITOR VIEW of a note's Description facet; the Description on disk stays the only source of truth, so the box holds three things and
 // nothing else: `disk` (the Description as the note says it now), `text` (what the field shows), and `base` (the disk text the person's typing started from, to tell "the controls changed the Description while I was typing" from
 // "nothing happened"). `conflict` is true while the person has unapplied typing AND the Description on disk changed under it: nothing is overwritten, the box offers "Keep my text" / "Use the new one".
+export const LIST_MODEL_SENTINEL_PROMPT_BOX_CORE = 'forge-list-model-core:prompt-box-core';          // 2026-11-27-1053: behind the list-model seam (the lean bundle does not carry this module)
 export interface BoxState { disk: string; text: string; base: string; conflict: boolean }
 
 export const initBox = (disk: string): BoxState => ({ disk, text: disk, base: disk, conflict: false });
