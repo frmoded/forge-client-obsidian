@@ -327,8 +327,9 @@ test('the four older circle gadgets are byte for byte what they were, except the
 });
 
 // 2026-11-24-1038: the caption of the outer ring says `from C` (the start is always C); the three captions never say `from the given key` again. Checked on the bundle's captions.json and, when it exists, the live vault's.
+// 2026-11-27-1051 (deliberate): the outer ring's caption line counts seven half steps.
 test('the captions of the three ring exercises say what they do now: the outer ring is built from C, nobody is given a key to start from', () => {
-  const LINES: Record<string, string> = { [OUTER]: 'Tap the keys a fifth apart, clockwise from C, to fill the outer ring', [INNER]: 'Tap the relative minor of each major key to fill the inner ring', [COUNTS]: 'Tap or type how many sharps or flats each key has, going round the wheel' };
+  const LINES: Record<string, string> = { [OUTER]: 'From each key, count seven half steps up and tap that key, clockwise from C', [INNER]: 'Tap the relative minor of each major key to fill the inner ring', [COUNTS]: 'Tap or type how many sharps or flats each key has, going round the wheel' };
   for (const root of [VAULT, path.join(os.homedir(), 'projects/music-theory')]) {
     const file = path.join(root, 'captions.json'); if (!fs.existsSync(file)) continue; const caps = JSON.parse(fs.readFileSync(file, 'utf8'));
     for (const f of RING_FILES) { const c = caps[`circle_of_fifths/resources/html/${f}`]; assert.equal(c.line, LINES[f], `${root}: ${f}`); assert.doesNotMatch(c.line, /given key|level|score|tries/i, `${f}: the caption must be true of the one-level exercise`); }
@@ -362,26 +363,28 @@ test('outer ring: the first state is C (given, at twelve o\'clock) and the next 
   assert.equal(t.phase, 'done'); assert.equal(x.o1Next(t), -1); assert.equal(x.o1Tap(t, 5).event, 'ignored', 'nothing after the end'); assert.ok(x.o1Tap(t, 6).state === t);
   const six = x.o1Tap(x.o1Tap(x.o1Tap(x.o1Tap(x.o1Tap(x.o1Tap(st, 1).state, 2).state, 3).state, 4).state, 5).state, 6); assert.equal(six.event, 'right', 'F♯/G♭ is one tap'); assert.equal(six.state.placed[6], true); assert.equal(x.o1Next(six.state), 7, 'the climb goes straight on to D♭: no second name to give');
 });
+// 2026-11-27-1051 (deliberate): the wrong-tile words count half steps (`... half steps above C, not seven.`).
 test('outer ring: a wrong tile says why in words (never the right key) and costs nothing: no limit, nothing is lost, the exercise never ends on a wrong tile; the same wrong tile twice is one; the right tile clears the note', () => {
   const x = ring(); const st = x.o1Start(seeded(2));
-  let r = x.o1Tap(st, 5); assert.equal(r.event, 'wrong'); assert.equal(r.state.note, 'B is a major seventh above C, not a fifth.'); assert.equal(r.state.phase, 'playing'); same(r.state.placed, st.placed, 'nothing placed, nothing lost'); assert.equal(r.state.mine, 0);
+  let r = x.o1Tap(st, 5); assert.equal(r.event, 'wrong'); assert.equal(r.state.note, 'B is eleven half steps above C, not seven.'); assert.equal(r.state.phase, 'playing'); same(r.state.placed, st.placed, 'nothing placed, nothing lost'); assert.equal(r.state.mine, 0);
   assert.equal(x.o1Tap(r.state, 5).event, 'ignored', 'the same wrong tile twice is one tap'); assert.equal(x.o1Tap(r.state, 0).event, 'ignored', 'a used tile');
-  assert.equal(x.o1Tap(st, 11).state.note, 'F is a fourth above C, not a fifth.'); assert.equal(x.o1Tap(st, 2).state.note, 'D is a whole step above C, not a fifth.');
+  assert.equal(x.o1Tap(st, 11).state.note, 'F is five half steps above C, not seven.'); assert.equal(x.o1Tap(st, 2).state.note, 'D is two half steps above C, not seven.');
   let s = st; for (const tile of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) { r = x.o1Tap(s, tile); assert.equal(r.event, 'wrong', `tile ${tile}`); assert.doesNotMatch(r.state.note, /G(?![♭♯])/, 'never names the right key (G)'); s = r.state; }
   assert.equal(s.phase, 'playing', 'ten wrong tiles in a row do not end it'); assert.equal(s.wrong.length, 10); assert.equal(x.o1Next(s), 1);
   r = x.o1Tap(s, 1); assert.equal(r.event, 'right'); assert.equal(r.state.note, ''); same(r.state.wrong, [], 'the wrong marks go with the slot'); assert.equal(x.o1Next(r.state), 2);
-  assert.equal(x.o1Tap(r.state, 5).state.note, 'B is a major third above G, not a fifth.', 'compared with the last key placed (G), not with C'); assert.equal(x.o1Tap(x.o1Tap(r.state, 2).state, 7).state.note, 'D♭ is a major seventh above D, not a fifth.');
-  let s6 = st; for (const t of [1, 2, 3, 4, 5]) s6 = x.o1Tap(s6, t).state; assert.equal(x.o1Tap(s6, 7).state.note, 'D♭ is a whole step above B, not a fifth.', 'six o\'clock is the next slot: D♭ is wrong');
-  const s7 = x.o1Tap(s6, 6).state; assert.equal(x.o1Tap(s7, 8).state.note, 'A♭ is a whole step above F♯/G♭, not a fifth.', 'the key after six o\'clock is measured from F♯/G♭');
+  assert.equal(x.o1Tap(r.state, 5).state.note, 'B is four half steps above G, not seven.', 'compared with the last key placed (G), not with C'); assert.equal(x.o1Tap(x.o1Tap(r.state, 2).state, 7).state.note, 'D♭ is eleven half steps above D, not seven.');
+  let s6 = st; for (const t of [1, 2, 3, 4, 5]) s6 = x.o1Tap(s6, t).state; assert.equal(x.o1Tap(s6, 7).state.note, 'D♭ is two half steps above B, not seven.', 'six o\'clock is the next slot: D♭ is wrong');
+  const s7 = x.o1Tap(s6, 6).state; assert.equal(x.o1Tap(s7, 8).state.note, 'A♭ is two half steps above F♯/G♭, not seven.', 'the key after six o\'clock is measured from F♯/G♭');
 });
+// 2026-11-27-1051 (deliberate): the prompt, the end and the announcements count seven half steps.
 test('outer ring: the words (the prompt, the end and the announcements): the ring in words at the end, no level, tries or score anywhere', () => {
   const x = ring(); const st = x.o1Start(seeded(1)); let t = st; for (let i = 1; i < 12; i++) t = x.o1Tap(t, i).state;
-  assert.match(x.o1Prompt(st), /^Exercise: build the outer ring\. C is given at the top\. Tap the key a fifth above C\.$/); assert.match(x.o1Prompt(x.o1Tap(st, 11).state), /^Exercise: build the outer ring\. C is given at the top\. Tap the key a fifth above C\. F is a fourth above C, not a fifth\.$/);
-  assert.match(x.o1Prompt(x.o1Tap(st, 1).state), /^Exercise: build the outer ring\. Tap the key a fifth above G\.$/);
-  assert.equal(x.o1Answer(), 'The outer ring, clockwise from C: C, G, D, A, E, B, F♯/G♭, D♭, A♭, E♭, B♭, F. Each key is a fifth above the one before it, and F♯ and G♭ are one key under two names.');
+  assert.match(x.o1Prompt(st), /^Exercise: build the outer ring\. C is given at the top\. Count seven half steps up from C and tap that key\.$/); assert.match(x.o1Prompt(x.o1Tap(st, 11).state), /^Exercise: build the outer ring\. C is given at the top\. Count seven half steps up from C and tap that key\. F is five half steps above C, not seven\.$/);
+  assert.match(x.o1Prompt(x.o1Tap(st, 1).state), /^Exercise: build the outer ring\. Count seven half steps up from G and tap that key\.$/);
+  assert.equal(x.o1Answer(), 'The outer ring, clockwise from C: C, G, D, A, E, B, F♯/G♭, D♭, A♭, E♭, B♭, F. Each key is seven half steps above the one before it, and F♯ and G♭ are one key under two names.');
   assert.equal(x.o1Prompt(t), 'Exercise done. ' + x.o1Answer());
-  assert.equal(x.o1Announce(st, 'start'), 'Build the outer ring. C is given at the top. Tap the key a fifth above C.'); assert.equal(x.o1Announce(st, 'again'), 'Started over. Build the outer ring. C is given at the top. Tap the key a fifth above C.');
-  assert.equal(x.o1Announce(x.o1Tap(st, 1).state, 'right'), 'Right. Next: the key a fifth above G.'); assert.equal(x.o1Announce(x.o1Tap(st, 11).state, 'wrong'), 'Not that one. F is a fourth above C, not a fifth.'); assert.equal(x.o1Announce(t, 'built'), 'Done. ' + x.o1Answer()); assert.equal(x.o1Announce(st, 'ignored'), '');
+  assert.equal(x.o1Announce(st, 'start'), 'Build the outer ring. C is given at the top. Count seven half steps up from C and tap that key.'); assert.equal(x.o1Announce(st, 'again'), 'Started over. Build the outer ring. C is given at the top. Count seven half steps up from C and tap that key.');
+  assert.equal(x.o1Announce(x.o1Tap(st, 1).state, 'right'), 'Right. Next: count seven half steps up from G.'); assert.equal(x.o1Announce(x.o1Tap(st, 11).state, 'wrong'), 'Not that one. F is five half steps above C, not seven.'); assert.equal(x.o1Announce(t, 'built'), 'Done. ' + x.o1Answer()); assert.equal(x.o1Announce(st, 'ignored'), '');
   for (const text of [x.o1Prompt(st), x.o1Prompt(t), x.o1Announce(st, 'start'), x.o1Announce(t, 'built')]) assert.doesNotMatch(text, /wrong tap|tries|score|level|New exercise|out of/i);
 });
 
@@ -490,17 +493,18 @@ const tile = (p: any, id: number) => p.doc.getElementById(`tile-${id}`);
 const names = (p: any, ring: string) => [...p.doc.querySelectorAll(`.seg.${ring} text.name`)].map((t: any) => t.textContent.replace(/\s+/g, ''));
 const countId = (n: number): string => (n === 0 ? 'count-0' : n > 0 ? `count-s${n}` : `count-f${-n}`);
 const bankOrder = (p: any): string[] => [...p.doc.querySelectorAll('#bank button')].map((b: any) => b.id);
+// 2026-11-27-1051 (deliberate): the page's words count seven half steps.
 test('outer ring in a page: an empty wheel with C given at the top, the next slot lit, one level, one button; a wrong tile says why and costs nothing; the right ones fill the slots clockwise; the answer is said in words at the end', () => {
   const p = open(OUTER); same(p.errors, []);
   assert.equal(p.count('#bank button'), 12); assert.equal(p.count('.seg.major'), 12); assert.equal(p.count('.seg.minor'), 12); same(names(p, 'major').filter((n: string) => n !== ''), ['C'], 'only C is on the wheel'); same(names(p, 'minor').filter((n: string) => n !== ''), [], 'the inner ring is empty');
-  assert.equal(p.count('.seg.major.tonic'), 1); assert.equal(p.seg('major', 0).getAttribute('class').includes('tonic'), true, 'C is at twelve o\'clock'); assert.equal(p.count('.seg.lit'), 1); assert.match(p.seg('major', 1).getAttribute('class'), /\blit\b/, 'G, a fifth above C, is the first slot asked'); assert.match(p.seg('major', 5).getAttribute('class'), /\bempty\b/); assert.equal(p.count('.seg .count'), 0);
+  assert.equal(p.count('.seg.major.tonic'), 1); assert.equal(p.seg('major', 0).getAttribute('class').includes('tonic'), true, 'C is at twelve o\'clock'); assert.equal(p.count('.seg.lit'), 1); assert.match(p.seg('major', 1).getAttribute('class'), /\blit\b/, 'G, seven half steps above C, is the first slot asked'); assert.match(p.seg('major', 5).getAttribute('class'), /\bempty\b/); assert.equal(p.count('.seg .count'), 0);
   assert.equal((tile(p, 0) as any).disabled, true, 'C is used'); assert.equal(tile(p, 6).textContent, 'F♯/G♭', 'one tile with both names at six o\'clock'); same([...p.doc.querySelectorAll('#bank button')].map((b: any) => b.textContent).sort(), [...NAMES.slice(0, 6), 'F♯/G♭', ...NAMES.slice(7)].sort(), 'the twelve key names');
-  assert.match(p.text('prompt'), /^Exercise: build the outer ring\. C is given at the top\. Tap the key a fifth above C\.$/);
-  p.click(tile(p, 11)); assert.match(p.text('prompt'), /F is a fourth above C, not a fifth\.$/); assert.match(tile(p, 11).getAttribute('class'), /wrongbtn/); assert.equal(p.count('.seg.found'), 1, 'nothing was lost or placed'); assert.equal((tile(p, 11) as any).disabled, false);
+  assert.match(p.text('prompt'), /^Exercise: build the outer ring\. C is given at the top\. Count seven half steps up from C and tap that key\.$/);
+  p.click(tile(p, 11)); assert.match(p.text('prompt'), /F is five half steps above C, not seven\.$/); assert.match(tile(p, 11).getAttribute('class'), /wrongbtn/); assert.equal(p.count('.seg.found'), 1, 'nothing was lost or placed'); assert.equal((tile(p, 11) as any).disabled, false);
   for (const k of [2, 3, 4, 5, 6, 7, 8, 9, 10]) p.click(tile(p, k)); assert.equal(p.count('#bank button.wrongbtn'), 10, 'every wrong tile says why and none of them ends it'); assert.doesNotMatch(p.text('prompt'), /^Exercise done/); assert.equal(p.count('.seg.found'), 1); assert.equal(p.count('.seg.reveal'), 0, 'nothing is given away');
-  p.click(tile(p, 1)); assert.deepEqual(names(p, 'major').filter((n: string) => n !== ''), ['C', 'G']); assert.match(p.seg('major', 1).getAttribute('class'), /\bfound\b/); assert.match(p.seg('major', 2).getAttribute('class'), /\blit\b/); assert.match(p.text('prompt'), /^Exercise: build the outer ring\. Tap the key a fifth above G\.$/); assert.equal(p.count('#bank button.wrongbtn'), 0);
+  p.click(tile(p, 1)); assert.deepEqual(names(p, 'major').filter((n: string) => n !== ''), ['C', 'G']); assert.match(p.seg('major', 1).getAttribute('class'), /\bfound\b/); assert.match(p.seg('major', 2).getAttribute('class'), /\blit\b/); assert.match(p.text('prompt'), /^Exercise: build the outer ring\. Count seven half steps up from G and tap that key\.$/); assert.equal(p.count('#bank button.wrongbtn'), 0);
   for (const k of [2, 3, 4, 5, 6, 7, 8, 9, 10]) p.click(tile(p, k)); assert.equal(p.count('.seg.major.found'), 11); assert.equal(names(p, 'major')[6], 'F♯G♭', 'one tap fills six o\'clock with both names'); p.click(tile(p, 11));
-  assert.match(p.text('prompt'), /^Exercise done\. The outer ring, clockwise from C: C, G, D, A, E, B, F♯\/G♭, D♭, A♭, E♭, B♭, F\. Each key is a fifth above the one before it, and F♯ and G♭ are one key under two names\.$/); assert.equal(p.count('.seg.lit'), 0); assert.equal(p.count('#bank button:disabled'), 12);
+  assert.match(p.text('prompt'), /^Exercise done\. The outer ring, clockwise from C: C, G, D, A, E, B, F♯\/G♭, D♭, A♭, E♭, B♭, F\. Each key is seven half steps above the one before it, and F♯ and G♭ are one key under two names\.$/); assert.equal(p.count('.seg.lit'), 0); assert.equal(p.count('#bank button:disabled'), 12);
   assert.equal(p.text('sr').startsWith('Done. The outer ring'), true);
 });
 test('inner ring in a page: the outer ring is complete, the inner slots are empty, the lit slot is under C; each tile is a relative minor; a wrong one says it is three half steps below and costs nothing; the answer at the end names the twelve pairs', () => {
@@ -524,13 +528,14 @@ test('signature counts in a page: both rings complete, an empty count in each se
   for (const id of ['count-s3', 'count-s4', 'count-s5']) p.click(p.doc.getElementById(id)); p.click(p.doc.getElementById('count-s6')); assert.equal(p.doc.querySelector('.seg.major[data-sector="6"] .count')!.textContent!.replace(/\s+/g, ''), '6♯6♭'); assert.match(p.text('prompt'), /F♯ major has 6 sharps; G♭ major, the same key, has 6 flats\.$/);
   for (const id of ['count-f5', 'count-f4', 'count-f3', 'count-f2', 'count-f1']) p.click(p.doc.getElementById(id)); assert.match(p.text('prompt'), /^Exercise done\. C has no sharps or flats\. Clockwise each step adds a sharp/); assert.equal(p.count('#counts button:disabled'), 13); assert.equal(p.count('.acc.sig'), 0, 'the staff is empty at the end'); same(p.errors, []);
 });
+// 2026-11-27-1051 (deliberate): the outer ring's first prompt counts seven half steps.
 test('Start over: it clears what is built and shuffles the tiles again (outer and inner), and clears the counts and the typed entry (counts); it is the only button besides the tiles; it works in the middle and after the end', () => {
   for (const f of [OUTER, INNER]) {
     const p = open(f, 5); const first = bankOrder(p), sorted = [...first].sort(); const start = p.doc.getElementById('startover') as any; assert.ok(start, `${f}: the Start over button`); assert.equal(start.textContent.trim(), 'Start over'); assert.equal(start.tagName, 'BUTTON');
     const lead = f === OUTER ? 1 : 0; for (let k = lead; k < lead + 5; k++) p.click(tile(p, k)); p.click(tile(p, 11)); assert.ok(p.count(f === OUTER ? '.seg.major.found' : '.seg.minor.found') >= 5); assert.equal(p.count('#bank button.wrongbtn'), 1);
     p.click(start); same(bankOrder(p).slice().sort(), sorted, `${f}: the same twelve tiles`); assert.notDeepEqual(bankOrder(p), first, `${f}: the tiles are shuffled again`);
     assert.equal(p.count(f === OUTER ? '.seg.major.found' : '.seg.minor.found'), f === OUTER ? 1 : 0, `${f}: the ring is cleared (C only for the outer ring)`); assert.equal(p.count('#bank button.wrongbtn'), 0, 'the wrong marks are cleared'); assert.equal(p.count('#bank button:disabled'), f === OUTER ? 1 : 0); assert.equal(p.count('.seg.lit'), 1);
-    assert.match(p.text('prompt'), f === OUTER ? /^Exercise: build the outer ring\. C is given at the top\. Tap the key a fifth above C\.$/ : /^Exercise: build the inner ring\. Tap the relative minor of C major: it goes under C\.$/, `${f}: back to the first state`); assert.match(p.text('sr'), /^Started over\. /);
+    assert.match(p.text('prompt'), f === OUTER ? /^Exercise: build the outer ring\. C is given at the top\. Count seven half steps up from C and tap that key\.$/ : /^Exercise: build the inner ring\. Tap the relative minor of C major: it goes under C\.$/, `${f}: back to the first state`); assert.match(p.text('sr'), /^Started over\. /);
     for (let k = lead; k < 12; k++) p.click(tile(p, k)); assert.match(p.text('prompt'), /^Exercise done\./); const done = bankOrder(p); p.click(start); assert.match(p.text('prompt'), /^Exercise: build the (outer|inner) ring\. /); assert.notDeepEqual(bankOrder(p), done, `${f}: shuffled again after the end`); assert.equal(p.count('#bank button:disabled'), f === OUTER ? 1 : 0, 'the tiles work again'); same(p.errors, []);
   }
   const p = open(COUNTS); const start = p.doc.getElementById('startover') as any; assert.equal(start.textContent.trim(), 'Start over');
@@ -686,7 +691,8 @@ test('hear the distance: only a Play button makes a sound (never a tap, a pick, 
 });
 
 // 2026-11-25-1041: the seven other circle gadgets are byte for byte as 1038 left them, except the explorer (Part B); the three ring exercises are pinned by SHA-256 (the files of 0.11.133), in the bundle, the live vault and what the generator writes.
-test('the three ring exercises are byte for byte what 1038 left (SHA-256 of 0.11.133) in the bundle, in the live vault and in what the generator writes', () => {
-  const SHA: Record<string, string> = { [OUTER]: '275b68f886595f488f7496255c86788987ac8cd9bc4f8ea32d67569582a87fb7', [INNER]: '5fdae992ca3f92596a76b300602ec7de58e2e9eb32484e95c7d837e679ba4550', [COUNTS]: '7dec4dc53c11803a13bf35c82caedec4cba73d148b77648e8a8a06ef2027fca6' };
+// 2026-11-27-1051 (deliberate): the OUTER ring's pin moved on purpose (it counts in half steps and has the note-name strip; src/outer-ring-half-steps-1051.test.ts); the inner ring and the counts are as 1038 left them.
+test('the three ring exercises are pinned byte for byte (SHA-256: the outer ring as 2026-11-27-1051 left it, the other two as 1038 did) in the bundle, in the live vault and in what the generator writes', () => {
+  const SHA: Record<string, string> = { [OUTER]: 'ea39a6c9e7b72568d7623aee42e6a4ca3cad34fbf9ba80b2591aa24451d1e3b4', [INNER]: '5fdae992ca3f92596a76b300602ec7de58e2e9eb32484e95c7d837e679ba4550', [COUNTS]: '7dec4dc53c11803a13bf35c82caedec4cba73d148b77648e8a8a06ef2027fca6' };
   for (const dir of [DIR, generatedDir(), path.join(os.homedir(), 'projects/music-theory/circle_of_fifths/resources/html')]) for (const f of RING_FILES) if (fs.existsSync(path.join(dir, f))) assert.equal(shaOf(fs.readFileSync(path.join(dir, f))), SHA[f], `${dir}/${f} changed`);
 });

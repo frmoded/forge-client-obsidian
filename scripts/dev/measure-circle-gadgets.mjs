@@ -57,7 +57,7 @@ const verdict = {}, numbers = { heights: {} };
 const keyRandom = (i, alt) => i === 6 ? [(6.5) / 12, alt ? 0.25 : 0.75] : [(i + 0.5) / 12];
 for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle_exercise_signature_to_key', 'circle_exercise_neighbours', 'circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_exercise_signature_counts', 'circle_exercise_hear_distance'].filter((x) => !only || only.split(',').some((o) => x.includes(o)))) {
   numbers.heights[f] = {};
-  for (const width of [800, 360]) {
+  for (const width of f === 'circle_exercise_outer_ring' ? [800, 700, 360] : [800, 360]) {         // 2026-11-27-1051: the outer ring also in a 700 px column
     const g = await mount(DIR + f + '.html', width); const hs = new Set(); const tag = `${f}${width}`;
     const click = (sel) => g.probe(`(function(){ var e = document.querySelector(${JSON.stringify(sel)}); e.dispatchEvent(new MouseEvent('click', { bubbles: true })); return 1; })()`);
     let nSamples = 0; const byLabel = {}; const sample = async (label) => { const h = await g.height(); hs.add(h); nSamples++; byLabel[label] = h; if ((await g.hOverflow()) > 0) verdict[`${tag}_${label}_horizontalScroll`] = false; return h; };
@@ -145,8 +145,21 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       await g.press('.seg.major[data-sector="9"]'); await g.press('.seg.minor[data-sector="9"]');
       verdict[`${tag}_realFlowNamesKeyAndRelativeMinor`] = /^Exercise done\. This signature has 3 flats .*it is E♭ major, and its relative minor is Cm|its relative minor is C minor/.test(await text('#prompt')) && /1\/1/.test(await text('#board'));
     } else if (f === 'circle_exercise_outer_ring') {
-      await g.press('#tile-11'); verdict[`${tag}_realWrongTileSaysWhy`] = /F is a fourth above C, not a fifth\.$/.test(await text('#prompt')) && (await count('.seg.major.found')) === 1;
-      for (const k of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) await g.press(`#tile-${k}`);
+      // 2026-11-27-1051 (deliberate): the words count half steps; the strip of the twelve names from A: one row in a 700 or 800 px column, two of six at 360, every name on one line inside its tile (the highlighted, bold one too), the highlight on the last key tapped, a real click on it does nothing
+      const strip = async () => (await g.probe(`(function () { var s = document.getElementById('notestrip'); if (!s) return null; var t = Array.prototype.slice.call(s.children), r = s.getBoundingClientRect(), tops = t.map(function (e) { return Math.round(e.getBoundingClientRect().top); });
+        var spare = t.map(function (e) { var q = document.createRange(); q.selectNodeContents(e); return { room: e.clientWidth - q.getBoundingClientRect().width, lines: q.getClientRects().length }; });
+        return { names: t.map(function (e) { return e.textContent; }), now: t.map(function (e, i) { return e.className === 'now' ? i : -1; }).filter(function (i) { return i >= 0; }), rows: tops.filter(function (v, i) { return tops.indexOf(v) === i; }).length,
+          fit: spare.every(function (q) { return q.room >= 0 && q.lines === 1; }) && t.every(function (e) { var b = e.getBoundingClientRect(); return b.left >= r.left - 0.5 && b.right <= r.right + 0.5; }), leastSpare: Math.round(Math.min.apply(null, spare.map(function (q) { return q.room; })) * 10) / 10,
+          w: Math.round(r.width), h: Math.round(r.height), tile: Math.round(t[0].getBoundingClientRect().width * 10) / 10, noteH: Math.round(document.getElementById('wrapnote').getBoundingClientRect().height) }; })()`)) || { names: [], now: [], rows: 0, fit: false };
+      const AFTER = [3, 10, 5, 0, 7, 2, 9, 4, 11, 6, 1, 8], follow = []; let fits = true, least = 1e9;
+      const look = async (i) => { const s = await strip(); follow.push(JSON.stringify(s.now) === JSON.stringify([i])); fits = fits && s.fit; least = Math.min(least, s.leastSpare ?? -1); return s; };
+      const s0 = await look(AFTER[0]); numbers[`${tag}_strip`] = { rows: s0.rows, width: s0.w, height: s0.h, tile: s0.tile, noteHeight: s0.noteH }; numbers[`${tag}_fitsTheEmbed574`] = h0 <= 574;
+      verdict[`${tag}_stripTwelveNamesFromA`] = JSON.stringify(s0.names) === JSON.stringify(['A', 'A♯/B♭', 'B', 'C', 'C♯/D♭', 'D', 'D♯/E♭', 'E', 'F', 'F♯/G♭', 'G', 'G♯/A♭']);
+      verdict[`${tag}_stripRows`] = s0.rows === (width === 360 ? 2 : 1);
+      const domBefore = await g.probe('document.body.innerHTML'); let tapped = false; if (s0.names.length) { await g.press('#notestrip > :nth-child(11)'); tapped = true; } verdict[`${tag}_realClickOnTheStripDoesNothing`] = tapped && (await g.probe('document.body.innerHTML')) === domBefore;
+      await g.press('#tile-11'); verdict[`${tag}_realWrongTileSaysWhy`] = /F is five half steps above C, not seven\.$/.test(await text('#prompt')) && (await count('.seg.major.found')) === 1; await look(AFTER[0]);
+      for (const k of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) { await g.press(`#tile-${k}`); await look(AFTER[k]); if (k === 6) await g.shot(`${f}-mid-${width}`, h0); }
+      numbers[`${tag}_stripLeastSpareWidthInATile`] = least; verdict[`${tag}_stripHighlightFollowsTheRealTaps`] = follow.length === 13 && follow.every(Boolean); verdict[`${tag}_stripNamesFitTheirTilesInEveryState`] = fits;
       verdict[`${tag}_realFlowBuildsTheOuterRing`] = /^Exercise done\. The outer ring, clockwise from C: C, G, D, A, E, B, F♯\/G♭, D♭, A♭, E♭, B♭, F\./.test(await text('#prompt')) && (await count('.seg.major.found')) === 12;
       await g.press('#startover'); verdict[`${tag}_realStartOverClearsTheRing`] = (await count('.seg.major.found')) === 1 && /^Exercise: build the outer ring\. C is given at the top\./.test(await text('#prompt')) && (await count('#bank button.wrongbtn')) === 0;
     } else if (f === 'circle_exercise_inner_ring') {
@@ -187,7 +200,7 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
     if (f !== 'circle_of_fifths' && !ONE_LEVEL) await g.press('#level-medium');
     const snap = async () => ({ dom: await g.probe('document.body.innerHTML.length + ":" + Array.prototype.reduce.call(document.body.innerHTML, function (a, c) { return (a * 31 + c.charCodeAt(0)) | 0; }, 7)'), px: (await g.page.send('Page.captureScreenshot', { format: 'png' })).data });
     const before = await snap(); let moved = 0;
-    for (const sel of ['.seg', 'button', '#staff', '#strip', '#prompt', '.wheelbox']) {
+    for (const sel of ['.seg', 'button', '#staff', '#strip', '#notestrip', '#prompt', '.wheelbox']) {
       const c = await g.probe(`(function(){ var e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; var b = e.getBoundingClientRect(); return b.width > 0 ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null; })()`);
       if (!c) continue; moved++;
       await g.page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: c.x, y: c.y }); await sleep(450);
