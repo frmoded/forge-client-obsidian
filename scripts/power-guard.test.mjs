@@ -93,15 +93,28 @@ test('the matrix refuses on battery below 20 % BEFORE any worktree exists, and r
   } finally { p.done(); }
 });
 
-test('the matrix keeps the Mac awake: `caffeinate -i -s -w <its own pid>` runs while it works (a stand-in caffeinate records how it was called); FORGE_CAFFEINATE=off does not start one', { skip }, () => {
+/** The first text of `file`, polled for up to `limitMs` in 50 ms steps. */
+async function written(file, limitMs = 5000) {
+  for (let waited = 0; ; waited += 50) {
+    let text = ''; try { text = fs.readFileSync(file, 'utf8').trim(); } catch { /* not there yet */ }
+    if (text !== '') return text;
+    assert.ok(waited < limitMs, `the stand-in caffeinate never wrote its call to ${file} (waited ${limitMs} ms): the matrix did not start it, or it was ended before it could write`);
+    await new Promise((r) => setTimeout(r, 50));
+  }
+}
+
+test('the matrix keeps the Mac awake: `caffeinate -i -s -w <its own pid>` runs while it works (a stand-in caffeinate records how it was called); FORGE_CAFFEINATE=off does not start one', { skip }, async () => {
   const p = projects(); const bin = path.join(p.dir, 'bin'); fs.mkdirSync(bin);
   const log = path.join(p.dir, 'caffeinate.log');
-  fs.writeFileSync(path.join(bin, 'caffeinate'), `#!/bin/bash\necho "$@" >> "${log}"\nsleep 1\n`, { mode: 0o755 });
+  // 2026-11-28-1054: the race. The matrix starts the stand-in in the background and ENDS it when it exits (drain-matrix.sh `kill "$CAFF"`), so a loaded machine could read the log, or end the stand-in, before the line was written. The
+  // stand-in ignores that TERM and is slow ON PURPOSE (so the late write is exercised every run), and the test waits for the line. For the `off` half it writes at once: there a late write would make "no log" pass for nothing.
+  const standIn = (delay) => fs.writeFileSync(path.join(bin, 'caffeinate'), `#!/bin/bash\ntrap '' TERM\n${delay}echo "$@" >> "${log}"\n`, { mode: 0o755 });
+  standIn('sleep 3\n');
   try {
     const on = matrix(p, ['--no-forge'], { TEST_MS: '100', FORGE_CAFFEINATE: '', PATH: `${bin}:${process.env.PATH}` }); assert.equal(on.status, 0, on.out + on.err);
-    const calls = fs.readFileSync(log, 'utf8').trim().split('\n'); assert.equal(calls.length, 1, 'one caffeinate per matrix');
+    const calls = (await written(log)).split('\n'); assert.equal(calls.length, 1, 'one caffeinate per matrix');
     assert.match(calls[0], /^-i -s -w \d+$/, 'idle and system sleep both held, tied to the matrix\'s own pid so it ends with it, whatever way it ends');
-    fs.rmSync(log); const off = matrix(p, ['--no-forge'], { TEST_MS: '100', FORGE_CAFFEINATE: 'off', PATH: `${bin}:${process.env.PATH}` }); assert.equal(off.status, 0, off.out + off.err); assert.equal(fs.existsSync(log), false);
+    fs.rmSync(log); standIn(''); const off = matrix(p, ['--no-forge'], { TEST_MS: '100', FORGE_CAFFEINATE: 'off', PATH: `${bin}:${process.env.PATH}` }); assert.equal(off.status, 0, off.out + off.err); await new Promise((r) => setTimeout(r, 1000)); assert.equal(fs.existsSync(log), false);
   } finally { p.done(); }
 });
 
