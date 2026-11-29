@@ -76,6 +76,23 @@ test('1055 NO HARM through the everywhere surface, lean: a hand-edited Descripti
   } finally { delete (globalThis as any).__shimFns; x.done(); }
 });
 
+test('1058 NO HARM, REAL plugin, music: a vault that is not score-first has no phrase view, no composer and no `Pop the last prompt`, so no card and no bar line; the note is left as it is and nothing is asked', async () => {
+  const real = await realMusicPlugin(), sent = network(() => LINES);
+  try {
+    for (const scoreFirst of [false, true]) {          // (`true` is the control: the same world does have them)
+      const x = await musicTabsWorld(real, {}, scoreFirst ? {} : { toml: 'name = "forge-tutorial"\nversion = "0.1.0"\ndescription = "x"\ndomains = []\n' });
+      try {
+        const before = x.store.get(PATH);
+        const leaf = await x.openFromList(PATH);
+        assert.equal(x.plugin.commands.has('pop-the-last-prompt'), scoreFirst); assert.equal(x.plugin.views.has('forge-phrase'), scoreFirst);
+        if (scoreFirst) continue;
+        assert.equal(x.viewOf(leaf).contentEl.querySelector('.forge-prompt-box-text, .forge-chat-suggestion-bars'), null);
+        assert.deepEqual(x.writes, []); assert.equal(x.store.get(PATH), before); assert.deepEqual(sent, []);
+      } finally { x.done(); }
+    }
+  } finally { delete (globalThis as any).__shimFns; }
+});
+
 test('1055 NO HARM, the lean list model: handed a script way it still sends the payload as it is and reads the old answer; its settings row is nothing', async () => {
   const { listModel } = await import('./list-model.lean.ts');
   const sent: unknown[] = [], payload = { sentence: 'x', bars: ['bar_001'], phrases: [] };

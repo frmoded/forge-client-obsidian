@@ -68,3 +68,24 @@ test('2026-11-27-1050 (mutation pass): a place AT the last bar is inside the Sco
   assert.equal(line(4, [EXT], ['Copy bar 1 and put it after bar 4.']), 'bars 1 2 3 4 become 1 2 3 4 1');
   assert.equal(line(4, [EXT], ['Copy bar 1 and put it after bar 5.']), null);
 });
+
+// ---- 2026-11-29-1058: the line is not made when the order is the one on screen ----------------------------------------------------------------------------------------------------------------
+const TWELVE = 'bars 1 2 3 4 5 6 7 8 9 10 11 12 become ';
+
+test('1058 an unchanged order is no line: as many bars, every one at its own position', () => {
+  assert.equal(line(4, [EXT], ['Keep bars 1 to 4.']), null, 'every bar kept');
+  assert.equal(line(4, [EXT], ['Move bar 2 one bar left.', 'Move bar 2 one bar left.']), null, 'swapped and swapped back');
+  assert.equal(line(12, [TAKE], ['Move bar 9 after bar 2.', 'Move bar 3 after bar 9.']), null, 'a bar of 12 moved and moved back');
+});
+
+test('1058 a changed order still gives the line: the 12-bar swap and the 12-bar reverse', () => {
+  assert.equal(line(12, [TAKE], ['Move bar 3 after bar 9.', 'Move bar 8 after bar 2.']), `${TWELVE}1 2 9 4 5 6 7 8 3 10 11 12`);
+  const reverse = Array.from({ length: 11 }, (_, k) => (k === 0 ? 'Move bar 12 to the start.' : `Move bar 12 after bar ${k}.`));
+  assert.equal(line(12, [TAKE], reverse), `${TWELVE}12 11 10 9 8 7 6 5 4 3 2 1`);
+});
+
+test('1058 another count with the same bars in front is a change, and so is a new bar at an old position', () => {
+  assert.equal(line(4, [EXT], ['Delete bar 4.']), 'bars 1 2 3 4 become 1 2 3', 'shorter, the same in front');
+  assert.equal(line(4, [EXT], ['Copy bar 4 and put it at the end.']), 'bars 1 2 3 4 become 1 2 3 4 4', 'longer, the same in front');
+  assert.equal(line(4, [EXT], ['Extend bar 2 to 1 bar.']), 'bars 1 2 3 4 become 1 new 3 4', 'as many bars, one of them new');
+});

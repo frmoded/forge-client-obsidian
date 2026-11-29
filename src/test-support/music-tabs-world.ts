@@ -26,7 +26,7 @@ let realOnce: Promise<RealPlugin> | null = null;
 export function realMusicPlugin(): Promise<RealPlugin> { realOnce ??= bundleRealPlugin(ROOT, 'music'); return realOnce; }
 
 /** `restoredText`: notes whose TEXT tab the layout restored before the plugin loaded (a tab restored after a reload shows what it showed). */
-export async function musicTabsWorld(real: RealPlugin, extra: Record<string, string> = {}, opts: { restoredText?: Array<string | { path: string; mode: 'preview' | 'source' }> } = {}) {
+export async function musicTabsWorld(real: RealPlugin, extra: Record<string, string> = {}, opts: { restoredText?: Array<string | { path: string; mode: 'preview' | 'source' }>; /** 2026-11-29-1058: the vault's forge.toml; absent = the score-first one */ toml?: string } = {}) {
   const win: any = new Window({ url: 'http://localhost/' });
   Object.assign(globalThis, { document: win.document, window: win, HTMLElement: win.HTMLElement });
   const clock: HostClock = installHostClock(win);
@@ -104,7 +104,7 @@ export async function musicTabsWorld(real: RealPlugin, extra: Record<string, str
 
   const app: any = {
     vault: {
-      adapter: { exists: async (p: string) => p === 'forge.toml', read: async () => SCORE_FIRST_TOML, remove: async (p: string) => { removed.push(p); store.delete(p); files.delete(p); } },
+      adapter: { exists: async (p: string) => p === 'forge.toml', read: async () => opts.toml ?? SCORE_FIRST_TOML, remove: async (p: string) => { removed.push(p); store.delete(p); files.delete(p); } },
       on: (name: string, cb: (...a: any[]) => void) => { (vaultHandlers.get(name) ?? vaultHandlers.set(name, []).get(name)!).push(cb); return {}; }, configDir: '.obsidian',
       getFiles: () => [...store.keys()].map(tf), getMarkdownFiles: () => [...store.keys()].map(tf),
       getAbstractFileByPath: (p: string) => (store.has(p) ? tf(p) : null),

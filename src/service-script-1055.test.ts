@@ -14,6 +14,8 @@ import { buildFamilyPlanRequest } from './sentence-plan-families-core.ts';
 import { PHRASE_VAULT } from './test-support/phrase-list-fixtures.ts';
 import { asListNote } from './test-support/phrase-list-fixtures.ts';
 import { noteContentFor, PHRASE_DEFAULTS, type PhraseParams } from './phrase-core.ts';
+import { PREVIEW_HINT } from './composer-core.ts';
+import { EXTEND as HEAD4, PH, rig, type Rig, type Svc } from './test-support/service-lines-rig.ts';          // 2026-11-29-1058: the real controller, for the production path
 
 type Res = { status: number; json: unknown };
 const win: any = new Window({ url: 'http://localhost/' });
@@ -298,4 +300,90 @@ test('1055 (mutation pass) a name of exactly 100 characters is kept and one of 1
   const order = async (n: number) => ((await readScriptAnswer(answer({ lines: ['Copy bar 1.'], simulated_order: Array.from({ length: n }, () => 1) }), ok)) as { order: unknown }).order;
   assert.equal(((await order(400)) as unknown[]).length, 400);
   assert.equal(await order(401), null);
+});
+
+// ---- 2026-11-29-1058: the line is not shown when the order is unchanged -----------------------------------------------------------------------------------------------------------------------
+const TWELVE = 'bars 1 2 3 4 5 6 7 8 9 10 11 12 become ';
+
+test('1058 the service\'s order that is the one on screen is no line; the 12-bar swap and reverse still are', () => {
+  assert.equal(servedOrderLine(4, [1, 2, 3, 4]), null);
+  assert.equal(servedOrderLine(12, NUMBERS), null);
+  assert.equal(servedOrderLine(1, [1]), null);
+  assert.equal(servedOrderLine(12, [1, 2, 9, 4, 5, 6, 7, 8, 3, 10, 11, 12]), `${TWELVE}1 2 9 4 5 6 7 8 3 10 11 12`);
+  assert.equal(servedOrderLine(12, [...NUMBERS].reverse()), `${TWELVE}12 11 10 9 8 7 6 5 4 3 2 1`);
+  assert.equal(servedOrderLine(200, Array.from({ length: 200 }, (_, i) => 200 - i)), null, 'a changed order too long to show is still no line');          // 1058 (deliberate): the 1055 case above uses an unchanged order, which no longer reaches the length limit
+});
+
+test('1058 another count with the same bars in front is a change, and so is a new or a named bar', () => {
+  assert.equal(servedOrderLine(4, [1, 2, 3]), 'bars 1 2 3 4 become 1 2 3', 'shorter');
+  assert.equal(servedOrderLine(4, [1, 2, 3, 4, 1]), 'bars 1 2 3 4 become 1 2 3 4 1', 'longer, a copy');
+  assert.equal(servedOrderLine(4, [1, 2, 3, 4, 'bar_007']), 'bars 1 2 3 4 become 1 2 3 4 bar_007', 'longer, a named bar');
+  assert.equal(servedOrderLine(4, [1, 2, 'bar_007', 4]), 'bars 1 2 3 4 become 1 2 bar_007 4', 'a named bar at an old position');
+  assert.equal(servedOrderLine(4, [1, 2, 3, 'new']), 'bars 1 2 3 4 become 1 2 3 new');
+});
+
+// through the production path: the REAL controller (the rig of the wiring tests: real composer and dialog, a fake service), from the service's reply to the card and the confirm
+const served = (lines: string[], simulated_order: unknown): Svc => async () => ({ status: 200, json: { ...REPLY, version: '0.3.1', lines, simulated_order } });
+const headed = async (service: Svc, autoApply = true): Promise<Rig> => { const r = rig({ service, drawn: 4, scriptMode: true, autoApply }); await r.ready(); r.type(HEAD4); await r.enter(); if (!autoApply) await r.enter(); assert.deepEqual(r.list(), [HEAD4]); return r; };
+const barLines = (r: Rig): Array<string | null> => [...r.el.querySelectorAll('.forge-chat-suggestion-bars')].map((e) => e.textContent);
+const orderTraces = (r: Rig): string[] => r.traces.filter((t) => /bar order/.test(t));
+/** A card with no bar line is a whole card: its lines, its hint, nothing written yet; the next Enter writes them. */
+async function cardThenConfirm(r: Rig, said: string, line: string, what: string): Promise<void> {
+  const before = r.store.get(PH)!;
+  await r.say(said);
+  assert.equal(r.suggestion(), line, what); assert.deepEqual(barLines(r), [], `${what}: no bar line`);
+  assert.equal([...r.el.querySelectorAll('.forge-chat-msg.is-suggestion .forge-chat-chosen')].pop()?.textContent, PREVIEW_HINT, `${what}: the card waits for its confirm`);
+  assert.ok(!r.texts().some((t) => /refused/i.test(t)), `${what}: nothing is refused`);
+  assert.equal(r.store.get(PH), before, `${what}: nothing is written before the confirm`);
+  await r.enter();
+  assert.equal(r.list().length, 2, `${what}: confirmed`); assert.ok(r.list()[1].startsWith(line), what);
+}
+
+test('1058 production path: a tempo change asked of the service (its order is the one on screen) shows its card with no bar line, and the confirm writes it', async () => {
+  const r = await headed(served(['Make it 20 percent slower.'], [1, 2, 3, 4]));
+  await cardThenConfirm(r, 'a bit slower please', 'Make it 20 percent slower.', 'tempo');
+  assert.deepEqual(orderTraces(r), []);
+});
+
+test('1058 production path: `Make it 8 bars long.` shows no bar line, with the order the 0.3.x service sends (none) and with an unchanged one', async () => {
+  for (const order of [null, [1, 2, 3, 4]]) {
+    const r = await headed(served(['Make it 8 bars long.'], order));
+    await cardThenConfirm(r, 'twice as long please', 'Make it 8 bars long.', `long, order ${bytes(order)}`);
+    assert.deepEqual(orderTraces(r), [], bytes(order));
+  }
+});
+
+test('1058 production path: both orders unchanged: no line and no console line', async () => {
+  const r = await headed(served(['Keep bars 1 to 4.'], [1, 2, 3, 4]));
+  await cardThenConfirm(r, 'keep them all', 'Keep bars 1 to 4.', 'both unchanged');
+  assert.deepEqual(orderTraces(r), []);
+});
+
+test('1058 production path: the plugin knows the order is unchanged and the service says otherwise: the service\'s line does NOT stand in; one console line names the difference', async () => {
+  const r = await headed(served(['Keep bars 1 to 4.'], [4, 1, 2, 3]));
+  await cardThenConfirm(r, 'keep them all', 'Keep bars 1 to 4.', 'local unchanged');
+  assert.deepEqual(orderTraces(r).map((t) => t.replace(/^.*?bar order/, 'bar order')), ['bar order differs: the plugin has the order unchanged (no line shown), the service has "bars 1 2 3 4 become 4 1 2 3"']);
+});
+
+test('1058 production path: the service says unchanged and the plugin does not: the plugin\'s line is shown; one console line names the difference', async () => {
+  const r = await headed(served(['Move bar 4 to the start.'], [1, 2, 3, 4]));
+  await r.say('last one first');
+  assert.deepEqual(barLines(r), ['bars 1 2 3 4 become 4 1 2 3']);
+  assert.deepEqual(orderTraces(r).map((t) => t.replace(/^.*?bar order/, 'bar order')), ['bar order differs: the plugin has "bars 1 2 3 4 become 4 1 2 3" (shown), the service has the order unchanged']);
+});
+
+test('1058 production path: the typed grammar\'s card (`Preview before applying`) for a step that leaves the order as it is has no bar line, and its confirm writes it', async () => {
+  const r = await headed(served([], null), false);
+  await cardThenConfirm(r, 'Keep bars 1 to 4.', 'Keep bars 1 to 4.', 'typed');
+  assert.equal(r.requests.length, 0, 'the grammar read it');
+});
+
+test('1058 production path: a translated waiting line that changes the tempo has no bar line, and its confirm writes it', async () => {
+  let n = 0;
+  const r = await headed(async () => ({ status: 200, json: { ...REPLY, version: '0.3.1', ...(n++ === 0 ? { ok: false, error: 'not yet', lines: null, simulated_order: null } : { lines: ['Make it 20 percent slower.'], simulated_order: [1, 2, 3, 4] }) } }));
+  await r.say('take it easy'); assert.deepEqual(r.list(), [HEAD4, 'Waiting: take it easy']);
+  await r.say('Translate line 2.');
+  assert.equal(r.suggestion(), 'Make it 20 percent slower.'); assert.deepEqual(barLines(r), []); assert.deepEqual(orderTraces(r), []);
+  await r.enter();
+  assert.ok(r.list()[1].startsWith('Make it 20 percent slower.'), r.list().join(' | '));
 });
