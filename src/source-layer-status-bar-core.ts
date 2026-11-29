@@ -50,6 +50,11 @@ export function sourceLayerStatusLabel(
   return '';
 }
 
+/** 2026-11-29-1060: the layer the label names when the note's SOURCE is to be named: a note whose facets are all up to date is named by its stored source_facet (`effective`) instead of "synced". Anything out of date, a drifted facet and a failed probe keep their own words. */
+export function namedSourceLayer(canonical: SourceLayer | null, effective: SourceLayer | null, staleFacets: readonly FacetName[]): SourceLayer | null {
+  return canonical === 'synced' && staleFacets.length === 0 ? effective : canonical;
+}
+
 /** Tooltip text for hover. More verbose than the inline label;
  *  describes what the layer means for the next Forge-click.
  *

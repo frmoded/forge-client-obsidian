@@ -5,6 +5,7 @@ import { test, describe } from 'node:test';
 import * as assert from 'node:assert/strict';
 
 import {
+  namedSourceLayer,
   sourceLayerStatusLabel,
   sourceLayerStatusTooltip,
 } from './source-layer-status-bar-core.ts';
@@ -79,4 +80,14 @@ describe('sourceLayerStatusTooltip', () => {
     assert.match(t, /probe failed/);
     assert.match(t, /standard transpile path/);
   });
+});
+
+// 2026-11-29-1060: which layer the label names when the note's source is to be named.
+test('1060 namedSourceLayer: an up-to-date note is named by its source_facet; anything stale, drifted or unreadable keeps its own words', () => {
+  for (const e of ['description', 'recipe', 'python'] as const) assert.equal(namedSourceLayer('synced', e, []), e);
+  assert.equal(namedSourceLayer('synced', 'synced', []), 'synced');
+  assert.equal(namedSourceLayer('synced', 'description', ['python']), 'synced', 'out of date wins: the label says which facet');
+  assert.equal(namedSourceLayer('python', 'description', []), 'python', 'a drift finding is never replaced');
+  assert.equal(namedSourceLayer(null, 'description', []), null);
+  assert.equal(sourceLayerStatusLabel(true, namedSourceLayer('synced', 'description', ['recipe']), ['recipe']), 'Forge: Recipe out of date');
 });

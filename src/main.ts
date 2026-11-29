@@ -247,6 +247,7 @@ import { resolveLibraryNoteClickTarget } from './library-note-click-target-core.
 import { readActiveNoteFresh } from './read-active-note-fresh-core.ts';
 import { ForgeSpinner } from './forge-spinner-core.ts';
 import {
+  namedSourceLayer,
   sourceLayerStatusLabel,
   sourceLayerStatusTooltip,
 } from './source-layer-status-bar-core.ts';
@@ -773,7 +774,9 @@ export default class ForgePlugin extends Plugin {
       // unrelated files (autosave on another tab) shouldn't churn
       // the status bar.
       const view = this.app.workspace.getActiveViewOfType(MarkdownView);
-      if (view?.file?.path === file.path) {
+      // 2026-11-29-1060: in a score-first vault a note is shown in its own tab, which is not a markdown view; the bar speaks of the active file there too.
+      const shown = view?.file ?? (messageDelivery.isScoreFirst() ? this.app.workspace.getActiveFile() : null);
+      if (shown?.path === file.path) {
         void this.refreshSourceLayerStatusBar();
       }
     }));
@@ -3939,8 +3942,9 @@ export default class ForgePlugin extends Plugin {
       const body = await this.app.vault.read(file);
       // 2026-10-29-0920: the bar and the facet headings are fed by ONE function (source-layer-status-of-body-core), so "synced" is never said of a note whose heading says a facet is out of date or still a stub.
       const status = await sourceLayerStatusOf(body);
+      const named = messageDelivery.isScoreFirst() ? namedSourceLayer(status.canonical, status.effective, status.staleFacets) : status.canonical;          // 2026-11-29-1060
       this.sourceLayerStatusBarItem.setText(
-        sourceLayerStatusLabel(status.isV2, status.canonical, status.staleFacets),
+        sourceLayerStatusLabel(status.isV2, named, status.staleFacets),
       );
       this.sourceLayerStatusBarItem.title =
         sourceLayerStatusTooltip(status.canonical, status.staleFacets);
