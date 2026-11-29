@@ -23,7 +23,7 @@ You know the rule now, so build the ring yourself. Start from C. From the key yo
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_outer_ring.html
-574
+642
 ```
 
 ## Build the inner ring
