@@ -32,7 +32,7 @@ import { LIST_MODEL_SENTINEL_FAILED_PROMPT_CORE } from './failed-prompt-core.ts'
 import { LIST_MODEL_SENTINEL_FAILED_PROMPT_STORE } from './failed-prompt-store.ts';
 import { LIST_MODEL_SENTINEL_FAILED_PROMPT_TAB_DOM } from './failed-prompt-tab-dom.ts';
 import { LIST_MODEL_SENTINEL_FAILED_PROMPT_SETUP_CORE, createReview, createTracker } from './failed-prompt-setup-core.ts';
-import { LIST_MODEL_SENTINEL_SERVICE_LINES_CORE, LINES_SERVICE_VERSION, askLinesBar, askLinesNote, linesRequestFields, readLinesAnswer } from './service-lines-core.ts';
+import { LIST_MODEL_SENTINEL_SERVICE_LINES_CORE, LINES_SERVICE_VERSION, askLinesBar, askLinesNote, linesRequestFields, readLinesAnswer, scriptSettingRow } from './service-lines-core.ts';
 import { LIST_MODEL_SENTINEL_GROUP_CORE } from './group-core.ts';
 import { LIST_MODEL_SENTINEL_GROUP_NOTE_CORE, carryGroups, dropGroups, writeNoteGroups } from './group-note-core.ts';
 import { LIST_MODEL_SENTINEL_GROUP_CONTROLLER, createGroups, popCommand } from './group-controller.ts';
@@ -70,5 +70,5 @@ export const listModel: ListModel = {
   groups: { carry: carryGroups, drop: dropGroups, write: writeNoteGroups, create: createGroups, command: popCommand },          // 2026-11-27-1050 (the prompt stack)
   dialogs: { renamed: dialogRenamed, deleted: dialogDeleted, ctime: noteCtimeOf, fresh: dialogFresh, stamp: dialogStamp, prune: dialogPrune },          // 2026-11-21-1011
   review: { create: createReview, track: createTracker },          // 2026-11-20-1004
-  service: { fields: linesRequestFields, read: readLinesAnswer, version: LINES_SERVICE_VERSION, ask: askLinesNote, askBar: askLinesBar },          // 2026-11-20-1003
+  service: { fields: linesRequestFields, read: readLinesAnswer, version: LINES_SERVICE_VERSION, ask: askLinesNote, askBar: askLinesBar, setting: scriptSettingRow },          // 2026-11-20-1003
 };

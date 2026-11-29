@@ -6,7 +6,8 @@
 import { describePop, popTo, reconcile, type Group } from './group-core.ts';
 import { readGroups, type GroupOp } from './group-note-core.ts';
 import { drawPrompts } from './group-prompts-dom.ts';
-import { barOrderLine, drawnBarCount } from './bar-order-core.ts';
+import { barOrderLine, drawnBarCount, scoreFits, servedOrderLine } from './bar-order-core.ts';
+import type { ServedOrder } from './service-lines-core.ts';
 import { WAITING_LINE, parseList, render, replayGrammar, stopNotice, type ListStop, type ReplayCtx } from './sentence-list-core.ts';
 import { CUSTOM_BANNER, descriptionEditedByHand, isCustomNote } from './phrase-notes-core.ts';
 import { familyOfPath, type Family } from './note-family-core.ts';
@@ -45,6 +46,8 @@ export interface PopIo {
   note(path: string, message: string | null): void;
   /** Forget what the composer has pending for the note (a service suggestion, a request still out, the previewed sentences); `expire` also ends the open card. */
   clear(path: string, expire: boolean): void;
+  /** 2026-11-28-1055: one console line (the plugin's order and the service's differ). */
+  log?(line: string): void;
 }
 export interface Groups {
   /** The first Enter on `Pop.` (applied at once) or `Pop to N.` (the card; nothing is written). */
@@ -53,8 +56,9 @@ export interface Groups {
   apply(path: string, to: number | null): Promise<{ ok: boolean; disk?: string; message?: string }>;
   /** Esc: the card is dropped. */
   discard(path: string): void;
-  /** `{ bars }` for a phrase's card when the bar order before and after is known; `{}` otherwise. */
-  bars(path: string, text: string, next: readonly string[]): { bars?: string };
+  /** `{ bars }` for a phrase's card when the bar order before and after is known; `{}` otherwise. 2026-11-28-1055: `served` is the sentence service's own order for the bars drawn when it was asked: shown where the plugin has none; where both are there
+   *  and differ, the plugin's is shown and one console line names the difference. */
+  bars(path: string, text: string, next: readonly string[], served?: ServedOrder): { bars?: string };
   /** Draw the Prompts block of one composer panel from the note's text (reconciled in memory: looking writes nothing). Never throws. */
   draw(path: string, text: string | undefined, panel: HTMLElement, box: Card): void;
 }
@@ -116,11 +120,15 @@ export function createGroups(io: PopIo): Groups {
       return { ok: true, disk: '' };
     },
     discard(path) { pending.delete(path); },
-    bars(path, text, next) {
+    bars(path, text, next, served) {
       if (familyOfPath(path) !== 'phrase' || descriptionEditedByHand(text)) return {};          // (a hand edit waiting for Forge: the Score is not the list's)
       const ctx = { vault: io.vault() }, after = replayGrammar(next, 'phrase', ctx);
       if (after.stop !== null) return {};
-      const line = barOrderLine(drawnBarCount(io.pane(path)), replayGrammar(io.list(text, 'phrase'), 'phrase', ctx).params as PhraseParams | null, after.params as PhraseParams | null);
+      const count = drawnBarCount(io.pane(path)), before = replayGrammar(io.list(text, 'phrase'), 'phrase', ctx).params as PhraseParams | null;
+      const mine = barOrderLine(count, before, after.params as PhraseParams | null);
+      const theirs = served !== undefined && served.count === count && before !== null && scoreFits(count, before) ? servedOrderLine(count, served.order) : null;          // (a Score that changed since the question, or is behind the note, has other numbers)
+      if (mine !== null && theirs !== null && mine !== theirs) io.log?.(`bar order differs: the plugin has "${mine}" (shown), the service has "${theirs}"`);
+      const line = mine ?? theirs;
       return line === null ? {} : { bars: line };
     },
     draw(path, text, panel, box) {

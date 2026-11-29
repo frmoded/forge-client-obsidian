@@ -105,6 +105,8 @@ export interface ScoreFirstHooks {
   noteCtime?(path: string): number | undefined;
   /** 2026-11-15-1217: is the status line under the prompt box shown? Absent = the default view (the legacy switch decides). */
   showBoxStatus?(): boolean;
+  /** 2026-11-28-1055: the setting `Ask the service in script mode`. */
+  askInScriptMode?(): boolean;
 }
 
 export function registerScoreFirst(plugin: Plugin, hooks: ScoreFirstHooks): void {

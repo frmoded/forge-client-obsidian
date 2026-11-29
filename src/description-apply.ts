@@ -45,6 +45,7 @@ import type { StepPorts } from './typed-step-core.ts';
 import type { DuplicateResult } from './duplicate-note-core.ts';
 import type { CopyMark, UndoCopyResult } from './duplicate-undo-core.ts';
 import type { Proposal } from './composer-core.ts';
+import type { Provenance, ServedOrder, Gap } from './service-lines-core.ts';
 
 export interface DescriptionPorts {
   read(path: string): Promise<string>;
@@ -78,6 +79,8 @@ export interface DescriptionPorts {
   now?(): number;
   /** Ask the person to confirm a step that cannot be undone (Detach); absent = the step is not taken. */
   confirm?(message: string): Promise<boolean>;
+  /** 2026-11-28-1055: the setting `Ask the service in script mode`, asked at every sentence; absent or false = the request of lines mode, as before. */
+  askInScriptMode?(): boolean;
   /** 2026-11-17-2001: MUSIC_COMPOSER_AUTO_APPLY (default off): a sentence the grammar reads exactly skips the preview. */
   composerAutoApply?(): boolean;
   /** 2026-11-23-1018: the setting `Forge Description edits at once`. `false` = a hand-edited Description of a music list note WAITS for the Forge button (the strip says so); `true`, or no port (the unit rigs, lean): applied by itself after the debounce, as before. */
@@ -96,7 +99,7 @@ export interface DescriptionPorts {
   openNote?(id: string): void;
 }
 
-interface Ui { state: DescriptionState; message?: string; preview?: { params: GrammarParams; description: string; recipe: string; forSentence: string; /** 2026-11-21-1015: `Translate line N`: the plan REPLACES line N (1-based) of the list instead of being appended */ replaceAt?: number; /** the driver's words the line keeps beside it when the plan is applied (a translate: the box holds `Translate line N.`, the words are the waiting line's) */ said?: string; /** 2026-11-19-0970: for an arrangement or composition the sentence service's answer as canonical LINES to append (and the sentence they replace) */ lines?: string[]; replaces?: string }; busy?: boolean; /** the sentence was typed in the prompt box (nothing was written to the note: there is no Revert to offer) */ fromBox?: boolean; /** from the box: the Description ON DISK when the sentence was sent (a preview is applied only over that) */ base?: string }
+interface Ui { state: DescriptionState; message?: string; preview?: { params: GrammarParams; description: string; recipe: string; forSentence: string; /** 2026-11-28-1055: who wrote a script-mode answer (its group keeps it) */ by?: Provenance; /** 2026-11-21-1015: `Translate line N`: the plan REPLACES line N (1-based) of the list instead of being appended */ replaceAt?: number; /** the driver's words the line keeps beside it when the plan is applied (a translate: the box holds `Translate line N.`, the words are the waiting line's) */ said?: string; /** 2026-11-19-0970: for an arrangement or composition the sentence service's answer as canonical LINES to append (and the sentence they replace) */ lines?: string[]; replaces?: string }; busy?: boolean; /** the sentence was typed in the prompt box (nothing was written to the note: there is no Revert to offer) */ fromBox?: boolean; /** from the box: the Description ON DISK when the sentence was sent (a preview is applied only over that) */ base?: string }
 const basename = (path: string): string => path.replace(/^.*\//, '').replace(/\.md$/, '');
 /** 2026-11-19-0970 and 2026-11-19-0980: the three kinds whose Description is a list of canonical sentences (a phrase, an arrangement, a composition). 2026-11-19-0993 (stage 3): a BAR is a list too (front matter `lines:`), but it is not a `Family` (no grammar of the three, no Recipe, no Python, no stamps): it is routed by its PATH (`isBarPath`) to bar-list-controller.ts, which shares this controller's dialog, tracked write and box. */
 type ListFamily = Family;
@@ -299,13 +302,17 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
   const boxText = (path: string): string | undefined => { for (const b of boxes.values()) if (b.path === path) return b.handle.state().text; return undefined; };
   const setBoxBusy = (path: string, message: string | null): void => { for (const b of boxes.values()) if (b.path === path) b.handle.setBusy(message); };
   const setBoxNote = (path: string, message: string | null): void => { if (message !== null && ports.showBoxStatus && !ports.showBoxStatus()) return; for (const b of boxes.values()) if (b.path === path) b.handle.setNote(message); };        // 2026-11-15-1217: the status line is the legacy view; a clear (null) always goes through
+  // 2026-11-28-1055: SCRIPT MODE. The session's memory of an old service; a sentence the person has left (Esc, Detach) sends nothing more.
+  const scriptMemo = { old: false };
+  const gone = (path: string): boolean => disposed || cancelledAsk.has(path) || ui.get(path)?.state.kind === 'custom-note';
+  const scriptWay = (path: string) => (ports.askInScriptMode?.() === true ? { memo: scriptMemo, version: ports.serviceVersion, trace: pb, stop: () => gone(path) } : undefined);
   /** 2026-11-19-0993 (THE LIST MODEL, stage 3: BARS): a bar note is a list too (`lines:`); its half of this controller (bar-list-controller.ts) shares the dialog, the tracked write, the box and the trace lines. A bar is routed to it by its PATH (`isBarPath`), never by `familyOfPath`. */
   /** 2026-11-20-1003: a BAR sentence the bar grammar cannot read goes to the service (the request, the answer and the older-service words live in service-lines-core, behind the seam; lean: null = not offered). */
   const askBarLines = (path: string, sentence: string, list: readonly string[], check: Parameters<typeof listModel.service.read>[1]) => listModel.service.askBar({
     askPlan: ports.askPlan, configured: ports.configured, barNames: () => ports.barNames(), ownKey: () => ports.ownKey?.(), sentence, list, check, previous: asked.get(path),
-    remember: (q) => { if (q === null) asked.delete(path); else asked.set(path, q); }, asking: () => { say(path, { type: 'asking' }); ports.trace(askingServiceLine(basename(path))); }, trace: (o) => ports.trace(askedServiceLine(basename(path), o)),
+    remember: (q) => { if (q === null) asked.delete(path); else asked.set(path, q); }, asking: () => { cancelledAsk.delete(path); say(path, { type: 'asking' }); ports.trace(askingServiceLine(basename(path))); }, trace: (o) => ports.trace(askedServiceLine(basename(path), o)), script: scriptWay(path),
   });
-  const bar = listModel.createBarList({ review: fp, askLines: (path, sentence, list, check) => askBarLines(path, sentence, list, check), proc: (path, fn) => proc(path, fn), say: (path, ev) => say(path, ev), pb: (line) => pb(line), pbWarn: (line) => pbWarn(line), trace: (line) => ports.trace(line), setBoxNote: (path, m) => setBoxNote(path, m), endSuggestion: (path, state) => endSuggestion(path, state), basename });
+  const bar = listModel.createBarList({ review: fp, cancelled: (path) => cancelledAsk.has(path), askLines: (path, sentence, list, check) => askBarLines(path, sentence, list, check), proc: (path, fn) => proc(path, fn), say: (path, ev) => say(path, ev), pb: (line) => pb(line), pbWarn: (line) => pbWarn(line), trace: (line) => ports.trace(line), setBoxNote: (path, m) => setBoxNote(path, m), endSuggestion: (path, state) => endSuggestion(path, state), basename });
   /** The Description on disk, again, into every box of this note (a control wrote it, a hand edit, an apply): unapplied typing is never overwritten (the box offers the choice). */
   const refreshBoxes = async (path: string): Promise<void> => {
     if (disposed) return;
@@ -549,11 +556,12 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
   }
 
   // 2026-11-27-1050 (the prompt stack, behind the list-model seam): what a push says of itself, and the pop / Prompts block / bar-order line.
-  const pushed = (words: string, who: 'typed' | 'service' | 'menu'): GroupOp => ({ push: { words, who, ts: nowMs() } });
+  const pushed = (words: string, who: 'typed' | 'service' | 'menu', by?: Provenance): GroupOp => ({ push: { words, who, ts: nowMs(), ...by } });
   const groups = listModel.groups.create({
     read: (p) => ports.read(p), vault: () => ports.vault(), list: listOf, pane: paneOf, say, note: setBoxNote,
     commit: (p, family, next, base, record, op) => commitList(p, family, next, base, record, true, op),
     clear: (p, expire) => { previewed.delete(p); asked.delete(p); if (expire) endSuggestion(p, 'expired'); if (ui.get(p)?.fromBox) set(p, null); },          // (what the composer has pending; the strip of a hand edit is the note's own and is read again)
+    log: pb,
   });
 
   /** The grammar could not read the typed sentence in the list (or the line it would follow): the same strip, trace, dialog line and ONE request to the service as ever (the service only ever PREVIEWS). Returns the sentence the dialog said. */
@@ -683,7 +691,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
   };
   /** 2026-11-23-1027: the service asked for `words` ALONE, planned against the note as it is BEFORE line `n` of `list` (the lines that come first; the waiting words are not part of the request). Said in the dialog (`Asking the sentence service...`) and traced; the answer is NOT applied here.
    *  Shared by `Translate line N` and by a sentence typed while a waiting line is in the note. */
-  type LineAsk = { kind: 'not-built'; message: string } | { kind: 'question'; question: string } | { kind: 'refused'; message: string } | { kind: 'lines'; lines: string[]; outcome: Extract<Asked, { ok: true }> };
+  type LineAsk = { kind: 'not-built'; message: string } | { kind: 'question'; question: string } | { kind: 'refused'; message: string } | { kind: 'gap'; message: string } | { kind: 'lines'; lines: string[]; outcome: Extract<Asked, { ok: true }> };
   async function askAtLine(path: string, family: ListFamily, words: string, list: string[], n: number, cur: string): Promise<LineAsk> {
     const v = ports.vault();
     const req = family === 'phrase' ? buildPlanRequest({ sentence: words, barNames: ports.barNames(), phraseNames: ports.phraseNames(), ownKey: ports.ownKey?.() })
@@ -694,14 +702,14 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     const head = await replay(list.slice(0, n - 1), family, ctxFor(path)), headNote = writeListNote(cur, basename(path), family, head);          // the note as it is BEFORE line n: the service plans (and the grammar checks) against the lines that come first
     try {
       const a = await listModel.service.ask({
-        payload: req.payload, askPlan: (x) => ports.askPlan!(x as PlanPayload), fromBox: true, family, previous: asked.get(path), readNote: async () => (headNote.ok ? headNote.text : cur), pane: paneOf(path), vault: ports.vault(), ctx: ctxFor(path), draw: ports.drawSeed ?? defaultSeed,
+        payload: req.payload, askPlan: (x) => ports.askPlan!(x as PlanPayload), fromBox: true, family, previous: asked.get(path), readNote: async () => (headNote.ok ? headNote.text : cur), pane: paneOf(path), vault: ports.vault(), ctx: ctxFor(path), draw: ports.drawSeed ?? defaultSeed, script: scriptWay(path),
         legacy: async (res) => (family === 'phrase' ? interpretPlanResponse(res, req.payload.bars) : await askNewKind(res, req.payload)),
       });
       outcome = a; question = 'question' in a && a.question !== undefined ? a.question : null;
     } catch (e) { outcome = { ok: false, message: `Could not reach the transpile service (${(e as Error)?.message ?? e}). Check your connection and Settings → Forge Actions (Beta) → Transpile service URL.` }; }
     setBoxBusy(path, null);
     if (question !== null) return { kind: 'question', question };
-    if (outcome.ok === false) return { kind: 'refused', message: outcome.message };
+    if (outcome.ok === false) { if (!outcome.gap) return { kind: 'refused', message: outcome.message }; if (!gone(path)) fp?.gap(path, words, outcome.gap, cur); return { kind: 'gap', message: outcome.message }; }          // 2026-11-28-1055
     return { kind: 'lines', lines: outcome.lines ?? linesOfParams(outcome.params, family), outcome };
   }
   /** 2026-11-21-1015: `Translate line N.` - the service is asked for line N ALONE (its words, in lines mode); the answer is a PLAN (the suggestion in the dialog) that REPLACES the line when the person confirms; a refusal changes nothing; no call on save. */
@@ -719,6 +727,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     if (a.kind === 'question') { asked.set(path, { sentence: words, question: a.question }); return refuse(`The service asks: ${a.question}`); }
     asked.delete(path);
     if (a.kind === 'refused') return refuse(`The service refused: ${a.message}`);
+    if (a.kind === 'gap') return refuse(a.message);
     const outcome = a.outcome, lines = a.lines;
     if (lines.length === 0) return refuse('The service gave no sentence for that line.');
     const next = [...list.slice(0, n - 1), withSaid(lines[0], words), ...lines.slice(1), ...list.slice(n)];
@@ -726,9 +735,9 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     if (rp.stop !== null && rp.stop.index < n - 1 + lines.length) return refuse(`The suggestion does not fit this note: ${stopNotice(rp.stop, rp.applied)}`);
     const description = lines.join(' ');
     const state: DescriptionState = { kind: 'rejected', sentence: words, error: { message: '', line: n, column: 1 }, message: '' };
-    set(path, { state, fromBox: true, base: extractDescription(cur), preview: { params: outcome.params, forSentence: typed, said: words, description, recipe: '', lines, replaceAt: n, replaces: line } });
+    set(path, { state, fromBox: true, base: extractDescription(cur), preview: { params: outcome.params, forSentence: typed, said: words, description, recipe: '', lines, replaceAt: n, replaces: line, by: outcome.by } });
     ports.trace(askedServiceLine(basename(path), `translate line ${n}`));
-    setBoxNote(path, 'The service answered: the suggestion is in the dialog.'); say(path, { type: 'suggestion', description, recipe: '', replaces: line, ...groups.bars(path, cur, rp.list) });
+    setBoxNote(path, 'The service answered: the suggestion is in the dialog.'); say(path, { type: 'suggestion', description, recipe: '', replaces: line, ...groups.bars(path, cur, rp.list, n === list.length ? outcome.served : undefined) });          // (the service saw the lines before line n only)
     return { ok: true, proposal: { description, via: 'service', replaces: line } };
   }
   /** 2026-11-19-0970 - the composer's FIRST Enter in an arrangement or a composition: the typed sentence(s) APPENDED to the list (or in place of the sentence they replace), nothing written. */
@@ -825,7 +834,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
       const old = listOf(cur, family), at = pv.replaceAt - 1;
       if (old[at] === undefined) return fail('That line is not there any more; ask again.');
       const next = [...old.slice(0, at), ...lines, ...old.slice(at + 1)];
-      const done = await commitList(path, family, next, base, { before: old, added: lines, replaced: [{ index: at, sentence: old[at] }] }, false, { translate: { at, count: lines.length } });          // 2026-11-27-1050: inside the group that held the Waiting line
+      const done = await commitList(path, family, next, base, { before: old, added: lines, replaced: [{ index: at, sentence: old[at] }] }, false, { translate: { at, count: lines.length, by: pv.by } });          // 2026-11-27-1050: inside the group that held the Waiting line
       if (done.ok === false) return fail(done.message);
       told.delete(path); ports.trace(appliedLine(basename(path), done.change)); set(path, null); endSuggestion(path, 'applied');
       const d = await descriptionOf(path); for (const b of boxes.values()) if (b.path === path) b.handle.reset('');
@@ -836,7 +845,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     const svcLines = [...(pv.lines ?? [])]; if (svcLines.length > 0) svcLines[0] = withSaid(svcLines[0], pv.forSentence);          // 2026-11-21-1015 (provenance): the service's first line keeps the words the person typed
     const plan = await planAppend(before, family, svcLines, ctxFor(path));
     if (plan.ok === false) return fail(plan.message, 'plugin');
-    const done = await commitList(path, family, plan.list, base, { before, added: plan.added, replaced: plan.replaced }, false, u.fromBox ? pushed(pv.forSentence, 'service') : undefined);          // (a hand-edited Description answered by the service is not a push)
+    const done = await commitList(path, family, plan.list, base, { before, added: plan.added, replaced: plan.replaced }, false, u.fromBox ? pushed(pv.forSentence, 'service', pv.by) : undefined);          // (a hand-edited Description answered by the service is not a push)
     if (done.ok === false) return fail(done.message);
     told.delete(path); ports.trace(appliedLine(basename(path), done.change)); set(path, null);
     if (u.fromBox) { endSuggestion(path, 'applied'); const d = await descriptionOf(path); for (const b of boxes.values()) if (b.path === path) b.handle.reset(''); say(path, { type: 'applied', change: done.change, description: d ?? plan.list.join(' ') }); setBoxNote(path, 'Applied.'); return { ok: true, disk: '' }; }
@@ -920,7 +929,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     };
   }
 
-  type Asked = { ok: true; params: GrammarParams; /** 2026-11-20-1003: the service answered in canonical LINES (already checked by the grammar, seeds drawn): they are the plan itself */ lines?: string[]; droppedNotice?: string } | { ok: false; message: string };
+  type Asked = { ok: true; params: GrammarParams; /** 2026-11-20-1003: the service answered in canonical LINES (already checked by the grammar, seeds drawn): they are the plan itself */ lines?: string[]; droppedNotice?: string; by?: Provenance; served?: ServedOrder } | { ok: false; message: string; gap?: Gap };
   /** 2026-11-12-1206: the service's answer for an ARRANGEMENT or a COMPOSITION sentence, read by the plugin's own validators and the vault's lists, gated on the service version, and (a composition) checked for loops through the vault. */
   async function askNewKind(res: { status: number; json: unknown }, payload: PlanPayload): Promise<Asked> {
     const family = payload.family!;
@@ -958,7 +967,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
       // 2026-11-20-1003 (THE SENTENCE SERVICE AS THE FLUENT FRONT END): a sentence typed in the composer goes with the grammar table, the note's own lines and the Score's bar numbers, and may be answered with CANONICAL LINES
       // (each one checked by the grammar before anything is shown) or ONE clarifying question; an answer with neither is the old plan, read as it always was. The work is in service-lines-core (behind the seam); lean asks the old way.
       const a = await listModel.service.ask({
-        payload: req.payload, askPlan: (x) => ports.askPlan!(x as PlanPayload), fromBox: u.fromBox, family, previous: asked.get(path), readNote: () => ports.read(path), pane: paneOf(path), vault: ports.vault(), ctx: ctxFor(path), draw: ports.drawSeed ?? defaultSeed,
+        payload: req.payload, askPlan: (x) => ports.askPlan!(x as PlanPayload), fromBox: u.fromBox, family, previous: asked.get(path), readNote: () => ports.read(path), pane: paneOf(path), vault: ports.vault(), ctx: ctxFor(path), draw: ports.drawSeed ?? defaultSeed, script: scriptWay(path),
         legacy: async (res) => (code = res.status, family === 'phrase' ? interpretPlanResponse(res, req.payload.bars) : await askNewKind(res, req.payload)),
       });
       outcome = a; question = 'question' in a && a.question !== undefined ? a.question : null;
@@ -995,8 +1004,12 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
       if (now.fromBox) { askMessage.set(path, m); setBoxNote(path, question); say(path, { type: 'notice', message: m }); }
       return;
     }
-    ports.trace(askedServiceLine(basename(path), outcome.ok === false ? `refused: ${outcome.message}` : `${outcome.params.kind}`));
-    if (outcome.ok === false) { fp?.svc(path, code, outcome.message); set(path, { state: now.state, message: outcome.message, ...(now.fromBox ? { fromBox: true, base: now.base } : {}) }); if (now.fromBox) { askMessage.set(path, `The service refused: ${outcome.message}`); setBoxNote(path, `The service refused: ${outcome.message}`); say(path, { type: 'refused', message: outcome.message }); } return; }
+    ports.trace(askedServiceLine(basename(path), outcome.ok === false ? outcome.gap ? 'gap' : `refused: ${outcome.message}` : `${outcome.params.kind}`));          // (a gap is traced by its name only)
+    if (outcome.ok === false) {
+      const gap = outcome.gap, words = gap ? outcome.message : `The service refused: ${outcome.message}`;
+      if (gap) { droppedAsk.add(path); fp?.gap(path, sentence, gap); } else fp?.svc(path, code, outcome.message);          // 2026-11-28-1055: a GAP is never applied and keeps no waiting line (nothing changes by itself); it is kept for review with the proposal
+      set(path, { state: now.state, message: outcome.message, ...(now.fromBox ? { fromBox: true, base: now.base } : {}) }); if (now.fromBox) { askMessage.set(path, words); setBoxNote(path, words); say(path, gap ? { type: 'notice', message: words } : { type: 'refused', message: outcome.message }); } return;
+    }
     const name = basename(path);
     const recipe = (outcome.params.kind === 'arrangement' || outcome.params.kind === 'composition' ? familyRecipeSteps(outcome.params) : phraseRecipeSteps(outcome.params as PhraseParams)).join('\n');
     // 2026-11-19-0970: for an arrangement or a composition the service's plan is the CANONICAL LINES of what the typed sentence says; they are appended to the note's list (a Description edited by hand that the grammar could not read: the whole list)
@@ -1012,10 +1025,10 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
         return;
       }
       const replaces = plan.replaced.map((r) => r.sentence).join(' ');
-      listed = { description: (now.fromBox ? plan.added : plan.list).join(' '), lines, ...(replaces !== '' ? { replaces } : {}), ...groups.bars(path, cur, plan.list) };
+      listed = { description: (now.fromBox ? plan.added : plan.list).join(' '), lines, ...(replaces !== '' ? { replaces } : {}), ...groups.bars(path, cur, plan.list, outcome.served) };
     }
     const shown = listed?.description ?? describe(outcome.params);
-    set(path, { state: now.state, ...(now.fromBox ? { fromBox: true, base: now.base } : {}), preview: { params: outcome.params, forSentence: sentence, description: shown, recipe, ...(listed ? { lines: listed.lines, ...(listed.replaces ? { replaces: listed.replaces } : {}) } : {}) } });
+    set(path, { state: now.state, ...(now.fromBox ? { fromBox: true, base: now.base } : {}), preview: { params: outcome.params, forSentence: sentence, description: shown, recipe, by: outcome.by, ...(listed ? { lines: listed.lines, ...(listed.replaces ? { replaces: listed.replaces } : {}) } : {}) } });
     if (now.fromBox && outcome.droppedNotice !== undefined) say(path, { type: 'notice', message: outcome.droppedNotice });
     if (now.fromBox) { setBoxNote(path, 'The service answered: the suggestion is in the dialog.'); say(path, { type: 'suggestion', description: shown, recipe, ...(listed?.replaces ? { replaces: listed.replaces } : {}), ...(listed?.bars ? { bars: listed.bars } : {}) }); }
     if (family === 'phrase') void phraseDescription(name, outcome.params as PhraseParams);
@@ -1069,10 +1082,11 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
   /** The service, once, for a sentence the grammar did not accept (the same gates as ever); its answer is the proposal the composer shows, or why there is none. (2026-11-19-0970: the tail of previewFromBoxCore, shared with the list.) */
   async function askTail(path: string, sentence: string, rejectedText: string): Promise<PreviewResult> {
     const gateLine = `service gate: askPlan=${ports.askPlan === undefined ? 'absent' : 'present'} configured=${ports.configured === undefined ? 'unset' : String(ports.configured())}`;
+    droppedAsk.delete(path);
     if (ports.askPlan === undefined) { pbWarn(gateLine); const m = 'The sentence service is not available in this build.'; say(path, { type: 'notice', message: m }); fp?.fail(path, sentence, 'none', m); return { ok: false, message: `${rejectedText} ${m}` }; }
     if (ports.configured?.() === false) { pbWarn(gateLine); const m = 'The sentence service is not set up: add its URL and token in Settings → Forge Actions (Beta).'; say(path, { type: 'notice', message: m }); fp?.fail(path, sentence, 'not-set-up', m); return { ok: false, message: `${rejectedText} ${m}` }; }
     pb(gateLine);
-    askMessage.delete(path); droppedAsk.delete(path);
+    askMessage.delete(path);
     await ask(path);
     if (cancelledAsk.delete(path)) { fp?.fail(path, sentence, 'cancelled'); return { ok: false, message: 'Cancelled.' }; }
     const after = ui.get(path);

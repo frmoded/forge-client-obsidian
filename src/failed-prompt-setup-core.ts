@@ -3,7 +3,7 @@
 // planBarAppend for a bar). The Obsidian side (the ItemView, the commands, the setting, the adapter) is src/failed-prompt-view.ts.
 /** 2026-11-19-0997: this module is the LIST MODEL's (music-composer code, reached only through src/list-model-selected.ts). */
 export const LIST_MODEL_SENTINEL_FAILED_PROMPT_SETUP_CORE = 'forge-list-model-core:failed-prompt-setup-core';
-import { failureList, type FailKind, type FailedRecord, type FailureInput } from './failed-prompt-core.ts';
+import { failureList, type FailKind, type FailedGap, type FailedRecord, type FailureInput } from './failed-prompt-core.ts';
 import { createFailedStore, type FailedStore, type FileAdapter } from './failed-prompt-store.ts';
 import type { ReviewTabPorts } from './failed-prompt-tab-dom.ts';
 import { planAppend } from './sentence-list-core.ts';
@@ -29,13 +29,15 @@ export interface NoteFailureInput {
   /** The note's open pane: its Score's drawn bars are counted (only the number is kept). */
   pane?: HTMLElement | undefined;
   grammar: { message: string; column: number } | null; service: FailureInput['service'];
+  /** 2026-11-28-1055: the proposal of a gap */
+  gap?: FailedGap;
 }
 /** Hand one failure to the queue's port: nothing happens when there is no port. Never throws into the composer. */
 export function noteFailure(port: FailedPromptsPort | undefined, i: NoteFailureInput): void {
   try {
     const lines = i.family === 'bar' ? [...(i.lines ?? [])] : listOfNote(i.cur ?? '', i.family, i.vault as GrammarVault).list;
     const host = i.pane?.querySelector('.forge-rhythm-score-host'); const n = host === null || host === undefined ? 0 : host.querySelectorAll('g.measure').length;
-    port?.record({ kind: i.family, sentence: i.sentence, lines, barCount: i.family === 'bar' || n === 0 ? null : n, grammarError: i.grammar, service: i.service });
+    port?.record({ kind: i.family, sentence: i.sentence, lines, barCount: i.family === 'bar' || n === 0 ? null : n, grammarError: i.grammar, service: i.service, ...(i.gap !== undefined ? { gap: i.gap } : {}) });
   } catch { /* a queue that cannot take a record never breaks the composer */ }
 }
 
@@ -99,8 +101,11 @@ export interface Tracker {
   /** A write went through: the next failure of the same sentence is a new one. */
   forget(path: string): void;
   known(sentence: string): string[] | null;
-  /** A BAR sentence that ended unprocessed: `how` is 'unoffered' (no service here), 'cancelled', or the refusal (`status` as in `svc`). */
-  bar(path: string, sentence: string, lines: readonly string[], grammar: { message: string; column: number } | null, how: 'unoffered' | 'cancelled' | { status?: number; text: string }): void;
+  /** A BAR sentence that ended unprocessed: `how` is 'unoffered' (no service here), 'cancelled', the refusal (`status` as in `svc`), or a gap. */
+  bar(path: string, sentence: string, lines: readonly string[], grammar: { message: string; column: number } | null, how: 'unoffered' | 'cancelled' | { status?: number; text: string } | { gap: FailedGap }): void;
+  /** 2026-11-28-1055: the service answered with a GAP: ONE record now, with the proposal (also while a refusal would be held, and also when this sentence was recorded for another reason). `cur` = the note's text for a sentence the composer did not
+   *  refuse here (`Translate line N`, a sentence typed after a waiting line): no grammar verdict goes with it. */
+  gap(path: string, sentence: string, gap: FailedGap, cur?: string): void;
 }
 /** What the tracker reads of the controller's ports (the controller passes its own `ports`). */
 export interface TrackerPorts { failedPrompts?: FailedPromptsPort | undefined; askPlan?: unknown; vault(): GrammarVault; panes(): Array<{ path: string; contentEl: HTMLElement }> }
@@ -111,7 +116,7 @@ export function createTracker(ports: TrackerPorts, familyOf: (path: string) => F
   const port = ports.failedPrompts;
   if (port === undefined) return null;
   const d = { family: (path: string): Exclude<FailKind, 'bar'> | null => { const f = familyOf(path); return f === 'bar' ? null : f; }, vault: () => ports.vault(), pane: (path: string) => ports.panes().find((p) => p.path === path)?.contentEl, offered: (): 'none' | 'not-set-up' => (ports.askPlan === undefined ? 'none' : 'not-set-up') };
-  const rejected = new Map<string, { message: string; column: number; cur: string }>(), ended = new Map<string, { result: string; text: string }>(), last = new Map<string, string>();
+  const rejected = new Map<string, { message: string; column: number; cur: string }>(), ended = new Map<string, { result: string; text: string }>(), last = new Map<string, string>(), gaps = new Map<string, string>();
   const fail = (path: string, sentence: string, result: string, text = ''): void => {
     const r = rejected.get(path), family = d.family(path);
     if (r === undefined || family === null || last.get(path) === sentence) return;
@@ -122,12 +127,19 @@ export function createTracker(ports: TrackerPorts, familyOf: (path: string) => F
     rejected: (path, plan, cur) => { rejected.set(path, { message: plan.message, column: plan.column, cur }); },
     svc: (path, how, text = '') => { if (how === null) ended.delete(path); else ended.set(path, { result: how === 'none' ? 'none' : resultOf(how), text }); },
     fail, ended: (path, sentence) => { const e = ended.get(path); if (e !== undefined) fail(path, sentence, e.result, e.text); },
-    forget: (path) => { last.delete(path); },
+    forget: (path) => { last.delete(path); gaps.delete(path); },
+    gap: (path, sentence, gap, cur) => {
+      const r = cur === undefined ? rejected.get(path) : undefined, note = cur ?? r?.cur, family = d.family(path);
+      if (note === undefined || family === null || (gaps.get(path) === sentence && last.get(path) === sentence)) return;          // (once, while it is the last sentence recorded here and was recorded as a gap)
+      gaps.set(path, sentence); last.set(path, sentence);
+      noteFailure(port, { family, sentence, cur: note, vault: d.vault(), pane: d.pane(path), grammar: r === undefined ? null : { message: r.message, column: r.column }, service: { result: 'gap', text: '' }, gap });
+    },
     known: (s) => port.known(s),
     bar: (path, sentence, lines, grammar, how) => {
-      const key = `bar:${path}`; if (last.get(key) === sentence) return; last.set(key, sentence);
-      const service = how === 'unoffered' ? { result: d.offered(), text: '' } : how === 'cancelled' ? { result: 'cancelled', text: '' } : { result: resultOf(how.status), text: how.text };
-      noteFailure(port, { family: 'bar', sentence, lines, grammar, service: service as never });
+      const gap = typeof how === 'object' && 'gap' in how ? how.gap : undefined;
+      const key = `bar:${path}`, mark = gap === undefined ? sentence : `gap: ${sentence}`; if (last.get(key) === mark) return; last.set(key, mark);
+      const service = how === 'unoffered' ? { result: d.offered(), text: '' } : how === 'cancelled' ? { result: 'cancelled', text: '' } : 'gap' in how ? { result: 'gap', text: '' } : { result: resultOf(how.status), text: how.text };
+      noteFailure(port, { family: 'bar', sentence, lines, grammar, service: service as never, ...(gap !== undefined ? { gap } : {}) });
     },
   };
 }

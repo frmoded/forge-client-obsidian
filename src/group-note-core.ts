@@ -5,7 +5,7 @@
 //
 // Pure: text in, text out (no `obsidian`, no vault). Only that block is ever changed; every other byte of the note stays. A `groups:` key that Forge did not write (anything but a list whose every item is a string that opens with `{"p":`) is FOREIGN:
 // it is never read and never changed. A broken entry of Forge's own ends the stack there. An old plugin ignores the key and keeps its lines (its writers keep every front matter line they do not own).
-import { isGroup, pushGroup, reconcile, translateGroups, type Group, type Who } from './group-core.ts';
+import { isGroup, pushGroup, reconcile, translateGroups, type Group, type PushMeta } from './group-core.ts';
 import { parseList, type ListKind } from './sentence-list-core.ts';
 import { extractDescription } from './v2-note-core.ts';
 
@@ -78,8 +78,8 @@ export function carryGroups(text: string, kind: ListKind): string {
 
 /** What a write does to the stack beyond carrying it: a push (a new group), a translation inside a group, or a stack to put back (`set`: undo, redo, pop). `expect`: write only while the stack on disk is this one; `list`: only if the note then says this list. */
 export interface GroupOp {
-  push?: { words: string; who: Who; ts: number };
-  translate?: { at: number; count: number };
+  push?: PushMeta;
+  translate?: { at: number; count: number; /** 2026-11-28-1055: who wrote a script-mode answer */ by?: { model?: string; card?: string } };
   set?: Group[];
   expect?: string;
   list?: readonly string[];
@@ -95,6 +95,6 @@ export function writeNoteGroups(cur: string, written: string, before: readonly s
   const was = reconcile(stored.groups, before), after = listIn(written, kind);
   if (op.expect !== undefined && JSON.stringify(was) !== op.expect) return null;
   if (op.list !== undefined && JSON.stringify(after) !== JSON.stringify(op.list)) return null;
-  const next = op.push !== undefined ? pushGroup(was, before, after, op.push) : op.translate !== undefined ? translateGroups(was, before, after, op.translate.at, op.translate.count) : reconcile(op.set ?? was, after);
+  const next = op.push !== undefined ? pushGroup(was, before, after, op.push) : op.translate !== undefined ? translateGroups(was, before, after, op.translate.at, op.translate.count, op.translate.by) : reconcile(op.set ?? was, after);
   return { text: writeGroups(written, next), undo: { before: was, after: next } };
 }

@@ -5,7 +5,7 @@
 /** 2026-11-19-0997: this module is the LIST MODEL's (music-composer code, reached only through src/list-model-selected.ts). */
 export const LIST_MODEL_SENTINEL_FAILED_PROMPT_TAB_DOM = 'forge-list-model-core:failed-prompt-tab-dom';
 import { setSrLabel } from './sr-label-core.ts';
-import { pendingOf, resolve, unresolve, type FailKind, type FailedRecord, type ResolutionInput } from './failed-prompt-core.ts';
+import { gapWords, pendingOf, resolve, unresolve, type FailKind, type FailedRecord, type ResolutionInput } from './failed-prompt-core.ts';
 
 export interface ReviewTabPorts {
   enabled(): boolean;
@@ -142,6 +142,7 @@ export function mountReviewTab(host: HTMLElement, ports: ReviewTabPorts): Review
       else { const ol = el('ol', 'forge-review-lines'); for (const l of item.lines) ol.appendChild(el('li', 'forge-review-line', l)); card.appendChild(ol); }
       const ge = item['grammar-error']; card.appendChild(el('p', 'forge-review-grammar', ge === null ? 'The grammar said: nothing was recorded.' : `The grammar said: ${ge.message} (column ${ge.column})`));
       const sr = item['service-result']; card.appendChild(el('p', 'forge-review-service', `The service: ${sr.result}${sr.text !== '' ? ` — ${sr.text}` : ''}`));
+      if (item.gap !== undefined) card.appendChild(el('p', 'forge-review-gap', `The service's proposal: ${gapWords(item.gap).join('; ')}`));          // 2026-11-28-1055: the words of the failure list; text, never markup
       host.appendChild(card);
       const actions = el('div', 'forge-review-actions forge-review-row');
       for (const a of ACTIONS) actions.appendChild(mk(`forge-review-act forge-review-act-${a.key}`, a.label, () => { void act(a); }));

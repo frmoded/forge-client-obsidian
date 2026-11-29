@@ -47,6 +47,8 @@ export interface DescriptionHooks {
   noteCtime?: DescriptionPorts['noteCtime'];
   /** 2026-11-15-1217: is the status line under the box shown (the legacy view)? */
   showBoxStatus?: () => boolean;
+  /** 2026-11-28-1055: see DescriptionPorts.askInScriptMode. */
+  askInScriptMode?: DescriptionPorts['askInScriptMode'];
   /** 2026-11-17-2001: the composer's switch (MUSIC_COMPOSER_AUTO_APPLY, default off) and its "+" menu. */
   composerAutoApply?: DescriptionPorts['composerAutoApply'];
   descriptionAtOnce?: DescriptionPorts['descriptionAtOnce'];          // 2026-11-23-1018
@@ -78,6 +80,7 @@ export function descriptionPortsFor(env: DescriptionEnv, hooks: DescriptionHooks
     ...(hooks.noteCtime ? { noteCtime: hooks.noteCtime } : {}),
     ...(hooks.showBoxStatus ? { showBoxStatus: hooks.showBoxStatus } : {}),
     ...(hooks.composerAutoApply ? { composerAutoApply: hooks.composerAutoApply } : {}),
+    askInScriptMode: hooks.askInScriptMode,
     ...(hooks.descriptionAtOnce ? { descriptionAtOnce: hooks.descriptionAtOnce } : {}),
     ...(hooks.composerMenu ? { composerMenu: hooks.composerMenu } : {}),
     ...(env.confirm ? { confirm: env.confirm } : {}),

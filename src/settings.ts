@@ -72,6 +72,8 @@ export interface ForgeSettings {
   dialogRatio: number;
   /** 2026-11-20-1002: `Preview before applying` (default OFF): off = ONE Enter applies a sentence the grammar reads completely; on = the first Enter shows what would be written and the second applies (the old behaviour). Replaces the old auto-apply key (a stored one is ignored). */
   previewBeforeApplying: boolean;
+  /** 2026-11-28-1055: `Ask the service in script mode` (default ON): a sentence the grammar cannot read goes to the sentence service in script mode (its own grammar card; the request carries data only). OFF: lines mode, as before. */
+  askServiceInScriptMode: boolean;
   /** 2026-11-23-1018: ON = a hand edit of a music list note's Description is applied by itself after you stop typing (the old behaviour); OFF (default) = it waits for the Forge button. */
   forgeDescriptionAtOnce: boolean;
   /** 2026-11-20-1004: `Keep unprocessed sentences for review` (default OFF): a sentence typed in a composer that neither the grammar nor the sentence service could turn into canonical lines is kept in a local file in this plugin's own folder, for the review tab. Nothing leaves the machine. */
@@ -101,6 +103,7 @@ export const DEFAULT_SETTINGS: ForgeSettings = {
   previewBeforeApplying: false,
   forgeDescriptionAtOnce: false,
   keepUnprocessedSentences: false,
+  askServiceInScriptMode: true,
 };
 
 export class ForgeSettingTab extends PluginSettingTab {
@@ -260,6 +263,8 @@ export class ForgeSettingTab extends PluginSettingTab {
             await this.plugin.saveSettings();
           })
       );
+
+    listModel.service.setting(() => new Setting(containerEl), this.plugin);          // 2026-11-28-1055: `Ask the service in script mode` (music edition only)
 
     if (listModel.present) new Setting(containerEl)          // 2026-11-20-1004: music edition only (the composer's list model)
       .setName('Keep unprocessed sentences for review')

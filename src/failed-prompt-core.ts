@@ -12,19 +12,25 @@ export const FP_LIMITS = { sentence: 500, lines: 50, line: 300, record: 8192, te
 
 export type FailKind = 'phrase' | 'arrangement' | 'composition' | 'bar';
 const KINDS: readonly FailKind[] = ['phrase', 'arrangement', 'composition', 'bar'];
-export type ServiceOutcome = 'none' | 'refused' | 'cancelled' | 'not-set-up' | `error:${string}`;
-const OUTCOME = /^(none|refused|cancelled|not-set-up|error:[A-Za-z0-9._-]{1,20})$/;
+export type ServiceOutcome = 'none' | 'refused' | 'cancelled' | 'not-set-up' | 'gap' | `error:${string}`;
+const OUTCOME = /^(none|refused|cancelled|not-set-up|gap|error:[A-Za-z0-9._-]{1,20})$/;
+/** 2026-11-28-1055: what the service said the grammar cannot say yet (`wanted`), the nearest lines it has and the sentence it could learn. Limits: each text 300 characters, at most 5 closest lines. */
+export interface FailedGap { wanted: string; closest: string[]; proposed: string }
+export const GAP_LIMITS = { text: 300, closest: 5 } as const;
 
 export interface Resolution { kind: 'lines' | 'teach' | 'not-a-request' | 'ask'; lines?: string[]; note?: string; question?: string; time: string }
 export type ResolutionInput = { kind: 'lines'; lines: string[] } | { kind: 'teach'; note: string } | { kind: 'not-a-request' } | { kind: 'ask'; question: string };
 export interface FailedRecord {
   id: string; time: string; build: string; 'vault-id': string; kind: FailKind; sentence: string; lines: string[]; 'bar-count': number | null;
   'grammar-error': { message: string; column: number } | null; 'service-result': { result: ServiceOutcome; text: string }; resolution: Resolution | null;
-  /** Present only when something was cut: which fields (`sentence`, `lines`, `grammar-error`, `service-text`). */
+  /** 2026-11-28-1055: present only on the record of a gap (every rewrite of the queue carries it). */
+  gap?: FailedGap;
+  /** Present only when something was cut: which fields (`sentence`, `lines`, `grammar-error`, `service-text`, `gap`). */
   cut?: string[];
 }
 export interface FailureInput {
   kind: FailKind; sentence: string; lines: readonly string[]; barCount: number | null; grammarError: { message: string; column: number } | null; service: { result: ServiceOutcome; text?: string };
+  gap?: FailedGap;
 }
 
 // eslint-disable-next-line no-control-regex
@@ -42,13 +48,22 @@ export function makeRecord(input: FailureInput, meta: { id: string; time: string
   const result = (OUTCOME.test(String(input.service?.result)) ? input.service.result : 'none') as ServiceOutcome;
   let text = clean(input.service?.text); if (text.length > FP_LIMITS.text) { text = text.slice(0, FP_LIMITS.text); cut.push('service-text'); }
   const bc = input.barCount;
+  const note = (what: string) => { if (!cut.includes(what)) cut.push(what); };
+  const gapText = (v: unknown): string => { const t = clean(v); if (t.length <= GAP_LIMITS.text) return t; note('gap'); return t.slice(0, GAP_LIMITS.text); };
+  let gap: FailedGap | undefined;
+  if (input.gap !== undefined && input.gap !== null) {
+    let closest = (Array.isArray(input.gap.closest) ? input.gap.closest : []).filter((l): l is string => typeof l === 'string');
+    if (closest.length > GAP_LIMITS.closest) { closest = closest.slice(0, GAP_LIMITS.closest); note('gap'); }
+    gap = { wanted: gapText(input.gap.wanted), closest: closest.map(gapText), proposed: gapText(input.gap.proposed) };
+  }
   const r: FailedRecord = {
     id: meta.id, time: meta.time, build: clean(meta.build).slice(0, FP_LIMITS.build), 'vault-id': meta.vaultId, kind: KINDS.includes(input.kind) ? input.kind : 'phrase', sentence, lines,
-    'bar-count': typeof bc === 'number' && Number.isFinite(bc) && bc >= 0 ? Math.floor(bc) : null, 'grammar-error': ge, 'service-result': { result, text }, resolution: null,
+    'bar-count': typeof bc === 'number' && Number.isFinite(bc) && bc >= 0 ? Math.floor(bc) : null, 'grammar-error': ge, 'service-result': { result, text }, resolution: null, ...(gap !== undefined ? { gap } : {}),
   };
-  const note = (what: string) => { if (!cut.includes(what)) cut.push(what); };
-  while (bytes({ ...r, ...(cut.length > 0 ? { cut } : {}) }) > FP_LIMITS.record && r.lines.length > 0) { r.lines = r.lines.slice(0, Math.max(0, r.lines.length - 5)); note('lines'); }
-          // the other fields are capped (sentence 500, grammar words 500, service text 500, build 100, ids short): without lines a record always fits
+  const over = (): boolean => bytes({ ...r, ...(cut.length > 0 ? { cut } : {}) }) > FP_LIMITS.record;
+  while (over() && r.lines.length > 0) { r.lines = r.lines.slice(0, Math.max(0, r.lines.length - 5)); note('lines'); }
+  while (over() && gap !== undefined && gap.closest.length > 0) { gap.closest.pop(); note('gap'); }
+          // the other fields are capped (sentence 500, grammar words 500, service text 500, build 100, ids short, a gap's two texts 300): without lines and closest lines a record always fits
   return cut.length > 0 ? { ...r, cut } : r;
 }
 
@@ -68,10 +83,12 @@ function recordOf(v: unknown): FailedRecord | null {
   const res = isObj(v.resolution) && typeof v.resolution.kind === 'string' && typeof v.resolution.time === 'string' ? (v.resolution as unknown as Resolution) : null;
   const sr = isObj(v['service-result']) && OUTCOME.test(String(v['service-result'].result)) ? { result: v['service-result'].result as ServiceOutcome, text: typeof v['service-result'].text === 'string' ? v['service-result'].text : '' } : { result: 'none' as ServiceOutcome, text: '' };
   const ge = isObj(v['grammar-error']) && typeof v['grammar-error'].message === 'string' ? { message: v['grammar-error'].message, column: Number(v['grammar-error'].column) || 0 } : null;
+  const str = (x: unknown): string => (typeof x === 'string' ? x : ''), g = v.gap;
+  const gap: FailedGap | null = isObj(g) ? { wanted: str(g.wanted), closest: Array.isArray(g.closest) ? g.closest.filter((l): l is string => typeof l === 'string') : [], proposed: str(g.proposed) } : null;          // 2026-11-28-1055
   return {
     id: v.id, time: v.time, build: typeof v.build === 'string' ? v.build : '', 'vault-id': typeof v['vault-id'] === 'string' ? v['vault-id'] : '', kind: v.kind as FailKind, sentence: v.sentence,
     lines: v.lines.filter((l): l is string => typeof l === 'string'), 'bar-count': typeof v['bar-count'] === 'number' ? v['bar-count'] : null, 'grammar-error': ge, 'service-result': sr, resolution: res,
-    ...(Array.isArray(v.cut) ? { cut: v.cut.filter((c): c is string => typeof c === 'string') } : {}),
+    ...(gap !== null ? { gap } : {}), ...(Array.isArray(v.cut) ? { cut: v.cut.filter((c): c is string => typeof c === 'string') } : {}),
   };
 }
 /** The records of a queue file, in file order; a line that is not a record is skipped and counted (a blank line is neither). */
@@ -118,7 +135,19 @@ export function failureList(records: readonly FailedRecord[], top: number): stri
   for (const r of records) { const k = normalise(r.sentence); const c = counts.get(k); if (c === undefined) counts.set(k, { n: 1, first: r.time }); else { c.n++; if (r.time < c.first) c.first = r.time; } }
   const rows = [...counts.entries()].sort((a, b) => b[1].n - a[1].n || a[1].first.localeCompare(b[1].first));
   const shown = rows.slice(0, Math.max(1, top));
-  return [`Failed sentences (top ${shown.length} of ${rows.length} different, ${records.length} in all)`, ...shown.map(([k, c]) => `${c.n}\t${k}`)].join('\n');
+  return [`Failed sentences (top ${shown.length} of ${rows.length} different, ${records.length} in all)`, ...shown.map(([k, c]) => `${c.n}\t${k}`), ...proposalLines(records)].join('\n');
+}
+/** 2026-11-28-1055: a gap's proposal in words: what the failure list and the review tab both say. */
+export const gapWords = (g: FailedGap): string[] => [`wanted: ${clean(g.wanted)}`, `proposed: ${clean(g.proposed)}`, ...(g.closest.length > 0 ? [`closest: ${g.closest.map((l) => `"${clean(l)}"`).join(', ')}`] : [])];
+/** 2026-11-28-1055: the proposals of the gaps, oldest first, one per sentence and proposed sentence, ALL of them (the top-N cut is for the counts); nothing when there is no gap. */
+function proposalLines(records: readonly FailedRecord[]): string[] {
+  const seen = new Map<string, string[]>();
+  for (const r of byTime(records)) {
+    const g = r.gap; if (g === undefined) continue;
+    const k = normalise(r.sentence), key = JSON.stringify([k, g.proposed]);
+    if (!seen.has(key)) seen.set(key, [k, ...gapWords(g).map((w) => `\t${w}`)]);
+  }
+  return seen.size === 0 ? [] : [`Proposals of the sentence service for what cannot be said yet (${seen.size}):`, ...[...seen.values()].flat()];
 }
 
 /** The RESOLVED records, oldest first, one JSON line each (what `failed-prompts-resolved.jsonl` holds). */

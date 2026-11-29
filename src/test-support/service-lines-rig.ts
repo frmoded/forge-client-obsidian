@@ -19,13 +19,15 @@ export const OWN_KEY = 'sk-ant-OWNKEY-0123456789abcdef0123456789abcdef';
 
 export type Req = Record<string, unknown>;
 export type Svc = (req: Req) => { status: number; json: unknown } | Promise<{ status: number; json: unknown }>;
-export function rig(opts: { path?: string; note?: string; service: Svc; drawn?: number; configured?: boolean; names?: Array<string | null>; /** 2026-11-27-1050: `false` = the setting `Preview before applying` */ autoApply?: boolean }) {          // 2026-11-24-1033: `names` = the note name the Score gives each drawn bar (the phrase tab paints it on the measure); null = that bar has none; absent = the Score gives none (as before)
+export function rig(opts: { path?: string; note?: string; service: Svc; drawn?: number; configured?: boolean; names?: Array<string | null>; /** 2026-11-27-1050: `false` = the setting `Preview before applying` */ autoApply?: boolean;
+  /** 2026-11-28-1055: the setting `Ask the service in script mode` as the plugin hands it over (absent = no port: the rig asks in lines mode, as every older test); `hooks`: more of the plugin's hooks (the failure list's port, the /health version) */ scriptMode?: boolean | (() => boolean); hooks?: Record<string, unknown>; /** 2026-11-28-1055: files laid over the rig's vault */ files?: Record<string, string> }) {          // 2026-11-24-1033: `names` = the note name the Score gives each drawn bar (the phrase tab paints it on the measure); null = that bar has none; absent = the Score gives none (as before)
   const path = opts.path ?? PH;
   const store = new Map<string, string>();
   for (const b of PHRASE_VAULT.bars) store.set(`bars/${b}.md`, PLAYGROUND_BARS[b] ?? PLAYGROUND_BARS['bar_001']);
   for (const [n, t] of Object.entries(PLAYGROUND_PHRASES)) store.set(`phrases/${n}.md`, asListNote(t, n));
   store.set('arrangements/arr_001.md', emptyArrangementNote('arr_001')); store.set('kits/rock.md', '---\ntype: data\ncontent_type: json\n---\n'); store.set('kits/latin.md', '---\ntype: data\ncontent_type: json\n---\n');
   store.set(path, opts.note ?? (path.startsWith('arrangements/') ? emptyArrangementNote('x') : path.startsWith('bars/') ? PLAYGROUND_BARS['bar_001'] : emptyPhraseNote('x')).replace(/^---\n/, `---\nnotes_to_self: ${SECRET_BODY}\n`));
+  for (const [k, v] of Object.entries(opts.files ?? {})) store.set(k, v);
   const requests: Req[] = []; const traces: string[] = [];
   const panes: Array<{ path: string; contentEl: HTMLElement; tab?: boolean }> = [];
   const ports = {
@@ -39,6 +41,8 @@ export function rig(opts: { path?: string; note?: string; service: Svc; drawn?: 
       planConfigured: () => opts.configured !== false,
       composerAutoApply: () => opts.autoApply !== false,
       ownKey: () => OWN_KEY,
+      ...(opts.scriptMode === undefined ? {} : { askInScriptMode: typeof opts.scriptMode === 'function' ? opts.scriptMode : () => opts.scriptMode as boolean }),
+      ...(opts.hooks ?? {}),
     } as never),
     drawSeed: () => 7,
   };

@@ -32,7 +32,7 @@ export interface Group {
   /** The lines of the list right after the push, and the fingerprint of those lines with `w` and `rep`. */
   len: number; h: string;
 }
-export interface PushMeta { words: string; who: Who; ts: number }
+export interface PushMeta { words: string; who: Who; ts: number; /** 2026-11-28-1055: who wrote a script-mode answer */ model?: string; card?: string }
 
 /** The words a group keeps: the SAME sanitiser as `(you said: ...)`, with the stack's own limit. */
 export const promptWords = (raw: string): string => saidText(raw, PROMPT_MAX);
@@ -116,7 +116,7 @@ function entry<T>(base: Pick<Group, 'p' | 'who' | 'ts' | 'model' | 'card'>, befo
 /** The stack after a push: the groups `before` still agrees with, then this one (none when the push changed nothing). */
 export function pushGroup(groups: readonly Group[], before: readonly string[], after: readonly string[], meta: PushMeta): Group[] {
   const kept = reconcile(groups, before);
-  const g = entry({ p: promptWords(meta.words), who: meta.who, ts: meta.ts }, before, after, asText);
+  const g = entry({ p: promptWords(meta.words), who: meta.who, model: meta.model, card: meta.card, ts: meta.ts }, before, after, asText);
   return g === null ? kept : [...kept, g];
 }
 
@@ -129,9 +129,9 @@ export function popTo(groups: readonly Group[], list: readonly string[], keep: n
 
 /**
  * "Translate line N": line `at` (0-based) of `before` became the `count` lines of `after` at the same place. Every group keeps its own lines: wherever the Waiting line stood, in the list as it is and in the lists under the later groups, the translated
- * lines stand now (a line the write only reworded is followed the same way), and each entry is made again from those.
+ * lines stand now (a line the write only reworded is followed the same way), and each entry is made again from those. 2026-11-28-1055: `by` (a script-mode answer) is written on the group that wrote the Waiting line.
  */
-export function translateGroups(groups: readonly Group[], before: readonly string[], after: readonly string[], at: number, count: number): Group[] {
+export function translateGroups(groups: readonly Group[], before: readonly string[], after: readonly string[], at: number, count: number, by?: Pick<Group, 'model' | 'card'>): Group[] {
   if (after.length !== before.length - 1 + count) return reconcile(groups, after);
   type Line = { t: string };
   const lines: Line[] = before.map((t) => ({ t }));
@@ -145,7 +145,8 @@ export function translateGroups(groups: readonly Group[], before: readonly strin
   const out: Group[] = [];
   for (let j = 0; j < held.groups.length; j++) {
     const g = held.groups[j], full = j === held.groups.length - 1 ? lines : held.befores[j + 1];
-    const g2 = entry(g, as(held.befores[j].slice(0, g.len - g.n + g.rep.length)), as(full.slice(0, g.len)), (x) => x.t);
+    const mine = full.slice(0, g.len).includes(lines[at]) && !held.befores[j].includes(lines[at]);          // this group wrote the line that is translated
+    const g2 = entry(mine ? { ...g, ...by } : g, as(held.befores[j].slice(0, g.len - g.n + g.rep.length)), as(full.slice(0, g.len)), (x) => x.t);
     if (g2 === null) break;
     out.push(g2);
   }

@@ -19,6 +19,19 @@ export function drawnBarCount(pane: ParentNode | null | undefined): number | nul
 }
 
 const stepsOf = (p: PhraseParams): StructureOp[] => (p.kind === 'transform' ? p.ops.filter(isStructureOp) : (p.ops ?? []));
+const barsSaid = (count: number, order: ReadonlyArray<number | string>): string | null => {
+  const said = `bars ${Array.from({ length: count }, (_, i) => i + 1).join(' ')} become ${order.join(' ')}`;
+  return said.length > BAR_ORDER_MAX ? null : said;
+};
+/** Is the Score on screen (`count` bars) the note's own: do the head and the old steps give that many? A Take's source is not counted here (the Score's own count stands). */
+export function scoreFits(count: number, before: PhraseParams): boolean {
+  const head = before.kind === 'extend' || before.kind === 'morph' ? before.bars : before.kind === 'mix' ? 1 : null;
+  try { return head === null || traceSteps(head, stepsOf(before)).length === count; } catch { return false; }
+}
+/** 2026-11-28-1055: the SERVICE's order of the bars (`simulated_order`: a bar by its position among the `count` drawn, a replacing bar by its name), in the same words; null for a bar that is not among them or a line too long to show. */
+export function servedOrderLine(count: number, order: ReadonlyArray<number | string>): string | null {
+  return order.some((x) => typeof x === 'number' && (x < 1 || x > count)) ? null : barsSaid(count, order);
+}
 /** The head: everything of the params but the steps, the replaced bars and the tempo (none of which says which bars the head makes). */
 const headOf = (p: PhraseParams): string => JSON.stringify({ ...p, ops: 0, overrides: 0, tempo_change_pct: 0 });
 
@@ -31,12 +44,9 @@ export function barOrderLine(count: number | null, before: PhraseParams | null, 
   if (Object.keys((after as { overrides?: object }).overrides ?? {}).length > 0) return null;
   const old = stepsOf(before), all = stepsOf(after), added = all.slice(old.length);
   if (added.length === 0 || JSON.stringify(all.slice(0, old.length)) !== JSON.stringify(old)) return null;
-  const head = before.kind === 'extend' || before.kind === 'morph' ? before.bars : before.kind === 'mix' ? 1 : null;          // (a Take's source is not counted here: the Score's own count stands)
+  if (!scoreFits(count, before)) return null;          // the Score is not the note's: it is behind
   try {
-    if (head !== null && traceSteps(head, old).length !== count) return null;          // the Score is not the note's: it is behind
     for (let k = 0; k < added.length; k++) { const at = (added[k] as { after?: number | 'end' }).after; if (typeof at === 'number' && at > traceSteps(count, added.slice(0, k)).length) return null; }          // (a place past the last bar: the engine refuses it, the trace would not)
-    const order = traceSteps(count, added).map((o) => o.head ?? 'new');
-    const line = `bars ${Array.from({ length: count }, (_, i) => i + 1).join(' ')} become ${order.join(' ')}`;
-    return line.length > BAR_ORDER_MAX ? null : line;
+    return barsSaid(count, traceSteps(count, added).map((o) => o.head ?? 'new'));
   } catch { return null; }          // a step the bars on screen do not have
 }

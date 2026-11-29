@@ -160,5 +160,7 @@ export interface ListModel {
     ask: typeof import('./service-lines-core.ts').askLinesNote;
     /** The bar composer's ask. Lean: null (the service is not offered for a bar). */
     askBar: typeof import('./service-lines-core.ts').askLinesBar;
+    /** 2026-11-28-1055: the settings page's row `Ask the service in script mode`. Lean: no row. */
+    setting: typeof import('./service-lines-core.ts').scriptSettingRow;
   };
 }

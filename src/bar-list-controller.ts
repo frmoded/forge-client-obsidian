@@ -32,7 +32,9 @@ export interface BarListDeps {
   /** 2026-11-20-1003: a sentence the bar grammar cannot read goes to the sentence service (the description controller owns the request); every line it answers is checked by `check` (the bar grammar) before it is shown. null = the service is not offered. */
   /** 2026-11-20-1004: the failed-prompt review queue's tracker (null/absent = no queue): a sentence that ended unprocessed, and the personal table. */
   review?: import('./failed-prompt-setup-core.ts').Tracker | null;
-  askLines?(path: string, sentence: string, list: readonly string[], check: (accepted: readonly string[], line: string) => Promise<string | null>): Promise<import('./service-lines-core.ts').LinesRead | null>;
+  askLines?(path: string, sentence: string, list: readonly string[], check: (accepted: readonly string[], line: string) => Promise<string | null>): Promise<import('./service-lines-core.ts').LinesRead | import('./service-lines-core.ts').GapRead | null>;
+  /** 2026-11-28-1055: has the person left the sentence that was asked (Esc)? */
+  cancelled?(path: string): boolean;
 }
 
 export interface BarAppendOpts {
@@ -158,6 +160,10 @@ export function createBarList(deps: BarListDeps) {
         if (asked !== null) {
           if (asked.kind === 'refused') { deps.review?.bar(path, text, insp.list, ge, { ...(asked.status !== undefined ? { status: asked.status } : {}), text: asked.message }); deps.say(path, { type: 'refused', message: asked.message, by: 'plugin' }); deps.setBoxNote(path, asked.message); return { ok: false, message: asked.message }; }
           if (asked.kind === 'question') { const m = `The service asks: ${asked.question}`; deps.say(path, { type: 'notice', message: m }); deps.setBoxNote(path, asked.question); return { ok: false, message: m }; }
+          if (asked.kind === 'gap') {          // 2026-11-28-1055: never applied; said, and kept for review with the proposal (an answer after Esc is a cancel)
+            if (deps.cancelled?.(path) === true) { deps.review?.bar(path, text, insp.list, ge, 'cancelled'); return { ok: false, message: 'Cancelled.' }; }
+            deps.review?.bar(path, text, insp.list, ge, { gap: asked.gap }); deps.say(path, { type: 'notice', message: asked.message }); deps.setBoxNote(path, asked.message); return { ok: false, message: asked.message };
+          }
           if (asked.kind === 'lines') {
             const sp = planBarAppend(insp.list, asked.lines);
             if (sp.ok === false) { deps.say(path, { type: 'refused', message: sp.message, by: 'plugin' }); return { ok: false, message: sp.message }; }
