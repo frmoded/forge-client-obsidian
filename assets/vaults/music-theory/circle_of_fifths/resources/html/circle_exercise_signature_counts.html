@@ -56,9 +56,11 @@
   #detail, #prompt { min-height: 34px; margin: 2px 0 0; font-size: 12px; line-height: 16px; color: var(--ink); }
   #prompt { min-height: 36px; font-size: 13px; line-height: 18px; margin: 3px 0 0; }
   .seg { cursor: default; }
+  .seg.open { cursor: pointer; }                                                                      /* 2026-11-29-1061: an empty slot can be tapped */
   .seg.empty path { fill: #FBFAF6; stroke-dasharray: 2 3; }
   .seg.minor.empty path { fill: #F4F2EC; }
   .seg.empty.lit path { fill: var(--highlight); stroke: var(--ink); stroke-width: 2; stroke-dasharray: none; }
+  .seg.empty.lit:focus-visible path { stroke: var(--accent); stroke-width: 3; }                       /* the keyboard's place shows on the lit slot too */
   #prompt { min-height: 92px; margin-top: 0; }                                                        /* the first thing on the page: a margin on it would collapse through the body and add a scroll */
   .wrongbtn { background: #F6C9CB; border-color: var(--wrong); }
   input { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--axis); border-radius: 6px; padding: 4px 8px; min-height: 30px; width: 130px; }
@@ -74,7 +76,7 @@
 <div class="row" id="typedrow"><label for="typed">Or type it</label><input id="typed" type="text" autocomplete="off" maxlength="20" aria-label="Type the count, for example 3 sharps or 2 flats"><button type="button" id="typedgo">Enter</button></div>
 <svg id="strip" role="img" aria-label="Piano keys" aria-hidden="true" style="display:none"></svg>
 <svg id="staff" role="img" aria-label="Treble staff"></svg>
-<div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: major keys on the outer ring, their relative minors on the inner ring, and an empty count in each sector"></svg></div>
+<div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: major keys on the outer ring, their relative minors on the inner ring, and an empty count in each sector. Tap a key with an empty count to count it next"></svg></div>
 <div class="row"><button type="button" id="startover">Start over</button></div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
 </div>
@@ -84,15 +86,16 @@
   .fig-cap .t { font-size: 15px; line-height: 19px; font-weight: 600; color: #2B2B2B; }
   .fig-cap .l { font-size: 12px; line-height: 17px; margin-top: 2px; color: #555555; }
 </style>
-<div class="fig-cap"><div class="t">Exercise: add the sharps and flats</div><div class="l">Tap or type how many sharps or flats each key has, going round the wheel</div></div>
+<div class="fig-cap"><div class="t">Exercise: add the sharps and flats</div><div class="l">Tap any key, count the sharps or flats in its scale, then tap or type the number</div></div>
 <!-- caption END -->
 <script>
 (function () {
   "use strict";
-  // 2026-11-23-1025 - the CIRCLE EXERCISE "add the number of sharps or flats"; 2026-11-24-1038: ONE level, the only goal is to build the circle of fifths. The wheel is complete (both rings) and every sector has an empty count. The lit sector is asked, starting at C: tap or type its count
-  // (0 at C, one more sharp per step clockwise up to 6 at F-sharp, one more flat per step counter-clockwise up to 6 at G-flat; 5 flats at D-flat). The staff shows the signature of the lit sector. A wrong count says in words which note changed, or which way round the wheel goes, and costs
-  // nothing: there is no limit and no way to give up. The exercise ends when every count is in, and then the whole rule is said in words. Start over clears the counts. It shares its blocks with the other circle gadgets, byte for byte (pinned by a test): the scale core, the scale view and the
-  // staff block (the signature drawing of the key to signature exercise), the circle core and the wheel; the ring core and the ring page are shared with the other two ring exercises. Memory only; no sound.
+  // 2026-11-23-1025 - the CIRCLE EXERCISE "add the number of sharps or flats"; 2026-11-24-1038: ONE level, the only goal is to build the circle of fifths. The wheel is complete (both rings) and every sector has an empty count. The lit key is asked, C first: count the sharps or flats of its
+  // major scale, then tap or type the count. 2026-11-29-1061: ANY ORDER (tap any key with an empty count and it is the one asked); the staff shows the MAJOR SCALE of the asked key, its seven notes going up, each sharp or flat before its note and no key signature, so counting them gives the
+  // answer; the words say the count comes from that scale (the wheel is mentioned once, after the work). Six o'clock shows F-sharp major first, and a tap on it while it is lit switches the staff to G-flat major and back. A wrong count points at the scale and costs nothing: there is no limit
+  // and no way to give up. The exercise ends when every count is in. Start over clears the counts. It shares its blocks with the other circle gadgets, byte for byte (pinned by a test): the scale core, the scale view (whose staff draws the scale) and the staff block (the empty staff at
+  // the end), the circle core and the wheel; the ring core, the ring pick block and the ring page are shared with the other two ring exercises. Memory only; no sound.
   // ---- pure functions (no DOM; the node harness exports them) ------------------------------------------------------------------------------------------
     var BASE = 60, LOW = 60, HIGH = 84, A4_HZ = 440, STEP_SECONDS = 0.45, NOTE_LEN = 0.7;                 // the strip is C4..C6; a scale sits on the tonic's pitch class in the octave from C4 (so the staff and the strip agree)
   function midiToHz(m) { return A4_HZ * Math.pow(2, (m - 69) / 12); }
@@ -271,16 +274,35 @@
   function rgMinorTitle(k) { return k === 6 ? ciMinorName(6, false) + "/" + ciMinorName(6, true) + " minor" : ciMinorTitle(k, false); }
   function rgHalfSteps(n) { return RG_NUMBER_WORDS[n] + (n === 1 ? " half step" : " half steps"); }
   // ==== circle ring core END =======================================================================================================================
+  // ==== circle ring pick BEGIN (2026-11-29-1061) ==================================================================================================
+  // The SAME block is in the three ring exercises (a test pins them identical). Pure: no DOM. Which slot is asked, in any order: the one you tapped, while it is empty; with nothing tapped, the first empty one clockwise from C. `done` is one true / false per sector (already answered).
+  // A tap on a slot returns "picked" (it is asked now; moving to another slot drops the wrong marks and the sentence about them, which belong to the slot left), "taken" (it is answered: nothing changes) or "ignored" (no such slot, or the exercise is over).
+  function rgFirstEmpty(done) { var i; for (i = 0; i < done.length; i++) if (!done[i]) return i; return -1; }
+  function rgAsked(done, pick) { return pick !== null && done[pick] === false ? pick : rgFirstEmpty(done); }
+  function rgPick(s, done, k) {
+    if (s.phase !== "playing" || done[k] === undefined) return { state: s, event: "ignored" };
+    if (done[k]) return { state: s, event: "taken" };
+    return { state: rgCopy(s, k === rgAsked(done, s.pick) ? { pick: k } : { pick: k, wrong: [], note: "" }), event: "picked" };
+  }
+  // ==== circle ring pick END =======================================================================================================================
   // ==== signature counts core BEGIN (2026-11-23-1025, one level 2026-11-24-1038) =================================================================
-  // One exercise, pure. The slots are the twelve sectors clockwise from C (0 to 11); each takes a signed count (sharps positive, flats negative: 3 sharps is +3). A right count is free; a wrong count says in words which note changed or which way round the wheel goes and costs nothing;
-  // every count in = "done". Six o'clock takes 6 sharps (F-sharp) or 6 flats (G-flat): one key, two names.
+  // One exercise, pure. The slots are the twelve sectors clockwise from C (0 to 11); each takes a signed count (sharps positive, flats negative: 3 sharps is +3). The slot asked is the ring pick block's: the one tapped (`pick`), else the first empty one. A right count is free and goes into
+  // the slot asked; a wrong count points at the major scale on the staff and costs nothing; every count in = "done". Six o'clock takes 6 sharps (F-sharp) or 6 flats (G-flat): one key, two names; `flat6` = the staff shows the G-flat spelling.
   var C3_COUNTS = [0, 1, 2, 3, 4, 5, 6, -1, -2, -3, -4, -5, -6], C3_WORDS = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7 };
   function c3Start() {
     var counts = [], k;
     for (k = 0; k < 12; k++) counts.push(null);
-    return { counts: counts, wrong: [], note: "", say: "", phase: "playing" };
+    return { counts: counts, wrong: [], note: "", say: "", pick: null, flat6: false, phase: "playing" };
   }
-  function c3Next(s) { var i; for (i = 0; i < 12; i++) if (s.counts[i] === null) return i; return -1; }
+  function c3Filled(s) { return s.counts.map(function (c) { return c !== null; }); }
+  function c3Next(s) { return rgAsked(c3Filled(s), s.pick); }
+  // A tap on a sector of the wheel. On six o'clock while it is the one asked: the other spelling ("spelling"; the wrong counts stay wrong, the sentences about the other scale go). Else the ring pick block; a new key asked drops the last sentence and goes back to F-sharp.
+  function c3Pick(s, k) {
+    var asked = c3Next(s);
+    if (s.phase === "playing" && k === 6 && asked === 6) return { state: rgCopy(s, { pick: 6, flat6: !s.flat6, note: "", say: "" }), event: "spelling" };
+    var r = rgPick(s, c3Filled(s), k);
+    return r.event === "picked" && k !== asked ? { state: rgCopy(r.state, { say: "", flat6: false }), event: "picked" } : r;
+  }
   // What was typed, as a signed count: "3 sharps", "3#", "3♯", "2 flats", "2b", "0", "none", "three sharps"; null when it is not a count.
   function c3Parse(text) {
     var t = String(text).toLowerCase().replace(/\s+/g, " ").trim(), m, n;
@@ -289,23 +311,26 @@
     n = /^\d$/.exec(m[1]) ? Number(m[1]) : C3_WORDS[m[1]];
     return n === 0 ? 0 : /^(♭|b|flats?|f)$/.exec(m[2]) ? -n : n;
   }
-  function c3Steps(c) { return c <= 6 ? c : 12 - c; }
+  // The scale on the staff: the seven notes of the major key's scale going up (the circle core spells them, one letter per degree), the first in the octave from middle C.
+  function c3StaffNotes(c, alt) { return { notes: ciScale(c, alt), midis: scaleMidis(ciPc(c), "major", "up", BASE).slice(0, 7) }; }
+  function c3StaffLabel(c, alt) { return "Treble staff: the " + ciKeyWords(c, alt) + " scale, going up: " + ciScale(c, alt).map(noteWords).join(", "); }
   function c3Wrong(s, signed) {
-    var c = c3Next(s), steps = c3Steps(c), dir = c <= 6 ? 1 : -1, way = dir > 0 ? "clockwise" : "counter-clockwise", other = dir > 0 ? "counter-clockwise" : "clockwise", thing = dir > 0 ? "sharps" : "flats", otherThing = dir > 0 ? "flats" : "sharps", unit = steps === 1 ? " step " : " steps ";
-    if (c === 0) return "C is at the top of the wheel, where the sharps and the flats start: it has none.";
-    if (c === 6) return rgSlotName(6) + " is 6 steps from C either way round: 6 sharps clockwise (" + ciName(6, false) + "), or 6 flats counter-clockwise (" + ciName(6, true) + ").";
-    if (signed === 0 || (signed > 0) !== (dir > 0)) return ciName(c, false) + " is " + steps + unit + way + " from C: " + way + " the keys add " + thing + ", " + other + " they add " + otherThing + ".";
-    return ciChangeText(ciChange(dir > 0 ? c - 1 : c + 1, dir)) + " From C it is " + steps + unit + way + ", and each step " + way + " adds one " + thing.slice(0, -1) + ".";
+    var c = c3Next(s), n = ciSigned(c, s.flat6), scale = "the " + ciKeyTitle(c, s.flat6) + " scale", thing = n > 0 ? "sharp" : "flat";
+    if (n === 0) return "Look at " + scale + " on the staff: count the notes that carry a sharp or a flat.";
+    if (signed === 0) return "Some notes of " + scale + " carry a " + thing + ". Count them on the staff.";
+    if ((signed > 0) !== (n > 0)) return "No note of " + scale + " carries a " + (n > 0 ? "flat" : "sharp") + ". Count the notes that carry a " + thing + ".";
+    return "Count again: the notes of " + scale + " that carry a " + thing + ".";
   }
+  // The right count, explained by the notes of the scale that carry a sharp or a flat, in the order of the scale.
   function c3Said(c, signed) {
-    if (c === 6) return signed < 0 ? ciKeyTitle(6, true) + " has 6 flats; " + ciKeyTitle(6, false) + ", the same key, has 6 sharps." : ciKeyTitle(6, false) + " has 6 sharps; " + ciKeyTitle(6, true) + ", the same key, has 6 flats.";
-    return ciKeyTitle(c, false) + " has " + ciCountWords(c, false) + ".";
+    var alt = c === 6 && signed < 0, marked = ciScale(c, alt).filter(function (n) { return n.a !== 0; }).map(noteName), words = "The " + ciKeyTitle(c, alt) + " scale has " + ciCountWords(c, alt) + (marked.length ? ": " + marked.join(", ") : "") + ".";
+    return c === 6 ? words + " " + ciKeyTitle(6, !alt) + ", the same key, has " + ciCountWords(6, !alt) + "." : words;
   }
   function c3Tap(s, signed) {
     if (s.phase !== "playing" || s.wrong.indexOf(signed) >= 0) return { state: s, event: "ignored" };
     var c = c3Next(s);
     if (c === 6 ? Math.abs(signed) === 6 : signed === ciSigned(c, false)) {
-      var counts = s.counts.slice(); counts[c] = signed; var ns = rgCopy(s, { counts: counts, wrong: [], note: "", say: c3Said(c, signed) }), done = c3Next(ns) < 0;
+      var counts = s.counts.slice(); counts[c] = signed; var ns = rgCopy(s, { counts: counts, wrong: [], note: "", say: c3Said(c, signed), pick: null, flat6: false }), done = c3Next(ns) < 0;
       return { state: rgCopy(ns, { phase: done ? "done" : "playing" }), event: done ? "built" : "right" };
     }
     return { state: rgCopy(s, { wrong: s.wrong.concat([signed]), note: c3Wrong(s, signed), say: "" }), event: "wrong" };
@@ -314,17 +339,24 @@
     var sharps = [], flats = [], k;
     for (k = 1; k <= 6; k++) sharps.push(ciName(k, false) + " " + k);
     for (k = 1; k <= 6; k++) flats.push(ciName(12 - k, k === 6) + " " + k);
-    return ciName(0, false) + " has no sharps or flats. Clockwise each step adds a sharp: " + sharps.join(", ") + ". Counter-clockwise each step adds a flat: " + flats.join(", ") + ". " + ciName(6, false) + " and " + ciName(6, true) + " are the same key.";
+    return "Sharps and flats come from the scale: count the notes of a key's major scale that carry one. " + ciName(0, false) + " has none. Sharps: " + sharps.join(", ") + ". Flats: " + flats.join(", ") + ". " + ciName(6, false) + " and " + ciName(6, true) + " are the same key. Notice: round the wheel from C, the counts step by one.";
+  }
+  function c3Ask(s) {
+    var c = c3Next(s);
+    return rgMajorTitle(c) + " is lit. Count the sharps or flats in its scale on the staff, then tap or type the count." + (c === 6 ? " The staff shows " + ciKeyTitle(6, s.flat6) + "; tap that sector again for " + ciKeyTitle(6, !s.flat6) + "." : "");
   }
   function c3Prompt(s) {
     if (s.phase === "done") return "Exercise done. " + c3Answer();
-    return "Exercise: add the number of sharps or flats. " + rgMajorTitle(c3Next(s)) + " is lit: tap or type its count." + (s.note ? " " + s.note : s.say ? " " + s.say : "");
+    return "Exercise: add the number of sharps or flats. " + c3Ask(s) + (s.note ? " " + s.note : s.say ? " " + s.say : "");
   }
-  function c3Announce(s, event) {
-    var start = "Add the number of sharps or flats. C major is lit.";
-    if (event === "start") return start;
-    if (event === "again") return "Started over. " + start;
+  function c3Announce(s, event, sector) {
+    var start = function () { return "Add the number of sharps or flats. " + c3Ask(s); };
+    if (event === "start") return start();
+    if (event === "again") return "Started over. " + start();
     if (event === "right") return "Right. " + s.say + " Next: " + rgMajorTitle(c3Next(s)) + ".";
+    if (event === "picked") return c3Ask(s);
+    if (event === "spelling") return "The staff shows " + ciKeyTitle(6, s.flat6) + ".";
+    if (event === "taken") return rgMajorTitle(sector) + " already has its count.";
     if (event === "wrong") return "Not that count. " + s.note;
     if (event === "built") return "Done. " + c3Answer();
     return "";
@@ -334,7 +366,7 @@
     module.exports = { BASE: BASE, SC_SCALES: SC_SCALES, scaleNotes: scaleNotes, spellScale: spellScale, scHeptatonic: scHeptatonic, noteName: noteName, noteWords: noteWords,
       CIRCLE_TONICS: CIRCLE_TONICS, ciPc: ciPc, ciMinorPc: ciMinorPc, ciTonic: ciTonic, ciScale: ciScale, ciSigned: ciSigned, ciSignature: ciSignature, ciName: ciName, ciKeyTitle: ciKeyTitle, ciKeyWords: ciKeyWords, ciCountText: ciCountText, ciCountWords: ciCountWords,
       rgShuffle: rgShuffle, rgUp: rgUp, rgIntervalWords: rgIntervalWords, rgSlotName: rgSlotName, rgMinorSlotName: rgMinorSlotName,
-      C3_COUNTS: C3_COUNTS, c3Start: c3Start, c3Next: c3Next, c3Parse: c3Parse, c3Tap: c3Tap, c3Answer: c3Answer, c3Prompt: c3Prompt, c3Announce: c3Announce };
+      C3_COUNTS: C3_COUNTS, c3Start: c3Start, c3Next: c3Next, c3Pick: c3Pick, c3Parse: c3Parse, c3Tap: c3Tap, c3Answer: c3Answer, c3Prompt: c3Prompt, c3Announce: c3Announce, c3StaffNotes: c3StaffNotes, c3StaffLabel: c3StaffLabel };
     return;
   }
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
@@ -436,10 +468,12 @@
   }
   // ==== circle wheel END ===========================================================================================================================
   // ==== circle ring page BEGIN (2026-11-23-1025, one level 2026-11-24-1038) ======================================================================
-  // The SAME block is in the three ring exercises (a test pins them identical). Browser only. What the three pages share: the one button, Start over, the wheel made inert (a ring exercise is answered with the keys below the wheel, so a sector is not a button),
+  // The SAME block is in the three ring exercises (a test pins them identical). Browser only. What the three pages share: the one button, Start over, the wheel's keyboard (2026-11-29-1061: the sectors of ONE ring, the one being built, are buttons with one tab stop; the other ring takes no focus),
   // and the labels of the wheel: a slot is empty until its key is placed. Nothing here reacts to the pointer resting on it.
   function rgStartOver(fn) { $("startover").addEventListener("click", fn); }
-  function rgInert(segs) { ["major", "minor"].forEach(function (r) { segs[r].forEach(function (g) { g.removeAttribute("tabindex"); g.setAttribute("role", "img"); }); }); }
+  function rgKeyboardRing(segs, ring) { ["major", "minor"].forEach(function (r) { if (r !== ring) segs[r].forEach(function (g) { g.removeAttribute("tabindex"); g.setAttribute("role", "img"); }); }); }
+  // The ring's one tab stop goes to sector k (the one asked), unless the focus is in the ring: then it stays where the person left it.
+  function rgTabStop(list, k) { if (k < 0 || list.indexOf(document.activeElement) >= 0) return; list.forEach(function (g, i) { g.setAttribute("tabindex", i === k ? "0" : "-1"); }); }
   // The text of every slot, kept from the wheel's own drawing: name(ring, sector, "none" | "full"), count(sector, shown).
   function rgLabels(segs) {
     var L = { major: [], minor: [] };
@@ -456,7 +490,13 @@
     };
   }
   // ==== circle ring page END ======================================================================================================================
-  var segs = buildWheel($("wheel"), { counts: true, onPick: function () {} }); rgInert(segs); var labels = rgLabels(segs);
+  var segs = buildWheel($("wheel"), { counts: true, onPick: function (ring, k) { apply(c3Pick(state, k), k); } }); rgKeyboardRing(segs, "major"); var labels = rgLabels(segs);
+  // The scale on the staff, drawn by the scale view: no key signature, each sharp or flat before its note. The scale view rings the first and the LAST note it is given as the key note; here the last is the seventh, so its ring is taken off.
+  function c3DrawScale(c, alt) {
+    var p = c3StaffNotes(c, alt); drawStaff(p.notes, p.midis);
+    staff.querySelector('.head[data-index="6"]').setAttribute("class", "head");
+    staff.setAttribute("aria-label", c3StaffLabel(c, alt));
+  }
   var countBtns = {};
   C3_COUNTS.forEach(function (n) {
     var b = document.createElement("button"); b.type = "button"; b.id = "count-" + (n < 0 ? "f" + -n : n > 0 ? "s" + n : "0"); b.textContent = n === 0 ? "0" : Math.abs(n) + (n > 0 ? "♯" : "♭"); b.setAttribute("aria-label", n === 0 ? "No sharps or flats" : Math.abs(n) + (n > 0 ? " sharp" : " flat") + (Math.abs(n) === 1 ? "" : "s"));
@@ -470,16 +510,17 @@
   }
   $("typedgo").addEventListener("click", typedGo);
   $("typed").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); typedGo(); } });
-  function apply(r) { if (r.event === "ignored") return; state = r.state; render(c3Announce(state, r.event)); }
+  function apply(r, sector) { if (r.event === "ignored") return; state = r.state; render(c3Announce(state, r.event, sector)); }
   function render(announce) {
     var done = state.phase === "done", next = c3Next(state), k, cls;
     for (k = 0; k < 12; k++) {
       labels.count(k, state.counts[k] !== null);
-      cls = (state.counts[k] !== null ? " found" : " empty") + (!done && k === next ? " lit" : "");
+      cls = (state.counts[k] !== null ? " found" : done ? " empty" : " empty open") + (!done && k === next ? " lit" : "");
       segs.major[k].setAttribute("class", "seg major" + cls); segs.minor[k].setAttribute("class", "seg minor" + cls);
-      segs.major[k].setAttribute("aria-label", ciKeyTitle(k, false) + (state.counts[k] !== null ? ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false)) : ", empty count")); segs.minor[k].setAttribute("aria-label", ciMinorTitle(k, false));
+      segs.major[k].setAttribute("aria-label", ciKeyTitle(k, false) + (state.counts[k] !== null ? ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false)) : ", empty count" + (!done && k === next ? ", lit" : ""))); segs.minor[k].setAttribute("aria-label", ciMinorTitle(k, false));
     }
-    if (done || next < 0) { ciStaffBase(); staff.setAttribute("aria-label", "Treble staff, empty"); } else ciDrawSignature(next, false, "Treble staff: the key signature of the lit sector (count its sharps or flats)");
+    if (done || next < 0) { ciStaffBase(); staff.setAttribute("aria-label", "Treble staff, empty"); } else c3DrawScale(next, state.flat6);
+    rgTabStop(segs.major, next);
     C3_COUNTS.forEach(function (n) { var b = countBtns[n]; b.disabled = done; b.setAttribute("class", state.wrong.indexOf(n) >= 0 ? "wrongbtn" : ""); });
     $("typed").disabled = done; $("typedgo").disabled = done;
     $("prompt").textContent = c3Prompt(state);

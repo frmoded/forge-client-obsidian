@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 2026-11-19-0900 - build the circle of fifths gadgets (the FOUR of 2026-11-19, from 2026-11-23-1025 the three ring exercises, and from 2026-11-25-1041 `hear the distance`) from their templates (scripts/dev/templates/circle/*) and the shared blocks: the Scales player's scale core, piano voice and scale view (read from scale_player.html, byte for byte) and the circle blocks
-// (circle core, wheel, staff, and the exercise core of the three older exercises only; `hear the distance` takes the explorer's piano voice, the circle core, the wheel and the ring core; for the three ring exercises, which since 2026-11-24-1038 have one level and no scores, the ring core, the ring page and the ring css), each written once here and copied into every file that uses it. src/circle-of-fifths-gadget.test.ts pins that the copies are identical, that the generator reproduces the files, and everything else.
+// (circle core, wheel, staff, and the exercise core of the three older exercises only; `hear the distance` takes the explorer's piano voice, the circle core, the wheel and the ring core; for the three ring exercises, which since 2026-11-24-1038 have one level and no scores, the ring core, the ring page and the ring css, since 2026-11-29-1061 the ring pick block (any slot first) and, for the outer and inner ring, the note-name strip: its core, its view, its css and its markup), each written once here and copied into every file that uses it. src/circle-of-fifths-gadget.test.ts pins that the copies are identical, that the generator reproduces the files, and everything else.
 //   node scripts/dev/make-circle-gadgets.mjs [--vault ~/projects/music-theory] [--also <another vault root, e.g. assets/vaults/music-theory>]...
 import fs from 'node:fs';
 import os from 'node:os';
@@ -46,7 +46,12 @@ const fill = (t, f) => t
   .replace('@@CIRCLE_STAFF@@', () => rd('circle-staff-view.js'))
   .replace('@@RING_CORE@@', () => rd('circle-ring-core.js'))
   .replace('@@RING_PAGE@@', () => rd('circle-ring-page.js'))
-  .replace('@@RING_CSS@@', () => rd('ring.css'));
+  .replace('@@RING_CSS@@', () => rd('ring.css'))
+  .replace('@@RING_PICK@@', () => rd('circle-ring-pick.js'))
+  .replace('@@STRIP_CORE@@', () => rd('circle-strip-core.js'))
+  .replace('@@STRIP_VIEW@@', () => rd('circle-strip-view.js'))
+  .replace('@@STRIP_CSS@@', () => rd('strip.css'))
+  .replace('@@STRIP_HTML@@', () => rd('strip.html'));
 for (const root of [vault, ...also]) {
   const dir = path.join(root, 'circle_of_fifths/resources/html');
   fs.mkdirSync(dir, { recursive: true });

@@ -117,8 +117,9 @@ test('no `fifth` in the exercise\'s own words: outside the blocks it shares with
   p.click(p.doc.getElementById('startover')); clean('started over');
 });
 
-test('the strip belongs to the outer ring alone, outside every shared block', () => {
+// 2026-11-29-1061 (deliberate): the INNER ring now has the strip too (src/circle-random-order-1061.test.ts pins the shared blocks); this test pins that the outer ring's own helpers stay its own and that no other circle file has a strip.
+test('the strip belongs to the outer and inner ring alone; the outer ring\'s own strip helpers are outside every shared block', () => {
   const h = read(); const at = h.indexOf('function o1StripNames'); assert.ok(at > 0);
   for (const m of h.matchAll(/ {2}\/\/ ==== (.+?) BEGIN/g)) { const name = m[1]; const a = m.index!, e = h.indexOf(`  // ==== ${name} END`, a); if (!name.startsWith('outer ring')) assert.ok(at < a || at > e, `inside ${name}`); }
-  for (const f of OTHERS) assert.doesNotMatch(read(f), /notestrip|o1Strip|wrapnote/, f);
+  for (const f of OTHERS) assert.doesNotMatch(read(f), f === 'circle_exercise_inner_ring.html' ? /o1Strip/ : /notestrip|o1Strip|wrapnote/, f);
 });

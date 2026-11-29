@@ -2,12 +2,14 @@
 @@RING_CSS@@
   #bank { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 3px 0 0; min-height: 64px; align-content: start; }
   #bank button { padding: 4px 0; min-width: 0; font-size: 12px; }
+@@STRIP_CSS@@
 </style>
 </head>
 <body>
 <div class="wrap">
 <div id="prompt" aria-live="off"></div>
-<div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: the major keys are on the outer ring; the inner ring has twelve slots for their relative minors"></svg></div>
+<div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: the major keys are on the outer ring; the inner ring has twelve slots for their relative minors. Tap an empty inner slot to fill it next"></svg></div>
+@@STRIP_HTML@@
 <div id="bank" role="group" aria-label="The twelve minor keys: tap the one that goes in the lit slot"></div>
 <div class="row"><button type="button" id="startover">Start over</button></div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
@@ -19,20 +21,24 @@
   // shuffled bank of the twelve minor keys (A minor under C, E minor under G, and so on). A wrong minor says in words how far below its major it is (a relative minor is three half steps below) and costs nothing: there is no limit and no way to give up. The exercise ends when the ring is built, and then
   // the twelve pairs are said in words. Start over clears the inner ring and shuffles the tiles again. It shares its blocks with the other circle gadgets, byte for byte (pinned by a test): the scale core, the circle core and the wheel; the ring core and the ring page are shared with the other
   // two ring exercises. Memory only; no sound.
+  // 2026-11-29-1061: ANY ORDER. Tap any empty inner slot first and it is the one asked; with nothing tapped it is the first empty one clockwise from C, as before (the ring pick block). The strip of the twelve note names (the outer ring's, the same blocks) marks the major key of the slot asked, to count three half steps down from.
   // ---- pure functions (no DOM; the node harness exports them) ------------------------------------------------------------------------------------------
   @@PRELUDE@@
 @@SCALE_CORE@@
 @@CIRCLE_CORE@@
 @@RING_CORE@@
+@@RING_PICK@@
+@@STRIP_CORE@@
   // ==== inner ring core BEGIN (2026-11-23-1025, one level 2026-11-24-1038) ========================================================================
-  // One exercise, pure. The slots are the twelve sectors clockwise from C (0 to 11); the tile of sector j is the relative minor of the major key of sector j (the one at six o'clock reads D-sharp/E-flat minor: either spelling is that tile), shuffled. A right tile is free; a wrong tile
-  // says how far below the major it is and costs nothing; every slot filled = "done".
+  // One exercise, pure. The slots are the twelve sectors clockwise from C (0 to 11); the tile of sector j is the relative minor of the major key of sector j (the one at six o'clock reads D-sharp/E-flat minor: either spelling is that tile), shuffled. The slot asked is the ring pick block's:
+  // the one tapped (`pick`), else the first empty one. A right tile is free and goes into the slot asked; a wrong tile says how far below the major it is and costs nothing; every slot filled = "done".
   function i2Start(rng) {
     var filled = [], ids = [], k;
     for (k = 0; k < 12; k++) { filled.push(false); ids.push(k); }
-    return { filled: filled, bank: rgShuffle(ids, rng), wrong: [], note: "", phase: "playing" };
+    return { filled: filled, bank: rgShuffle(ids, rng), wrong: [], note: "", pick: null, phase: "playing" };
   }
-  function i2Next(s) { var i; for (i = 0; i < 12; i++) if (!s.filled[i]) return i; return -1; }
+  function i2Next(s) { return rgAsked(s.filled, s.pick); }
+  function i2Pick(s, k) { return rgPick(s, s.filled, k); }
   function i2Used(s, tile) { return s.filled[tile]; }
   function i2WrongWords(s, tile) {
     var c = i2Next(s), n = scMod(ciPc(c) - ciMinorPc(tile), 12);
@@ -43,22 +49,25 @@
     if (s.phase !== "playing" || i2Used(s, tile) || s.wrong.indexOf(tile) >= 0) return { state: s, event: "ignored" };
     var c = i2Next(s);
     if (tile === c) {
-      var filled = s.filled.slice(); filled[c] = true; var ns = rgCopy(s, { filled: filled, wrong: [], note: "" }), done = i2Next(ns) < 0;
+      var filled = s.filled.slice(); filled[c] = true; var ns = rgCopy(s, { filled: filled, wrong: [], note: "", pick: null }), done = i2Next(ns) < 0;
       return { state: rgCopy(ns, { phase: done ? "done" : "playing" }), event: done ? "built" : "right" };
     }
     return { state: rgCopy(s, { wrong: s.wrong.concat([tile]), note: i2WrongWords(s, tile) }), event: "wrong" };
   }
   function i2Answer() { var all = [], k; for (k = 0; k < 12; k++) all.push(rgMinorSlotName(k) + " under " + rgSlotName(k)); return "Each relative minor is three half steps below its major: " + all.join(", ") + "."; }
+  function i2Ask(s) { var c = i2Next(s); return "Tap the relative minor of " + rgMajorTitle(c) + ": it goes under " + rgSlotName(c) + "."; }
+  function i2StripIndex(s) { var c = i2Next(s); return c < 0 ? -1 : rgStripTile(c); }                          // the strip marks the MAJOR key to count down from (never the minor asked for); nothing when the ring is built
   function i2Prompt(s) {
     if (s.phase === "done") return "Exercise done. " + i2Answer();
-    var c = i2Next(s);
-    return "Exercise: build the inner ring. Tap the relative minor of " + rgMajorTitle(c) + ": it goes under " + rgSlotName(c) + "." + (s.note ? " " + s.note : "");
+    return "Exercise: build the inner ring. " + i2Ask(s) + (s.note ? " " + s.note : "");
   }
-  function i2Announce(s, event) {
+  function i2Announce(s, event, sector) {
     var start = "Build the inner ring. The outer ring is complete.";
     if (event === "start") return start;
     if (event === "again") return "Started over. " + start;
     if (event === "right") return "Right. Next: the relative minor of " + rgMajorTitle(i2Next(s)) + ".";
+    if (event === "picked") return i2Ask(s);
+    if (event === "taken") return rgMinorTitle(sector) + " is already placed.";
     if (event === "wrong") return "Not that one. " + s.note;
     if (event === "built") return "Done. " + i2Answer();
     return "";
@@ -68,7 +77,8 @@
     module.exports = { BASE: BASE, SC_SCALES: SC_SCALES, scaleNotes: scaleNotes, spellScale: spellScale, scHeptatonic: scHeptatonic, noteName: noteName, noteWords: noteWords,
       CIRCLE_TONICS: CIRCLE_TONICS, ciPc: ciPc, ciMinorPc: ciMinorPc, ciTonic: ciTonic, ciScale: ciScale, ciSigned: ciSigned, ciSignature: ciSignature, ciName: ciName, ciKeyTitle: ciKeyTitle, ciKeyWords: ciKeyWords, ciMinorTitle: ciMinorTitle, ciMinorName: ciMinorName,
       rgShuffle: rgShuffle, rgUp: rgUp, rgIntervalWords: rgIntervalWords, rgSlotName: rgSlotName, rgMinorSlotName: rgMinorSlotName,
-      i2Start: i2Start, i2Next: i2Next, i2Used: i2Used, i2Tap: i2Tap, i2Answer: i2Answer, i2Prompt: i2Prompt, i2Announce: i2Announce };
+      rgFirstEmpty: rgFirstEmpty, rgAsked: rgAsked, rgPick: rgPick, rgStripNames: rgStripNames, rgStripTile: rgStripTile,
+      i2Start: i2Start, i2Next: i2Next, i2Pick: i2Pick, i2Used: i2Used, i2Tap: i2Tap, i2Answer: i2Answer, i2Prompt: i2Prompt, i2Announce: i2Announce, i2StripIndex: i2StripIndex };
     return;
   }
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
@@ -79,7 +89,9 @@
   function el(tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var a in attrs) n.setAttribute(a, attrs[a]); if (parent) parent.appendChild(n); return n; }
 @@CIRCLE_WHEEL@@
 @@RING_PAGE@@
-  var segs = buildWheel($("wheel"), { counts: false, onPick: function () {} }); rgInert(segs); var labels = rgLabels(segs);
+@@STRIP_VIEW@@
+  var segs = buildWheel($("wheel"), { counts: false, onPick: function (ring, k) { if (ring === "minor") apply(i2Pick(state, k), k); } }); rgKeyboardRing(segs, "minor"); var labels = rgLabels(segs);
+  var tiles = rgStripBuild($("notestrip"));
   function drawBank() {
     var bank = $("bank"); bank.textContent = "";
     state.bank.forEach(function (id) {
@@ -87,16 +99,17 @@
       b.setAttribute("aria-label", rgMinorTitle(id)); b.addEventListener("click", function () { apply(i2Tap(state, id)); }); bank.appendChild(b);
     });
   }
-  function apply(r) { if (r.event === "ignored") return; state = r.state; render(i2Announce(state, r.event)); }
+  function apply(r, sector) { if (r.event === "ignored") return; state = r.state; render(i2Announce(state, r.event, sector)); }
   function render(announce) {
     var done = state.phase === "done", next = i2Next(state), k;
     for (k = 0; k < 12; k++) {
       labels.name("minor", k, state.filled[k] ? "full" : "none");
       segs.major[k].setAttribute("class", "seg major" + (!done && k === next ? " tonic" : "")); segs.major[k].setAttribute("aria-label", ciKeyTitle(k, false));
-      segs.minor[k].setAttribute("class", "seg minor" + (state.filled[k] ? " found" : " empty") + (!done && k === next ? " lit" : ""));
-      segs.minor[k].setAttribute("aria-label", state.filled[k] ? ciMinorTitle(k, false) : "Empty slot" + (!done && k === next ? ", next" : ""));
+      segs.minor[k].setAttribute("class", "seg minor" + (state.filled[k] ? " found" : done ? " empty" : " empty open") + (!done && k === next ? " lit" : ""));
+      segs.minor[k].setAttribute("aria-label", state.filled[k] ? ciMinorTitle(k, false) : "Empty slot under " + rgMajorTitle(k) + (!done && k === next ? ", lit" : ""));
     }
     state.bank.forEach(function (id) { var b = $("tile-" + id); b.disabled = done || i2Used(state, id); b.setAttribute("class", state.wrong.indexOf(id) >= 0 ? "wrongbtn" : ""); });
+    rgTabStop(segs.minor, next); rgStripMark(tiles, i2StripIndex(state));
     $("prompt").textContent = i2Prompt(state);
     if (announce !== undefined) $("sr").textContent = announce;
   }

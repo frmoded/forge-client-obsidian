@@ -21,7 +21,7 @@
   },
   "circle_of_fifths/resources/html/circle_exercise_signature_counts.html": {
     "title": "Exercise: add the sharps and flats",
-    "line": "Tap or type how many sharps or flats each key has, going round the wheel"
+    "line": "Tap any key, count the sharps or flats in its scale, then tap or type the number"
   },
   "circle_of_fifths/resources/html/circle_exercise_signature_to_key.html": {
     "title": "Exercise: signature to key",

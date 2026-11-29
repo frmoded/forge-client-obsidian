@@ -5,6 +5,8 @@
 //   node scripts/dev/measure-circle-gadgets.mjs [--vault ~/projects/music-theory] [--out <dir>] [--only <file fragment>[,<another>]]        exit 0 = every verdict true
 // A heavy run: start it as `bash scripts/heavy-guard.sh --what "<label>" -- node scripts/dev/measure-circle-gadgets.mjs ...`, one at a time. The three ring exercises (one level each since 2026-11-24-1038) are measured in every state (the first state, every wrong answer, every right tap in turn, built, Start over in the middle and after the end)
 // and with real clicks; --vault may be a scratch vault holding the generated files WITH their captions (what the embed height has to include).
+// 2026-11-29-1061: the ring exercises also ANY ORDER (a later sector tapped first, every empty sector picked, a scrambled run, a placed sector tapped, real keys), the strip in the inner ring too, and the counts' staff: the major scale of the picked key as Chrome lays it out (read back from the
+// drawing, with screenshots of each key in <out>/<file>-staff-<key>-<width>.png).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -66,6 +68,15 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
     const seed = (i, alt) => g.probe(`(window.__rnd = ${JSON.stringify(keyRandom(i, alt))}, 1)`);
     // the ring exercises (one level, always from C): read the lit sector, play the right answer, play a wrong one
     const RING = ['circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_exercise_signature_counts'].includes(f), ONE_LEVEL = RING || f === 'circle_exercise_hear_distance';
+    const strip = async () => (await g.probe(`(function () { var s = document.getElementById('notestrip'); if (!s) return null; var t = Array.prototype.slice.call(s.children), r = s.getBoundingClientRect(), tops = t.map(function (e) { return Math.round(e.getBoundingClientRect().top); });
+        var spare = t.map(function (e) { var q = document.createRange(); q.selectNodeContents(e); return { room: e.clientWidth - q.getBoundingClientRect().width, lines: q.getClientRects().length }; });
+        return { names: t.map(function (e) { return e.textContent; }), now: t.map(function (e, i) { return e.className === 'now' ? i : -1; }).filter(function (i) { return i >= 0; }), rows: tops.filter(function (v, i) { return tops.indexOf(v) === i; }).length,
+          fit: spare.every(function (q) { return q.room >= 0 && q.lines === 1; }) && t.every(function (e) { var b = e.getBoundingClientRect(); return b.left >= r.left - 0.5 && b.right <= r.right + 0.5; }), leastSpare: Math.round(Math.min.apply(null, spare.map(function (q) { return q.room; })) * 10) / 10,
+          w: Math.round(r.width), h: Math.round(r.height), tile: Math.round(t[0].getBoundingClientRect().width * 10) / 10, noteH: Math.round(document.getElementById('wrapnote').getBoundingClientRect().height) }; })()`)) || { names: [], now: [], rows: 0, fit: false };
+    // 2026-11-29-1061: real keys (DevTools key events), to the sector that holds the focus
+    const key = async (name, code, text) => { await g.page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: name, code: name === ' ' ? 'Space' : name, windowsVirtualKeyCode: code, ...(text ? { text } : {}) }); await g.page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code: name === ' ' ? 'Space' : name, windowsVirtualKeyCode: code }); await sleep(120); };
+    const viewShot = (name) => g.page.shot(path.join(OUT, `${name}-${width}.png`), { x: 0, y: 0, width, height: [...hs][0] ?? 600 });
+    const focused = () => g.probe(`(function(){ var e = document.activeElement; return e && e.getAttribute('data-ring') ? e.getAttribute('data-ring') + e.getAttribute('data-sector') : ''; })()`);
     const lit = async (ring) => Number(await g.probe(`(function(){ var e = document.querySelector('.seg.${ring}.lit'); return e ? e.getAttribute('data-sector') : '-1'; })()`));
     const finished = async () => /^Exercise done/.test(await text('#prompt'));
     const wrongTile = async (litSector) => g.probe(`(function(){ var b = Array.prototype.filter.call(document.querySelectorAll('#bank button'), function (x) { return !x.disabled && x.id !== 'tile-${litSector}' && !x.classList.contains('wrongbtn'); })[0]; return b ? b.id : null; })()`);
@@ -116,6 +127,24 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
         await sample(`step${guard}`);
       }
       await sample('built'); await click('#startover'); await sample('startedOverAfterTheEnd');
+      // 2026-11-29-1061: any order. Every sector picked from the first state (with every wrong answer for it: the longest words are the far slots'), then a whole run in a scrambled order, a placed sector tapped after each answer
+      const sector = (k) => click(`.seg.${ring}[data-sector="${k}"]`), open = f === 'circle_exercise_outer_ring' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+      const everyWrong = async (k, label) => {
+        if (tiles) { for (let guard = 0; guard < 12; guard++) { const w = await wrongTile(k); if (!w) break; await click(`#${w}`); await sample(`${label}_wrong${guard}`); } }
+        else for (const n of [0, 1, 2, 3, 4, 5, 6, -1, -2, -3, -4, -5, -6].filter((n) => (k === 6 ? Math.abs(n) !== 6 : n !== SIGNED(k, false)))) { await click(`#${countId(n)}`); await sample(`${label}_wrong${n}`); }
+      };
+      for (const k of open) { await click('#startover'); await sector(k); await sample(`pick${k}`); verdict[`${tag}_pick${k}IsLit`] = (await lit(ring)) === k; await everyWrong(k, `pick${k}`); if (!tiles && k === 6) { await click('.seg.major[data-sector="6"]'); await sample('pick6_flats'); await click('#startover'); await sector(6); await sector(6); await sample('pick6_flatsFresh'); await everyWrong(6, 'pick6_flats'); } }
+      await click('#startover');
+      const SCRAMBLED = [6, 11, 3, 9, 1, 7, 4, 10, 2, 8, 5].concat(f === 'circle_exercise_outer_ring' ? [] : [0]);
+      for (const [at, k] of SCRAMBLED.entries()) {
+        await sector(k); await sample(`any${at}_picked`);
+        if (tiles) { const w = await wrongTile(k); if (w) { await click(`#${w}`); await sample(`any${at}_wrong`); } await click(`#tile-${k}`); }
+        else { await click(`#${countId(k === 0 ? 1 : 0)}`); await sample(`any${at}_wrong`); await click(`#${countId(SIGNED(k, false))}`); }
+        await sample(`any${at}_right`); if (at < SCRAMBLED.length - 1) { await sector(k); await sample(`any${at}_placedTapped`); }
+      }
+      verdict[`${tag}_anyOrderBuildsItAll`] = await finished(); await sample('builtAnyOrder'); await click('#startover'); await sample('startedOverAfterAnyOrder');
+      // the six sharps, then six o'clock with the longest words: the in-order run with the sentence about B before it
+      if (!tiles) { for (let k = 0; k < 6; k++) await click(`#${countId(SIGNED(k, false))}`); await sample('sixAfterB'); await click('.seg.major[data-sector="6"]'); await sample('sixAfterB_flats'); await click(`#${countId(1)}`); await sample('sixAfterB_flatsWrong'); await click('#startover'); }
     } else {
       for (let k = 0; k < 12; k++) {
         await click('#level-hard'); await seed(k, false); await click('#again'); await sample(`k${k}_fresh`);
@@ -145,15 +174,21 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       await g.press('.seg.major[data-sector="9"]'); await g.press('.seg.minor[data-sector="9"]');
       verdict[`${tag}_realFlowNamesKeyAndRelativeMinor`] = /^Exercise done\. This signature has 3 flats .*it is E♭ major, and its relative minor is Cm|its relative minor is C minor/.test(await text('#prompt')) && /1\/1/.test(await text('#board'));
     } else if (f === 'circle_exercise_outer_ring') {
+      // (every real click on a sector goes to the middle of its WEDGE: an empty slot's label has no glyphs, so the middle of the whole group can fall outside it)
+      // 2026-11-29-1061: the SEVENTH sector tapped first (real clicks): the question follows, a wrong key, the right one, the placed sector tapped again; then real keys on the wheel
+      await g.press('.seg.major[data-sector="6"] path');
+      verdict[`${tag}_realTapSeventhSectorAsksIt`] = (await lit('major')) === 6 && (await text('#prompt')) === 'Exercise: build the outer ring. C is given at the top. Count seven half steps up, six times, from C and tap that key.' && (await text('#sr')) === 'Count seven half steps up, six times, from C and tap that key.'; await viewShot(`${f}-pick7`);
+      await g.press('#tile-1'); verdict[`${tag}_realWrongAfterALongerCount`] = /G is not seven half steps up, six times, from C\.$/.test(await text('#prompt')); await viewShot(`${f}-pick7-wrong`);
+      await g.press('#tile-6'); verdict[`${tag}_realAnswerFillsTheTappedSector`] = (await count('.seg.major.found')) === 2 && (await count('.seg.major.found[data-sector="6"]')) === 1 && (await lit('major')) === 1 && JSON.stringify((await strip()).now) === '[9]'; await viewShot(`${f}-pick7-answered`);
+      const askedBefore = await text('#prompt'); await g.press('.seg.major[data-sector="6"] path'); verdict[`${tag}_realPlacedSectorSaysSo`] = (await text('#sr')) === 'F♯/G♭ is already placed.' && (await text('#prompt')) === askedBefore && (await count('.seg.major.found')) === 2;
+      await g.press('.seg.major[data-sector="3"] path'); await key('ArrowRight', 39); await key('ArrowRight', 39); verdict[`${tag}_realArrowsMoveTheFocusAndAskNothing`] = (await focused()) === 'major5' && (await lit('major')) === 3; await viewShot(`${f}-keys-focus`);
+      await key('Enter', 13, '\r'); verdict[`${tag}_realEnterAsksTheFocusedSector`] = (await lit('major')) === 5; await viewShot(`${f}-keys-enter`);
+      await key('ArrowRight', 39); await key('ArrowRight', 39); await key(' ', 32, ' '); verdict[`${tag}_realSpaceAsksTheFocusedSector`] = (await lit('major')) === 7 && /from F♯\/G♭ and tap that key\.$/.test(await text('#prompt'));
+      await g.press('#startover');
       // 2026-11-27-1051 (deliberate): the words count half steps; the strip of the twelve names from A: one row in a 700 or 800 px column, two of six at 360, every name on one line inside its tile (the highlighted, bold one too), the highlight on the last key tapped, a real click on it does nothing
-      const strip = async () => (await g.probe(`(function () { var s = document.getElementById('notestrip'); if (!s) return null; var t = Array.prototype.slice.call(s.children), r = s.getBoundingClientRect(), tops = t.map(function (e) { return Math.round(e.getBoundingClientRect().top); });
-        var spare = t.map(function (e) { var q = document.createRange(); q.selectNodeContents(e); return { room: e.clientWidth - q.getBoundingClientRect().width, lines: q.getClientRects().length }; });
-        return { names: t.map(function (e) { return e.textContent; }), now: t.map(function (e, i) { return e.className === 'now' ? i : -1; }).filter(function (i) { return i >= 0; }), rows: tops.filter(function (v, i) { return tops.indexOf(v) === i; }).length,
-          fit: spare.every(function (q) { return q.room >= 0 && q.lines === 1; }) && t.every(function (e) { var b = e.getBoundingClientRect(); return b.left >= r.left - 0.5 && b.right <= r.right + 0.5; }), leastSpare: Math.round(Math.min.apply(null, spare.map(function (q) { return q.room; })) * 10) / 10,
-          w: Math.round(r.width), h: Math.round(r.height), tile: Math.round(t[0].getBoundingClientRect().width * 10) / 10, noteH: Math.round(document.getElementById('wrapnote').getBoundingClientRect().height) }; })()`)) || { names: [], now: [], rows: 0, fit: false };
       const AFTER = [3, 10, 5, 0, 7, 2, 9, 4, 11, 6, 1, 8], follow = []; let fits = true, least = 1e9;
       const look = async (i) => { const s = await strip(); follow.push(JSON.stringify(s.now) === JSON.stringify([i])); fits = fits && s.fit; least = Math.min(least, s.leastSpare ?? -1); return s; };
-      const s0 = await look(AFTER[0]); numbers[`${tag}_strip`] = { rows: s0.rows, width: s0.w, height: s0.h, tile: s0.tile, noteHeight: s0.noteH }; numbers[`${tag}_fitsTheEmbed574`] = h0 <= 574;
+      const s0 = await look(AFTER[0]); numbers[`${tag}_strip`] = { rows: s0.rows, width: s0.w, height: s0.h, tile: s0.tile, noteHeight: s0.noteH }; numbers[`${tag}_fitsTheEmbed642`] = h0 <= 642;
       verdict[`${tag}_stripTwelveNamesFromA`] = JSON.stringify(s0.names) === JSON.stringify(['A', 'A♯/B♭', 'B', 'C', 'C♯/D♭', 'D', 'D♯/E♭', 'E', 'F', 'F♯/G♭', 'G', 'G♯/A♭']);
       verdict[`${tag}_stripRows`] = s0.rows === (width === 360 ? 2 : 1);
       const domBefore = await g.probe('document.body.innerHTML'); let tapped = false; if (s0.names.length) { await g.press('#notestrip > :nth-child(11)'); tapped = true; } verdict[`${tag}_realClickOnTheStripDoesNothing`] = tapped && (await g.probe('document.body.innerHTML')) === domBefore;
@@ -163,6 +198,19 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       verdict[`${tag}_realFlowBuildsTheOuterRing`] = /^Exercise done\. The outer ring, clockwise from C: C, G, D, A, E, B, F♯\/G♭, D♭, A♭, E♭, B♭, F\./.test(await text('#prompt')) && (await count('.seg.major.found')) === 12;
       await g.press('#startover'); verdict[`${tag}_realStartOverClearsTheRing`] = (await count('.seg.major.found')) === 1 && /^Exercise: build the outer ring\. C is given at the top\./.test(await text('#prompt')) && (await count('#bank button.wrongbtn')) === 0;
     } else if (f === 'circle_exercise_inner_ring') {
+      // 2026-11-29-1061: a later minor slot tapped first; the strip (one row wide, two of six at 360, the MAJOR key marked, nothing in it tapped); real keys
+      const s0 = await strip(); numbers[`${tag}_strip`] = { rows: s0.rows, width: s0.w, height: s0.h, tile: s0.tile, noteHeight: s0.noteH, leastSpare: s0.leastSpare };
+      verdict[`${tag}_stripTwelveNamesFromA`] = JSON.stringify(s0.names) === JSON.stringify(['A', 'A♯/B♭', 'B', 'C', 'C♯/D♭', 'D', 'D♯/E♭', 'E', 'F', 'F♯/G♭', 'G', 'G♯/A♭']); verdict[`${tag}_stripRows`] = s0.rows === (width === 360 ? 2 : 1); verdict[`${tag}_stripMarksCAtTheStart`] = JSON.stringify(s0.now) === '[3]' && s0.fit;
+      const domBefore = await g.probe('document.body.innerHTML'); await g.press('#notestrip > :nth-child(11)'); verdict[`${tag}_realClickOnTheStripDoesNothing`] = (await g.probe('document.body.innerHTML')) === domBefore;
+      await g.press('.seg.minor[data-sector="6"] path'); const s6 = await strip();
+      verdict[`${tag}_realTapSeventhSectorAsksIt`] = (await lit('minor')) === 6 && (await text('#prompt')) === 'Exercise: build the inner ring. Tap the relative minor of F♯/G♭ major: it goes under F♯/G♭.' && JSON.stringify(s6.now) === '[9]' && s6.fit && (await count('.seg.major.tonic[data-sector="6"]')) === 1; await viewShot(`${f}-pick7`);
+      await g.press('#tile-6'); verdict[`${tag}_realAnswerFillsTheTappedSlot`] = (await count('.seg.minor.found')) === 1 && (await count('.seg.minor.found[data-sector="6"]')) === 1 && (await lit('minor')) === 0 && JSON.stringify((await strip()).now) === '[3]'; await viewShot(`${f}-pick7-answered`);
+      await g.press('.seg.minor[data-sector="6"] path'); verdict[`${tag}_realPlacedSlotSaysSo`] = (await text('#sr')) === 'D♯/E♭ minor is already placed.';
+      const dom2 = await g.probe('document.body.innerHTML'); await g.press('.seg.major[data-sector="4"] path'); verdict[`${tag}_realOuterRingTapDoesNothing`] = (await g.probe('document.body.innerHTML')) === dom2;
+      let fits = true, follows = true; for (let k = 1; k < 12; k++) { if (k === 6) continue; await g.press(`.seg.minor[data-sector="${k}"] path`); const s = await strip(); fits = fits && s.fit; follows = follows && JSON.stringify(s.now) === JSON.stringify([(([0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5][k] + 3) % 12)]); }
+      verdict[`${tag}_stripMarksTheMajorOfEveryPickedSlot`] = follows; verdict[`${tag}_stripNamesFitTheirTilesForEveryMark`] = fits;
+      await g.press('.seg.minor[data-sector="3"] path'); await key('ArrowRight', 39); await key('Enter', 13, '\r'); verdict[`${tag}_realKeysAskTheFocusedSlot`] = (await focused()) === 'minor4' && (await lit('minor')) === 4; await viewShot(`${f}-keys-enter`);
+      await g.press('#startover');
       await g.press('#tile-1'); verdict[`${tag}_realWrongSaysThreeHalfSteps`] = /three half steps below its major\.$/.test(await text('#prompt'));
       for (let k = 0; k < 12; k++) await g.press(`#tile-${k}`);
       verdict[`${tag}_realFlowBuildsTheInnerRing`] = /^Exercise done\. Each relative minor is three half steps below its major: Am under C/.test(await text('#prompt')) && (await count('.seg.minor.found')) === 12;
@@ -170,7 +218,7 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
     } else if (f === 'circle_exercise_hear_distance') {
       const facts = () => g.probe(`Array.prototype.map.call(document.querySelectorAll('#facts div'), function (d) { return d.textContent; })`);
       const silent = async () => { for (let i = 0; i < 60 && (await g.probe(`document.getElementById('playA').disabled`)); i++) await sleep(250); };
-      await g.press('#startover'); await g.press('.seg.major[data-sector="3"]'); await g.press('.seg.minor[data-sector="4"]');
+      await g.press('#startover'); await g.press('.seg.major[data-sector="3"] path'); await g.press('.seg.minor[data-sector="4"] path');
       verdict[`${tag}_realPickTwoWritesTheNotes`] = JSON.stringify(await facts()) === JSON.stringify(['A major: A B C♯ D E F♯ G♯', 'E major: E F♯ G♯ A B C♯ D♯', 'A major shares 6 of 7 notes with E major, one step apart.', 'Shared: A, B, C♯, E, F♯ and G♯. Different: A has D, E has D♯.']) && (await count('.seg.lit')) === 2 && (await count('.seg.second')) === 2;
       await g.clearHz(); await g.press('#play'); await sleep(9200); const hz = await g.hz();
       verdict[`${tag}_realPlaySoundsTheTwoScales`] = hz.length >= 16 && hz.length % 16 === 0 && JSON.stringify(hz.filter((_, i) => i % (hz.length / 16) === 0).map((x) => (Math.round(69 + 12 * Math.log2(x / 440)) + 1200) % 12)) === JSON.stringify([9, 11, 1, 2, 4, 6, 8, 9, 4, 6, 8, 9, 11, 1, 3, 4]);
@@ -184,9 +232,30 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       await g.press('#startover'); verdict[`${tag}_realStartOverClearsThePicks`] = (await facts()).length === 0 && (await count('.seg.lit')) === 0 && /^Pick two keys on the wheel/.test(await text('#prompt'));
       verdict[`${tag}_noRemovedControl`] = (await count('#levels, #choose, #start, #random, #again, #reset, #counter, #board, #hint, #nostaff, select, [id^="level-"]')) === 0 && JSON.stringify(await g.probe(`Array.prototype.map.call(document.querySelectorAll('button'), function (b) { return b.textContent.trim(); })`)) === JSON.stringify(['Play', 'Play', 'Play', 'A', 'B', 'Next pair', 'Start over']);
     } else if (f === 'circle_exercise_signature_counts') {
-      await g.press('#count-s1'); verdict[`${tag}_realWrongSaysWhichWay`] = /where the sharps and the flats start/.test(await text('#prompt'));
+      // 2026-11-29-1061: a key tapped (real click) draws its MAJOR SCALE: read back from the drawing, for all twelve keys and both spellings of six o'clock: the letters by the height of each head, the sharp or flat beside it, left of its own head, clear of the clef and the note before, inside the staff
+      const SCALES = { 0: 'C D E F G A B', 1: 'G A B C D E F♯', 2: 'D E F♯ G A B C♯', 3: 'A B C♯ D E F♯ G♯', 4: 'E F♯ G♯ A B C♯ D♯', 5: 'B C♯ D♯ E F♯ G♯ A♯', 6: 'F♯ G♯ A♯ B C♯ D♯ E♯', '6b': 'G♭ A♭ B♭ C♭ D♭ E♭ F', 7: 'D♭ E♭ F G♭ A♭ B♭ C', 8: 'A♭ B♭ C D♭ E♭ F G', 9: 'E♭ F G A♭ B♭ C D', 10: 'B♭ C D E♭ F G A', 11: 'F G A B♭ C D E' };
+      const staffNow = () => g.probe(`(function () { var s = document.getElementById('staff'), R = function (e) { return e.getBoundingClientRect(); }, box = R(s), lines = Array.prototype.map.call(s.querySelectorAll('.staffline'), function (l) { return +l.getAttribute('y1'); }).sort(function (a, b) { return a - b; }), half = (lines[1] - lines[0]) / 2, bottom = lines[4];
+        var accs = Array.prototype.slice.call(s.querySelectorAll('text.acc')), clef = R(s.querySelector('path')), prev = clef.right, ok = true, tight = 1e9;
+        var names = Array.prototype.map.call(s.querySelectorAll('ellipse.head'), function (h) { var b = R(h), pos = Math.round((bottom - +h.getAttribute('cy')) / half), mine = accs.filter(function (a) { return Math.abs(+a.getAttribute('y') - 4.5 - +h.getAttribute('cy')) < 0.1 && +a.getAttribute('x') < +h.getAttribute('cx') && +h.getAttribute('cx') - +a.getAttribute('x') < 20; })[0];
+          if (mine) { var m = R(mine); ok = ok && m.right <= b.left + 0.5 && m.left >= prev - 0.5; tight = Math.min(tight, b.left - m.right, m.left - prev); ok = ok && m.width > 0; } prev = b.right; ok = ok && b.left >= box.left && b.right <= box.right && b.top >= box.top && b.bottom <= box.bottom; return 'CDEFGAB'[(((pos + 2) % 7) + 7) % 7] + (mine ? mine.textContent : ''); });
+        return { names: names.join(' '), accs: accs.length, sigs: s.querySelectorAll('.acc.sig').length, ringed: s.querySelectorAll('.head.tonic').length, laid: ok, tight: Math.round(tight * 10) / 10, w: Math.round(box.width), h: Math.round(box.height), label: s.getAttribute('aria-label') }; })()`);
+      let tight = 1e9; const staves = {};
+      for (const k of [1, 2, 3, 4, 5, 6, '6b', 7, 8, 9, 10, 11, 0]) {
+        await g.press(`.seg.major[data-sector="${k === '6b' ? 6 : k}"] path`);
+        const d = await staffNow(), want = SCALES[k], marked = want.split(' ').filter((n) => n.length > 1).length; staves[k] = d.names; if (d.accs) tight = Math.min(tight, d.tight);
+        verdict[`${tag}_realTapDrawsTheScale_${k}`] = d.names === want && d.accs === marked && d.sigs === 0 && d.ringed === 1 && d.laid; if (k === 1) numbers[`${tag}_staffBox`] = { w: d.w, h: d.h };
+        await viewShot(`${f}-staff-${want.split(' ')[0].replace('♯', 'sharp').replace('♭', 'flat')}`);
+      }
+      numbers[`${tag}_staves`] = staves; numbers[`${tag}_leastRoomAroundAnAccidentalPx`] = tight;
+      await g.press('.seg.minor[data-sector="1"] path'); verdict[`${tag}_realInnerRingTapPicksTheKey`] = (await lit('major')) === 1 && (await staffNow()).names === SCALES[1];
+      await g.press('#count-f1'); verdict[`${tag}_realWrongKindPointsAtTheScale`] = /No note of the G major scale carries a flat\. Count the notes that carry a sharp\.$/.test(await text('#prompt')); await viewShot(`${f}-wrong`);
+      await g.press('#count-s1'); verdict[`${tag}_realCountGoesToTheTappedKey`] = (await text('.seg.major[data-sector="1"] .count')) === '1♯' && (await lit('major')) === 0 && /The G major scale has 1 sharp: F♯\.$/.test(await text('#prompt')) && (await staffNow()).names === SCALES[0]; await viewShot(`${f}-answered`);
+      await g.press('.seg.major[data-sector="1"] path'); verdict[`${tag}_realCountedKeySaysSo`] = (await text('#sr')) === 'G major already has its count.' && (await lit('major')) === 0;
+      await g.press('.seg.major[data-sector="3"] path'); await key('ArrowRight', 39); await key('Enter', 13, '\r'); verdict[`${tag}_realKeysAskTheFocusedKey`] = (await focused()) === 'major4' && (await lit('major')) === 4 && (await staffNow()).names === SCALES[4]; await viewShot(`${f}-keys-enter`);
+      await g.press('#startover');
+      await g.press('#count-s1'); verdict[`${tag}_realWrongPointsAtTheScale`] = /Look at the C major scale on the staff: count the notes that carry a sharp or a flat\.$/.test(await text('#prompt'));
       for (let k = 0; k < 12; k++) await g.press(`#${countId(SIGNED(k, false))}`);
-      verdict[`${tag}_realFlowAddsEveryCount`] = /^Exercise done\. C has no sharps or flats\./.test(await text('#prompt')) && (await count('.seg.major.found')) === 12;
+      verdict[`${tag}_realFlowAddsEveryCount`] = /^Exercise done\. Sharps and flats come from the scale: /.test(await text('#prompt')) && (await count('.seg.major.found')) === 12; await viewShot(`${f}-done`);
       await g.press('#startover'); await g.probe(`(function(){ var t = document.getElementById('typed'); t.value = '0'; return 1; })()`); await g.press('#typedgo');
       verdict[`${tag}_realTypedCountIsRead`] = (await text('.seg.major[data-sector="0"] .count')) === '0';
       verdict[`${tag}_staffIsAlwaysShown`] = (await g.probe(`getComputedStyle(document.getElementById('staff')).display`)) !== 'none' && (await count('#nostaff')) === 0;
