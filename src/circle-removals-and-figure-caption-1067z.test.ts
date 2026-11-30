@@ -1,4 +1,4 @@
-// 2026-11-30-1067z (driver requests) - (1) no `Start over` button in the three ring exercises, and no code only it used; (2) no visible "Or type it" in the counts exercise, the field keeps an accessible name; (3) no "After G♯ comes A again." in the outer and inner ring, seen or spoken;
+// 2026-11-30-1067z (driver requests) - (1) no `Start over` button in the three ring exercises, and no code only it used; (2) no visible "Or type it" in the counts exercise (2026-11-30-1068z: and no field to type in at all); (3) no "After G♯ comes A again." in the outer and inner ring, seen or spoken;
 // (4) the figure `fifths_on_a_line.svg` has the caption the other widgets have (title 15 px, ONE line of 12 px, their colours, font and spacing), at a phone's column and at a wide one: an image scales with its column, so the figure sizes its caption by media queries on its own width.
 // The gadgets are read from what scripts/dev/make-circle-gadgets.mjs writes into a scratch vault; the figure is the vault's drawing captioned by scripts/dev/apply-captions.mjs from the vault's captions.json. What Chrome draws: scripts/dev/measure-circle-gadgets.mjs.
 import assert from 'node:assert/strict';
@@ -60,7 +60,7 @@ test('1067z (1) the three ring exercises have no Start over: no button, no words
     const code = withoutComments(read(f)); assert.doesNotMatch(code, /startover|rgStartOver|Start(ed)? over|"again"/i, `${f}: the file`);
     playThrough(f, (p, what) => {
       assert.ok(p.doc.getElementById('startover') === null, `${f}: ${what}`); assert.doesNotMatch(p.said(), /start(ed)? over/i, `${f}: ${what}`);
-      const others = [...p.doc.querySelectorAll('button')].filter((b: any) => !/^(tile-|count-)/.test(b.id) && b.id !== 'typedgo'); assert.equal(others.length, 0, `${f}: ${what}: only the tiles or counts${f === COUNTS ? ' and Enter' : ''}`);
+      const others = [...p.doc.querySelectorAll('button')].filter((b: any) => !/^(tile-|count-)/.test(b.id)); assert.equal(others.length, 0, `${f}: ${what}: only the tiles or counts`);          // 2026-11-30-1068z (deliberate): no Enter button
     });
   }
 });
@@ -72,14 +72,29 @@ test('1067z (1) the end state stays as built, and a fresh load starts again', ()
   }
 });
 
-// ---- (2) no "Or type it" ----------------------------------------------------------------------------------------------------------------------------------------------------------------------
-test('1067z (2) the counts exercise: no "Or type it"; the typed field stays, named for a screen reader, with Enter and its button', () => {
-  assert.doesNotMatch(read(COUNTS), /Or type it/i);
-  const p = open(COUNTS); const typed = p.doc.getElementById('typed') as any;
-  assert.ok(typed, 'the field'); assert.equal(typed.getAttribute('type'), 'text'); assert.equal(typed.getAttribute('aria-label'), 'Type the count, for example 3 sharps or 2 flats');
-  assert.equal(p.doc.querySelectorAll('label').length, 0); assert.equal(p.doc.getElementById('typedgo').textContent.trim(), 'Enter');
-  typed.value = '0'; p.keydown(typed, 'Enter'); assert.equal(p.doc.querySelector('.seg.major[data-sector="0"] .count')!.textContent, '0', 'Enter reads it');
-  typed.value = '1 sharp'; p.click(p.doc.getElementById('typedgo')); assert.equal(p.doc.querySelector('.seg.major[data-sector="1"] .count')!.textContent, '1♯', 'so does the button'); same(p.errors, []);
+// ---- (2) nothing to type ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// 2026-11-30-1068z (deliberate; driver: "the Count the sharps and flats widget still has a keyboard enter thing"): the typed-count field and its Enter button that 1067z kept are gone, with the code and words only they used. Tapping a count is the
+// only way to answer; the count buttons are ordinary buttons (Tab, Enter, Space) and the wheel keeps its own keys (1061).
+const COUNT_IDS = ['count-0', 'count-s1', 'count-s2', 'count-s3', 'count-s4', 'count-s5', 'count-s6', 'count-f1', 'count-f2', 'count-f3', 'count-f4', 'count-f5', 'count-f6'];
+test('1068z the counts exercise has nothing to type: no field and no Enter button in any state, no button but the thirteen counts, and no code, style or word that only the field used', () => {
+  const html = read(COUNTS); assert.doesNotMatch(html, /Or type it/i);
+  assert.doesNotMatch(withoutComments(html), /typed|c3Parse|C3_WORDS|Type the count|\bor type\b|type the (count|number)|(^|[\s}])input(:focus-visible)?\s*\{/im);
+  playThrough(COUNTS, (p, what) => {
+    assert.equal(p.doc.querySelectorAll('input,textarea,select,form,label,[contenteditable],[type="submit"]').length, 0, what);
+    same([...p.doc.querySelectorAll('button')].map((b: any) => b.id), COUNT_IDS, what);
+    assert.doesNotMatch(p.said(), /\btype[ds]?\b|\bEnter\b/, what);
+  });
+});
+
+test('1068z the counts are answered by tapping, stay reachable from the keyboard, and the wheel keeps its arrows, Enter and Space', () => {
+  const p = open(COUNTS); const seg = (k: number): any => p.doc.querySelector(`.seg.major[data-sector="${k}"]`); const slot = (k: number): string => p.doc.querySelector(`.seg.major[data-sector="${k}"] .count`)!.textContent;
+  for (const id of COUNT_IDS) {
+    const b = p.doc.getElementById(id) as any; assert.equal(b.tagName, 'BUTTON', id); assert.equal(b.getAttribute('type'), 'button', id); assert.notEqual(b.getAttribute('tabindex'), '-1', id); assert.equal(b.disabled, false, id); assert.ok(b.getAttribute('aria-label'), id);
+    for (const key of ['Enter', ' ', 'Tab']) assert.equal(p.keydown(b, key), true, `${id}: the page leaves ${JSON.stringify(key)} to the button`);
+  }
+  p.click(p.btn(0)); assert.equal(slot(0), '0'); p.click(p.btn(1)); assert.equal(slot(1), '1♯');
+  p.keydown(seg(3), 'ArrowRight'); assert.equal(p.doc.activeElement, seg(4), 'the arrows move between the keys'); p.keydown(seg(4), 'Enter'); assert.match(p.text('prompt'), /E major is lit\./);
+  p.keydown(seg(9), ' '); assert.match(p.text('prompt'), /E♭ major is lit\./); p.click(p.btn(-3)); assert.equal(slot(9), '3♭'); same(p.errors, []);
 });
 
 // ---- (3) no wrap note ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------

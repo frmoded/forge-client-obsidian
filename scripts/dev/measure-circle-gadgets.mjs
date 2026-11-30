@@ -260,15 +260,18 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       for (let k = 0; k < 12; k++) await g.press(`#${countId(SIGNED(k, false))}`);
       verdict[`${tag}_realFlowAddsEveryCount`] = /^Exercise done\. Sharps and flats come from the scale: /.test(await text('#prompt')) && (await count('.seg.major.found')) === 12; await viewShot(`${f}-done`);
       let looks = true; for (let k = 0; k < 12; k++) { await g.press(`.seg.major[data-sector="${k}"] path`); looks = looks && (await staffNow()).names === SCALES[k] && (await count('.seg.major.found')) === 12; await sample(`done-look${k}`); } verdict[`${tag}_realTapAfterTheEndShowsEveryScale`] = looks; await viewShot(`${f}-done-look`);
-      await g.reload(); await g.probe(`(function(){ var t = document.getElementById('typed'); t.value = '0'; return 1; })()`); await g.press('#typedgo');
-      verdict[`${tag}_realTypedCountIsRead`] = (await text('.seg.major[data-sector="0"] .count')) === '0';
+      // 2026-11-30-1068z (deliberate): nothing is typed. The counts from the keyboard with real keys: Tab goes from one count to the next, Enter and Space press it
+      await g.reload(); await g.probe(`(function(){ document.getElementById('count-0').focus(); return 1; })()`); await key('Enter', 13, '\r'); const byEnter = (await text('.seg.major[data-sector="0"] .count')) === '0';
+      await key('Tab', 9); const tabbed = await g.probe(`document.activeElement.id`); await key(' ', 32, ' ');
+      verdict[`${tag}_realCountsFromTheKeyboard`] = byEnter && tabbed === 'count-s1' && (await text('.seg.major[data-sector="1"] .count')) === '1♯';
+      verdict[`${tag}_nothingToType`] = (await count('input, textarea, #typedrow, #typedgo')) === 0;
       verdict[`${tag}_staffIsAlwaysShown`] = (await g.probe(`getComputedStyle(document.getElementById('staff')).display`)) !== 'none' && (await count('#nostaff')) === 0;
     } else {
       await g.press('#level-easy'); await seed(0, false); await g.press('#again');
       for (const k of [11, 1, 6]) await g.press(`.seg.major[data-sector="${k}"]`);
       verdict[`${tag}_realFlowFindsNeighboursAndOpposite`] = /^Exercise done\. The neighbours of C major are F major/.test(await text('#prompt')) && /1\/1/.test(await text('#board'));
     }
-    if (RING) verdict[`${tag}_noRemovedControl`] = (await count('#levels, #choose, #start, #random, #again, #reset, #counter, #board, #hint, #nostaff, select, [id^="level-"]')) === 0 && (await g.probe(`Array.prototype.filter.call(document.querySelectorAll('button'), function (b) { return !/^(tile-|count-)/.test(b.id) && b.id !== 'typedgo'; }).length`)) === 0 && (await count('#startover, #wrapnote, label')) === 0;
+    if (RING) verdict[`${tag}_noRemovedControl`] = (await count('#levels, #choose, #start, #random, #again, #reset, #counter, #board, #hint, #nostaff, select, [id^="level-"]')) === 0 && (await g.probe(`Array.prototype.filter.call(document.querySelectorAll('button'), function (b) { return !/^(tile-|count-)/.test(b.id); }).length`)) === 0 && (await count('#startover, #wrapnote, label')) === 0;
     // ---- the pointer resting changes nothing --------------------------------------------------------------------------------------------------------
     if (f !== 'circle_of_fifths' && !ONE_LEVEL) await g.press('#level-medium');
     const snap = async () => ({ dom: await g.probe('document.body.innerHTML.length + ":" + Array.prototype.reduce.call(document.body.innerHTML, function (a, c) { return (a * 31 + c.charCodeAt(0)) | 0; }, 7)'), px: (await g.page.send('Page.captureScreenshot', { format: 'png' })).data });

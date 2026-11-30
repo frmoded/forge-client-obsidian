@@ -62,8 +62,6 @@
   .seg:focus-visible path, .seg.empty.lit:focus-visible path { stroke: #1963D1; stroke-width: 4; stroke-dasharray: 6 3; }   /* 2026-11-30-1066: the keyboard's place has its own look (blue, dashed), for the keyboard only; red marks the asked key alone */
   #prompt { min-height: 92px; margin-top: 0; }                                                        /* the first thing on the page: a margin on it would collapse through the body and add a scroll */
   .wrongbtn { background: #F6C9CB; border-color: var(--wrong); }
-  input { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--axis); border-radius: 6px; padding: 4px 8px; min-height: 30px; width: 130px; }
-  input:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
   #counts { gap: 4px; }
   #counts button { padding: 4px 0; min-width: 31px; text-align: center; }
   .seg.found { cursor: pointer; }                                                                   /* 2026-11-30-1066: a counted key can be tapped: its scale comes back */
@@ -74,7 +72,6 @@
 <div class="wrap">
 <div id="prompt" aria-live="off"></div>
 <div class="row" id="counts" role="group" aria-label="How many sharps or flats?"></div>
-<div class="row" id="typedrow"><input id="typed" type="text" autocomplete="off" maxlength="20" aria-label="Type the count, for example 3 sharps or 2 flats"><button type="button" id="typedgo">Enter</button></div>
 <svg id="strip" role="img" aria-label="Piano keys" aria-hidden="true" style="display:none"></svg>
 <svg id="staff" role="img" aria-label="Treble staff"></svg>
 <div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: major keys on the outer ring, their relative minors on the inner ring, and an empty count in each sector. Tap a key with an empty count to count it next, or a counted key to see its scale again"></svg></div>
@@ -86,15 +83,15 @@
   .fig-cap .t { font-size: 15px; line-height: 19px; font-weight: 600; color: #2B2B2B; }
   .fig-cap .l { font-size: 12px; line-height: 17px; margin-top: 2px; color: #555555; }
 </style>
-<div class="fig-cap"><div class="t">Exercise: add the sharps and flats</div><div class="l">Tap any key, count the sharps or flats in its scale, then tap or type the number</div></div>
+<div class="fig-cap"><div class="t">Exercise: add the sharps and flats</div><div class="l">Tap any key, count the sharps or flats in its scale, then tap the number</div></div>
 <!-- caption END -->
 <script>
 (function () {
   "use strict";
   // 2026-11-23-1025 - the CIRCLE EXERCISE "add the number of sharps or flats"; 2026-11-24-1038: ONE level, the only goal is to build the circle of fifths. The wheel is complete (both rings) and every sector has an empty count. The lit key is asked, C first: count the sharps or flats of its
-  // major scale, then tap or type the count. 2026-11-29-1061: ANY ORDER (tap any key with an empty count and it is the one asked); the staff shows the MAJOR SCALE of the asked key, its seven notes going up, each sharp or flat before its note and no key signature, so counting them gives the
+  // major scale, then tap the count. 2026-11-29-1061: ANY ORDER (tap any key with an empty count and it is the one asked); the staff shows the MAJOR SCALE of the asked key, its seven notes going up, each sharp or flat before its note and no key signature, so counting them gives the
   // answer; the words say the count comes from that scale (the wheel is mentioned once, after the work). Six o'clock shows F-sharp major first, and a tap on it while it is lit switches the staff to G-flat major and back. A wrong count points at the scale and costs nothing: there is no limit
-  // and no way to give up. 2026-11-30-1066: a tap on a COUNTED key (also after the end) draws its scale again and says its count, and reopens nothing; the question stays. The exercise ends when every count is in. 2026-11-30-1067z: there is no button to begin again; opening the note again starts from the first state. It shares its blocks with the other circle gadgets, byte for byte (pinned by a test): the scale core, the scale view (whose staff draws the scale) and the staff block (the empty staff at
+  // and no way to give up. 2026-11-30-1066: a tap on a COUNTED key (also after the end) draws its scale again and says its count, and reopens nothing; the question stays. The exercise ends when every count is in. 2026-11-30-1068z: nothing is typed, a count is tapped. 2026-11-30-1067z: there is no button to begin again; opening the note again starts from the first state. It shares its blocks with the other circle gadgets, byte for byte (pinned by a test): the scale core, the scale view (whose staff draws the scale) and the staff block (the empty staff at
   // the end), the circle core and the wheel; the ring core, the ring pick block and the ring page are shared with the other two ring exercises. Memory only; no sound.
   // ---- pure functions (no DOM; the node harness exports them) ------------------------------------------------------------------------------------------
     var BASE = 60, LOW = 60, HIGH = 84, A4_HZ = 440, STEP_SECONDS = 0.45, NOTE_LEN = 0.7;                 // the strip is C4..C6; a scale sits on the tonic's pitch class in the octave from C4 (so the staff and the strip agree)
@@ -288,7 +285,7 @@
   // ==== signature counts core BEGIN (2026-11-23-1025, one level 2026-11-24-1038) =================================================================
   // One exercise, pure. The slots are the twelve sectors clockwise from C (0 to 11); each takes a signed count (sharps positive, flats negative: 3 sharps is +3). The slot asked is the ring pick block's: the one tapped (`pick`), else the first empty one. A right count is free and goes into
   // the slot asked; a wrong count points at the major scale on the staff and costs nothing; every count in = "done". Six o'clock takes 6 sharps (F-sharp) or 6 flats (G-flat): one key, two names; `flat6` = the staff shows the G-flat spelling.
-  var C3_COUNTS = [0, 1, 2, 3, 4, 5, 6, -1, -2, -3, -4, -5, -6], C3_WORDS = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7 };
+  var C3_COUNTS = [0, 1, 2, 3, 4, 5, 6, -1, -2, -3, -4, -5, -6];
   function c3Start() {
     var counts = [], k;
     for (k = 0; k < 12; k++) counts.push(null);
@@ -308,14 +305,6 @@
     var r = rgPick(s, c3Filled(s), k);
     if (r.event !== "picked") return r;
     return { state: rgCopy(r.state, k === asked ? { look: null, lookFlat: false } : { say: "", flat6: false, look: null, lookFlat: false }), event: "picked" };
-  }
-  // What was typed, as a signed count: "3 sharps", "3#", "3♯", "2 flats", "2b", "0", "none", "three sharps"; null when it is not a count.
-  function c3Parse(text) {
-    var t = String(text).toLowerCase().replace(/\s+/g, " ").trim(), m, n;
-    if (/^(0|zero|none|no sharps or flats|no sharps|no flats)$/.exec(t)) return 0;
-    m = /^(\d|zero|one|two|three|four|five|six|seven) ?(♯|#|sharps?|s|♭|b|flats?|f)$/.exec(t); if (!m) return null;
-    n = /^\d$/.exec(m[1]) ? Number(m[1]) : C3_WORDS[m[1]];
-    return n === 0 ? 0 : /^(♭|b|flats?|f)$/.exec(m[2]) ? -n : n;
   }
   // The scale on the staff: the seven notes of the major key's scale going up (the circle core spells them, one letter per degree), the first in the octave from middle C.
   function c3StaffNotes(c, alt) { return { notes: ciScale(c, alt), midis: scaleMidis(ciPc(c), "major", "up", BASE).slice(0, 7) }; }
@@ -349,7 +338,7 @@
   }
   function c3Ask(s) {
     var c = c3Next(s);
-    return rgMajorTitle(c) + " is lit. Count the sharps or flats in its scale on the staff, then tap or type the count." + (c === 6 ? " The staff shows " + ciKeyTitle(6, s.flat6) + "; tap that sector again for " + ciKeyTitle(6, !s.flat6) + "." : "");
+    return rgMajorTitle(c) + " is lit. Count the sharps or flats in its scale on the staff, then tap the count." + (c === 6 ? " The staff shows " + ciKeyTitle(6, s.flat6) + "; tap that sector again for " + ciKeyTitle(6, !s.flat6) + "." : "");
   }
   // What is said of a counted key that is looked at: its scale's count (the same sentence as after the right answer) and, at six o'clock, how to see the other spelling.
   function c3LookWords(k, flat) { return c3Said(k, flat ? -6 : 6) + (k === 6 ? " Tap that sector again for " + ciKeyTitle(6, !flat) + "." : ""); }
@@ -374,7 +363,7 @@
     module.exports = { BASE: BASE, SC_SCALES: SC_SCALES, scaleNotes: scaleNotes, spellScale: spellScale, scHeptatonic: scHeptatonic, noteName: noteName, noteWords: noteWords,
       CIRCLE_TONICS: CIRCLE_TONICS, ciPc: ciPc, ciMinorPc: ciMinorPc, ciTonic: ciTonic, ciScale: ciScale, ciSigned: ciSigned, ciSignature: ciSignature, ciName: ciName, ciKeyTitle: ciKeyTitle, ciKeyWords: ciKeyWords, ciCountText: ciCountText, ciCountWords: ciCountWords,
       rgShuffle: rgShuffle, rgUp: rgUp, rgIntervalWords: rgIntervalWords, rgSlotName: rgSlotName, rgMinorSlotName: rgMinorSlotName,
-      C3_COUNTS: C3_COUNTS, c3Start: c3Start, c3Next: c3Next, c3Pick: c3Pick, c3Parse: c3Parse, c3Tap: c3Tap, c3Answer: c3Answer, c3Prompt: c3Prompt, c3Announce: c3Announce, c3StaffNotes: c3StaffNotes, c3StaffLabel: c3StaffLabel };
+      C3_COUNTS: C3_COUNTS, c3Start: c3Start, c3Next: c3Next, c3Pick: c3Pick, c3Tap: c3Tap, c3Answer: c3Answer, c3Prompt: c3Prompt, c3Announce: c3Announce, c3StaffNotes: c3StaffNotes, c3StaffLabel: c3StaffLabel };
     return;
   }
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
@@ -511,14 +500,6 @@
     var b = document.createElement("button"); b.type = "button"; b.id = "count-" + (n < 0 ? "f" + -n : n > 0 ? "s" + n : "0"); b.textContent = n === 0 ? "0" : Math.abs(n) + (n > 0 ? "♯" : "♭"); b.setAttribute("aria-label", n === 0 ? "No sharps or flats" : Math.abs(n) + (n > 0 ? " sharp" : " flat") + (Math.abs(n) === 1 ? "" : "s"));
     b.addEventListener("click", function () { apply(c3Tap(state, n)); }); $("counts").appendChild(b); countBtns[n] = b;
   });
-  function typedGo() {
-    if (state.phase !== "playing") return;
-    var n = c3Parse($("typed").value);
-    if (n === null) { state = rgCopy(state, { note: "Type a number and sharps or flats, for example 3 sharps.", say: "", look: null, lookFlat: false }); render("Type a number and sharps or flats, for example 3 sharps."); return; }
-    $("typed").value = ""; apply(c3Tap(state, n));
-  }
-  $("typedgo").addEventListener("click", typedGo);
-  $("typed").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); typedGo(); } });
   function apply(r, sector) { if (r.event === "ignored") return; state = r.state; render(c3Announce(state, r.event, sector)); }
   function render(announce) {
     var done = state.phase === "done", next = c3Next(state), k, cls;
@@ -531,7 +512,6 @@
     if (state.look !== null) c3DrawScale(state.look, state.lookFlat); else if (done || next < 0) { ciStaffBase(); staff.setAttribute("aria-label", "Treble staff, empty"); } else c3DrawScale(next, state.flat6);
     rgTabStop(segs.major, next);
     C3_COUNTS.forEach(function (n) { var b = countBtns[n]; b.disabled = done; b.setAttribute("class", state.wrong.indexOf(n) >= 0 ? "wrongbtn" : ""); });
-    $("typed").disabled = done; $("typedgo").disabled = done;
     $("prompt").textContent = c3Prompt(state);
     if (announce !== undefined) $("sr").textContent = announce;
   }
