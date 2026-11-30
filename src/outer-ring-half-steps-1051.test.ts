@@ -1,4 +1,4 @@
-// 2026-11-27-1051 - the outer ring exercise (circle_of_fifths/resources/html/circle_exercise_outer_ring.html) COUNTS IN HALF STEPS (seven of them, never "a fifth") and shows the twelve note names from A in a STRIP, a counting aid: the key tapped last (C at the start) is highlighted,
+// 2026-11-27-1051 - the outer ring exercise (circle_of_fifths/resources/html/circle_exercise_outer_ring.html) COUNTS IN HALF STEPS (seven of them, never "a fifth") and shows the twelve note names from A in a STRIP, a counting aid: the key the question counts from is highlighted (2026-11-29-1065, deliberate: it was the key tapped last, the same key in this default order),
 // nothing else is marked, nothing in it is tapped. The file is read from what scripts/dev/make-circle-gadgets.mjs writes into a scratch vault (the Scales player copied from the bundle, captions.json from the live vault when it exists); src/circle-of-fifths-gadget.test.ts pins that the live vault
 // and the bundle hold the same bytes and that the shared blocks are identical. How tall it is, the strip's rows and fit at 800, 700 and 360 px: scripts/dev/measure-circle-gadgets.mjs, in real Chrome.
 import assert from 'node:assert/strict';
@@ -55,22 +55,23 @@ test('the strip\'s helper: the twelve note names in chromatic order from A, a bl
   x.o1StripNames().push('x'); assert.equal(x.o1StripNames().length, 12, 'a fresh list every time');
 });
 
-test('the strip\'s highlight follows the last correct tap (C at the start), seven half steps on each time, wrapping past the end; a wrong tap does not move it; it stays on F when the ring is built', () => {
+test('the strip\'s highlight follows the last correct tap in the default order (C at the start), seven half steps on each time, wrapping past the end; a wrong tap does not move it; nothing is marked when the ring is built (2026-11-29-1065)', () => {
   const x = core(); let s = x.o1Start(seeded(3)); assert.equal(x.o1StripIndex(s), 3, 'C at the start');
   for (let k = 1; k < 12; k++) {
     for (const wrong of [...Array(12).keys()].filter((t) => t > k)) { const r = x.o1Tap(s, wrong); assert.equal(r.event, 'wrong'); assert.equal(x.o1StripIndex(r.state), AFTER[k - 1], `a wrong tile ${wrong} at slot ${k}`); }
     assert.equal(x.o1StripNames()[(x.o1StripIndex(s) + 7) % 12].includes(x.o1TileName(k)), true, `counting seven on from the highlight lands on ${x.o1TileName(k)}`);
-    s = x.o1Tap(s, k).state; assert.equal(x.o1StripIndex(s), AFTER[k], `after ${x.o1TileName(k)}`); assert.equal(x.o1StripIndex(s), (AFTER[k - 1] + 7) % 12);
+    s = x.o1Tap(s, k).state; if (k === 11) break;
+    assert.equal(x.o1StripIndex(s), AFTER[k], `after ${x.o1TileName(k)}`); assert.equal(x.o1StripIndex(s), (AFTER[k - 1] + 7) % 12);
     assert.ok(x.o1StripNames()[x.o1StripIndex(s)].includes(x.o1TileName(k)), 'the highlighted name is the key just tapped');
   }
-  assert.equal(s.phase, 'done'); assert.equal(x.o1StripIndex(s), 8, 'F, the last key tapped');
+  assert.equal(s.phase, 'done'); assert.equal(x.o1StripIndex(s), -1, 'no question, no mark');
   assert.ok(AFTER.some((v, i) => i > 0 && v < AFTER[i - 1]), 'non-vacuity: the climb wraps');
 });
 
 test('the strip in the page: role img with a label listing the twelve names, one highlighted tile that follows the right taps, nothing else marked (not the tile seven on), not tappable, a faint note that it wraps; Start over goes back to C', () => {
   const p = open(); same(p.errors, []); const strip = p.doc.getElementById('notestrip') as any; assert.ok(strip, 'the strip');
   assert.equal(strip.getAttribute('role'), 'img');
-  assert.equal(strip.getAttribute('aria-label'), 'The twelve note names, a half step apart: A, A sharp or B flat, B, C, C sharp or D flat, D, D sharp or E flat, E, F, F sharp or G flat, G, G sharp or A flat. After G sharp comes A again.');
+  assert.equal(strip.getAttribute('aria-label'), 'The twelve note names, a half step apart: A, A sharp or B flat, B, C, C sharp or D flat, D, D sharp or E flat, E, F, F sharp or G flat, G, G sharp or A flat. After G sharp comes A again. Marked: C, the key you count from.');
   same(p.strip().map((e) => e.textContent), STRIP);
   assert.equal(p.text('wrapnote'), 'After G♯ comes A again.');
   assert.equal(strip.querySelectorAll('button, a, input, [tabindex], [role]').length, 0, 'nothing to tap or to focus'); assert.equal(strip.getAttribute('tabindex'), null);
@@ -78,7 +79,8 @@ test('the strip in the page: role img with a label listing the twelve names, one
   check(3, 'C at the start');
   const before = p.doc.body.innerHTML; for (const e of p.strip()) p.click(e); assert.equal(p.doc.body.innerHTML, before, 'a tap on the strip changes nothing');
   p.click(p.tile(11)); check(3, 'a wrong tap does not move it');
-  for (let k = 1; k < 12; k++) { p.click(p.tile(k)); check(AFTER[k], `after tile ${k}`); }
+  for (let k = 1; k < 11; k++) { p.click(p.tile(k)); check(AFTER[k], `after tile ${k}`); }
+  p.click(p.tile(11)); same(p.marked(), [], 'the ring is built: no mark');
   assert.match(p.text('prompt'), /^Exercise done\./); same(p.strip().map((e) => e.textContent), STRIP, 'the names never change');
   p.click(p.doc.getElementById('startover')); check(3, 'back to C');
   const h = read(); assert.ok(h.indexOf('id="notestrip"') > h.indexOf('id="wheel"') && h.indexOf('id="notestrip"') < h.indexOf('id="bank"'), 'between the wheel and the keys');

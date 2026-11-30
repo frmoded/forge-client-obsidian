@@ -99,6 +99,7 @@
   // seven half steps above the last one (2026-11-27-1051: the words count half steps, and a strip of the twelve note names from A helps the counting). A wrong key says in words why ("D is two half steps above C, not seven") and costs nothing: there is no limit and no way to give up. F-sharp and G-flat are one tile at six o'clock. The exercise ends when the ring is built, and then the ring is said in words.
   // Start over clears the ring and shuffles the tiles again. It shares its blocks with the other circle gadgets, byte for byte (pinned by a test): the scale core, the circle core and the wheel; the ring core and the ring page are shared with the other two ring exercises. Memory only; no sound.
   // 2026-11-29-1061: ANY ORDER. Tap any empty outer slot first and it is the one asked; with nothing tapped it is the first empty one clockwise from C, as before. When the slot before it is empty, the words count seven half steps, twice or more, from the nearest placed key going back. The ring pick block is shared by the three ring exercises, the strip blocks with the inner ring.
+  // 2026-11-29-1065: the strip marks the key the question counts from (not the key tapped last, which differs only in any order), and nothing once the ring is built; its spoken label names the marked key.
   // ---- pure functions (no DOM; the node harness exports them) ------------------------------------------------------------------------------------------
     var BASE = 60, LOW = 60, HIGH = 84, A4_HZ = 440, STEP_SECONDS = 0.45, NOTE_LEN = 0.7;                 // the strip is C4..C6; a scale sits on the tonic's pitch class in the octave from C4 (so the staff and the strip agree)
   function midiToHz(m) { return A4_HZ * Math.pow(2, (m - 69) / 12); }
@@ -332,10 +333,11 @@
     return "";
   }
   // ==== outer ring core END =========================================================================================================================
-  // ==== outer ring strip BEGIN (2026-11-27-1051) ====================================================================================================
-  // What the strip (the strip core below, shared with the inner ring) marks HERE: the key tapped last (C, given, at the start). Tapping a slot on the wheel moves no mark. Pure: no DOM.
+  // ==== outer ring strip BEGIN (2026-11-27-1051, the counted-from key since 2026-11-29-1065) ========================================================
+  // What the strip (the strip core below, shared with the inner ring) marks HERE: the key THE QUESTION COUNTS FROM (o1From: the nearest placed key going back from the slot asked), the same key the words name; nothing once no slot is asked. Its spoken label names that key. Pure: no DOM.
   function o1StripNames() { return rgStripNames(); }
-  function o1StripIndex(s) { return rgStripTile(s.last); }
+  function o1StripIndex(s) { return o1Next(s) < 0 ? -1 : rgStripTile(o1From(s).from); }
+  function o1StripAria(s) { if (o1Next(s) < 0) return rgStripLabel(); var k = o1From(s).from; return rgStripLabel() + " Marked: " + (k === 6 ? ciWords(6, false) + " or " + ciWords(6, true) : ciWords(k, false)) + ", the key you count from."; }
   // ==== outer ring strip END ========================================================================================================================
   // ==== circle strip core BEGIN (2026-11-27-1051 in the outer ring, shared since 2026-11-29-1061) ===================================================
   // The SAME block is in the outer and the inner ring exercise (a test pins them identical). Pure: no DOM. The twelve note names in chromatic order from A, for counting half steps by eye. A counting aid only: it is never tapped and shows no answer. A black key carries both names.
@@ -350,7 +352,7 @@
       rgShuffle: rgShuffle, rgUp: rgUp, rgIntervalWords: rgIntervalWords, rgSlotName: rgSlotName, rgMinorSlotName: rgMinorSlotName,
       o1Start: o1Start, o1Next: o1Next, o1Pick: o1Pick, o1Used: o1Used, o1TileName: o1TileName, o1Tap: o1Tap, o1Answer: o1Answer, o1Prompt: o1Prompt, o1Announce: o1Announce,
       rgFirstEmpty: rgFirstEmpty, rgAsked: rgAsked, rgPick: rgPick, rgStripNames: rgStripNames, rgStripTile: rgStripTile,
-      o1StripNames: o1StripNames, o1StripIndex: o1StripIndex };
+      o1StripNames: o1StripNames, o1StripIndex: o1StripIndex, o1StripAria: o1StripAria };
     return;
   }
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
@@ -450,7 +452,7 @@
       segs.minor[k].setAttribute("class", "seg minor empty"); segs.minor[k].setAttribute("aria-label", "Inner ring, empty");
     }
     state.bank.forEach(function (id) { var b = $("tile-" + id); b.disabled = done || o1Used(state, id); b.setAttribute("class", state.wrong.indexOf(id) >= 0 ? "wrongbtn" : ""); });
-    rgTabStop(segs.major, next); rgStripMark(tiles, o1StripIndex(state));
+    rgTabStop(segs.major, next); rgStripMark(tiles, o1StripIndex(state)); $("notestrip").setAttribute("aria-label", o1StripAria(state));
     $("prompt").textContent = o1Prompt(state);
     if (announce !== undefined) $("sr").textContent = announce;
   }

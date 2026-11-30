@@ -92,13 +92,13 @@ test('1061 pick (pure): the slot asked is the tapped one while it is empty, else
   assert.equal(x.rgPick(done, some, 3).event, 'ignored', 'after the end not even "taken"');
 });
 
-test('1061 outer (pure): tapping a slot first asks it and the answer goes to that slot only; then the first empty slot is asked again; the strip marks the key tapped last, not the slot tapped', () => {
+test('1061 outer (pure): tapping a slot first asks it and the answer goes to that slot only; then the first empty slot is asked again; the strip marks the key the question counts from (2026-11-29-1065), not the slot tapped', () => {
   const x = outer(); const st = x.o1Start(seeded(1)); assert.equal(x.o1Next(st), 1); assert.equal(x.o1StripIndex(st), 3, 'C');
   let r = x.o1Pick(st, 6); assert.equal(r.event, 'picked'); assert.equal(x.o1Next(r.state), 6); assert.equal(x.o1StripIndex(r.state), 3, 'picking moves no mark'); same(r.state.placed, st.placed);
   assert.equal(x.o1Tap(r.state, 1).event, 'wrong', 'G was right for the default slot, not for this one');
   r = x.o1Pick(r.state, 9); assert.equal(x.o1Next(r.state), 9, 'another tap moves the question');
   r = x.o1Tap(r.state, 9); assert.equal(r.event, 'right'); same(r.state.placed.map((p: boolean, i: number) => (p ? i : -1)).filter((i: number) => i >= 0), [0, 9]);
-  assert.equal(x.o1Next(r.state), 1, 'back to the first empty slot'); assert.equal(x.o1StripIndex(r.state), 6, 'E♭, the key tapped last'); assert.equal(r.state.mine, 1);
+  assert.equal(x.o1Next(r.state), 1, 'back to the first empty slot'); assert.equal(x.o1StripIndex(r.state), 3, 'C, the key slot 1 counts from, though E♭ was tapped last'); assert.equal(r.state.mine, 1);
   assert.equal(x.o1Pick(r.state, 9).event, 'taken'); assert.equal(x.o1Pick(r.state, 0).event, 'taken', 'C is given');
   assert.equal(x.o1Tap(r.state, 9).event, 'ignored', 'no key is answered twice');
 });
@@ -187,7 +187,7 @@ test('1061 any order, all three: twenty random orders build the whole ring, each
   const o = outer(), i = inner(), c = counts();
   for (let n = 0; n < 20; n++) {
     let a = o.o1Start(seeded(n)); const orderA = shuffled(n, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
-    for (const [at, k] of orderA.entries()) { a = o.o1Pick(a, k).state; assert.equal(o.o1Next(a), k); const wrong = orderA.slice(at + 1)[0]; if (wrong !== undefined) { const w = o.o1Tap(a, wrong); assert.equal(w.event, 'wrong'); a = w.state; } const r = o.o1Tap(a, k); assert.equal(r.event, at === 10 ? 'built' : 'right'); a = r.state; assert.equal(o.o1StripNames()[o.o1StripIndex(a)], o.o1StripNames()[(PC[TILE(k)] + 3) % 12]); }
+    for (const [at, k] of orderA.entries()) { a = o.o1Pick(a, k).state; assert.equal(o.o1Next(a), k); const wrong = orderA.slice(at + 1)[0]; if (wrong !== undefined) { const w = o.o1Tap(a, wrong); assert.equal(w.event, 'wrong'); a = w.state; } const r = o.o1Tap(a, k); assert.equal(r.event, at === 10 ? 'built' : 'right'); a = r.state; let j = o.o1Next(a) - 1; while (j > 0 && !a.placed[j]) j--; assert.equal(o.o1StripIndex(a), o.o1Next(a) < 0 ? -1 : (PC[TILE(j)] + 3) % 12); }
     assert.equal(a.phase, 'done'); assert.ok(a.placed.every(Boolean)); assert.equal(o.o1Next(a), -1); assert.equal(o.o1Prompt(a), 'Exercise done. ' + o.o1Answer());
     let b = i.i2Start(seeded(n)); const orderB = shuffled(n + 100, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     for (const [at, k] of orderB.entries()) { b = i.i2Pick(b, k).state; const r = i.i2Tap(b, k); assert.equal(r.event, at === 11 ? 'built' : 'right'); b = r.state; }
@@ -209,7 +209,7 @@ test('1061 outer page: tap the seventh slot first and the question follows; the 
   assert.equal(p.seg('major', 6).getAttribute('aria-label'), 'Empty slot at six o\'clock, lit'); assert.equal(p.seg('major', 1).getAttribute('aria-label'), 'Empty slot at one o\'clock'); assert.equal(p.seg('major', 0).getAttribute('aria-label'), 'C major');
   p.click(p.tile(1)); assert.match(p.text('prompt'), /G is not seven half steps up, six times, from C\.$/); assert.match(p.tile(1).getAttribute('class'), /wrongbtn/);
   p.click(p.seg('major', 3)); same(p.lit('major'), [3]); assert.equal(p.count('#bank button.wrongbtn'), 0, 'the marks go with the slot');
-  p.click(p.seg('major', 6)); p.click(p.tile(6)); assert.equal(p.count('.seg.major.found'), 2); assert.match(p.seg('major', 6).getAttribute('class'), /\bfound\b/); same(p.lit('major'), [1]); same(p.marked(), [9], 'the strip: F♯/G♭');
+  p.click(p.seg('major', 6)); p.click(p.tile(6)); assert.equal(p.count('.seg.major.found'), 2); assert.match(p.seg('major', 6).getAttribute('class'), /\bfound\b/); same(p.lit('major'), [1]); same(p.marked(), [3], 'the strip: C, the key slot 1 counts from (2026-11-29-1065)');
   assert.equal(p.text('prompt'), 'Exercise: build the outer ring. Count seven half steps up from C and tap that key.');
   const prompt = p.text('prompt'), picture = p.doc.getElementById('wheel').innerHTML.replace(/ tabindex="-?\d+"/g, '');
   for (const k of [0, 6]) { p.click(p.seg('major', k)); assert.equal(p.text('sr'), `${TILE(k)} is already placed.`); assert.equal(p.text('prompt'), prompt); assert.equal(p.doc.getElementById('wheel').innerHTML.replace(/ tabindex="-?\d+"/g, ''), picture); }
