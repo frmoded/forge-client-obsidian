@@ -19,7 +19,7 @@ Now fold that line onto a clock face. C sits at twelve o'clock, G at one, D at t
 
 ## Build the outer ring
 
-You know the rule now, so build the ring yourself. Start from C. From the key you just tapped, count seven half steps up and tap that key. Keep going clockwise until you're back home.
+You know the rule now, so build the ring yourself. C is already at the top. Tap any empty slot. Its key sits seven half steps above the key before it. If that one is still empty, count seven half steps more than once, starting from C. Any order you like. Stop when the ring is full.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_outer_ring.html
@@ -28,18 +28,18 @@ circle_of_fifths/resources/html/circle_exercise_outer_ring.html
 
 ## Build the inner ring
 
-Every major key on the outer ring has a relative minor tucked inside it, three half steps down, wearing the same key signature. Fill the inner ring.
+Every major key on the outer ring has a relative minor tucked inside it, three half steps down, wearing the same key signature. Fill the inner ring, in any order.
 
 How do you find it? Start on C and go down three half steps: B, B♭, A. A minor. Or climb the C major scale and stop on the sixth note: C D E F G A. Same answer. A minor plays the same seven notes as C major, no sharps, no flats, it just starts from A. Do that for every key on the outer ring.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_inner_ring.html
-574
+625
 ```
 
 ## Count the sharps and flats
 
-Go clockwise from C and each key picks up a sharp. Go counter-clockwise and it picks up a flat. Say how many each key carries.
+Tap a key. Its major scale lands on the staff, sharps and flats written right on the notes. Count them. The count comes from the scale. Not from a trick with a wheel. Do all twelve, in any order.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_signature_counts.html
