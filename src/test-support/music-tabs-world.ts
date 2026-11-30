@@ -9,6 +9,7 @@ import { Window } from 'happy-dom';
 import { bundleRealPlugin, type RealPlugin } from './bundle-real-plugin.ts';
 import { installHostClock, iterateAllLeavesLikeObsidian, type HostClock } from './host-workspace.ts';
 import { loadRealOnload, type LoadedPlugin } from './real-onload.ts';
+import { obsidianAddAction } from './obsidian-header-action.ts';
 import { PHRASE_DEFAULTS, noteContentFor, type PhraseParams } from '../phrase-core.ts';
 import { newKitNote } from '../kit-core.ts';
 
@@ -146,7 +147,8 @@ export async function musicTabsWorld(real: RealPlugin, extra: Record<string, str
   const savedBase = bases.map((b) => ['onLoadFile', 'onUnloadFile', 'onOpen', 'onClose'].map((k) => [b, k, b[k]] as const)).flat();
   for (const b of bases) for (const m of ['onLoadFile', 'onUnloadFile', 'onOpen', 'onClose']) b[m] = b[m] ?? (async function () {});
   // the shim's view base classes have no `addAction`: every view that adds a header action records it on itself (`view.actions`), so a test reads the buttons a tab carries
-  (Object.prototype as any).addAction = function (icon: string, title: string, cb: () => void) { const e = win.document.createElement('div'); (this.actions ??= []).push({ icon, title, cb, el: e }); return e; };
+  // 2026-11-30-1067zzz: the button is made as Obsidian makes it (test-support/obsidian-header-action.ts), so a test sees whether the plugin keeps its name and class
+  (Object.prototype as any).addAction = function (icon: string, title: string, cb: () => void) { const e = obsidianAddAction(win.document, (this.__cornerEl ??= win.document.createElement('div')), icon, title, cb); (this.actions ??= []).push({ icon, title, cb, el: e }); return e; };
   const g: any = globalThis; const savedRaf = g.requestAnimationFrame; g.requestAnimationFrame = (fn: () => void) => setImmediate(fn);
   for (const r of opts.restoredText ?? []) { const p = typeof r === 'string' ? r : r.path; const l = makeLeaf(); l.view = markdownView(l, tf(p)); if (typeof r !== 'string') l.view.mode = r.mode; activeLeaf = l; }
   plugin = await loadRealOnload(real, app);

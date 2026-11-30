@@ -1,4 +1,4 @@
-import { addQuietAction, addQuietRibbonIcon } from './sr-label-core.ts';
+import { addHeaderAction, addQuietRibbonIcon } from './sr-label-core.ts';
 import { Plugin, Notice, DataAdapter, FileSystemAdapter, MarkdownView, TFile, TFolder, WorkspaceLeaf, parseYaml } from 'obsidian';
 import { loggedNotice } from './logged-notice.ts';
 import type { EditorView } from '@codemirror/view';
@@ -1780,7 +1780,7 @@ export default class ForgePlugin extends Plugin {
     // only. The command's own git call already reports "nothing to
     // restore" via Notice when clicked on a clean note — reused as-is
     // rather than duplicated here as a disabled-state precheck.
-    const restoreBtn = addQuietAction(view, 
+    const restoreBtn = addHeaderAction(view, 
       'history', 'Restore to last commit',
       () => { void restoreActiveNoteToLastCommit(this.app); });
     restoreBtn.addClass(RESTORE_BTN_CLASS);
@@ -1788,11 +1788,11 @@ export default class ForgePlugin extends Plugin {
     // are inherently per-snippet (caller→callee dependency graph);
     // toggling the edges panel from a plain note is meaningless.
     if (edgesToggleShouldShow({ type: typeof fm?.type === 'string' ? fm.type : undefined }) && headerActionShown('edges-toggle', messageDelivery.hasBeenScoreFirst())) {   // 1155-91: not in a score-first vault
-      const edgesBtn = addQuietAction(view, 'network', 'Toggle edges panel', () => { this.toggleEdgesView(); });
+      const edgesBtn = addHeaderAction(view, 'network', 'Toggle edges panel', () => { this.toggleEdgesView(); });
       edgesBtn.addClass(EDGES_BTN_CLASS);
     }
 
-    const snippetBtn = addQuietAction(view, 'file-plus', 'New Forge note', () => { this.createNewSnippet(); });
+    const snippetBtn = addHeaderAction(view, 'file-plus', 'New Forge note', () => { this.createNewSnippet(); });
     snippetBtn.addClass(SNIPPET_BTN_CLASS);
 
     // v0.2.77 — Forge button only on snippet files (type: action|data).
@@ -1818,7 +1818,7 @@ export default class ForgePlugin extends Plugin {
       // so the glyph goes back to a making gesture (`hammer`) and the
       // verb to `Forge this note`. Running is the panel's Run button,
       // and only that.
-      const forgeBtn = addQuietAction(view, 'hammer', 'Forge this note', () => {
+      const forgeBtn = addHeaderAction(view, 'hammer', 'Forge this note', () => {
         // v0.2.218 — wrap with status-bar spinner. 200ms grace so
         // fast snippets don't flash.
         const op = () => this.forgeSnippet();

@@ -3,7 +3,7 @@
 // phrase note is shown as text in a score-first vault the tab's header carries "Open as Score" (the Beat Box's own label), and it goes away when the tab shows anything else.
 //
 // Pure (the markdown views are injected): which note gets it, and the add / remove / re-add bookkeeping for views Obsidian REUSES when a tab navigates. The Obsidian half is in score-first.ts.
-import { addQuietAction } from './sr-label-core.ts';
+import { addHeaderAction } from './sr-label-core.ts';
 import { isScoreNotePath } from './note-score-core.ts';
 import { isPhrasePath } from './phrase-core.ts';
 
@@ -45,7 +45,7 @@ export function createPhraseHeaderSync<V extends HeaderView>(deps: PhraseHeaderD
         const want = (deps.wants ?? wantsPhraseHeader)(scoreFirst, path);
         const els = have.get(view);
         if (want && !els) {
-          have.set(view, [addQuietAction(view, deps.icon ?? PHRASE_HEADER_ICON, deps.title ?? PHRASE_HEADER_TITLE, () => { const p = view.file?.path; if (p && (deps.wants ?? wantsPhraseHeader)(deps.isScoreFirst(), p)) deps.open(view, p); })]);
+          have.set(view, [addHeaderAction(view, deps.icon ?? PHRASE_HEADER_ICON, deps.title ?? PHRASE_HEADER_TITLE, () => { const p = view.file?.path; if (p && (deps.wants ?? wantsPhraseHeader)(deps.isScoreFirst(), p)) deps.open(view, p); })]);
         } else if (!want && els) {
           els.forEach((el) => el.remove());
           have.delete(view);

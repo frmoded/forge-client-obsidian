@@ -1,5 +1,5 @@
 // 2026-11-19-0925 - the accessible name WITHOUT a tooltip (driver 2026-11-18: "zero tooltips, including Obsidian's own"). Obsidian draws its own tooltip from ANY element that has an `aria-label` (and from
-// `setTooltip`), so this plugin never sets `aria-label`. A control's name lives in a visually hidden `<span class="forge-sr-only" id="...">text</span>` and the control points at it with `aria-labelledby`: a
+// `setTooltip`), so this plugin never sets `aria-label` (the buttons Obsidian makes in a view's top right corner keep theirs: see the end of this file). A control's name lives in a visually hidden `<span class="forge-sr-only" id="...">text</span>` and the control points at it with `aria-labelledby`: a
 // screen reader reads the name, Obsidian draws nothing. `aria-description` is not a tooltip trigger either. Plain DOM only (no obsidian import): a test builds it in happy-dom, real Chrome measures it.
 //
 // Where the hidden span goes: INSIDE the element (it moves with it and the parent's children stay as they were), except for an element that cannot hold children (input, select, textarea, img, ...), where it is
@@ -55,20 +55,24 @@ export function labelBy(el: Element, visible: Element): void {
 }
 
 // ---- the icons Obsidian draws for the plugin (view header actions, ribbon icons) -----------------------------------------------------------------------------------------------------------------
-// `view.addAction(icon, title, cb)` and `plugin.addRibbonIcon(icon, title, cb)` hand the title to Obsidian, which puts it in the icon's `aria-label` and so draws a tooltip from it. The icon is the plugin's own, so it is
-// made quiet here: the same call, then the `aria-label` Obsidian wrote is taken away and the title becomes a hidden name (what a screen reader reads). Every view and the ribbon go through these two.
+// `view.addAction(icon, title, cb)` and `plugin.addRibbonIcon(icon, title, cb)` hand the title to Obsidian, which puts it in the icon's `aria-label` and so draws a tooltip from it.
+// THE TOP RIGHT CORNER (view header actions) KEEPS IT (driver 2026-11-30: "always add hovering behavior to all buttons in top right corner"; drain 2026-11-30-1067zzz, reversing for these buttons only the
+// 2026-11-18 "zero tooltips"): Obsidian's own class gives the hover background, its own `aria-label` gives the tooltip (same delay, same look) and the accessible name, and the plugin changes none of it.
+// Every header button goes through `addHeaderAction`, so the rule holds for buttons added later. THE RIBBON stays quiet, as everything else the plugin draws does.
 export interface ActionHost { addAction(icon: string, title: string, callback: (evt: MouseEvent) => void): HTMLElement }
 export interface RibbonHost { addRibbonIcon(icon: string, title: string, callback: (evt: MouseEvent) => void): HTMLElement }
 
-/** Names an element Obsidian made (an action, a ribbon icon) by a hidden span instead of the `aria-label` Obsidian wrote. Returns the element. */
+/** A button in the top right corner of a view, left exactly as Obsidian makes it. `title` is the plain name of the action. */
+export function addHeaderAction(host: ActionHost, icon: string, title: string, callback: (evt: MouseEvent) => void): HTMLElement {
+  return host.addAction(icon, title, callback);
+}
+
+/** Names an element Obsidian made (a ribbon icon) by a hidden span instead of the `aria-label` Obsidian wrote. Returns the element. */
 export function quietName<T extends HTMLElement>(el: T, title: string): T {
-  if (!el || typeof el.setAttribute !== 'function') return el;      // a host that hands back no element (a test stand-in for the view base) has nothing to decorate
+  if (!el || typeof el.setAttribute !== 'function') return el;      // a host that hands back no element (a test stand-in) has nothing to decorate
   el.removeAttribute('aria-label');
   setSrLabel(el, title);
   return el;
-}
-export function addQuietAction(host: ActionHost, icon: string, title: string, callback: (evt: MouseEvent) => void): HTMLElement {
-  return quietName(host.addAction(icon, title, callback), title);
 }
 export function addQuietRibbonIcon(host: RibbonHost, icon: string, title: string, callback: (evt: MouseEvent) => void): HTMLElement {
   return quietName(host.addRibbonIcon(icon, title, callback), title);

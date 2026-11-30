@@ -1,4 +1,6 @@
 // 2026-11-19-0925 - ZERO tooltips, Obsidian's own included (driver 2026-11-18, accepting the recommendation of 0800's 5b). Obsidian draws a tooltip from ANY element that has an `aria-label` and from `setTooltip`, so:
+//   2026-11-30-1067zzz (deliberate, driver 2026-11-30): EXCEPT the buttons Obsidian makes in a view's top right corner (`addHeaderAction`), which keep Obsidian's tooltip: src/header-button-tooltips-1067zzz.test.ts.
+//   The plugin still writes no `aria-label` or tooltip of its own anywhere (this scan), and every other control it draws stays quiet.
 //   1. SOURCE SCAN: no non-test file under src/ (not *.generated.ts) has an `aria-label` (any spelling: the attribute, `ariaLabel`, `AriaLabel` identifiers that feed it), a `setTooltip(` call or a `data-tooltip` attribute,
 //      and styles.css has no selector on them, except what src/no-tooltip-labels-allowlist.json lists (aim: nothing; checked in both directions like src/no-hover-allowlist.json, with a control test that shows the scan red).
 //   2. THE NAME STAYS: every control the plugin builds names itself through `aria-labelledby` -> a hidden `.forge-sr-only` span with text, and has no `aria-label` (the mounts below, in happy-dom).
@@ -22,8 +24,8 @@ const PATTERNS: Array<[string, RegExp]> = [
   ['aria-label (Obsidian draws a tooltip from it)', /aria-?label(?!ledby)/i],
   ['setTooltip (Obsidian\'s tooltip API)', /\bsetTooltip\s*\(/],
   ['data-tooltip (Obsidian\'s tooltip position attribute)', /\bdata-tooltip/],
-  // `addAction(icon, title, ...)` and `addRibbonIcon(icon, title, ...)` give the title to Obsidian, which writes it into the icon's aria-label: every call goes through addQuietAction / addQuietRibbonIcon (src/sr-label-core.ts)
-  ['addAction / addRibbonIcon called directly (Obsidian writes the title into an aria-label: use addQuietAction / addQuietRibbonIcon)', /\.addAction\s*\(|\b(?:this|plugin)\.addRibbonIcon\s*\(/],
+  // `addAction(icon, title, ...)` and `addRibbonIcon(icon, title, ...)` give the title to Obsidian, which writes it into the icon's aria-label: every call goes through addHeaderAction / addQuietRibbonIcon (src/sr-label-core.ts)
+  ['addAction / addRibbonIcon called directly (Obsidian writes the title into an aria-label: use addHeaderAction / addQuietRibbonIcon)', /\.addAction\s*\(|\b(?:this|plugin)\.addRibbonIcon\s*\(/],
 ];
 // Taking a label AWAY is the cure, not the disease: `removeAttribute('aria-label')` is not a finding.
 const REMOVAL = /removeAttribute\(\s*['"`]aria-label['"`]\s*\)/g;
@@ -85,7 +87,7 @@ test('the allow-list is honest: every entry still matches a line (a stale entry 
 test('CONTROL: the scan can fail (every spelling is found; aria-labelledby, a removal and a comment are not)', () => {
   const bad = `b.setAttribute('aria-label', 'x');\nattr: { 'aria-label': 'y' },\nconst h = \`<button aria-label="z">\`;\nb.ariaLabel = 'w';\nresetAriaLabel: string;\nnew ButtonComponent(el).setTooltip('t');\nel.setAttribute('data-tooltip-position', 'top');\nthis.addAction('x', 'Title', f);\nthis.addRibbonIcon('x', 'Title', f);\n`;
   assert.deepEqual(findTooltips(bad, 'ts').map(([r]) => r.split(' ')[0]), ['aria-label', 'aria-label', 'aria-label', 'aria-label', 'aria-label', 'setTooltip', 'data-tooltip', 'addAction', 'addAction']);
-  const good = `b.setAttribute('aria-labelledby', id);\naddQuietAction(this, 'x', 'Title', f);\nel.removeAttribute('aria-label');\n// aria-label in a comment\n/* setTooltip( in a block */\n`;
+  const good = `b.setAttribute('aria-labelledby', id);\naddHeaderAction(this, 'x', 'Title', f);\nel.removeAttribute('aria-label');\n// aria-label in a comment\n/* setTooltip( in a block */\n`;
   assert.deepEqual(findTooltips(good, 'ts'), []);
   assert.deepEqual(findTooltips('[aria-label] { x } /* [data-tooltip] */', 'css').map(([r]) => r.split(' ')[0]), ['aria-label']);
 });
