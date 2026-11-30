@@ -88,6 +88,20 @@ const ofStrings = (groups: readonly Group[], list: readonly string[]) => longest
 
 export function reconcile(groups: readonly Group[], list: readonly string[]): Group[] { return ofStrings(groups, list).groups; }
 
+/** 2026-11-30-1067zzzz: for each line of `list`, the number (1-based) of the prompt that wrote it; 0 = no prompt vouches for it (typed by hand, or the stack no longer agrees). A line is followed down the stack as itself, so the same words in two
+ *  places are not confused. */
+export function lineGroups(groups: readonly Group[], list: readonly string[]): number[] {
+  type Line = { t: string };
+  const now: Line[] = list.map((t) => ({ t }));
+  const held = longest<Line>(groups, now, (x) => x.t, (t) => ({ t }));
+  const owner = new Map<Line, number>();
+  held.groups.forEach((g, j) => { const after = j + 1 < held.groups.length ? held.befores[j + 1] : now; for (const at of written(g)) { const line = after[at - 1]; if (line !== undefined) owner.set(line, j + 1); } });
+  return now.map((x) => owner.get(x) ?? 0);
+}
+
+/** 2026-11-30-1067zzzz: the indexes of the lines of `next` that `prev` does not have, in order (what the latest change added). */
+export function addedLines(prev: readonly string[], next: readonly string[]): number[] { return changes(prev, next).added; }
+
 /** The longest common run of both lists, in order: what was added to `b` and what was taken from `a` (indexes). */
 function changes<T>(a: readonly T[], b: readonly T[]): { added: number[]; removed: number[] } {
   const L = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));

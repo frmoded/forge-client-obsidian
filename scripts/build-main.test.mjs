@@ -140,6 +140,7 @@ const LIST_MODEL_CORES = [
   "melody-bar-core", "melody-grammar-core", "melody-list-core", "melody-list-controller",  // 2026-11-23-1030 (deliberate): pitch in bars, Stage 1a: a melody bar's data, sentences, list and controller (music-composer code)
   "group-core", "group-note-core", "group-controller", "group-prompts-dom", "bar-order-core",  // 2026-11-27-1050 (deliberate): the prompt stack: groups, pop, the Prompts block and the bar-order line (music-composer code: lean mounts no composer)
   "did-you-mean-core", "typed-step-core",  // 2026-11-20-1002 (deliberate): the repairs of a sentence the grammar cannot read, and the typed Undo / Redo reader (composer-only code)
+  "description-list-core", "description-list-dom",  // 2026-11-30-1067zzzz (deliberate): the Description block of the composer panel
   "chat-panel-dom", "prompt-box-dom", "chat-divider-dom", "prompt-box-core", "relative-time-core",  // 2026-11-27-1053 (deliberate): the composer UI of a score tab (the dialog, the card, the divider, the box's state, the "minutes ago" words): only a music score tab mounts it, so lean does not carry it
 ];
 const sentinelOf = (core) => `forge-list-model-core:${core}`;

@@ -6,6 +6,8 @@
 import { describePop, popTo, reconcile, type Group } from './group-core.ts';
 import { readGroups, type GroupOp } from './group-note-core.ts';
 import { drawPrompts } from './group-prompts-dom.ts';
+import { drawDescription } from './description-list-dom.ts';
+import { descriptionRows } from './description-list-core.ts';
 import { barOrderLine, drawnBarCount, localOrder, orderUnchanged, scoreFits, servedOrderLine } from './bar-order-core.ts';
 import type { ServedOrder } from './service-lines-core.ts';
 import { WAITING_LINE, parseList, render, replayGrammar, stopNotice, type ListStop, type ReplayCtx } from './sentence-list-core.ts';
@@ -60,7 +62,7 @@ export interface Groups {
   /** `{ bars }` for a phrase's card when the bar order before and after is known and differs; `{}` otherwise. 2026-11-28-1055: `served` is the sentence service's own order for the bars drawn when it was asked: shown where the plugin has none; where both
    *  are there and differ, the plugin's is shown and one console line names the difference. 2026-11-29-1058: an unchanged order shows no line, and an unchanged order of the PLUGIN's is not "none": the service's line does not stand in for it. */
   bars(path: string, text: string, next: readonly string[], served?: ServedOrder): { bars?: string };
-  /** Draw the Prompts block of one composer panel from the note's text (reconciled in memory: looking writes nothing). Never throws. */
+  /** Draw the Description block (2026-11-30-1067zzzz) and the Prompts block of one composer panel from the note's text (reconciled in memory: looking writes nothing). Never throws. */
   draw(path: string, text: string | undefined, panel: HTMLElement, box: Card): void;
 }
 
@@ -141,7 +143,8 @@ export function createGroups(io: PopIo): Groups {
       const family = familyOfPath(path);
       if (family === null || text === undefined) return;
       try {
-        const stored = isCustomNote(text) ? [] : readGroups(text).groups;
+        const custom = isCustomNote(text), stored = custom ? [] : readGroups(text).groups;
+        drawDescription(panel, box.el, custom ? [] : descriptionRows(extractDescription(text), stored.length === 0 ? [] : io.list(text, family), stored));
         drawPrompts(panel, box.el, stored.length === 0 ? [] : reconcile(stored, io.list(text, family)), (n) => {
           const typed = box.state().text.trim();
           if (typed !== '' && !/^pop to \d+\.$/i.test(typed)) { box.setNote(POP_BOX_FULL); box.focus(); return; }          // an unsent sentence is never overwritten
