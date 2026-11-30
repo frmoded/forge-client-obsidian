@@ -339,7 +339,13 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
   }
   /** Apply the box's text: the Description facet is replaced and the note made again from it in ONE `process` (the same writers the controls and "Update from Description" use). A sentence that does not parse, or a note whose Recipe or
    *  Python were edited too, writes NOTHING: the strip at the top says where (line and column), and the box keeps the text. */
-  async function applyFromBox(path: string, text: string): Promise<{ ok: boolean; disk?: string }> {
+  async function applyFromBox(path: string, text: string): Promise<{ ok: boolean; disk?: string }> { return saidNotKept(path, () => applyFromBoxSaid(path, text)); }
+  /** 2026-11-30-1069: after whatever `run` says, one line when a sentence or a gap of this note was not kept for review (the setting is off). */
+  async function saidNotKept<T>(path: string, run: () => Promise<T>): Promise<T> {
+    fp?.notKept(path);
+    try { return await run(); } finally { const line = fp?.notKept(path); if (line) say(path, { type: 'notice', message: line }); }
+  }
+  async function applyFromBoxSaid(path: string, text: string): Promise<{ ok: boolean; disk?: string }> {
     pb(`apply pressed: ${basename(path)} family=${familyOfPath(path) ?? 'none'} text=${text.length} chars`);
     try { return await applyFromBoxCore(path, text); }
     catch (e) {                                                                                           // 2026-11-13-1211: the box used to swallow a throw here (the text stayed "edited, not applied", the console empty): it is said now, in the console and under the box
@@ -472,7 +478,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     else if (a === 'detach') await detach(path);
     else if (a === 'ok') { const u = ui.get(path); if (u?.state.kind === 'generated-edited') { okSaid.set(path, u.state.facets); set(path, null); } }
     else if (a === 'revert') await revert(path);
-    else if (a === 'ask') await ask(path);
+    else if (a === 'ask') await saidNotKept(path, () => ask(path));
     else if (a === 'apply-preview') await applyPreview(path);
     else if (a === 'cancel-preview') { const u = ui.get(path); if (u) { set(path, { state: u.state, ...(u.fromBox ? { fromBox: true, base: u.base } : {}) }); if (u.fromBox) { endSuggestion(path, 'cancelled'); setBoxNote(path, 'Cancelled.'); } } }
   }
@@ -1051,7 +1057,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
   /** 2026-11-17-2001 - the composer's FIRST Enter: what would this sentence do? Nothing is written. The grammar reads it first (free, instant, exact); when it cannot, the sentence service is asked ONCE (the same gates as
    *  before). The answer is a proposal (its canonical wording) the person sees in the dialog and applies with a second Enter, or a reason it cannot be one (the line under the card says it). */
   async function previewFromBox(path: string, text: string, instant = false): Promise<PreviewResult> {
-    try { return await previewFromBoxCore(path, text, instant); }
+    try { return await saidNotKept(path, () => previewFromBoxCore(path, text, instant)); }
     catch (e) {                                                                                           // never silent (2026-11-13-1211): the console, the dialog and the line under the card say it
       const why = (e as Error)?.message ?? String(e);
       pbWarn(`preview failed: ${why}`); console.error('[forge-promptbox] preview failed', e);
@@ -1108,7 +1114,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     pb(`apply pressed: ${basename(path)} family=${familyOfPath(path) ?? 'none'} text=${text.length} chars via=${proposal.via}`);
     try {
       if (proposal.via === 'service') return await applyPreview(path);
-      const r = await applyFromBoxCore(path, proposal.instead ?? text, true, !!(proposal.instant || proposal.instead), proposal.instead !== undefined ? text : undefined);          // 2026-11-21-1015: the repaired line keeps the words the person typed          // 2026-11-20-1002: a "did you mean" applies the SUGGESTION, in the instant words
+      const r = await saidNotKept(path, () => applyFromBoxCore(path, proposal.instead ?? text, true, !!(proposal.instant || proposal.instead), proposal.instead !== undefined ? text : undefined));          // 2026-11-21-1015: the repaired line keeps the words the person typed          // 2026-11-20-1002: a "did you mean" applies the SUGGESTION, in the instant words
       const fail = ui.get(path)?.message;
       if (r.ok) endSuggestion(path, 'applied');
       return r.ok ? r : { ok: false, message: r.message ?? fail ?? 'It did not go through.' };

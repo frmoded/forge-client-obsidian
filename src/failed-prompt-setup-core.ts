@@ -13,9 +13,13 @@ import type { GrammarVault } from './phrase-grammar-core.ts';
 
 /** The "+" menu entry's id (the composer's menu runs it). */
 export const REVIEW_MENU_ID = 'review-unprocessed-sentences';
+/** 2026-11-30-1069: said in the dialog after a sentence or a gap that was shown and NOT kept, because the setting is off. */
+export const NOT_KEPT_LINE = 'Not kept for review. Turn on "Keep unprocessed sentences for review" in Settings → Forge Actions (Beta) to keep it.';
 /** What the composer's controller sees of the queue (absent in lean and when nothing set it up). */
 export interface FailedPromptsPort {
   record(input: FailureInput): void; known(sentence: string): string[] | null;
+  /** 2026-11-30-1069: is a record kept now (the setting)? Absent = yes. */
+  keeping?(): boolean;
   /** The description controller hands itself over once it exists (the tab's "Apply to the open note" appends through it). */
   attach?(controller: { appendLine(path: string, sentence: string): Promise<{ ok: boolean; message: string }> }): void;
   /** The composer's "+" menu entry (null when nothing waits) and what it does. */
@@ -61,7 +65,7 @@ export function createReview(d: ReviewDeps): Review {
   let controller: { appendLine(path: string, sentence: string): Promise<{ ok: boolean; message: string }> } | null = null; let opener: () => void = () => {};
   const menuItem = (): { id: string; label: string } | null => { const n = store.pendingCount(); return n > 0 ? { id: REVIEW_MENU_ID, label: `Review unprocessed (${n})` } : null; };
   const port: FailedPromptsPort = {
-    record: (input) => { inflight = inflight.then(() => store.record(input)).catch(() => undefined); }, known: (s) => store.known(s),
+    record: (input) => { inflight = inflight.then(() => store.record(input)).catch(() => undefined); }, known: (s) => store.known(s), keeping: d.enabled,
     attach: (c) => { controller = c; }, menuItem, open: () => { opener(); },
   };
   const checkLines = async (item: FailedRecord, lines: string[]): Promise<Array<string | null>> => {
@@ -106,6 +110,8 @@ export interface Tracker {
   /** 2026-11-28-1055: the service answered with a GAP: ONE record now, with the proposal (also while a refusal would be held, and also when this sentence was recorded for another reason). `cur` = the note's text for a sentence the composer did not
    *  refuse here (`Translate line N`, a sentence typed after a waiting line): no grammar verdict goes with it. */
   gap(path: string, sentence: string, gap: FailedGap, cur?: string): void;
+  /** 2026-11-30-1069: the line to say when something of this note was NOT kept since the last ask (once); null otherwise. */
+  notKept(path: string): string | null;
 }
 /** What the tracker reads of the controller's ports (the controller passes its own `ports`). */
 export interface TrackerPorts { failedPrompts?: FailedPromptsPort | undefined; askPlan?: unknown; vault(): GrammarVault; panes(): Array<{ path: string; contentEl: HTMLElement }> }
@@ -117,9 +123,12 @@ export function createTracker(ports: TrackerPorts, familyOf: (path: string) => F
   if (port === undefined) return null;
   const d = { family: (path: string): Exclude<FailKind, 'bar'> | null => { const f = familyOf(path); return f === 'bar' ? null : f; }, vault: () => ports.vault(), pane: (path: string) => ports.panes().find((p) => p.path === path)?.contentEl, offered: (): 'none' | 'not-set-up' => (ports.askPlan === undefined ? 'none' : 'not-set-up') };
   const rejected = new Map<string, { message: string; column: number; cur: string }>(), ended = new Map<string, { result: string; text: string }>(), last = new Map<string, string>(), gaps = new Map<string, string>();
+  // 2026-11-30-1069: with the setting off nothing is remembered as recorded (turned on, the same sentence is kept); the note is only marked, so the dialog can say it. A cancelled sentence says nothing.
+  const owed = new Set<string>();
+  const dropped = (path: string, cancelled: boolean): boolean => { if (port.keeping?.() !== false) return false; if (!cancelled) owed.add(path); return true; };
   const fail = (path: string, sentence: string, result: string, text = ''): void => {
     const r = rejected.get(path), family = d.family(path);
-    if (r === undefined || family === null || last.get(path) === sentence) return;
+    if (r === undefined || family === null || last.get(path) === sentence || dropped(path, result === 'cancelled')) return;
     last.set(path, sentence);
     noteFailure(port, { family, sentence, cur: r.cur, vault: d.vault(), pane: d.pane(path), grammar: { message: r.message, column: r.column }, service: { result: result as never, text } });
   };
@@ -131,13 +140,15 @@ export function createTracker(ports: TrackerPorts, familyOf: (path: string) => F
     gap: (path, sentence, gap, cur) => {
       const r = cur === undefined ? rejected.get(path) : undefined, note = cur ?? r?.cur, family = d.family(path);
       if (note === undefined || family === null || (gaps.get(path) === sentence && last.get(path) === sentence)) return;          // (once, while it is the last sentence recorded here and was recorded as a gap)
+      if (dropped(path, false)) return;
       gaps.set(path, sentence); last.set(path, sentence);
       noteFailure(port, { family, sentence, cur: note, vault: d.vault(), pane: d.pane(path), grammar: r === undefined ? null : { message: r.message, column: r.column }, service: { result: 'gap', text: '' }, gap });
     },
     known: (s) => port.known(s),
+    notKept: (path) => (owed.delete(path) ? NOT_KEPT_LINE : null),
     bar: (path, sentence, lines, grammar, how) => {
       const gap = typeof how === 'object' && 'gap' in how ? how.gap : undefined;
-      const key = `bar:${path}`, mark = gap === undefined ? sentence : `gap: ${sentence}`; if (last.get(key) === mark) return; last.set(key, mark);
+      const key = `bar:${path}`, mark = gap === undefined ? sentence : `gap: ${sentence}`; if (last.get(key) === mark || dropped(path, how === 'cancelled')) return; last.set(key, mark);
       const service = how === 'unoffered' ? { result: d.offered(), text: '' } : how === 'cancelled' ? { result: 'cancelled', text: '' } : 'gap' in how ? { result: 'gap', text: '' } : { result: resultOf(how.status), text: how.text };
       noteFailure(port, { family: 'bar', sentence, lines, grammar, service: service as never, ...(gap !== undefined ? { gap } : {}) });
     },
