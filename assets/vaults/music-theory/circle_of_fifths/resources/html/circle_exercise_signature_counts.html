@@ -74,11 +74,10 @@
 <div class="wrap">
 <div id="prompt" aria-live="off"></div>
 <div class="row" id="counts" role="group" aria-label="How many sharps or flats?"></div>
-<div class="row" id="typedrow"><label for="typed">Or type it</label><input id="typed" type="text" autocomplete="off" maxlength="20" aria-label="Type the count, for example 3 sharps or 2 flats"><button type="button" id="typedgo">Enter</button></div>
+<div class="row" id="typedrow"><input id="typed" type="text" autocomplete="off" maxlength="20" aria-label="Type the count, for example 3 sharps or 2 flats"><button type="button" id="typedgo">Enter</button></div>
 <svg id="strip" role="img" aria-label="Piano keys" aria-hidden="true" style="display:none"></svg>
 <svg id="staff" role="img" aria-label="Treble staff"></svg>
 <div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: major keys on the outer ring, their relative minors on the inner ring, and an empty count in each sector. Tap a key with an empty count to count it next, or a counted key to see its scale again"></svg></div>
-<div class="row"><button type="button" id="startover">Start over</button></div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
 </div>
 <!-- caption BEGIN -->
@@ -95,7 +94,7 @@
   // 2026-11-23-1025 - the CIRCLE EXERCISE "add the number of sharps or flats"; 2026-11-24-1038: ONE level, the only goal is to build the circle of fifths. The wheel is complete (both rings) and every sector has an empty count. The lit key is asked, C first: count the sharps or flats of its
   // major scale, then tap or type the count. 2026-11-29-1061: ANY ORDER (tap any key with an empty count and it is the one asked); the staff shows the MAJOR SCALE of the asked key, its seven notes going up, each sharp or flat before its note and no key signature, so counting them gives the
   // answer; the words say the count comes from that scale (the wheel is mentioned once, after the work). Six o'clock shows F-sharp major first, and a tap on it while it is lit switches the staff to G-flat major and back. A wrong count points at the scale and costs nothing: there is no limit
-  // and no way to give up. 2026-11-30-1066: a tap on a COUNTED key (also after the end) draws its scale again and says its count, and reopens nothing; the question stays. The exercise ends when every count is in. Start over clears the counts. It shares its blocks with the other circle gadgets, byte for byte (pinned by a test): the scale core, the scale view (whose staff draws the scale) and the staff block (the empty staff at
+  // and no way to give up. 2026-11-30-1066: a tap on a COUNTED key (also after the end) draws its scale again and says its count, and reopens nothing; the question stays. The exercise ends when every count is in. 2026-11-30-1067z: there is no button to begin again; opening the note again starts from the first state. It shares its blocks with the other circle gadgets, byte for byte (pinned by a test): the scale core, the scale view (whose staff draws the scale) and the staff block (the empty staff at
   // the end), the circle core and the wheel; the ring core, the ring pick block and the ring page are shared with the other two ring exercises. Memory only; no sound.
   // ---- pure functions (no DOM; the node harness exports them) ------------------------------------------------------------------------------------------
     var BASE = 60, LOW = 60, HIGH = 84, A4_HZ = 440, STEP_SECONDS = 0.45, NOTE_LEN = 0.7;                 // the strip is C4..C6; a scale sits on the tonic's pitch class in the octave from C4 (so the staff and the strip agree)
@@ -362,7 +361,6 @@
   function c3Announce(s, event, sector) {
     var start = function () { return "Add the number of sharps or flats. " + c3Ask(s); };
     if (event === "start") return start();
-    if (event === "again") return "Started over. " + start();
     if (event === "right") return "Right. " + s.say + " Next: " + rgMajorTitle(c3Next(s)) + ".";
     if (event === "picked") return c3Ask(s);
     if (event === "spelling") return "The staff shows " + ciKeyTitle(6, s.look === 6 ? s.lookFlat : s.flat6) + ".";
@@ -478,9 +476,8 @@
   }
   // ==== circle wheel END ===========================================================================================================================
   // ==== circle ring page BEGIN (2026-11-23-1025, one level 2026-11-24-1038) ======================================================================
-  // The SAME block is in the three ring exercises (a test pins them identical). Browser only. What the three pages share: the one button, Start over, the wheel's keyboard (2026-11-29-1061: the sectors of ONE ring, the one being built, are buttons with one tab stop; the other ring takes no focus),
+  // The SAME block is in the three ring exercises (a test pins them identical). Browser only. What the three pages share: the wheel's keyboard (2026-11-29-1061: the sectors of ONE ring, the one being built, are buttons with one tab stop; the other ring takes no focus),
   // and the labels of the wheel: a slot is empty until its key is placed. Nothing here reacts to the pointer resting on it.
-  function rgStartOver(fn) { $("startover").addEventListener("click", fn); }
   // 2026-11-30-1066: a button's label with two names may break after its slash when the button is narrow (the text is unchanged).
   function rgTileText(b, name) { name.split("/").forEach(function (part, i, all) { if (i) b.appendChild(document.createElement("wbr")); b.appendChild(document.createTextNode(i < all.length - 1 ? part + "/" : part)); }); }
   function rgKeyboardRing(segs, ring) { ["major", "minor"].forEach(function (r) { if (r !== ring) segs[r].forEach(function (g) { g.removeAttribute("tabindex"); g.setAttribute("role", "img"); }); }); }
@@ -538,9 +535,7 @@
     $("prompt").textContent = c3Prompt(state);
     if (announce !== undefined) $("sr").textContent = announce;
   }
-  function fresh(event) { state = c3Start(); $("typed").value = ""; render(event ? c3Announce(state, event) : undefined); }
-  rgStartOver(function () { fresh("again"); });
-  fresh();
+  state = c3Start(); render();
 })();
 </script>
 </body>

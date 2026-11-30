@@ -12,7 +12,6 @@
 <div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: the major keys are on the outer ring; the inner ring has twelve slots for their relative minors. Tap an empty inner slot to fill it next"></svg></div>
 @@STRIP_HTML@@
 <div id="bank" role="group" aria-label="The twelve minor keys: tap the one that goes in the lit slot"></div>
-<div class="row"><button type="button" id="startover">Start over</button></div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
 </div>
 <script>
@@ -20,7 +19,7 @@
   "use strict";
   // 2026-11-23-1025 - the CIRCLE EXERCISE "build the inner ring"; 2026-11-24-1038: ONE level, the only goal is to build the circle of fifths. The outer ring is complete and the inner slots are empty. The lit slot sits under a major key, starting under C; tap its relative minor from the
   // shuffled bank of the twelve minor keys (A minor under C, E minor under G, and so on). A wrong minor says in words how far below its major it is (a relative minor is three half steps below) and costs nothing: there is no limit and no way to give up. The exercise ends when the ring is built, and then
-  // the twelve pairs are said in words. Start over clears the inner ring and shuffles the tiles again. It shares its blocks with the other circle gadgets, byte for byte (pinned by a test): the scale core, the circle core and the wheel; the ring core and the ring page are shared with the other
+  // the twelve pairs are said in words. 2026-11-30-1067z: there is no button to begin again; opening the note again starts from the first state. It shares its blocks with the other circle gadgets, byte for byte (pinned by a test): the scale core, the circle core and the wheel; the ring core and the ring page are shared with the other
   // two ring exercises. Memory only; no sound.
   // 2026-11-29-1061: ANY ORDER. Tap any empty inner slot first and it is the one asked; with nothing tapped it is the first empty one clockwise from C, as before (the ring pick block). The strip of the twelve note names (the outer ring's, the same blocks) marks the major key of the slot asked, to count three half steps down from.
   // ---- pure functions (no DOM; the node harness exports them) ------------------------------------------------------------------------------------------
@@ -65,7 +64,6 @@
   function i2Announce(s, event, sector) {
     var start = "Build the inner ring. The outer ring is complete.";
     if (event === "start") return start;
-    if (event === "again") return "Started over. " + start;
     if (event === "right") return "Right. Next: the relative minor of " + rgMajorTitle(i2Next(s)) + ".";
     if (event === "picked") return i2Ask(s);
     if (event === "taken") return rgMinorTitle(sector) + " is already placed.";
@@ -114,9 +112,7 @@
     $("prompt").textContent = i2Prompt(state);
     if (announce !== undefined) $("sr").textContent = announce;
   }
-  function fresh(event) { state = i2Start(rng); drawBank(); render(event ? i2Announce(state, event) : undefined); }
-  rgStartOver(function () { fresh("again"); });
-  fresh();
+  state = i2Start(rng); drawBank(); render();
 })();
 </script>
 </body>

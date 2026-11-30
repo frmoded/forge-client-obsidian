@@ -3,5 +3,5 @@
   var RG_STRIP = ["A", "A♯/B♭", "B", "C", "C♯/D♭", "D", "D♯/E♭", "E", "F", "F♯/G♭", "G", "G♯/A♭"];
   function rgStripNames() { return RG_STRIP.slice(); }
   function rgStripTile(k) { return scMod(ciPc(k) - 9, 12); }                                                    // the tile of the major key of sector k: tile 0 is A (pitch class 9)
-  function rgStripLabel() { return "The twelve note names, a half step apart: " + RG_STRIP.map(function (n) { return n.replace("/", " or ").replace(/♯/g, " sharp").replace(/♭/g, " flat"); }).join(", ") + ". After G sharp comes A again."; }
+  function rgStripLabel() { return "The twelve note names, a half step apart: " + RG_STRIP.map(function (n) { return n.replace("/", " or ").replace(/♯/g, " sharp").replace(/♭/g, " flat"); }).join(", ") + "."; }
   // ==== circle strip core END =======================================================================================================================

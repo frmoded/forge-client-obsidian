@@ -56,7 +56,7 @@ circle_of_fifths/resources/html/circle_exercise_hear_distance.html
   padding:6px 2px;
   margin:10px 0;
 ">
-<span>&larr; <a class="internal-link" data-href="relative minors" href="relative minors" style="color:#1963D1;">relative minors</a></span>
+<span>&larr; <a class="internal-link" data-href="playing with the fifths" href="playing with the fifths" style="color:#1963D1;">playing with the fifths</a></span>
 <span>&uarr; <a class="internal-link" data-href="Circle of fifths" href="Circle of fifths" style="color:#1963D1;">Circle of fifths</a></span>
 <span><a class="internal-link" data-href="using the circle of fifths" href="using the circle of fifths" style="color:#1963D1;">using the circle of fifths</a> &rarr;</span>
 </div>

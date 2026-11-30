@@ -1,5 +1,4 @@
   #notestrip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; margin: 3px 0 0; user-select: none; -webkit-user-select: none; }   /* 2026-11-27-1051: the twelve note names, a counting aid: nothing to tap */
   #notestrip span { background: var(--chip); border: 1px solid transparent; border-radius: 2px; padding: 3px 0; font-size: 11px; line-height: 16px; text-align: center; white-space: nowrap; color: var(--ink); }   /* flat: it must not look like the keys below, which are buttons */
   #notestrip span.now { background: #BFE6CD; border: 2px solid var(--ink); padding: 2px 0; font-weight: 700; }                 /* the marked key, in the green of a key that is on the wheel (yellow on the wheel means the slot to fill) */
-  #wrapnote { margin: 1px 0 0; font-size: 11px; line-height: 14px; color: var(--muted); }
   @media (max-width: 459px) { #notestrip { grid-template-columns: repeat(6, minmax(0, 1fr)); } }                              /* narrower than the page's full width: two rows of six */

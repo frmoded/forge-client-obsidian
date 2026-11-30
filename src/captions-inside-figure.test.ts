@@ -189,10 +189,32 @@ test('no note of the three chapters keeps the italic line a caption was seeded f
     if (f.below) { const seed = C.seedFromItalic(f.below.slice(1, -1)), cap = captions[f.figure]; assert.ok(!(seed.title === cap.title && seed.line === cap.line), `${f.note}:${f.line}: the italic line under ${f.figure} is the one the caption was seeded from`); }
   }
 });
+// 2026-11-30-1067za (deliberate): the driver had three notes removed (the wizard's TASK ad), and with them the only embeds of these two drills. The files STAY in the vault (nothing is lost; a later note may use them), so they are listed here, by full
+// path, as intentionally unembedded. The list is checked in both directions: any OTHER captioned gadget embedded nowhere fails, and a listed file that is embedded again, or is no longer a captioned gadget, fails until its line is removed.
+const UNEMBEDDED = ['circle_of_fifths/resources/html/circle_exercise_key_to_signature.html', 'circle_of_fifths/resources/html/circle_exercise_signature_to_key.html'];
+function embedProblems(gadgets: string[], heights: Map<string, Set<number>>, unembedded: string[]): string[] {
+  const problems = unembedded.filter((f) => !gadgets.includes(f)).map((f) => `${f}: listed as unembedded but not a captioned gadget`);
+  for (const f of gadgets) {
+    const set = heights.get(f);
+    if (unembedded.includes(f)) { if (set) problems.push(`${f}: listed as unembedded but embedded`); continue; }
+    if (!set) problems.push(`${f}: embedded nowhere`);
+    else if (set.size !== 1) problems.push(`${f}: one height in every note, got ${[...set]}`);
+    else if (!([...set][0] >= 150)) problems.push(`${f}: height ${[...set][0]}`);
+  }
+  return problems;
+}
 test('every embed of one file carries ONE height (the same in every note), and one that fits the caption: at least the file\'s own content height plus the caption block', () => {
   const heights = new Map<string, Set<number>>();
   for (const note of walkMd('.').filter((n) => !n.startsWith('./.'))) { const lines = read(note).split('\n'); for (let i = 0; i < lines.length; i++) if (lines[i].trim() === '```html-embed') { const set = heights.get(lines[i + 1].trim()) ?? new Set<number>(); set.add(Number(lines[i + 2])); heights.set(lines[i + 1].trim(), set); } }
-  for (const f of GADGETS) { const set = heights.get(f); assert.ok(set && set.size >= 1, `${f} is embedded`); assert.equal(set!.size, 1, `${f}: one height in every note, got ${[...set!]}`); assert.ok([...set!][0] >= 150, f); }
+  assert.ok(GADGETS.length >= 20, `${GADGETS.length} gadgets: the list is not empty`);
+  assert.deepEqual(embedProblems(GADGETS, heights, UNEMBEDDED), []);
+  for (const f of UNEMBEDDED) assert.ok(fs.existsSync(path.join(VAULT, f)), `${f} stays in the vault`);
+  // the control: the same walk with one more gadget that no list names, and each way a listed line can go stale
+  const [a, b] = UNEMBEDDED, extra = 'circle_of_fifths/resources/html/circle_exercise_synthetic.html';
+  assert.deepEqual(embedProblems([...GADGETS, extra], heights, UNEMBEDDED), [`${extra}: embedded nowhere`]);
+  assert.deepEqual(embedProblems(GADGETS, new Map([...heights, [a, new Set([600])]]), UNEMBEDDED), [`${a}: listed as unembedded but embedded`]);
+  assert.deepEqual(embedProblems(GADGETS.filter((f) => f !== b), heights, UNEMBEDDED), [`${b}: listed as unembedded but not a captioned gadget`]);
+  assert.deepEqual(embedProblems(GADGETS, heights, [a]), [`${b}: embedded nowhere`]);
 });
 // ---- the generators ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 test('both generators write the captioned file (their output carries the caption block exactly as apply-captions does), and with no captions.json they write the bare file', () => {

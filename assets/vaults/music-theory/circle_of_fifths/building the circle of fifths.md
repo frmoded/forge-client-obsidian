@@ -42,13 +42,6 @@ circle_of_fifths/resources/html/circle_exercise_signature_counts.html
 676
 ```
 
-Try it: tap any key on the wheel and watch its signature, its scale and its neighbours appear. Press Play to hear the scale.
-
-```html-embed
-circle_of_fifths/resources/html/circle_of_fifths.html
-674
-```
-
 <div style="
   display:flex;
   justify-content:space-between;
@@ -59,5 +52,5 @@ circle_of_fifths/resources/html/circle_of_fifths.html
   margin:10px 0;
 ">
 <span>&uarr; <a class="internal-link" data-href="Circle of fifths" href="Circle of fifths" style="color:#1963D1;">Circle of fifths</a></span>
-<span><a class="internal-link" data-href="key signatures" href="key signatures" style="color:#1963D1;">key signatures</a> &rarr;</span>
+<span><a class="internal-link" data-href="playing with the fifths" href="playing with the fifths" style="color:#1963D1;">playing with the fifths</a> &rarr;</span>
 </div>

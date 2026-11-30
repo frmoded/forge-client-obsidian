@@ -122,14 +122,14 @@ test('1066 (3) page: all twelve answered keys draw their major scale and say the
   same(p.errors, []);
 });
 
-test('1066 (3) page: the keyboard does it too; after the exercise is done every key still shows its scale; Start over forgets the look', () => {
-  const p = open(COUNTS); p.click(p.btn(0)); p.keydown(p.seg('major', 0), 'Enter'); same(p.staffNotes(), SCALES[0].split(' '), 'Enter on the answered C'); same(p.lit('major'), [1]);
+test('1066 (3) page: the keyboard does it too; after the exercise is done every key still shows its scale; opened again the look is gone', () => {
+  let p = open(COUNTS); p.click(p.btn(0)); p.keydown(p.seg('major', 0), 'Enter'); same(p.staffNotes(), SCALES[0].split(' '), 'Enter on the answered C'); same(p.lit('major'), [1]);
   for (let k = 1; k < 12; k++) p.click(p.btn(SIGNED[k]));
   assert.match(p.text('prompt'), /^Exercise done\. Sharps and flats come from the scale: /); assert.equal(p.count('#staff .head'), 0);
   const before = p.counted();
   for (let k = 0; k < 12; k++) { p.click(p.seg('major', k)); same(p.staffNotes(), SCALES[k].split(' '), `done: ${NAME[k]}`); assert.equal(p.text('prompt'), `Exercise done. ${SAID[k]}${AGAIN(k)}`); same(p.counted(), before); assert.equal(p.count('.seg.lit'), 0); }
   p.click(p.seg('major', 6)); p.click(p.seg('major', 6)); same(p.staffNotes(), G_FLAT.split(' '));
-  p.click(p.doc.getElementById('startover')); same(p.staffNotes(), SCALES[0].split(' ')); same(p.lit('major'), [0]); assert.match(p.text('prompt'), /C major is lit\./); same(p.errors, []);
+  p = open(COUNTS); same(p.staffNotes(), SCALES[0].split(' ')); same(p.lit('major'), [0]); assert.match(p.text('prompt'), /C major is lit\./); same(p.errors, []);
 });
 
 // ---- (4) one red outline -------------------------------------------------------------------------------------------------------------------------------------------------------------------

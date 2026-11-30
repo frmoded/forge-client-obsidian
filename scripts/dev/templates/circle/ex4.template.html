@@ -11,7 +11,6 @@
 <div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: twelve slots on the outer ring for the major keys, twelve on the inner ring for their relative minors. Tap an empty outer slot to fill it next"></svg></div>
 @@STRIP_HTML@@
 <div id="bank" role="group" aria-label="The twelve major keys: count seven half steps up and tap the one that goes in the lit slot"></div>
-<div class="row"><button type="button" id="startover">Start over</button></div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
 </div>
 <script>
@@ -19,7 +18,7 @@
   "use strict";
   // 2026-11-23-1025 - the CIRCLE EXERCISE "build the outer ring"; 2026-11-24-1038: ONE level, the only goal is to build the circle of fifths. An empty wheel and a bank of the twelve major keys, shuffled. C is given at the top; the next slot clockwise is lit, and you tap the key
   // seven half steps above the last one (2026-11-27-1051: the words count half steps, and a strip of the twelve note names from A helps the counting). A wrong key says in words why ("D is two half steps above C, not seven") and costs nothing: there is no limit and no way to give up. F-sharp and G-flat are one tile at six o'clock. The exercise ends when the ring is built, and then the ring is said in words.
-  // Start over clears the ring and shuffles the tiles again. It shares its blocks with the other circle gadgets, byte for byte (pinned by a test): the scale core, the circle core and the wheel; the ring core and the ring page are shared with the other two ring exercises. Memory only; no sound.
+  // 2026-11-30-1067z: there is no button to begin again; opening the note again starts from the first state. It shares its blocks with the other circle gadgets, byte for byte (pinned by a test): the scale core, the circle core and the wheel; the ring core and the ring page are shared with the other two ring exercises. Memory only; no sound.
   // 2026-11-29-1061: ANY ORDER. Tap any empty outer slot first and it is the one asked; with nothing tapped it is the first empty one clockwise from C, as before. When the slot before it is empty, the words count seven half steps, twice or more, from the nearest placed key going back. The ring pick block is shared by the three ring exercises, the strip blocks with the inner ring.
   // 2026-11-29-1065: the strip marks the key the question counts from (not the key tapped last, which differs only in any order), and nothing once the ring is built; its spoken label names the marked key.
   // ---- pure functions (no DOM; the node harness exports them) ------------------------------------------------------------------------------------------
@@ -63,7 +62,6 @@
   function o1Announce(s, event, sector) {
     var start = "Build the outer ring. C is given at the top. Count seven half steps up from C and tap that key.";
     if (event === "start") return start;
-    if (event === "again") return "Started over. " + start;
     if (event === "right") return "Right. Next: count " + o1CountWords(s) + ".";
     if (event === "picked") return o1Ask(s);
     if (event === "taken") return o1TileName(sector) + " is already placed.";
@@ -122,9 +120,7 @@
     $("prompt").textContent = o1Prompt(state);
     if (announce !== undefined) $("sr").textContent = announce;
   }
-  function fresh(event) { state = o1Start(rng); drawBank(); render(event ? o1Announce(state, event) : undefined); }
-  rgStartOver(function () { fresh("again"); });
-  fresh();
+  state = o1Start(rng); drawBank(); render();
 })();
 </script>
 </body>

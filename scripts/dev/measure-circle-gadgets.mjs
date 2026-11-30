@@ -41,8 +41,10 @@ async function mount(file, width) {
   const probe = (js) => page.ev(`window.probe(${JSON.stringify(js)})`);
   const centre = async (sel) => { const r = await probe(`(function () { var e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; var b = e.getBoundingClientRect(); return b.width > 0 ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null; })()`); if (!r || typeof r !== 'object') throw new Error(`no visible ${sel}`); return r; };
   const press = async (sel) => { const c = await centre(sel); await page.click(c.x, c.y); await sleep(120); };
+  // 2026-11-30-1067z: the ring pages have no Start over; the note opened again is the frame loaded again
+  const reload = async () => { await page.ev(`(function () { var f = document.getElementById('f'); window.__loaded = false; f.onload = function () { window.__loaded = true; }; f.src = f.src; return 1; })()`); for (let i = 0; i < 200 && !(await page.ev('window.__loaded === true')); i++) await sleep(25); await sleep(250); };
   return {
-    page, probe, press,
+    page, probe, press, reload,
     height: () => probe('Math.ceil(document.body.getBoundingClientRect().height)'),
     hOverflow: () => probe('document.documentElement.scrollWidth - document.documentElement.clientWidth'),
     setHeight: (h) => page.ev(`document.getElementById('f').style.height = '${h}px'`),
@@ -72,7 +74,7 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
         var spare = t.map(function (e) { var q = document.createRange(); q.selectNodeContents(e); return { room: e.clientWidth - q.getBoundingClientRect().width, lines: q.getClientRects().length }; });
         return { names: t.map(function (e) { return e.textContent; }), now: t.map(function (e, i) { return e.className === 'now' ? i : -1; }).filter(function (i) { return i >= 0; }), rows: tops.filter(function (v, i) { return tops.indexOf(v) === i; }).length,
           fit: spare.every(function (q) { return q.room >= 0 && q.lines === 1; }) && t.every(function (e) { var b = e.getBoundingClientRect(); return b.left >= r.left - 0.5 && b.right <= r.right + 0.5; }), leastSpare: Math.round(Math.min.apply(null, spare.map(function (q) { return q.room; })) * 10) / 10,
-          w: Math.round(r.width), h: Math.round(r.height), tile: Math.round(t[0].getBoundingClientRect().width * 10) / 10, noteH: Math.round(document.getElementById('wrapnote').getBoundingClientRect().height) }; })()`)) || { names: [], now: [], rows: 0, fit: false };
+          w: Math.round(r.width), h: Math.round(r.height), tile: Math.round(t[0].getBoundingClientRect().width * 10) / 10 }; })()`)) || { names: [], now: [], rows: 0, fit: false };
     // 2026-11-29-1061: real keys (DevTools key events), to the sector that holds the focus
     const key = async (name, code, text) => { await g.page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: name, code: name === ' ' ? 'Space' : name, windowsVirtualKeyCode: code, ...(text ? { text } : {}) }); await g.page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code: name === ' ' ? 'Space' : name, windowsVirtualKeyCode: code }); await sleep(120); };
     const viewShot = (name) => g.page.shot(path.join(OUT, `${name}-${width}.png`), { x: 0, y: 0, width, height: [...hs][0] ?? 600 });
@@ -119,22 +121,22 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       await sample('fresh');
       if (tiles) { for (let guard = 0; guard < 12; guard++) { const w = await wrongTile(await lit(ring)); if (!w) break; await click(`#${w}`); await sample(`wrong${guard}`); } }
       else { const first = await lit('major'); for (const n of [1, 2, 3, 4, 5, 6, -1, -2, -3, -4, -5, -6, 0].filter((n) => n !== SIGNED(first, false))) { await click(`#${countId(n)}`); await sample(`wrong${n}`); } await g.probe(`(function(){ var t = document.getElementById('typed'); t.value = 'x'; document.getElementById('typedgo').dispatchEvent(new MouseEvent('click', { bubbles: true })); return 1; })()`); await sample('unreadable'); }
-      await click('#startover'); await sample('startedOver');
+      await g.reload(); await sample('reloaded');
       for (let guard = 0; guard < 40 && !(await finished()); guard++) {
         const c = await lit(ring);
         if (tiles) { const w = await wrongTile(c); if (w) { await click(`#${w}`); await sample(`step${guard}_wrong`); } await click(`#tile-${c}`); }
         else { await click(`#${countId(c === 0 ? 1 : 0)}`); await sample(`step${guard}_wrong`); await click(`#${countId(SIGNED(c, false))}`); }
         await sample(`step${guard}`);
       }
-      await sample('built'); await click('#startover'); await sample('startedOverAfterTheEnd');
+      await sample('built'); await g.reload(); await sample('reloadedAfterTheEnd');
       // 2026-11-29-1061: any order. Every sector picked from the first state (with every wrong answer for it: the longest words are the far slots'), then a whole run in a scrambled order, a placed sector tapped after each answer
       const sector = (k) => click(`.seg.${ring}[data-sector="${k}"]`), open = f === 'circle_exercise_outer_ring' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
       const everyWrong = async (k, label) => {
         if (tiles) { for (let guard = 0; guard < 12; guard++) { const w = await wrongTile(k); if (!w) break; await click(`#${w}`); await sample(`${label}_wrong${guard}`); } }
         else for (const n of [0, 1, 2, 3, 4, 5, 6, -1, -2, -3, -4, -5, -6].filter((n) => (k === 6 ? Math.abs(n) !== 6 : n !== SIGNED(k, false)))) { await click(`#${countId(n)}`); await sample(`${label}_wrong${n}`); }
       };
-      for (const k of open) { await click('#startover'); await sector(k); await sample(`pick${k}`); verdict[`${tag}_pick${k}IsLit`] = (await lit(ring)) === k; await everyWrong(k, `pick${k}`); if (!tiles && k === 6) { await click('.seg.major[data-sector="6"]'); await sample('pick6_flats'); await click('#startover'); await sector(6); await sector(6); await sample('pick6_flatsFresh'); await everyWrong(6, 'pick6_flats'); } }
-      await click('#startover');
+      for (const k of open) { await g.reload(); await sector(k); await sample(`pick${k}`); verdict[`${tag}_pick${k}IsLit`] = (await lit(ring)) === k; await everyWrong(k, `pick${k}`); if (!tiles && k === 6) { await click('.seg.major[data-sector="6"]'); await sample('pick6_flats'); await g.reload(); await sector(6); await sector(6); await sample('pick6_flatsFresh'); await everyWrong(6, 'pick6_flats'); } }
+      await g.reload();
       const SCRAMBLED = [6, 11, 3, 9, 1, 7, 4, 10, 2, 8, 5].concat(f === 'circle_exercise_outer_ring' ? [] : [0]);
       for (const [at, k] of SCRAMBLED.entries()) {
         await sector(k); await sample(`any${at}_picked`);
@@ -142,9 +144,9 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
         else { await click(`#${countId(k === 0 ? 1 : 0)}`); await sample(`any${at}_wrong`); await click(`#${countId(SIGNED(k, false))}`); }
         await sample(`any${at}_right`); if (at < SCRAMBLED.length - 1) { await sector(k); await sample(`any${at}_placedTapped`); }
       }
-      verdict[`${tag}_anyOrderBuildsItAll`] = await finished(); await sample('builtAnyOrder'); await click('#startover'); await sample('startedOverAfterAnyOrder');
+      verdict[`${tag}_anyOrderBuildsItAll`] = await finished(); await sample('builtAnyOrder'); await g.reload(); await sample('reloadedAfterAnyOrder');
       // the six sharps, then six o'clock with the longest words: the in-order run with the sentence about B before it
-      if (!tiles) { for (let k = 0; k < 6; k++) await click(`#${countId(SIGNED(k, false))}`); await sample('sixAfterB'); await click('.seg.major[data-sector="6"]'); await sample('sixAfterB_flats'); await click(`#${countId(1)}`); await sample('sixAfterB_flatsWrong'); await click('#startover'); }
+      if (!tiles) { for (let k = 0; k < 6; k++) await click(`#${countId(SIGNED(k, false))}`); await sample('sixAfterB'); await click('.seg.major[data-sector="6"]'); await sample('sixAfterB_flats'); await click(`#${countId(1)}`); await sample('sixAfterB_flatsWrong'); await g.reload(); }
     } else {
       for (let k = 0; k < 12; k++) {
         await click('#level-hard'); await seed(k, false); await click('#again'); await sample(`k${k}_fresh`);
@@ -185,11 +187,11 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       await g.press('.seg.major[data-sector="3"] path'); await key('ArrowRight', 39); await key('ArrowRight', 39); verdict[`${tag}_realArrowsMoveTheFocusAndAskNothing`] = (await focused()) === 'major5' && (await lit('major')) === 3; await viewShot(`${f}-keys-focus`);
       await key('Enter', 13, '\r'); verdict[`${tag}_realEnterAsksTheFocusedSector`] = (await lit('major')) === 5; await viewShot(`${f}-keys-enter`);
       await key('ArrowRight', 39); await key('ArrowRight', 39); await key(' ', 32, ' '); verdict[`${tag}_realSpaceAsksTheFocusedSector`] = (await lit('major')) === 7 && /from F♯\/G♭ and tap that key\.$/.test(await text('#prompt'));
-      await g.press('#startover');
+      await g.reload();
       // 2026-11-27-1051 (deliberate): the words count half steps; the strip of the twelve names from A: one row in a 700 or 800 px column, two of six at 360, every name on one line inside its tile (the highlighted, bold one too), the highlight on the key the question counts from (2026-11-29-1065, deliberate: in this default order the last key tapped; none once the ring is built), a real click on it does nothing
       const AFTER = [3, 10, 5, 0, 7, 2, 9, 4, 11, 6, 1, 8], follow = []; let fits = true, least = 1e9;
       const look = async (i) => { const s = await strip(); follow.push(JSON.stringify(s.now) === JSON.stringify(i === null ? [] : [i])); fits = fits && s.fit; least = Math.min(least, s.leastSpare ?? -1); return s; };
-      const s0 = await look(AFTER[0]); numbers[`${tag}_strip`] = { rows: s0.rows, width: s0.w, height: s0.h, tile: s0.tile, noteHeight: s0.noteH }; numbers[`${tag}_fitsTheEmbed642`] = h0 <= 642;
+      const s0 = await look(AFTER[0]); numbers[`${tag}_strip`] = { rows: s0.rows, width: s0.w, height: s0.h, tile: s0.tile }; numbers[`${tag}_fitsTheEmbed642`] = h0 <= 642;
       verdict[`${tag}_stripTwelveNamesFromA`] = JSON.stringify(s0.names) === JSON.stringify(['A', 'A♯/B♭', 'B', 'C', 'C♯/D♭', 'D', 'D♯/E♭', 'E', 'F', 'F♯/G♭', 'G', 'G♯/A♭']);
       verdict[`${tag}_stripRows`] = s0.rows === (width === 360 ? 2 : 1);
       const domBefore = await g.probe('document.body.innerHTML'); let tapped = false; if (s0.names.length) { await g.press('#notestrip > :nth-child(11)'); tapped = true; } verdict[`${tag}_realClickOnTheStripDoesNothing`] = tapped && (await g.probe('document.body.innerHTML')) === domBefore;
@@ -197,10 +199,10 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       for (const k of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) { await g.press(`#tile-${k}`); await look(k === 11 ? null : AFTER[k]); if (k === 6) await g.shot(`${f}-mid-${width}`, h0); }
       numbers[`${tag}_stripLeastSpareWidthInATile`] = least; verdict[`${tag}_stripHighlightFollowsTheRealTaps`] = follow.length === 13 && follow.every(Boolean); verdict[`${tag}_stripNamesFitTheirTilesInEveryState`] = fits;
       verdict[`${tag}_realFlowBuildsTheOuterRing`] = /^Exercise done\. The outer ring, clockwise from C: C, G, D, A, E, B, F♯\/G♭, D♭, A♭, E♭, B♭, F\./.test(await text('#prompt')) && (await count('.seg.major.found')) === 12;
-      await g.press('#startover'); verdict[`${tag}_realStartOverClearsTheRing`] = (await count('.seg.major.found')) === 1 && /^Exercise: build the outer ring\. C is given at the top\./.test(await text('#prompt')) && (await count('#bank button.wrongbtn')) === 0;
+      await g.reload(); verdict[`${tag}_realReloadStartsAgain`] = (await count('#startover')) === 0 && (await count('.seg.major.found')) === 1 && /^Exercise: build the outer ring\. C is given at the top\./.test(await text('#prompt')) && (await count('#bank button.wrongbtn')) === 0;
     } else if (f === 'circle_exercise_inner_ring') {
       // 2026-11-29-1061: a later minor slot tapped first; the strip (one row wide, two of six at 360, the MAJOR key marked, nothing in it tapped); real keys
-      const s0 = await strip(); numbers[`${tag}_strip`] = { rows: s0.rows, width: s0.w, height: s0.h, tile: s0.tile, noteHeight: s0.noteH, leastSpare: s0.leastSpare };
+      const s0 = await strip(); numbers[`${tag}_strip`] = { rows: s0.rows, width: s0.w, height: s0.h, tile: s0.tile, leastSpare: s0.leastSpare };
       verdict[`${tag}_stripTwelveNamesFromA`] = JSON.stringify(s0.names) === JSON.stringify(['A', 'A♯/B♭', 'B', 'C', 'C♯/D♭', 'D', 'D♯/E♭', 'E', 'F', 'F♯/G♭', 'G', 'G♯/A♭']); verdict[`${tag}_stripRows`] = s0.rows === (width === 360 ? 2 : 1); verdict[`${tag}_stripMarksCAtTheStart`] = JSON.stringify(s0.now) === '[3]' && s0.fit;
       const domBefore = await g.probe('document.body.innerHTML'); await g.press('#notestrip > :nth-child(11)'); verdict[`${tag}_realClickOnTheStripDoesNothing`] = (await g.probe('document.body.innerHTML')) === domBefore;
       await g.press('.seg.minor[data-sector="6"] path'); const s6 = await strip();
@@ -211,11 +213,11 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       let fits = true, follows = true; for (let k = 1; k < 12; k++) { if (k === 6) continue; await g.press(`.seg.minor[data-sector="${k}"] path`); const s = await strip(); fits = fits && s.fit; follows = follows && JSON.stringify(s.now) === JSON.stringify([(([0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5][k] + 3) % 12)]); }
       verdict[`${tag}_stripMarksTheMajorOfEveryPickedSlot`] = follows; verdict[`${tag}_stripNamesFitTheirTilesForEveryMark`] = fits;
       await g.press('.seg.minor[data-sector="3"] path'); await key('ArrowRight', 39); await key('Enter', 13, '\r'); verdict[`${tag}_realKeysAskTheFocusedSlot`] = (await focused()) === 'minor4' && (await lit('minor')) === 4; await viewShot(`${f}-keys-enter`);
-      await g.press('#startover');
+      await g.reload();
       await g.press('#tile-1'); verdict[`${tag}_realWrongSaysThreeHalfSteps`] = /three half steps below its major\.$/.test(await text('#prompt'));
       for (let k = 0; k < 12; k++) await g.press(`#tile-${k}`);
       verdict[`${tag}_realFlowBuildsTheInnerRing`] = /^Exercise done\. Each relative minor is three half steps below its major: Am under C/.test(await text('#prompt')) && (await count('.seg.minor.found')) === 12;
-      await g.press('#startover'); verdict[`${tag}_realStartOverClearsTheRing`] = (await count('.seg.minor.found')) === 0 && /^Exercise: build the inner ring\. /.test(await text('#prompt'));
+      await g.reload(); verdict[`${tag}_realReloadStartsAgain`] = (await count('#startover')) === 0 && (await count('.seg.minor.found')) === 0 && /^Exercise: build the inner ring\. /.test(await text('#prompt'));
     } else if (f === 'circle_exercise_hear_distance') {
       const facts = () => g.probe(`Array.prototype.map.call(document.querySelectorAll('#facts div'), function (d) { return d.textContent; })`);
       const silent = async () => { for (let i = 0; i < 60 && (await g.probe(`document.getElementById('playA').disabled`)); i++) await sleep(250); };
@@ -253,12 +255,12 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       await g.press('#count-s1'); verdict[`${tag}_realCountGoesToTheTappedKey`] = (await text('.seg.major[data-sector="1"] .count')) === '1♯' && (await lit('major')) === 0 && /The G major scale has 1 sharp: F♯\.$/.test(await text('#prompt')) && (await staffNow()).names === SCALES[0]; await viewShot(`${f}-answered`);
       await g.press('.seg.major[data-sector="1"] path'); verdict[`${tag}_realCountedKeySaysSo`] = (await text('#sr')) === 'G major already has its count. The G major scale has 1 sharp: F♯.' && (await lit('major')) === 0 && (await staffNow()).names === SCALES[1]; await sample('looking'); await viewShot(`${f}-looking`);
       await g.press('.seg.major[data-sector="3"] path'); await key('ArrowRight', 39); await key('Enter', 13, '\r'); verdict[`${tag}_realKeysAskTheFocusedKey`] = (await focused()) === 'major4' && (await lit('major')) === 4 && (await staffNow()).names === SCALES[4]; await viewShot(`${f}-keys-enter`);
-      await g.press('#startover');
+      await g.reload();
       await g.press('#count-s1'); verdict[`${tag}_realWrongPointsAtTheScale`] = /Look at the C major scale on the staff: count the notes that carry a sharp or a flat\.$/.test(await text('#prompt'));
       for (let k = 0; k < 12; k++) await g.press(`#${countId(SIGNED(k, false))}`);
       verdict[`${tag}_realFlowAddsEveryCount`] = /^Exercise done\. Sharps and flats come from the scale: /.test(await text('#prompt')) && (await count('.seg.major.found')) === 12; await viewShot(`${f}-done`);
       let looks = true; for (let k = 0; k < 12; k++) { await g.press(`.seg.major[data-sector="${k}"] path`); looks = looks && (await staffNow()).names === SCALES[k] && (await count('.seg.major.found')) === 12; await sample(`done-look${k}`); } verdict[`${tag}_realTapAfterTheEndShowsEveryScale`] = looks; await viewShot(`${f}-done-look`);
-      await g.press('#startover'); await g.probe(`(function(){ var t = document.getElementById('typed'); t.value = '0'; return 1; })()`); await g.press('#typedgo');
+      await g.reload(); await g.probe(`(function(){ var t = document.getElementById('typed'); t.value = '0'; return 1; })()`); await g.press('#typedgo');
       verdict[`${tag}_realTypedCountIsRead`] = (await text('.seg.major[data-sector="0"] .count')) === '0';
       verdict[`${tag}_staffIsAlwaysShown`] = (await g.probe(`getComputedStyle(document.getElementById('staff')).display`)) !== 'none' && (await count('#nostaff')) === 0;
     } else {
@@ -266,7 +268,7 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       for (const k of [11, 1, 6]) await g.press(`.seg.major[data-sector="${k}"]`);
       verdict[`${tag}_realFlowFindsNeighboursAndOpposite`] = /^Exercise done\. The neighbours of C major are F major/.test(await text('#prompt')) && /1\/1/.test(await text('#board'));
     }
-    if (RING) verdict[`${tag}_noRemovedControl`] = (await count('#levels, #choose, #start, #random, #again, #reset, #counter, #board, #hint, #nostaff, select, [id^="level-"]')) === 0 && (await g.probe(`Array.prototype.filter.call(document.querySelectorAll('button'), function (b) { return !/^(tile-|count-)/.test(b.id) && b.id !== 'startover' && b.id !== 'typedgo'; }).length`)) === 0 && (await text('#startover')) === 'Start over';
+    if (RING) verdict[`${tag}_noRemovedControl`] = (await count('#levels, #choose, #start, #random, #again, #reset, #counter, #board, #hint, #nostaff, select, [id^="level-"]')) === 0 && (await g.probe(`Array.prototype.filter.call(document.querySelectorAll('button'), function (b) { return !/^(tile-|count-)/.test(b.id) && b.id !== 'typedgo'; }).length`)) === 0 && (await count('#startover, #wrapnote, label')) === 0;
     // ---- the pointer resting changes nothing --------------------------------------------------------------------------------------------------------
     if (f !== 'circle_of_fifths' && !ONE_LEVEL) await g.press('#level-medium');
     const snap = async () => ({ dom: await g.probe('document.body.innerHTML.length + ":" + Array.prototype.reduce.call(document.body.innerHTML, function (a, c) { return (a * 31 + c.charCodeAt(0)) | 0; }, 7)'), px: (await g.page.send('Page.captureScreenshot', { format: 'png' })).data });
@@ -329,7 +331,7 @@ if (!only || only.split(',').some((o) => 'fifths_on_a_line'.includes(o) || o.inc
       const page = await openPage({ dir: VAULT, width: width + 20, height: 700, pageHtml: html }); await sleep(500);
       const box = await page.ev(`(function () { var b = document.getElementById('i').getBoundingClientRect(); return { w: b.width, h: b.height, doc: document.documentElement.scrollWidth - document.documentElement.clientWidth }; })()`);
       numbers.svg[`${label}${width}`] = { w: Math.round(box.w * 100) / 100, h: Math.round(box.h * 100) / 100 }; verdict[`svg_${label}${width}_noHorizontalScroll`] = box.doc <= 0 && box.w <= width + 0.01;
-      await page.shot(path.join(OUT, `fifths_on_a_line-${label}-${width}.png`), { x: 0, y: 0, width, height: Math.ceil(box.h) });
+      for (const scheme of ['light', 'dark']) { await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }); await sleep(150); await page.shot(path.join(OUT, `fifths_on_a_line-${label}-${width}-${scheme}.png`), { x: 0, y: 0, width, height: Math.ceil(box.h) }); }
       page.close();
     }
     // 2026-11-25-1043: the geometry as Chrome lays the text out, the captioned svg inline in the column: the rendered size of every caption row (the line is 11 px in a 360 px column), the rows inside the picture, the two arrow labels apart from
@@ -343,17 +345,27 @@ if (!only || only.split(',').some((o) => 'fifths_on_a_line'.includes(o) || o.inc
         var all = function (sel) { return Array.prototype.map.call(s.querySelectorAll(sel), box); };
         var apart = function (a, c) { return a.r <= c.x || c.r <= a.x || a.b <= c.y || c.b <= a.y; };
         var inside = function (b) { return b.x >= 0 && b.y >= 0 && b.r <= vb.width && b.b <= vb.height; };
-        var mark = Array.prototype.filter.call(s.childNodes, function (n) { return n.nodeType === 8 && /^ caption-box /.test(n.nodeValue); })[0];
-        var rows = Array.prototype.map.call(mark.nextElementSibling.querySelectorAll('text'), function (e) { var b = box(e); b.px = parseFloat(e.getAttribute('font-size')) * scale; return b; });
         var labels = all('text.arrowlabel'), where = all('text.arrowwhere'), arrows = all('path.arrow');
         var round = function (n) { return Math.round(n * 100) / 100; };
-        return { scale: round(scale), captionPx: rows.map(function (r) { return round(r.px); }), captionRowRight: rows.map(function (r) { return round(r.r); }), rowsInside: rows.every(inside), labelsInside: labels.concat(where).every(inside),
+        return { scale: round(scale), labelsInside: labels.concat(where).every(inside),
           labelsApart: apart(labels[0], labels[1]) && apart(where[0], where[1]), labelGap: round(labels[1].x - labels[0].r), gapUnderLabels: where.map(function (w, i) { return round(arrows[i].y - w.b); }), arches: arrows.map(function (a) { return [round(a.r - a.x), round(a.b - a.y)]; }),
           labelPx: Array.prototype.map.call(s.querySelectorAll('text.arrowlabel, text.arrowwhere'), function (e) { return round(parseFloat(e.getAttribute('font-size')) * scale); }) };
       })()`);
       numbers.svgText[width] = t;
-      verdict[`svg_text${width}_captionRowsInside`] = t.rowsInside && t.captionPx.length >= 2; verdict[`svg_text${width}_labelsInsideAndApart`] = t.labelsInside && t.labelsApart; verdict[`svg_text${width}_labelsClearOfTheArches`] = t.gapUnderLabels.every((v) => v >= 4);
-      if (width === 360) verdict.svg_text360_captionLineIsElevenPx = t.captionPx.slice(1).every((p) => p >= 10.9 && p <= 11.2);
+      verdict[`svg_text${width}_labelsInsideAndApart`] = t.labelsInside && t.labelsApart; verdict[`svg_text${width}_labelsClearOfTheArches`] = t.gapUnderLabels.every((v) => v >= 4);
+      page.close();
+    }
+    // 2026-11-30-1067z: the caption as a picture of that width draws it. The figure is loaded as a document in a frame exactly as wide as the picture would be (never wider than its own 600), filling it, so `vw` is the picture's width as in an <img>.
+    numbers.svgCaption = {};
+    for (const column of [360, 400, 480, 700, 800]) {
+      const own = Number(/<svg\b[^>]*\swidth="([\d.]+)"/.exec(withCap)[1]), vb = /viewBox="([^"]+)"/.exec(withCap)[1].split(' ').map(Number), shown = Math.min(column, own), high = Math.ceil(shown * vb[3] / vb[2]);
+      const filled = withCap.replace(/(<svg\b[^>]*?)\swidth="[\d.]+"\s+height="[\d.]+"/, '$1 width="100%" height="100%"');
+      const page = await openPage({ dir: VAULT, width: column + 20, height: 700, pageHtml: `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff"><iframe id="f" style="width:${shown}px;height:${high}px;border:0;display:block"></iframe><script>document.getElementById('f').src = URL.createObjectURL(new Blob([${JSON.stringify(filled).replace(/</g, '\\u003c')}], { type: 'image/svg+xml' }));</script>` }); await sleep(600);
+      const c = await page.ev(`(function () { var d = document.getElementById('f').contentDocument, s = d.documentElement, scale = ${shown} / s.viewBox.baseVal.width, texts = Array.prototype.slice.call(s.querySelectorAll('text'), -2), r = function (n) { return Math.round(n * 100) / 100; };
+        return { rows: texts.map(function (e) { var b = e.getBoundingClientRect(); return { text: e.textContent, px: r(parseFloat(getComputedStyle(e).fontSize) * scale), left: r(b.left), right: r(b.right), top: r(b.top), bottom: r(b.bottom), family: getComputedStyle(e).fontFamily }; }), drawingBottom: r(336 * scale), shown: ${shown}, high: ${high}, wide: window.innerWidth }; })()`);
+      numbers.svgCaption[column] = c; const [title, line] = c.rows, exact = column === 360 || column >= 600;
+      verdict[`svg_caption${column}_titleAndOneLineSized`] = title.text === 'Fifths on a line' && (exact ? Math.abs(title.px - 15) < 0.2 && Math.abs(line.px - 12) < 0.2 : line.px >= 11 && line.px <= 13.5);
+      verdict[`svg_caption${column}_rowsInsideAndApart`] = c.rows.every((t) => t.left >= 6 && t.right <= c.shown - 6 && t.bottom <= c.high + 0.5) && title.top >= c.drawingBottom && line.top >= title.bottom - 3;
       page.close();
     }
   }

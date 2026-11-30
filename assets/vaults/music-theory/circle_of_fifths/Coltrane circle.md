@@ -24,6 +24,6 @@ Same wheel as the one in this chapter. Read it for key signatures and it's a com
   padding:6px 2px;
   margin:10px 0;
 ">
-<span>&larr; <a class="internal-link" data-href="practicing the circle" href="practicing the circle" style="color:#1963D1;">practicing the circle</a></span>
+<span>&larr; <a class="internal-link" data-href="using the circle of fifths" href="using the circle of fifths" style="color:#1963D1;">using the circle of fifths</a></span>
 <span>&uarr; <a class="internal-link" data-href="Circle of fifths" href="Circle of fifths" style="color:#1963D1;">Circle of fifths</a></span>
 </div>

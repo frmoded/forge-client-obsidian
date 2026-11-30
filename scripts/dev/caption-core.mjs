@@ -94,28 +94,36 @@ export function pxPerUnit(svg) {
 }
 
 // 2026-11-25-1043: an .svg shown as an image shrinks with the column, and its caption with it (fifths_on_a_line.svg: 600 px wide, so on a 360 px phone column a 12 px line is about 7 px). A figure that must stay readable there SAYS the column on its
-// own <svg> element, data-caption-column="360": its caption is then sized so that the line is NARROW_LINE_PX when the picture is that wide (the title, the gaps and the panel inset in the same proportion; the one size at every width, so it is
-// bigger than other captions on a wide screen). The attribute never makes a caption smaller, and a figure without it is laid out exactly as before.
-export const NARROW_LINE_PX = 11;
+// own <svg> element, data-caption-column="360". 2026-11-30-1067z (driver: match the widgets): such a figure shows the widgets' caption (TITLE_PX and LINE_PX, their gaps, the panel inset) both at its own width and at that column. An image scales
+// with its column, so one size cannot do that: each row's size and place is a straight line in the PICTURE's own width (`vw` inside an .svg shown as an image is the width it is drawn at), exact at the two widths and within a few percent between
+// them, held at both ends (at CAPTION_FLOOR_PX below the column; at the picture's own width above). It is an inline style on each row: the drawing carries no style element. The canvas is tall enough for the column's rows, so a wide picture has
+// some panel under its caption. The attribute never changes a figure drawn no wider than the column, and a figure without it is laid out exactly as before.
+export const CAPTION_FLOOR_PX = 320;
 /** The column, in CSS px, a figure says its caption must be readable in; null when it says none. */
 export function captionColumnOf(svg) { const m = /\sdata-caption-column="(\d+)"/.exec(parseSvgBox(svg).head); return m && Number(m[1]) > 0 ? Number(m[1]) : null; }
 
-/** The picture's own caption-less viewBox and size, the caption text rows, and the new box: used by applySvgCaption and by the tests. `k` is the scale the CAPTION is sized with (caption px per viewBox unit): the picture's own, unless it names a column. */
+/** The picture's own caption-less viewBox and size, the caption text rows, and the new box: used by applySvgCaption and by the tests. `k` is the scale the CAPTION is sized with at the picture's own width (caption px per viewBox unit): the picture's
+ *  own. `narrow` is null unless the figure names a column narrower than itself: then the scale and the places of the rows at that column. */
 export function svgCaptionLayout(svg, cap, { minWidthPx = 360 } = {}) {
   const bare = stripSvgCaption(svg);
   const { vb, width, height } = parseSvgBox(bare);
   const own = pxPerUnit(bare);
   const wUnits = Math.max(vb[2], minWidthPx / own);
   const column = captionColumnOf(bare);
-  const k = column === null ? own : Math.min(own, (column / wUnits) * (LINE_PX / NARROW_LINE_PX));
-  const insets = k < own && hasPanel(bare, vb) ? 2 * PANEL_INSET_PX : 0;          // an enlarged caption wraps inside both insets of a panel (the others wrap as they always did)
-  const maxChars = Math.max(12, Math.floor((wUnits * k - insets) / (LINE_PX * CHAR_EM)));
+  const k = own, shownPx = wUnits * own;
+  const columnK = column === null || column >= shownPx ? null : (own * column) / shownPx;
+  const insets = columnK !== null && hasPanel(bare, vb) ? 2 * PANEL_INSET_PX : 0;          // an enlarged caption wraps inside both insets of a panel (the others wrap as they always did)
+  const maxChars = Math.max(12, Math.floor((wUnits * (columnK ?? k) - insets) / (LINE_PX * CHAR_EM)));
   const rows = wrapWords(cap.line, maxChars);
-  const titleY = vb[1] + vb[3] + (GAP_PX + 14) / k;           // 12 px gap + ~14 px: the title's baseline (as the loudness graphs)
-  const lineY = [...rows.keys()].map((i) => titleY + (19 + 17 * i) / k);
-  const bottom = lineY[lineY.length - 1] + 12 / k;
-  const x = vb[0] + (hasPanel(bare, vb) ? PANEL_INSET_PX / k : 0);          // 2026-11-23-1021: 12 px in from a panel's edge
-  return { bare, vb, width, height, k, own, x, wUnits, rows, titleY, lineY, newVb: [vb[0], vb[1], wUnits, bottom - vb[1]] };
+  const place = (s) => {
+    const titleY = vb[1] + vb[3] + (GAP_PX + 14) / s;           // 12 px gap + ~14 px: the title's baseline (as the loudness graphs)
+    return { k: s, titleY, lineY: [...rows.keys()].map((i) => titleY + (19 + 17 * i) / s), x: vb[0] + (hasPanel(bare, vb) ? PANEL_INSET_PX / s : 0) };          // 2026-11-23-1021: 12 px in from a panel's edge
+  };
+  const base = place(k);
+  const narrow = columnK === null ? null : { column, shownPx, ...place(columnK) };
+  const last = narrow ?? base;
+  const bottom = last.lineY[last.lineY.length - 1] + 12 / last.k;
+  return { bare, vb, width, height, k, own, x: base.x, wUnits, rows, titleY: base.titleY, lineY: base.lineY, narrow, newVb: [vb[0], vb[1], wUnits, bottom - vb[1]] };
 }
 // 2026-11-23-1021: a figure may carry its own PANEL, a solid <rect x="0" y="0" width height ...> behind the drawing (the wheel: a light panel so the ink reads in Obsidian's dark mode). The caption makes the canvas bigger, so the panel grows with it
 // (no transparent strip under the caption) and strip gives it its own size back; a caption on a panel is inset 12 px from the panel's edge.
@@ -154,12 +162,19 @@ export function applySvgCaption(svg, cap, opts) {
   if (height) nh = nh.replace(/\sheight="[^"]*"/, ` height="${scaleLen(height, fH)}"`);
   const x = num(L.x);
   const ts = (n) => num(n * 1), sz = (px) => num(px / L.k);
+  // The inline style exists only on the rows of a figure with a narrow column: every other figure's block is byte for byte what it was.
+  const styled = (wide, atColumn) => {                  // a straight line from the value at the column to the value at the picture's own width, in the picture's width, held at both ends
+    const { column, shownPx } = L.narrow, slope = (wide - atColumn) / (shownPx - column), atFloor = atColumn + (CAPTION_FLOOR_PX - column) * slope;
+    const lo = Math.min(wide, atFloor), hi = Math.max(wide, atFloor);
+    return `clamp(${num(lo)}px,calc(${num(atColumn - column * slope)}px - ${num(-slope * 100)}vw),${num(hi)}px)`;
+  };
+  const rowStyle = (px, y, x0, y0) => (L.narrow ? ` style="font-size:${styled(px / L.k, px / L.narrow.k)};transform:translate(${styled(0, L.narrow.x - x0)},${styled(0, y - y0)})"` : '');
   const lines = [
     `${SVG_BEGIN}`,
     `<!-- caption-box ${box} -->`,
     `<g font-family="${CAPTION_FONT}">`,
-    `<text x="${x}" y="${ts(L.titleY)}" font-size="${sz(TITLE_PX)}" fill="${TITLE_FILL}" text-anchor="start" font-weight="600">${escapeText(cap.title)}</text>`,
-    ...L.rows.map((r, i) => `<text x="${x}" y="${ts(L.lineY[i])}" font-size="${sz(LINE_PX)}" fill="${LINE_FILL}" text-anchor="start">${escapeText(r)}</text>`),
+    `<text x="${x}" y="${ts(L.titleY)}" font-size="${sz(TITLE_PX)}" fill="${TITLE_FILL}" text-anchor="start" font-weight="600"${rowStyle(TITLE_PX, L.narrow?.titleY, L.x, L.titleY)}>${escapeText(cap.title)}</text>`,
+    ...L.rows.map((r, i) => `<text x="${x}" y="${ts(L.lineY[i])}" font-size="${sz(LINE_PX)}" fill="${LINE_FILL}" text-anchor="start"${rowStyle(LINE_PX, L.narrow?.lineY[i], L.x, L.lineY[i])}>${escapeText(r)}</text>`),
     `</g>`,
     `${SVG_END}`,
   ].join('\n');

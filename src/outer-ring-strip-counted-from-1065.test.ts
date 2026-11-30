@@ -47,7 +47,7 @@ const TILE = ['C', 'G', 'D', 'A', 'E', 'B', 'F♯/G♭', 'D♭', 'A♭', 'E♭',
 const SPOKEN = ['C', 'G', 'D', 'A', 'E', 'B', 'F sharp or G flat', 'D flat', 'A flat', 'E flat', 'B flat', 'F'];
 const PC = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5];
 const stripPlace = (k: number): number => (PC[k] + 3) % 12;                                            // the strip starts at A (pitch class 9)
-const LIST = 'The twelve note names, a half step apart: A, A sharp or B flat, B, C, C sharp or D flat, D, D sharp or E flat, E, F, F sharp or G flat, G, G sharp or A flat. After G sharp comes A again.';
+const LIST = 'The twelve note names, a half step apart: A, A sharp or B flat, B, C, C sharp or D flat, D, D sharp or E flat, E, F, F sharp or G flat, G, G sharp or A flat.';
 const named = (k: number): string => `${LIST} Marked: ${SPOKEN[k]}, the key you count from.`;
 const shuffled = (seed: number, list: number[]): number[] => { const rng = seeded(seed), a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -103,8 +103,8 @@ test('1065 the mark and the words say the same key, in every state of forty rand
   assert.ok(states > 800 && apart > 200, `non-vacuity: ${apart} of ${states} states differ from the key tapped last`);
 });
 
-test('1065 the page: slot six o\'clock tapped first marks C and says so; the mark and the label follow the question; Start over names C again', () => {
-  const p = open(OUTER); same(p.errors, []);
+test('1065 the page: slot six o\'clock tapped first marks C and says so; the mark and the label follow the question; opened again it names C', () => {
+  let p = open(OUTER); same(p.errors, []);
   const check = (k: number, what: string): void => { same(p.marked(), [stripPlace(k)], what); assert.equal(p.label(), named(k), what); };
   check(0, 'at the start');
   p.click(p.seg('major', 6)); check(0, 'six o\'clock tapped first: C'); assert.match(p.text('prompt'), /six times, from C and tap that key\.$/);
@@ -114,7 +114,7 @@ test('1065 the page: slot six o\'clock tapped first marks C and says so; the mar
   p.click(p.tile(8)); check(0, 'back to slot 1');
   for (const k of [1, 2, 3, 4, 5]) p.click(p.tile(k));
   check(6, 'slot 7, right after six o\'clock');
-  p.click(p.doc.getElementById('startover')); check(0, 'started over');
+  p = open(OUTER); check(0, 'opened again (2026-11-30-1067z: no Start over)');
 });
 
 test('1065 (e) the inner ring\'s strip is unchanged: it marks the asked MAJOR key and its label names no key', () => {

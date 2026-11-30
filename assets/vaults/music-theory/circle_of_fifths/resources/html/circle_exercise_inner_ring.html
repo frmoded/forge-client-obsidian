@@ -70,7 +70,6 @@
   #notestrip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; margin: 3px 0 0; user-select: none; -webkit-user-select: none; }   /* 2026-11-27-1051: the twelve note names, a counting aid: nothing to tap */
   #notestrip span { background: var(--chip); border: 1px solid transparent; border-radius: 2px; padding: 3px 0; font-size: 11px; line-height: 16px; text-align: center; white-space: nowrap; color: var(--ink); }   /* flat: it must not look like the keys below, which are buttons */
   #notestrip span.now { background: #BFE6CD; border: 2px solid var(--ink); padding: 2px 0; font-weight: 700; }                 /* the marked key, in the green of a key that is on the wheel (yellow on the wheel means the slot to fill) */
-  #wrapnote { margin: 1px 0 0; font-size: 11px; line-height: 14px; color: var(--muted); }
   @media (max-width: 459px) { #notestrip { grid-template-columns: repeat(6, minmax(0, 1fr)); } }                              /* narrower than the page's full width: two rows of six */
 </style>
 </head>
@@ -79,9 +78,7 @@
 <div id="prompt" aria-live="off"></div>
 <div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: the major keys are on the outer ring; the inner ring has twelve slots for their relative minors. Tap an empty inner slot to fill it next"></svg></div>
 <div id="notestrip" role="img"></div>
-<div id="wrapnote">After G♯ comes A again.</div>
 <div id="bank" role="group" aria-label="The twelve minor keys: tap the one that goes in the lit slot"></div>
-<div class="row"><button type="button" id="startover">Start over</button></div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
 </div>
 <!-- caption BEGIN -->
@@ -97,7 +94,7 @@
   "use strict";
   // 2026-11-23-1025 - the CIRCLE EXERCISE "build the inner ring"; 2026-11-24-1038: ONE level, the only goal is to build the circle of fifths. The outer ring is complete and the inner slots are empty. The lit slot sits under a major key, starting under C; tap its relative minor from the
   // shuffled bank of the twelve minor keys (A minor under C, E minor under G, and so on). A wrong minor says in words how far below its major it is (a relative minor is three half steps below) and costs nothing: there is no limit and no way to give up. The exercise ends when the ring is built, and then
-  // the twelve pairs are said in words. Start over clears the inner ring and shuffles the tiles again. It shares its blocks with the other circle gadgets, byte for byte (pinned by a test): the scale core, the circle core and the wheel; the ring core and the ring page are shared with the other
+  // the twelve pairs are said in words. 2026-11-30-1067z: there is no button to begin again; opening the note again starts from the first state. It shares its blocks with the other circle gadgets, byte for byte (pinned by a test): the scale core, the circle core and the wheel; the ring core and the ring page are shared with the other
   // two ring exercises. Memory only; no sound.
   // 2026-11-29-1061: ANY ORDER. Tap any empty inner slot first and it is the one asked; with nothing tapped it is the first empty one clockwise from C, as before (the ring pick block). The strip of the twelve note names (the outer ring's, the same blocks) marks the major key of the slot asked, to count three half steps down from.
   // ---- pure functions (no DOM; the node harness exports them) ------------------------------------------------------------------------------------------
@@ -294,7 +291,7 @@
   var RG_STRIP = ["A", "A♯/B♭", "B", "C", "C♯/D♭", "D", "D♯/E♭", "E", "F", "F♯/G♭", "G", "G♯/A♭"];
   function rgStripNames() { return RG_STRIP.slice(); }
   function rgStripTile(k) { return scMod(ciPc(k) - 9, 12); }                                                    // the tile of the major key of sector k: tile 0 is A (pitch class 9)
-  function rgStripLabel() { return "The twelve note names, a half step apart: " + RG_STRIP.map(function (n) { return n.replace("/", " or ").replace(/♯/g, " sharp").replace(/♭/g, " flat"); }).join(", ") + ". After G sharp comes A again."; }
+  function rgStripLabel() { return "The twelve note names, a half step apart: " + RG_STRIP.map(function (n) { return n.replace("/", " or ").replace(/♯/g, " sharp").replace(/♭/g, " flat"); }).join(", ") + "."; }
   // ==== circle strip core END =======================================================================================================================
   // ==== inner ring core BEGIN (2026-11-23-1025, one level 2026-11-24-1038) ========================================================================
   // One exercise, pure. The slots are the twelve sectors clockwise from C (0 to 11); the tile of sector j is the relative minor of the major key of sector j (the one at six o'clock reads D-sharp/E-flat minor: either spelling is that tile), shuffled. The slot asked is the ring pick block's:
@@ -331,7 +328,6 @@
   function i2Announce(s, event, sector) {
     var start = "Build the inner ring. The outer ring is complete.";
     if (event === "start") return start;
-    if (event === "again") return "Started over. " + start;
     if (event === "right") return "Right. Next: the relative minor of " + rgMajorTitle(i2Next(s)) + ".";
     if (event === "picked") return i2Ask(s);
     if (event === "taken") return rgMinorTitle(sector) + " is already placed.";
@@ -394,9 +390,8 @@
   }
   // ==== circle wheel END ===========================================================================================================================
   // ==== circle ring page BEGIN (2026-11-23-1025, one level 2026-11-24-1038) ======================================================================
-  // The SAME block is in the three ring exercises (a test pins them identical). Browser only. What the three pages share: the one button, Start over, the wheel's keyboard (2026-11-29-1061: the sectors of ONE ring, the one being built, are buttons with one tab stop; the other ring takes no focus),
+  // The SAME block is in the three ring exercises (a test pins them identical). Browser only. What the three pages share: the wheel's keyboard (2026-11-29-1061: the sectors of ONE ring, the one being built, are buttons with one tab stop; the other ring takes no focus),
   // and the labels of the wheel: a slot is empty until its key is placed. Nothing here reacts to the pointer resting on it.
-  function rgStartOver(fn) { $("startover").addEventListener("click", fn); }
   // 2026-11-30-1066: a button's label with two names may break after its slash when the button is narrow (the text is unchanged).
   function rgTileText(b, name) { name.split("/").forEach(function (part, i, all) { if (i) b.appendChild(document.createElement("wbr")); b.appendChild(document.createTextNode(i < all.length - 1 ? part + "/" : part)); }); }
   function rgKeyboardRing(segs, ring) { ["major", "minor"].forEach(function (r) { if (r !== ring) segs[r].forEach(function (g) { g.removeAttribute("tabindex"); g.setAttribute("role", "img"); }); }); }
@@ -449,9 +444,7 @@
     $("prompt").textContent = i2Prompt(state);
     if (announce !== undefined) $("sr").textContent = announce;
   }
-  function fresh(event) { state = i2Start(rng); drawBank(); render(event ? i2Announce(state, event) : undefined); }
-  rgStartOver(function () { fresh("again"); });
-  fresh();
+  state = i2Start(rng); drawBank(); render();
 })();
 </script>
 </body>

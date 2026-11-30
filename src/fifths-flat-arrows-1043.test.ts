@@ -80,14 +80,15 @@ const PANELLED = (extra = '', size = 'width="600" height="336"'): string => `<sv
 const CAP = { title: 'Fifths on a line', line: 'Seven half steps from C to G, and from B to F♯ in the next octave' };
 const sizes = (svg: string): number[] => [...svg.slice(svg.indexOf(C.SVG_BEGIN)).matchAll(/font-size="([\d.]+)"/g)].map((m) => Number(m[1]));
 
-test('1043 C: a figure that says data-caption-column="360" gets a caption whose line is 11 px when the picture is that wide (title in the same proportion), wrapped inside the panel\'s two insets; apply twice is apply once and strip is exact', () => {
+// 2026-11-30-1067z (deliberate): such a figure now shows the widgets' 15 and 12 px at its own width AND at the column (it was one size, 11 px at the column and 18 px wide); src/circle-removals-and-figure-caption-1067z.test.ts holds the sizes between.
+test('1043 C: a figure that says data-caption-column="360" gets a caption of 15 and 12 px at its own width and at that column, wrapped inside the panel\'s two insets; apply twice is apply once and strip is exact', () => {
   const bare = PANELLED(' data-caption-column="360"'), out = C.applySvgCaption(bare, CAP), L = C.svgCaptionLayout(bare, CAP);
-  const s = sizes(out); assert.ok(Math.abs(s[1] * 360 / 600 - 11) < 0.01, `line ${s[1]} units`); assert.ok(s[1] >= 18 && s[1] <= 20); assert.ok(Math.abs(s[0] / s[1] - 15 / 12) < 0.001);
-  assert.ok(Math.abs(L.k - (360 / 600) * (12 / 11)) < 1e-9, 'k is the caption\'s own scale');
-  assert.deepEqual(L.rows, ['Seven half steps from C to G, and from B to F♯ in the', 'next octave']);
-  const x = Number(/<text x="([\d.]+)"/.exec(out)![1]); assert.ok(Math.abs(x - 12 / L.k) < 0.001, '12 caption px from the panel\'s edge');
-  for (const r of L.rows) assert.ok(r.length * C.CHAR_EM * s[1] <= 600 - 2 * x + 0.01, `${r}: inside both insets by the conservative estimate`);
-  assert.ok(Math.abs(L.newVb[3] - 449.0556) < 0.001, `${L.newVb[3]}`); assert.equal(L.newVb[2], 600);
+  assert.deepEqual(sizes(out), [15, 12, 12], 'at its own width: the picture\'s px'); assert.equal(L.k, C.pxPerUnit(bare)); assert.ok(Math.abs(L.narrow!.k - 0.6) < 1e-9, 'the column\'s scale');
+  assert.deepEqual(L.rows, ['Seven half steps from C to G, and from B to F♯ in', 'the next octave'], 'wrapped for the 12 px line at the column');
+  const atColumn = [...out.matchAll(/font-size:clamp\([\d.]+px,calc\(([\d.]+)px - ([\d.]+)vw\)/g)].map((m) => (Number(m[1]) - Number(m[2]) * 3.6) * 0.6); assert.equal(atColumn.length, 3); [15, 12, 12].forEach((px, i) => assert.ok(Math.abs(atColumn[i] - px) < 0.01, `row ${i}: ${atColumn[i]} px at 360`));
+  assert.ok(Math.abs(L.x - 12) < 1e-9 && Math.abs(L.narrow!.x * 0.6 - 12) < 1e-9, '12 caption px from the panel\'s edge, at both');
+  for (const r of L.rows) assert.ok(r.length * C.CHAR_EM * 20 <= 600 - 2 * L.narrow!.x + 0.01, `${r}: inside both insets by the conservative estimate`);
+  assert.ok(Math.abs(L.newVb[3] - (L.narrow!.lineY[1] + 12 / 0.6)) < 1e-9, 'the canvas holds the column\'s rows'); assert.equal(L.newVb[2], 600);
   assert.equal(C.applySvgCaption(out, CAP), out); assert.equal(C.stripSvgCaption(out), bare); assert.deepEqual(C.svgCaptionOf(out), CAP);
 });
 
@@ -98,12 +99,12 @@ test('1043 C: without the attribute nothing changes (15 and 12 px of the picture
   assert.equal(C.captionColumnOf(PANELLED(' data-caption-column="360"')), 360); assert.equal(C.captionColumnOf(PANELLED()), null); assert.equal(C.captionColumnOf(PANELLED(' data-caption-column="0"')), null);
 });
 
-test('1043 C: the drawing carries the attribute and its caption is the script\'s: 18.3 units (11 px at 360), two rows inside the picture, 449 units tall in all (was 457)', { skip }, () => {
+test('1043 C: the drawing carries the attribute and its caption is the script\'s: the widgets\' 15 and 12 px, ONE line inside the picture, 431 units tall in all (2026-11-30-1067z; it was 449 with two lines of 18.3)', { skip }, () => {
   const svg = file(), caps = readCaptions(LIVE) as Record<string, { title: string; line: string }>;
   assert.equal(C.captionColumnOf(svg), 360);
-  const s = sizes(svg); assert.equal(s.length, 3, 'a title and two rows'); assert.ok(Math.abs(s[1] - 18.3333) < 0.001 && s[1] === s[2] && Math.abs(s[0] - 22.9167) < 0.001, String(s));
-  const vb = /viewBox="([^"]+)"/.exec(svg)![1].split(' ').map(Number); assert.ok(Math.abs(vb[3] - 449.0556) < 0.001, String(vb));
-  const ys = [...svg.slice(svg.indexOf(C.SVG_BEGIN)).matchAll(/<text [^>]*y="([\d.]+)"/g)].map((m) => Number(m[1])); assert.ok(ys[0] - 0.8 * s[0] > 314 + 4, 'the title is below the drawing'); assert.ok(ys[ys.length - 1] + 0.25 * s[2] <= vb[3]);
+  const s = sizes(svg); assert.deepEqual(s, [15, 12], 'a title and one line');
+  const vb = /viewBox="([^"]+)"/.exec(svg)![1].split(' ').map(Number); assert.ok(Math.abs(vb[3] - 431) < 0.001, String(vb));
+  const ys = [...svg.slice(svg.indexOf(C.SVG_BEGIN)).matchAll(/<text [^>]*y="([\d.]+)"/g)].map((m) => Number(m[1])); assert.ok(ys[0] - 0.8 * s[0] > 314 + 4, 'the title is below the drawing'); assert.ok(ys[ys.length - 1] + 0.25 * s[1] <= vb[3]);
   assert.deepEqual(C.svgCaptionOf(svg), caps[REL]); assert.equal(C.applySvgCaption(svg, caps[REL]), svg);
 });
 

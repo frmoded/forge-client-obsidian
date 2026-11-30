@@ -3,9 +3,9 @@ description: "Use the wheel six ways: read a signature, find a minor twin, pick 
 ---
 The circle isn't a poster. It's a tool, and you'll reach for it six ways.
 
-**Read a key signature.** From C, each step clockwise adds one sharp: G has one, D two, A three, E four, B five, F♯ six. Each step counter-clockwise adds one flat: F has one, B♭ two, E♭ three, A♭ four, D♭ five, G♭ six. Count the steps, done. [[key signatures]] has the trick.
+**Read a key signature.** From C, each step clockwise adds one sharp: G has one, D two, A three, E four, B five, F♯ six. Each step counter-clockwise adds one flat: F has one, B♭ two, E♭ three, A♭ four, D♭ five, G♭ six. Count the steps, done.
 
-**Find the minor twin.** Every major key has a minor key with the same signature, a minor third below: C and A minor, G and E minor. [[relative minors]] has the rest.
+**Find the minor twin.** Every major key has a minor key with the same signature, a minor third below: C and A minor, G and E minor.
 
 **Pick the three chords of a key.** Take a major key. The key one step counter-clockwise (its IV) and the key one step clockwise (its V) sit on either side of it: in C, F and G flank C. The three neighbours are the I, IV and V.
 
@@ -14,8 +14,6 @@ The circle isn't a poster. It's a tool, and you'll reach for it six ways.
 **Follow a progression.** Chord roots that move down a fifth, counter-clockwise on the wheel, are a very common motion in tonal music. The ii–V–I in C is D minor, G, C: each root sits one step counter-clockwise from the one before.
 
 **Remember the order.** The sharps arrive F C G D A E B. The flats arrive in the reverse order, B E A D G C F.
-
-Ready to drill it? [[practicing the circle]] has the exercises.
 
 <div style="
   display:flex;
@@ -28,5 +26,5 @@ Ready to drill it? [[practicing the circle]] has the exercises.
 ">
 <span>&larr; <a class="internal-link" data-href="which keys are close" href="which keys are close" style="color:#1963D1;">which keys are close</a></span>
 <span>&uarr; <a class="internal-link" data-href="Circle of fifths" href="Circle of fifths" style="color:#1963D1;">Circle of fifths</a></span>
-<span><a class="internal-link" data-href="practicing the circle" href="practicing the circle" style="color:#1963D1;">practicing the circle</a> &rarr;</span>
+<span><a class="internal-link" data-href="Coltrane circle" href="Coltrane circle" style="color:#1963D1;">Coltrane circle</a> &rarr;</span>
 </div>

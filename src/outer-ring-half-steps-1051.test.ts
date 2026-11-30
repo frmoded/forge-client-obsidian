@@ -68,12 +68,12 @@ test('the strip\'s highlight follows the last correct tap in the default order (
   assert.ok(AFTER.some((v, i) => i > 0 && v < AFTER[i - 1]), 'non-vacuity: the climb wraps');
 });
 
-test('the strip in the page: role img with a label listing the twelve names, one highlighted tile that follows the right taps, nothing else marked (not the tile seven on), not tappable, a faint note that it wraps; Start over goes back to C', () => {
-  const p = open(); same(p.errors, []); const strip = p.doc.getElementById('notestrip') as any; assert.ok(strip, 'the strip');
+test('the strip in the page: role img with a label listing the twelve names, one highlighted tile that follows the right taps, nothing else marked (not the tile seven on), not tappable, no note under it (2026-11-30-1067z); opened again it starts at C', () => {
+  let p = open(); same(p.errors, []); const strip = p.doc.getElementById('notestrip') as any; assert.ok(strip, 'the strip');
   assert.equal(strip.getAttribute('role'), 'img');
-  assert.equal(strip.getAttribute('aria-label'), 'The twelve note names, a half step apart: A, A sharp or B flat, B, C, C sharp or D flat, D, D sharp or E flat, E, F, F sharp or G flat, G, G sharp or A flat. After G sharp comes A again. Marked: C, the key you count from.');
+  assert.equal(strip.getAttribute('aria-label'), 'The twelve note names, a half step apart: A, A sharp or B flat, B, C, C sharp or D flat, D, D sharp or E flat, E, F, F sharp or G flat, G, G sharp or A flat. Marked: C, the key you count from.');
   same(p.strip().map((e) => e.textContent), STRIP);
-  assert.equal(p.text('wrapnote'), 'After G♯ comes A again.');
+  assert.ok(p.doc.getElementById('wrapnote') === null, '2026-11-30-1067z: no sentence under the strip');
   assert.equal(strip.querySelectorAll('button, a, input, [tabindex], [role]').length, 0, 'nothing to tap or to focus'); assert.equal(strip.getAttribute('tabindex'), null);
   const check = (i: number, what: string): void => { same(p.marked(), [i], `${what}: one tile carries an attribute, the highlighted one`); assert.equal(p.strip()[i].getAttribute('class'), 'now', what); assert.equal(p.strip()[i].attributes.length, 1, what); };
   check(3, 'C at the start');
@@ -82,7 +82,7 @@ test('the strip in the page: role img with a label listing the twelve names, one
   for (let k = 1; k < 11; k++) { p.click(p.tile(k)); check(AFTER[k], `after tile ${k}`); }
   p.click(p.tile(11)); same(p.marked(), [], 'the ring is built: no mark');
   assert.match(p.text('prompt'), /^Exercise done\./); same(p.strip().map((e) => e.textContent), STRIP, 'the names never change');
-  p.click(p.doc.getElementById('startover')); check(3, 'back to C');
+  p = open(); check(3, 'opened again: C (2026-11-30-1067z: no Start over)');
   const h = read(); assert.ok(h.indexOf('id="notestrip"') > h.indexOf('id="wheel"') && h.indexOf('id="notestrip"') < h.indexOf('id="bank"'), 'between the wheel and the keys');
 });
 
@@ -113,10 +113,10 @@ test('no `fifth` in the exercise\'s own words: outside the blocks it shares with
   for (const l of hits) assert.doesNotMatch(l.replace(/circle of fifths/g, ''), /fifth/i, l);
   assert.doesNotMatch(own.replace(/circle of fifths/g, ''), /fifth/i);
   const said = (p: any): string => [p.doc.body.textContent, ...[...p.doc.querySelectorAll('[aria-label],[title]')].flatMap((e: any) => [e.getAttribute('aria-label'), e.getAttribute('title')])].filter(Boolean).join(' | ');
-  const p = open(); const clean = (what: string): void => assert.doesNotMatch(said(p).replace(/The circle of fifths: twelve slots/, ''), /fifth/i, what);
+  let p = open(); const clean = (what: string): void => assert.doesNotMatch(said(p).replace(/The circle of fifths: twelve slots/, ''), /fifth/i, what);
   assert.match(said(p), /The circle of fifths: twelve slots/, 'the allowed phrase');
   clean('fresh'); for (let k = 1; k < 12; k++) { for (let w = 11; w > k; w--) { p.click(p.tile(w)); clean(`wrong ${w} at ${k}`); } p.click(p.tile(k)); clean(`right ${k}`); }
-  p.click(p.doc.getElementById('startover')); clean('started over');
+  p = open(); clean('opened again');
 });
 
 // 2026-11-29-1061 (deliberate): the INNER ring now has the strip too (src/circle-random-order-1061.test.ts pins the shared blocks); this test pins that the outer ring's own helpers stay its own and that no other circle file has a strip.

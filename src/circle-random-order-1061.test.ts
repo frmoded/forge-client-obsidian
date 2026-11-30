@@ -73,7 +73,7 @@ test('1061 blocks: the ring pick block is the same in the three ring exercises a
   for (const name of ['circle ring pick']) { for (const f of RING_FILES) assert.equal(block(read(f), name), block(read(OUTER), name), `${f}: ${name}`); for (const f of OTHERS) assert.ok(!read(f).includes(`// ==== ${name} BEGIN`), `${f}: ${name}`); }
   for (const name of ['circle strip core', 'circle strip view']) { assert.equal(block(read(INNER), name), block(read(OUTER), name), name); for (const f of [COUNTS, ...OTHERS]) assert.ok(!read(f).includes(`// ==== ${name} BEGIN`), `${f}: ${name}`); }
   const part = (f: string, re: RegExp): string => { const m = re.exec(read(f)); assert.ok(m, `${f}: ${re}`); return m![0]; };
-  for (const re of [/<div id="notestrip"[^\n]*\n<div id="wrapnote">[^\n]*/, /\n  #notestrip \{[\s\S]*?#notestrip \{ grid-template-columns[^\n]*/]) assert.equal(part(INNER, re), part(OUTER, re), String(re));
+  for (const re of [/<div id="notestrip"[^\n]*/, /\n  #notestrip \{[\s\S]*?#notestrip \{ grid-template-columns[^\n]*/]) assert.equal(part(INNER, re), part(OUTER, re), String(re));
   for (const f of RING_FILES) assert.equal((read(f).match(/function rgAsked\(/g) ?? []).length, 1, `${f}: one copy`);
   for (const f of [OUTER, INNER]) { assert.equal((read(f).match(/var RG_STRIP = /g) ?? []).length, 1, `${f}: one list of the names`); assert.equal((read(f).match(/function rgStripTile\(/g) ?? []).length, 1); }
 });
@@ -202,8 +202,8 @@ test('1061 any order, all three: twenty random orders build the whole ring, each
 // =====================================================================================================================================================================================================
 // (1) any order: the pages
 // =====================================================================================================================================================================================================
-test('1061 outer page: tap the seventh slot first and the question follows; the answer fills only that slot; a placed slot says so and changes nothing else; the inner ring does nothing; Start over forgets the tap', () => {
-  const p = open(OUTER); same(p.errors, []); same(p.lit('major'), [1]);
+test('1061 outer page: tap the seventh slot first and the question follows; the answer fills only that slot; a placed slot says so and changes nothing else; the inner ring does nothing; opened again it forgets the tap', () => {
+  let p = open(OUTER); same(p.errors, []); same(p.lit('major'), [1]);
   p.click(p.seg('major', 6)); same(p.lit('major'), [6]);
   assert.equal(p.text('prompt'), 'Exercise: build the outer ring. C is given at the top. Count seven half steps up, six times, from C and tap that key.'); assert.equal(p.text('sr'), 'Count seven half steps up, six times, from C and tap that key.');
   assert.equal(p.seg('major', 6).getAttribute('aria-label'), 'Empty slot at six o\'clock, lit'); assert.equal(p.seg('major', 1).getAttribute('aria-label'), 'Empty slot at one o\'clock'); assert.equal(p.seg('major', 0).getAttribute('aria-label'), 'C major');
@@ -214,34 +214,34 @@ test('1061 outer page: tap the seventh slot first and the question follows; the 
   const prompt = p.text('prompt'), picture = p.doc.getElementById('wheel').innerHTML.replace(/ tabindex="-?\d+"/g, '');
   for (const k of [0, 6]) { p.click(p.seg('major', k)); assert.equal(p.text('sr'), `${TILE(k)} is already placed.`); assert.equal(p.text('prompt'), prompt); assert.equal(p.doc.getElementById('wheel').innerHTML.replace(/ tabindex="-?\d+"/g, ''), picture); }
   const body = p.doc.body.innerHTML; p.click(p.seg('minor', 4)); assert.equal(p.doc.body.innerHTML, body, 'the inner ring is not part of this exercise');
-  p.click(p.seg('major', 9)); p.click(p.doc.getElementById('startover')); same(p.lit('major'), [1]); assert.match(p.text('prompt'), /Count seven half steps up from C and tap that key\.$/); same(p.marked(), [3]);
+  p = open(OUTER); same(p.lit('major'), [1]); assert.match(p.text('prompt'), /Count seven half steps up from C and tap that key\.$/); same(p.marked(), [3]);
   for (const k of shuffled(4, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])) { p.click(p.seg('major', k)); same(p.lit('major'), [k]); p.click(p.tile(k)); }
   assert.match(p.text('prompt'), /^Exercise done\. The outer ring, clockwise from C: /); assert.equal(p.count('.seg.major.found'), 12); assert.equal(p.count('.seg.lit'), 0); assert.match(p.text('sr'), /^Done\. /); assert.equal(p.count('.seg.open'), 0);
   const end = p.doc.body.innerHTML; for (let k = 0; k < 12; k++) p.click(p.seg('major', k)); assert.equal(p.doc.body.innerHTML.replace(/ tabindex="-?\d+"/g, ''), end.replace(/ tabindex="-?\d+"/g, ''), 'nothing after the end'); same(p.errors, []);
 });
 
 test('1061 inner page: tap any empty minor slot first; the major above it is marked, the strip follows, the answer goes under it; the outer ring does nothing', () => {
-  const p = open(INNER); same(p.errors, []); same(p.lit('minor'), [0]);
+  let p = open(INNER); same(p.errors, []); same(p.lit('minor'), [0]);
   p.click(p.seg('minor', 6)); same(p.lit('minor'), [6]); assert.match(p.seg('major', 6).getAttribute('class'), /\btonic\b/); assert.equal(p.count('.seg.major.tonic'), 1); same(p.marked(), [9]);
   assert.equal(p.text('prompt'), 'Exercise: build the inner ring. Tap the relative minor of F♯/G♭ major: it goes under F♯/G♭.'); assert.equal(p.text('sr'), 'Tap the relative minor of F♯/G♭ major: it goes under F♯/G♭.');
   assert.equal(p.seg('minor', 6).getAttribute('aria-label'), 'Empty slot under F♯/G♭ major, lit'); assert.equal(p.seg('minor', 1).getAttribute('aria-label'), 'Empty slot under G major');
   p.click(p.tile(6)); assert.equal(p.count('.seg.minor.found'), 1); assert.match(p.seg('minor', 6).getAttribute('class'), /\bfound\b/); same(p.lit('minor'), [0]); same(p.marked(), [3]);
   p.click(p.seg('minor', 6)); assert.equal(p.text('sr'), 'D♯/E♭ minor is already placed.'); same(p.lit('minor'), [0]);
   const body = p.doc.body.innerHTML; p.click(p.seg('major', 4)); assert.equal(p.doc.body.innerHTML, body, 'the outer ring is not tapped in this exercise');
-  p.click(p.seg('minor', 3)); p.click(p.doc.getElementById('startover')); same(p.lit('minor'), [0]); same(p.marked(), [3]);
+  p = open(INNER); same(p.lit('minor'), [0]); same(p.marked(), [3]);
   for (const k of shuffled(9, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])) { p.click(p.seg('minor', k)); p.click(p.tile(k)); }
   assert.match(p.text('prompt'), /^Exercise done\. Each relative minor is three half steps below its major: /); assert.equal(p.count('.seg.minor.found'), 12); same(p.marked(), [], 'no key is asked: nothing is marked'); assert.equal(p.count('.seg.open'), 0); same(p.errors, []);
 });
 
 test('1061 counts page: tap a key on either ring first; the count, tapped or typed, goes to it; a counted key says so', () => {
-  const p = open(COUNTS); same(p.errors, []); same(p.lit('major'), [0]);
+  let p = open(COUNTS); same(p.errors, []); same(p.lit('major'), [0]);
   p.click(p.seg('major', 9)); same(p.lit('major'), [9]); same(p.lit('minor'), [9]); assert.equal(p.text('prompt'), 'Exercise: add the number of sharps or flats. E♭ major is lit. Count the sharps or flats in its scale on the staff, then tap or type the count.');
   assert.equal(p.text('sr'), 'E♭ major is lit. Count the sharps or flats in its scale on the staff, then tap or type the count.'); assert.equal(p.seg('major', 9).getAttribute('aria-label'), 'E♭ major, empty count, lit');
   const typed = p.doc.getElementById('typed') as any; typed.value = '3 flats'; p.click(p.doc.getElementById('typedgo')); assert.equal(p.doc.querySelector('.seg.major[data-sector="9"] .count')!.textContent, '3♭'); same(p.lit('major'), [0]);
   assert.equal([...p.doc.querySelectorAll('.seg.major .count')].filter((c: any) => c.textContent !== '').length, 1);
   p.click(p.seg('minor', 4)); same(p.lit('major'), [4]); p.click(p.btn(4)); assert.equal(p.doc.querySelector('.seg.major[data-sector="4"] .count')!.textContent, '4♯');
   p.click(p.seg('major', 9)); assert.equal(p.text('sr'), 'E♭ major already has its count. The E♭ major scale has 3 flats: E♭, A♭, B♭.'); same(p.lit('major'), [0]); p.click(p.seg('minor', 9)); assert.equal(p.text('sr'), 'E♭ major already has its count. The E♭ major scale has 3 flats: E♭, A♭, B♭.');
-  p.click(p.seg('major', 2)); p.click(p.doc.getElementById('startover')); same(p.lit('major'), [0]);
+  p = open(COUNTS); same(p.lit('major'), [0]);
   for (const k of shuffled(5, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])) { p.click(p.seg('major', k)); same(p.lit('major'), [k]); p.click(p.btn(SIGNED(k))); }
   assert.match(p.text('prompt'), /^Exercise done\. /); assert.equal(p.count('.seg.major.found'), 12); assert.equal(p.count('.seg.open'), 0); assert.match(p.text('sr'), /^Done\. /); same(p.errors, []);
 });
@@ -271,8 +271,8 @@ test('1061 inner strip: the twelve names between the wheel and the keys, role im
   for (let k = 0; k < 12; k++) assert.ok(x.rgStripNames()[x.rgStripTile(k)].split('/').includes(NAMES[k]), `sector ${k}`);
   x.rgStripNames().push('x'); assert.equal(x.rgStripNames().length, 12);
   const p = open(INNER); const strip = p.doc.getElementById('notestrip') as any; assert.ok(strip, 'the strip');
-  assert.equal(strip.getAttribute('role'), 'img'); assert.equal(strip.getAttribute('aria-label'), 'The twelve note names, a half step apart: A, A sharp or B flat, B, C, C sharp or D flat, D, D sharp or E flat, E, F, F sharp or G flat, G, G sharp or A flat. After G sharp comes A again.');
-  same(p.strip().map((e) => e.textContent), x.rgStripNames()); assert.equal(p.text('wrapnote'), 'After G♯ comes A again.');
+  assert.equal(strip.getAttribute('role'), 'img'); assert.equal(strip.getAttribute('aria-label'), 'The twelve note names, a half step apart: A, A sharp or B flat, B, C, C sharp or D flat, D, D sharp or E flat, E, F, F sharp or G flat, G, G sharp or A flat.');
+  same(p.strip().map((e) => e.textContent), x.rgStripNames()); assert.ok(p.doc.getElementById('wrapnote') === null);
   assert.equal(strip.querySelectorAll('button, a, input, [tabindex], [role]').length, 0); assert.equal(strip.getAttribute('tabindex'), null);
   same(p.marked(), [3]); assert.equal(p.strip()[3].getAttribute('class'), 'now'); assert.equal(p.strip()[3].attributes.length, 1);
   const before = p.doc.body.innerHTML; for (const e of p.strip()) p.click(e); assert.equal(p.doc.body.innerHTML, before, 'a tap on the strip changes nothing');
@@ -323,12 +323,12 @@ test('1061 staff (page): a tap on any key draws that key\'s scale, all twelve an
   p.click(p.seg('major', 7)); checkStaff(p, 7, false, 'D♭'); assert.equal(p.count('#staff .acc'), 5);
 });
 
-test('1061 staff (page): it redraws on every new question: after a right answer, a wrong one keeps it, a counted key shows its own (2026-11-30-1066), six o\'clock switches, Start over goes back to C, the end empties it', () => {
-  const p = open(COUNTS);
+test('1061 staff (page): it redraws on every new question: after a right answer, a wrong one keeps it, a counted key shows its own (2026-11-30-1066), six o\'clock switches, opened again it shows C, the end empties it', () => {
+  let p = open(COUNTS);
   for (let k = 0; k < 12; k++) { checkStaff(p, k, false, 'the default order'); p.click(p.btn(k === 0 ? 1 : 0)); checkStaff(p, k, false, 'after a wrong count'); if (k === 6) { p.click(p.seg('major', 6)); checkStaff(p, 6, true, 'switched'); p.click(p.seg('minor', 6)); checkStaff(p, 6, false, 'switched back'); p.click(p.seg('major', 6)); } if (k > 0) { p.click(p.seg('major', 0)); checkStaff(p, 0, false, 'a tap on a counted key shows its scale'); p.click(p.seg('major', k)); checkStaff(p, k, k === 6, 'back on the asked key, in the spelling it had'); } p.click(p.btn(SIGNED(k))); }
   assert.match(p.text('prompt'), /^Exercise done\./); assert.equal(p.count('#staff .head'), 0); assert.equal(p.count('#staff .acc'), 0); assert.equal(p.count('#staff .staffline'), 5); assert.equal(p.doc.getElementById('staff').getAttribute('aria-label'), 'Treble staff, empty');
   p.click(p.seg('major', 3)); checkStaff(p, 3, false, 'after the end a tap on a key shows its scale');
-  p.click(p.doc.getElementById('startover')); checkStaff(p, 0, false, 'started over'); same(p.errors, []);
+  p = open(COUNTS); checkStaff(p, 0, false, 'opened again'); same(p.errors, []);
 });
 
 const ASK = (title: string): string => `${title} is lit. Count the sharps or flats in its scale on the staff, then tap or type the count.`;
@@ -338,7 +338,7 @@ test('1061 counts words: the prompt, the announcements and the end say to count 
   const x = counts(); const st = x.c3Start();
   assert.equal(x.c3Prompt(st), 'Exercise: add the number of sharps or flats. ' + ASK('C major'));
   assert.equal(x.c3Prompt(x.c3Pick(st, 6).state), 'Exercise: add the number of sharps or flats. ' + ASK('F♯/G♭ major') + ' The staff shows F♯ major; tap that sector again for G♭ major.');
-  assert.equal(x.c3Announce(st, 'start'), 'Add the number of sharps or flats. ' + ASK('C major')); assert.equal(x.c3Announce(st, 'again'), 'Started over. Add the number of sharps or flats. ' + ASK('C major'));
+  assert.equal(x.c3Announce(st, 'start'), 'Add the number of sharps or flats. ' + ASK('C major')); assert.equal(x.c3Announce(st, 'again'), '', '2026-11-30-1067z: nothing starts over');
   assert.equal(x.c3Announce(x.c3Pick(st, 1).state, 'picked'), ASK('G major'));
   assert.equal(x.c3Announce(x.c3Tap(st, 0).state, 'right'), 'Right. The C major scale has no sharps or flats. Next: G major.');
   assert.equal(x.c3Answer(), DONE_TEXT);
@@ -380,10 +380,10 @@ test('1061 counts words: a wrong count points at the scale on the staff, says no
 const RULE = /clockwise|\bsteps? (from|up from)\b|\beach step\b|\bkeys add\b|\badds? (a|one|sharps|flats)\b|either way round|where the sharps and the flats start|going round/i;
 test('1061 counts: no text of the gadget, in any state, gives a rule about the circle as the way to count; `round the wheel` appears once, as the last sentence after the work; the caption says the count comes from the scale', () => {
   assert.match('From C it is 3 steps clockwise, and each step clockwise adds one sharp.', RULE, 'the pattern bites on the old words');
-  const said = new Set<string>(); const p = open(COUNTS);
+  const said = new Set<string>(); let p = open(COUNTS);
   const collect = (): void => { said.add(p.doc.body.textContent.replace(/\s+/g, ' ')); for (const e of p.doc.querySelectorAll('[aria-label]')) said.add((e as any).getAttribute('aria-label')); };
   collect(); for (let k = 0; k < 12; k++) { p.click(p.seg('major', k)); collect(); if (k === 6) { p.click(p.seg('major', 6)); collect(); } for (let g = -6; g <= 6; g++) { if (g === SIGNED(k) || (k === 6 && Math.abs(g) === 6)) continue; p.click(p.btn(g)); collect(); } (p.doc.getElementById('typed') as any).value = 'x'; p.click(p.doc.getElementById('typedgo')); collect(); p.click(p.btn(SIGNED(k))); collect(); p.click(p.seg('major', k)); collect(); }
-  assert.match(p.text('prompt'), /^Exercise done\./); p.click(p.doc.getElementById('startover')); collect();
+  assert.match(p.text('prompt'), /^Exercise done\./); p = open(COUNTS); collect();
   assert.ok(said.size > 100, 'non-vacuity');
   for (const t of said) { assert.doesNotMatch(t, RULE, t.slice(0, 300)); const rest = t.replace(/Notice: round the wheel from C, the counts step by one\./g, '').replace(/The circle of fifths: major keys/g, ''); assert.doesNotMatch(rest, /round the wheel|circle of|\bfifth/i, rest.slice(0, 300)); }
   assert.ok(DONE_TEXT.endsWith('Notice: round the wheel from C, the counts step by one.')); assert.ok(DONE_TEXT.startsWith('Sharps and flats come from the scale'));
