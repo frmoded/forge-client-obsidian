@@ -329,8 +329,9 @@ test('the four older circle gadgets are byte for byte what they were, except the
 // 2026-11-24-1038: the caption of the outer ring says `from C` (the start is always C); the three captions never say `from the given key` again. Checked on the bundle's captions.json and, when it exists, the live vault's.
 // 2026-11-27-1051 (deliberate): the outer ring's caption line counts seven half steps.
 // 2026-11-29-1061 (deliberate): the counts' caption line says the count comes from the key's scale, and that any key may be tapped.
+// 2026-11-30-1066 (deliberate): the outer ring's caption line says any order, not clockwise.
 test('the captions of the three ring exercises say what they do now: the outer ring is built from C, nobody is given a key to start from', () => {
-  const LINES: Record<string, string> = { [OUTER]: 'From each key, count seven half steps up and tap that key, clockwise from C', [INNER]: 'Tap the relative minor of each major key to fill the inner ring', [COUNTS]: 'Tap any key, count the sharps or flats in its scale, then tap or type the number' };
+  const LINES: Record<string, string> = { [OUTER]: 'Tap any empty slot, then the key seven half steps above the one before it', [INNER]: 'Tap the relative minor of each major key to fill the inner ring', [COUNTS]: 'Tap any key, count the sharps or flats in its scale, then tap or type the number' };
   for (const root of [VAULT, path.join(os.homedir(), 'projects/music-theory')]) {
     const file = path.join(root, 'captions.json'); if (!fs.existsSync(file)) continue; const caps = JSON.parse(fs.readFileSync(file, 'utf8'));
     for (const f of RING_FILES) { const c = caps[`circle_of_fifths/resources/html/${f}`]; assert.equal(c.line, LINES[f], `${root}: ${f}`); assert.doesNotMatch(c.line, /given key|level|score|tries/i, `${f}: the caption must be true of the one-level exercise`); }
@@ -697,7 +698,8 @@ test('hear the distance: only a Play button makes a sound (never a tap, a pick, 
 // 2026-11-27-1051 (deliberate): the OUTER ring's pin moved on purpose (it counts in half steps and has the note-name strip; src/outer-ring-half-steps-1051.test.ts); the inner ring and the counts are as 1038 left them.
 // 2026-11-29-1061 (deliberate): ALL THREE ring pins moved on purpose (any slot first; the inner ring's strip; the counts' scale on the staff and its words; src/circle-random-order-1061.test.ts).
 // 2026-11-29-1065 (deliberate): the OUTER ring's pin moved on purpose (the strip marks the key the question counts from; src/outer-ring-strip-counted-from-1065.test.ts); the inner ring and the counts are as 1061 left them.
-test('the three ring exercises are pinned byte for byte (SHA-256: the outer ring as 2026-11-29-1065 left it, the other two as 1061 left them) in the bundle, in the live vault and in what the generator writes', () => {
-  const SHA: Record<string, string> = { [OUTER]: '30cbc979e0b83b24461d5cd2f5b8587c53ae313327ccd256536328753abb470c', [INNER]: '61334c97b2e0a75ac4d16c6442acebbcde83fe98da7e434751e735cd55ac4500', [COUNTS]: 'cb8ad5f8725a4ce82b57ff7af9b977be83b6c23e370ffe65980465e5d2114082' };
+// 2026-11-30-1066 (deliberate): ALL THREE ring pins moved on purpose (the outer ring's caption; a button label may break after its slash; the keyboard's focus has its own look; the counts show a counted key's scale; src/circle-small-fixes-1066.test.ts).
+test('the three ring exercises are pinned byte for byte (SHA-256: as 2026-11-30-1066 left them) in the bundle, in the live vault and in what the generator writes', () => {
+  const SHA: Record<string, string> = { [OUTER]: '0a0ca71355f261a84c1807d10cc14cda4fadc5cb49f164118ef51e91c88a4b15', [INNER]: 'f0b86092f94a41540e2e19e0150530179cf3e73f4e892fdb9c7070d4bd69da09', [COUNTS]: '6ab00c8518feac31a8a562eebd53be95de41f83b0284a86137dde2de0b9dc244' };
   for (const dir of [DIR, generatedDir(), path.join(os.homedir(), 'projects/music-theory/circle_of_fifths/resources/html')]) for (const f of RING_FILES) if (fs.existsSync(path.join(dir, f))) assert.equal(shaOf(fs.readFileSync(path.join(dir, f))), SHA[f], `${dir}/${f} changed`);
 });

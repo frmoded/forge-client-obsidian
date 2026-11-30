@@ -167,7 +167,7 @@ test('1061 counts (pure): any key first; the count goes to it; the marks, the no
   r = x.c3Pick(x.c3Tap(r.state, 2).state, 2); same(r.state.wrong, []); assert.equal(r.state.note, ''); r = x.c3Tap(r.state, 2); assert.equal(r.event, 'right', 'a count marked wrong elsewhere is right for D');
   same(r.state.counts, [null, null, 2, null, null, null, null, null, null, null, null, null]); assert.equal(x.c3Next(r.state), 0, 'back to the first empty key');
   assert.match(r.state.say, /^The D major scale/); const moved = x.c3Pick(r.state, 4).state; assert.equal(moved.say, '', 'a new question drops the last sentence');
-  assert.equal(x.c3Pick(r.state, 2).event, 'taken'); assert.equal(x.c3Announce(r.state, 'taken', 2), 'D major already has its count.');
+  assert.equal(x.c3Pick(r.state, 2).event, 'taken'); assert.equal(x.c3Announce(r.state, 'taken', 2), 'D major already has its count. The D major scale has 2 sharps: F♯, C♯.');   // 2026-11-30-1066: the count is said too
   r = x.c3Tap(x.c3Pick(r.state, 9).state, -3); assert.equal(r.event, 'right'); assert.equal(r.state.counts[9], -3); assert.equal(r.state.counts[0], null);
 });
 
@@ -240,7 +240,7 @@ test('1061 counts page: tap a key on either ring first; the count, tapped or typ
   const typed = p.doc.getElementById('typed') as any; typed.value = '3 flats'; p.click(p.doc.getElementById('typedgo')); assert.equal(p.doc.querySelector('.seg.major[data-sector="9"] .count')!.textContent, '3♭'); same(p.lit('major'), [0]);
   assert.equal([...p.doc.querySelectorAll('.seg.major .count')].filter((c: any) => c.textContent !== '').length, 1);
   p.click(p.seg('minor', 4)); same(p.lit('major'), [4]); p.click(p.btn(4)); assert.equal(p.doc.querySelector('.seg.major[data-sector="4"] .count')!.textContent, '4♯');
-  p.click(p.seg('major', 9)); assert.equal(p.text('sr'), 'E♭ major already has its count.'); same(p.lit('major'), [0]); p.click(p.seg('minor', 9)); assert.equal(p.text('sr'), 'E♭ major already has its count.');
+  p.click(p.seg('major', 9)); assert.equal(p.text('sr'), 'E♭ major already has its count. The E♭ major scale has 3 flats: E♭, A♭, B♭.'); same(p.lit('major'), [0]); p.click(p.seg('minor', 9)); assert.equal(p.text('sr'), 'E♭ major already has its count. The E♭ major scale has 3 flats: E♭, A♭, B♭.');
   p.click(p.seg('major', 2)); p.click(p.doc.getElementById('startover')); same(p.lit('major'), [0]);
   for (const k of shuffled(5, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])) { p.click(p.seg('major', k)); same(p.lit('major'), [k]); p.click(p.btn(SIGNED(k))); }
   assert.match(p.text('prompt'), /^Exercise done\. /); assert.equal(p.count('.seg.major.found'), 12); assert.equal(p.count('.seg.open'), 0); assert.match(p.text('sr'), /^Done\. /); same(p.errors, []);
@@ -260,7 +260,7 @@ test('1061 keyboard, all three: the sectors of the ring being built are buttons 
     p.keydown(p.seg(other, 8), 'Enter'); if (f !== COUNTS) same(p.lit(ring), [lead + 4]);
     assert.equal(p.count('.seg.open'), f === COUNTS ? 22 : (f === OUTER ? 10 : 11), `${f}: the empty sectors of the ring(s) to build look pressable`); same(p.errors, []);
   }
-  for (const f of RING_FILES) { const h = read(f); assert.match(h, /\.seg\.open \{ cursor: pointer; \}/, f); assert.match(h, /\.seg\.empty\.lit:focus-visible path \{[^}]*stroke: var\(--accent\)/, `${f}: the focus shows on the lit empty slot`); }
+  for (const f of RING_FILES) { const h = read(f); assert.match(h, /\.seg\.open \{ cursor: pointer; \}/, f); assert.match(h, /\.seg\.empty\.lit:focus-visible path \{[^}]*stroke: #1963D1/, `${f}: the focus shows on the lit empty slot (2026-11-30-1066: in its own blue, not the asked key's red)`); }
 });
 
 // =====================================================================================================================================================================================================
@@ -323,11 +323,11 @@ test('1061 staff (page): a tap on any key draws that key\'s scale, all twelve an
   p.click(p.seg('major', 7)); checkStaff(p, 7, false, 'D♭'); assert.equal(p.count('#staff .acc'), 5);
 });
 
-test('1061 staff (page): it redraws on every new question: after a right answer, a wrong one keeps it, a placed key keeps it, six o\'clock switches, Start over goes back to C, the end empties it', () => {
+test('1061 staff (page): it redraws on every new question: after a right answer, a wrong one keeps it, a counted key shows its own (2026-11-30-1066), six o\'clock switches, Start over goes back to C, the end empties it', () => {
   const p = open(COUNTS);
-  for (let k = 0; k < 12; k++) { checkStaff(p, k, false, 'the default order'); p.click(p.btn(k === 0 ? 1 : 0)); checkStaff(p, k, false, 'after a wrong count'); if (k === 6) { p.click(p.seg('major', 6)); checkStaff(p, 6, true, 'switched'); p.click(p.seg('minor', 6)); checkStaff(p, 6, false, 'switched back'); p.click(p.seg('major', 6)); } if (k > 0) { p.click(p.seg('major', 0)); checkStaff(p, k, k === 6, 'a tap on a counted key'); } p.click(p.btn(SIGNED(k))); }
+  for (let k = 0; k < 12; k++) { checkStaff(p, k, false, 'the default order'); p.click(p.btn(k === 0 ? 1 : 0)); checkStaff(p, k, false, 'after a wrong count'); if (k === 6) { p.click(p.seg('major', 6)); checkStaff(p, 6, true, 'switched'); p.click(p.seg('minor', 6)); checkStaff(p, 6, false, 'switched back'); p.click(p.seg('major', 6)); } if (k > 0) { p.click(p.seg('major', 0)); checkStaff(p, 0, false, 'a tap on a counted key shows its scale'); p.click(p.seg('major', k)); checkStaff(p, k, k === 6, 'back on the asked key, in the spelling it had'); } p.click(p.btn(SIGNED(k))); }
   assert.match(p.text('prompt'), /^Exercise done\./); assert.equal(p.count('#staff .head'), 0); assert.equal(p.count('#staff .acc'), 0); assert.equal(p.count('#staff .staffline'), 5); assert.equal(p.doc.getElementById('staff').getAttribute('aria-label'), 'Treble staff, empty');
-  p.click(p.seg('major', 3)); assert.equal(p.count('#staff .head'), 0, 'nothing after the end');
+  p.click(p.seg('major', 3)); checkStaff(p, 3, false, 'after the end a tap on a key shows its scale');
   p.click(p.doc.getElementById('startover')); checkStaff(p, 0, false, 'started over'); same(p.errors, []);
 });
 

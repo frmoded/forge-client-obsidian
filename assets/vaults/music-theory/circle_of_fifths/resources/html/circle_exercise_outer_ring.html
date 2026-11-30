@@ -45,7 +45,6 @@
   .seg.found path { fill: #BFE6CD; stroke: var(--ink); stroke-width: 2; }
   .seg.wrong path { fill: #F6C9CB; stroke: var(--wrong); stroke-width: 2; stroke-dasharray: 3 2; }
   .seg.reveal path { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 2; }
-  .seg:focus path { stroke: var(--accent); stroke-width: 3; }
   .seg:focus { outline: none; }
   .seg text { pointer-events: none; fill: var(--ink); text-anchor: middle; font-weight: 600; }
   .seg text.name { font-size: 16px; }
@@ -60,7 +59,7 @@
   .seg.empty path { fill: #FBFAF6; stroke-dasharray: 2 3; }
   .seg.minor.empty path { fill: #F4F2EC; }
   .seg.empty.lit path { fill: var(--highlight); stroke: var(--ink); stroke-width: 2; stroke-dasharray: none; }
-  .seg.empty.lit:focus-visible path { stroke: var(--accent); stroke-width: 3; }                       /* the keyboard's place shows on the lit slot too */
+  .seg:focus-visible path, .seg.empty.lit:focus-visible path { stroke: #1963D1; stroke-width: 4; stroke-dasharray: 6 3; }   /* 2026-11-30-1066: the keyboard's place has its own look (blue, dashed), for the keyboard only; red marks the asked key alone */
   #prompt { min-height: 92px; margin-top: 0; }                                                        /* the first thing on the page: a margin on it would collapse through the body and add a scroll */
   .wrongbtn { background: #F6C9CB; border-color: var(--wrong); }
   input { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--axis); border-radius: 6px; padding: 4px 8px; min-height: 30px; width: 130px; }
@@ -90,7 +89,7 @@
   .fig-cap .t { font-size: 15px; line-height: 19px; font-weight: 600; color: #2B2B2B; }
   .fig-cap .l { font-size: 12px; line-height: 17px; margin-top: 2px; color: #555555; }
 </style>
-<div class="fig-cap"><div class="t">Exercise: build the outer ring</div><div class="l">From each key, count seven half steps up and tap that key, clockwise from C</div></div>
+<div class="fig-cap"><div class="t">Exercise: build the outer ring</div><div class="l">Tap any empty slot, then the key seven half steps above the one before it</div></div>
 <!-- caption END -->
 <script>
 (function () {
@@ -404,6 +403,8 @@
   // The SAME block is in the three ring exercises (a test pins them identical). Browser only. What the three pages share: the one button, Start over, the wheel's keyboard (2026-11-29-1061: the sectors of ONE ring, the one being built, are buttons with one tab stop; the other ring takes no focus),
   // and the labels of the wheel: a slot is empty until its key is placed. Nothing here reacts to the pointer resting on it.
   function rgStartOver(fn) { $("startover").addEventListener("click", fn); }
+  // 2026-11-30-1066: a button's label with two names may break after its slash when the button is narrow (the text is unchanged).
+  function rgTileText(b, name) { name.split("/").forEach(function (part, i, all) { if (i) b.appendChild(document.createElement("wbr")); b.appendChild(document.createTextNode(i < all.length - 1 ? part + "/" : part)); }); }
   function rgKeyboardRing(segs, ring) { ["major", "minor"].forEach(function (r) { if (r !== ring) segs[r].forEach(function (g) { g.removeAttribute("tabindex"); g.setAttribute("role", "img"); }); }); }
   // The ring's one tab stop goes to sector k (the one asked), unless the focus is in the ring: then it stays where the person left it.
   function rgTabStop(list, k) { if (k < 0 || list.indexOf(document.activeElement) >= 0) return; list.forEach(function (g, i) { g.setAttribute("tabindex", i === k ? "0" : "-1"); }); }
@@ -437,7 +438,7 @@
   function drawBank() {
     var bank = $("bank"); bank.textContent = "";
     state.bank.forEach(function (id) {
-      var b = document.createElement("button"); b.type = "button"; b.id = "tile-" + id; b.textContent = o1TileName(id);
+      var b = document.createElement("button"); b.type = "button"; b.id = "tile-" + id; rgTileText(b, o1TileName(id));
       b.setAttribute("aria-label", id === 6 ? ciWords(6, false) + " or " + ciWords(6, true) + " major" : ciWords(id, false) + " major");
       b.addEventListener("click", function () { apply(o1Tap(state, id)); }); bank.appendChild(b);
     });

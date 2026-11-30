@@ -251,12 +251,13 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       await g.press('.seg.minor[data-sector="1"] path'); verdict[`${tag}_realInnerRingTapPicksTheKey`] = (await lit('major')) === 1 && (await staffNow()).names === SCALES[1];
       await g.press('#count-f1'); verdict[`${tag}_realWrongKindPointsAtTheScale`] = /No note of the G major scale carries a flat\. Count the notes that carry a sharp\.$/.test(await text('#prompt')); await viewShot(`${f}-wrong`);
       await g.press('#count-s1'); verdict[`${tag}_realCountGoesToTheTappedKey`] = (await text('.seg.major[data-sector="1"] .count')) === '1♯' && (await lit('major')) === 0 && /The G major scale has 1 sharp: F♯\.$/.test(await text('#prompt')) && (await staffNow()).names === SCALES[0]; await viewShot(`${f}-answered`);
-      await g.press('.seg.major[data-sector="1"] path'); verdict[`${tag}_realCountedKeySaysSo`] = (await text('#sr')) === 'G major already has its count.' && (await lit('major')) === 0;
+      await g.press('.seg.major[data-sector="1"] path'); verdict[`${tag}_realCountedKeySaysSo`] = (await text('#sr')) === 'G major already has its count. The G major scale has 1 sharp: F♯.' && (await lit('major')) === 0 && (await staffNow()).names === SCALES[1]; await sample('looking'); await viewShot(`${f}-looking`);
       await g.press('.seg.major[data-sector="3"] path'); await key('ArrowRight', 39); await key('Enter', 13, '\r'); verdict[`${tag}_realKeysAskTheFocusedKey`] = (await focused()) === 'major4' && (await lit('major')) === 4 && (await staffNow()).names === SCALES[4]; await viewShot(`${f}-keys-enter`);
       await g.press('#startover');
       await g.press('#count-s1'); verdict[`${tag}_realWrongPointsAtTheScale`] = /Look at the C major scale on the staff: count the notes that carry a sharp or a flat\.$/.test(await text('#prompt'));
       for (let k = 0; k < 12; k++) await g.press(`#${countId(SIGNED(k, false))}`);
       verdict[`${tag}_realFlowAddsEveryCount`] = /^Exercise done\. Sharps and flats come from the scale: /.test(await text('#prompt')) && (await count('.seg.major.found')) === 12; await viewShot(`${f}-done`);
+      let looks = true; for (let k = 0; k < 12; k++) { await g.press(`.seg.major[data-sector="${k}"] path`); looks = looks && (await staffNow()).names === SCALES[k] && (await count('.seg.major.found')) === 12; await sample(`done-look${k}`); } verdict[`${tag}_realTapAfterTheEndShowsEveryScale`] = looks; await viewShot(`${f}-done-look`);
       await g.press('#startover'); await g.probe(`(function(){ var t = document.getElementById('typed'); t.value = '0'; return 1; })()`); await g.press('#typedgo');
       verdict[`${tag}_realTypedCountIsRead`] = (await text('.seg.major[data-sector="0"] .count')) === '0';
       verdict[`${tag}_staffIsAlwaysShown`] = (await g.probe(`getComputedStyle(document.getElementById('staff')).display`)) !== 'none' && (await count('#nostaff')) === 0;
@@ -281,6 +282,42 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
     await g.shot(`${f}-${width}`, [...hs][0] ?? 600);
     g.page.close();
   }
+}
+// ---- 2026-11-30-1066: the ring exercises in NARROW embeds (CCQA saw about 200 and 230 px inside a 360 and 400 px window) and at 360, 400, 700 and 800: every button label whole inside its button, no side scroll, never taller than the note's embed -------------------------------
+const EMBED = { circle_exercise_outer_ring: 642, circle_exercise_inner_ring: 625, circle_exercise_signature_counts: 676 };
+const RING_FILE = Object.keys(EMBED).filter((x) => !only || only.split(',').some((o) => x.includes(o)));
+for (const f of RING_FILE) for (const width of [200, 230, 360, 400, 700, 800]) {
+  const g = await mount(DIR + f + '.html', width); const tag = `${f}${width}_narrow`;
+  const clipped = await g.probe(`(function () { return Array.prototype.filter.call(document.querySelectorAll('#bank button, #counts button'), function (b) { var q = document.createRange(); q.selectNodeContents(b); var t = q.getBoundingClientRect(), r = b.getBoundingClientRect(); return t.width > r.width - 2 + 0.5 || t.left < r.left + 0.5 || t.right > r.right - 0.5 || r.right > document.documentElement.clientWidth + 0.5; }).map(function (b) { return b.textContent; }); })()`);
+  numbers[`${tag}_clippedLabels`] = clipped; verdict[`${tag}_bankLabelsFit`] = clipped.length === 0;
+  verdict[`${tag}_noSideScroll`] = (await g.hOverflow()) <= 0;
+  const heights = [await g.height()];
+  if (f === 'circle_exercise_signature_counts') {              // the longest sentences: looking at a key while another is asked, six o'clock in both spellings
+    for (const n of ['count-0', 'count-s1', 'count-s2', 'count-s3', 'count-s4', 'count-s5', 'count-s6']) { await g.press('#' + n); heights.push(await g.height()); }
+    for (const k of [6, 6, 0, 5]) { await g.press(`.seg.major[data-sector="${k}"] path`); heights.push(await g.height()); }
+    await g.shot(`${f}-looking-narrow-${width}`, Math.max(...heights));
+  } else await g.shot(`${f}-narrow-${width}`, heights[0]);
+  const tallest = Math.max(...heights); numbers[`${tag}_tallest`] = tallest; numbers[`${tag}_everyHeight`] = heights; if (width >= 360 || f !== 'circle_exercise_signature_counts') verdict[`${tag}_fitsTheEmbed`] = tallest <= EMBED[f];     // the counts page in a 200 or 230 px embed is taller than 676 and was before 1066 (706): recorded, not asserted
+  verdict[`${tag}_noErrors`] = (await g.errs()).length === 0;
+  g.page.close();
+}
+// ---- 2026-11-30-1066: one red outline (the inner ring's question; none on the other two) and the keyboard's own look (blue, dashed), only for the keyboard: real clicks and real keys, the strokes Chrome computes ----------------------------------------------------------------
+for (const f of RING_FILE) {
+  const g = await mount(DIR + f + '.html', 800); const tag = `${f}_outline`; const ring = f === 'circle_exercise_inner_ring' ? 'minor' : 'major'; const reds = f === 'circle_exercise_inner_ring' ? 1 : 0;
+  const RED = 'rgb(215, 32, 39)', BLUE = 'rgb(25, 99, 209)';
+  const strokes = () => g.probe(`Array.prototype.map.call(document.querySelectorAll('.seg'), function (s) { var c = getComputedStyle(s.querySelector('path')); return { at: s.getAttribute('data-ring') + s.getAttribute('data-sector'), stroke: c.stroke, dash: c.strokeDasharray, focused: s === document.activeElement }; })`);
+  const look = async (what, focusedAt, keyboard) => { const all = await strokes(), red = all.filter((s) => s.stroke === RED), at = all.find((s) => s.focused); numbers[`${tag}_${what}`] = { red: red.map((s) => s.at), focused: at ? [at.at, at.stroke, at.dash] : null };
+    verdict[`${tag}_${what}_oneRedOutline`] = red.length === reds;
+    verdict[`${tag}_${what}_keyboardFocusLook`] = !!at && at.at === focusedAt && (keyboard ? at.stroke === BLUE && at.dash !== 'none' : at.stroke !== BLUE); };
+  const key = async (name, code, text) => { await g.page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: name, code: name, windowsVirtualKeyCode: code, ...(text ? { text } : {}) }); await g.page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code: name, windowsVirtualKeyCode: code }); await sleep(120); };
+  await g.press(`.seg.${ring}[data-sector="4"] path`); await look('mouseOnAnEmptySlot', `${ring}4`, false);
+  await g.press(f === 'circle_exercise_signature_counts' ? '#count-s4' : '#tile-4');
+  await g.press(`.seg.${ring}[data-sector="4"] path`); await look('mouseOnAFilledSlot', `${ring}4`, false); await g.shot(`${f}-outline-mouse`, await g.height());
+  await key('ArrowRight', 39); await look('arrow', `${ring}5`, true);
+  await key('Enter', 13, '\r'); await look('enterOnTheSlot', `${ring}5`, true); await g.shot(`${f}-outline-keys`, await g.height());
+  await key('ArrowLeft', 37); await look('arrowBackToAFilledSlot', `${ring}4`, true);
+  verdict[`${tag}_noErrors`] = (await g.errs()).length === 0;
+  g.page.close();
 }
 // ---- the drawing fifths_on_a_line.svg (2026-11-25-1041): its rendered height as an <img> in a 800 px and a 360 px wide column, with its caption and without it, and a screenshot of each -----------------------------------------------------------------------------------
 if (!only || only.split(',').some((o) => 'fifths_on_a_line'.includes(o) || o.includes('fifths_on_a_line'))) {

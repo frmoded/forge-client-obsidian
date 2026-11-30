@@ -2,6 +2,8 @@
   // The SAME block is in the three ring exercises (a test pins them identical). Browser only. What the three pages share: the one button, Start over, the wheel's keyboard (2026-11-29-1061: the sectors of ONE ring, the one being built, are buttons with one tab stop; the other ring takes no focus),
   // and the labels of the wheel: a slot is empty until its key is placed. Nothing here reacts to the pointer resting on it.
   function rgStartOver(fn) { $("startover").addEventListener("click", fn); }
+  // 2026-11-30-1066: a button's label with two names may break after its slash when the button is narrow (the text is unchanged).
+  function rgTileText(b, name) { name.split("/").forEach(function (part, i, all) { if (i) b.appendChild(document.createElement("wbr")); b.appendChild(document.createTextNode(i < all.length - 1 ? part + "/" : part)); }); }
   function rgKeyboardRing(segs, ring) { ["major", "minor"].forEach(function (r) { if (r !== ring) segs[r].forEach(function (g) { g.removeAttribute("tabindex"); g.setAttribute("role", "img"); }); }); }
   // The ring's one tab stop goes to sector k (the one asked), unless the focus is in the ring: then it stays where the person left it.
   function rgTabStop(list, k) { if (k < 0 || list.indexOf(document.activeElement) >= 0) return; list.forEach(function (g, i) { g.setAttribute("tabindex", i === k ? "0" : "-1"); }); }

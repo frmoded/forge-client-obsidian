@@ -33,8 +33,11 @@ const FILES = [
   { file: 'circle_exercise_signature_counts.html', template: 'ex6.template.html', title: 'Exercise: add the sharps and flats' },
   { file: 'circle_exercise_hear_distance.html', template: 'ex7.template.html', title: 'Exercise: hear the distance' },                  // 2026-11-25-1041: pick two keys and hear how far apart they sound, then which of two pairs is closer
 ];
+// 2026-11-30-1066: the three ring exercises (the templates with ring.css) leave out the shared head's red focus rule: there red marks the asked key alone, and ring.css gives the keyboard's place its own look.
+const RED_FOCUS = '  .seg:focus path { stroke: var(--accent); stroke-width: 3; }\n';
+const headFor = (t) => { const head = rd('head.html'); if (!t.includes('@@RING_CSS@@')) return head; if (!head.includes(RED_FOCUS)) throw new Error('head.html: the red focus rule the ring files leave out is gone'); return head.replace(RED_FOCUS, ''); };
 const fill = (t, f) => t
-  .replace('@@HEAD@@', () => rd('head.html'))
+  .replace('@@HEAD@@', () => headFor(t))
   .replace('@@TITLE@@', () => f.title)
   .replace('@@PRELUDE@@', () => prelude)
   .replace('@@SCALE_CORE@@', () => block('scale core'))
