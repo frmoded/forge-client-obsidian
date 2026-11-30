@@ -17,7 +17,7 @@ circle_of_fifths/resources/html/circle_of_fifths.html
   padding:6px 2px;
   margin:10px 0;
 ">
-<span>&larr; <a class="internal-link" data-href="building the circle of fifths" href="building the circle of fifths" style="color:#1963D1;">building the circle of fifths</a></span>
+<span>&larr; <a class="internal-link" data-href="building the circle of fifths (7 half steps)" href="building the circle of fifths (7 half steps)" style="color:#1963D1;">building the circle of fifths (7 half steps)</a></span>
 <span>&uarr; <a class="internal-link" data-href="Circle of fifths" href="Circle of fifths" style="color:#1963D1;">Circle of fifths</a></span>
 <span><a class="internal-link" data-href="which keys are close" href="which keys are close" style="color:#1963D1;">which keys are close</a> &rarr;</span>
 </div>

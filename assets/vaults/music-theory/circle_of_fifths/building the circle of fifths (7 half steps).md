@@ -19,7 +19,7 @@ You know the rule now, so build the ring yourself. C is already at the top. Tap 
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_outer_ring.html
-642
+594
 ```
 
 ## Build the inner ring
@@ -30,7 +30,7 @@ How do you find it? Start on C and go down three half steps: B, B♭, A. A minor
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_inner_ring.html
-625
+577
 ```
 
 ## Count the sharps and flats
