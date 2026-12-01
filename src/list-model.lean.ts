@@ -8,6 +8,7 @@ const NO_POP = { ok: false as const, message: NOT_IN_LEAN };
 
 export const listModel: ListModel = {
   present: false,
+  agent: { register: () => ({ ask: async () => false, preview: async () => false }), setting() {} },          // 2026-11-30-1071: lean has no composer
   cores: [],
   createBarList: () => ({
     appendBar: async () => ({ ok: false, message: NOT_IN_LEAN, reason: 'refused' }),

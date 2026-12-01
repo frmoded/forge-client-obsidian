@@ -78,6 +78,8 @@ export interface ForgeSettings {
   forgeDescriptionAtOnce: boolean;
   /** 2026-11-20-1004: `Keep unprocessed sentences for review` (default OFF): a sentence typed in a composer that neither the grammar nor the sentence service could turn into canonical lines is kept in a local file in this plugin's own folder, for the review tab. Nothing leaves the machine. */
   keepUnprocessedSentences: boolean;
+  /** 2026-11-30-1071: `Let my own agent suggest lines` (default off). */
+  ownAgentSuggestsLines: boolean;
 }
 
 export const DEFAULT_SETTINGS: ForgeSettings = {
@@ -103,6 +105,7 @@ export const DEFAULT_SETTINGS: ForgeSettings = {
   previewBeforeApplying: false,
   forgeDescriptionAtOnce: false,
   keepUnprocessedSentences: false,
+  ownAgentSuggestsLines: false,
   askServiceInScriptMode: true,
 };
 
@@ -265,6 +268,7 @@ export class ForgeSettingTab extends PluginSettingTab {
       );
 
     listModel.service.setting(() => new Setting(containerEl), this.plugin);          // 2026-11-28-1055: `Ask the service in script mode` (music edition only)
+    listModel.agent.setting(() => new Setting(containerEl), this.plugin);          // 2026-11-30-1071: `Let my own agent suggest lines` (music edition only)
 
     if (listModel.present) new Setting(containerEl)          // 2026-11-20-1004: music edition only (the composer's list model)
       .setName('Keep unprocessed sentences for review')

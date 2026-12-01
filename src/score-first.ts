@@ -86,6 +86,8 @@ export const REFRESH_LINKS_COMMAND_NAME = 'Refresh note links';
 export interface ScoreFirstHooks {
   /** 2026-11-20-1004: the failed-prompt review queue's port (music edition; absent in lean): the composer's controller records the sentences that end unprocessed through it, and its "+" menu offers `Review unprocessed (N)`. */
   failedPrompts?: FailedPromptsPort;
+  /** 2026-11-30-1071: the setting `Let my own agent suggest lines`. */
+  ownAgent?(): boolean;
   /** Open a rhythm note in the Beat Box (the plugin's own opener: a tab already showing the note is reused, else a new tab). */
   openRhythmNote(file: TFile): Promise<void>;
   /** 2026-10-26-1250 (M12): keep this leaf showing this (bar) note as text, so the Beat Box default view does not swap the notes pane into an editor. Absent = nothing is marked. */
@@ -584,6 +586,7 @@ export function registerScoreFirst(plugin: Plugin, hooks: ScoreFirstHooks): void
         }),
       }));
       // 2026-11-19-0993 (THE LIST MODEL, stage 3: BARS): what a bar's Beat Box tab needs from the plugin: its gestures APPENDED to the bar's list through the controller (one write each, undoable), and the controller's undo and redo. Only a score-first vault gets here (P3).
+      listModel.agent.register(plugin, descriptions.agentHost, { enabled: () => hooks.ownAgent?.() === true, notice: (text) => { loggedNotice(text); } });          // 2026-11-30-1071: your own agent suggests lines (two commands)
       setForgeRunner((p) => { void descriptions.forge(p); }); plugin.register(() => { setForgeRunner(null); });          // 2026-11-23-1023: the Forge buttons of the Score tabs click through the controller
       plugin.register(registerBarListHost({
         appendLine: (path, sentence, opts) => descriptions.appendLine(path, sentence, opts),

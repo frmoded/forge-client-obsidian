@@ -1,6 +1,7 @@
 // FULL implementation of the list-model seam (see ListModel in music-edition.ts): the real cores. Bundled by the music edition and by every unbundled test (the committed selector points here); the lean build never
 // reaches this module, so none of the cores is in lean's main.js.
 import type { ListModel } from './music-edition.ts';
+import { LIST_MODEL_SENTINEL_AGENT_HANDOFF_CORE, agentSettingRow, registerAgentHandoff } from './agent-handoff-core.ts';
 import { createBarListWithMelody, LIST_MODEL_SENTINEL_MELODY_LIST_CONTROLLER } from './melody-list-controller.ts';
 import { LIST_MODEL_SENTINEL_MELODY_BAR_CORE, markMelody, melodyNames, melodyNoteTemplate, readMelodyNote } from './melody-bar-core.ts';
 import { LIST_MODEL_SENTINEL_MELODY_GRAMMAR_CORE } from './melody-grammar-core.ts';
@@ -49,6 +50,7 @@ import { LIST_MODEL_SENTINEL_RELATIVE_TIME_CORE } from './relative-time-core.ts'
 export const listModel: ListModel = {
   present: true,
   cores: [
+    LIST_MODEL_SENTINEL_AGENT_HANDOFF_CORE,          // 2026-11-30-1071
     LIST_MODEL_SENTINEL_MELODY_BAR_CORE, LIST_MODEL_SENTINEL_MELODY_GRAMMAR_CORE, LIST_MODEL_SENTINEL_MELODY_LIST_CORE, LIST_MODEL_SENTINEL_MELODY_LIST_CONTROLLER,          // 2026-11-23-1030 (pitch in bars, Stage 1a)
     LIST_MODEL_SENTINEL_BAR_LIST_CONTROLLER, LIST_MODEL_SENTINEL_BAR_LIST_CORE, LIST_MODEL_SENTINEL_BAR_GRAMMAR_CORE, LIST_MODEL_SENTINEL_BAR_BOX_HOST_CORE, LIST_MODEL_SENTINEL_BAR_LIST_NOTE_CORE,
     LIST_MODEL_SENTINEL_DUPLICATE_SENTENCE_CORE, LIST_MODEL_SENTINEL_DUPLICATE_NOTE_CORE, LIST_MODEL_SENTINEL_DUPLICATE_UNDO_CORE,
@@ -73,5 +75,6 @@ export const listModel: ListModel = {
   groups: { carry: carryGroups, drop: dropGroups, write: writeNoteGroups, create: createGroups, command: popCommand },          // 2026-11-27-1050 (the prompt stack)
   dialogs: { renamed: dialogRenamed, deleted: dialogDeleted, ctime: noteCtimeOf, fresh: dialogFresh, stamp: dialogStamp, prune: dialogPrune },          // 2026-11-21-1011
   review: { create: createReview, track: createTracker },          // 2026-11-20-1004
+  agent: { register: registerAgentHandoff, setting: agentSettingRow },          // 2026-11-30-1071 (your own agent suggests lines)
   service: { fields: linesRequestFields, read: readLinesAnswer, version: LINES_SERVICE_VERSION, ask: askLinesNote, askBar: askLinesBar, setting: scriptSettingRow },          // 2026-11-20-1003
 };

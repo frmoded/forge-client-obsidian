@@ -112,7 +112,9 @@ test("lean build stays lean in size: code-only, far below the music build, indep
   // The cap is that plus about 2_000 (1_973). Counted from the 1047 cap, 2_800 of the driver's remaining 2_900 are used: 100 remain, and the cap may not pass 1_506_000 without the driver.
   // 2026-11-27-1053 (deliberate): the cap is LOWERED from 1_505_900 to 1_469_700 (-36_200). The composer UI of a score tab (chat-panel-dom, prompt-box-dom, chat-divider-dom, prompt-box-core, relative-time-core) moved behind the list-model seam, and the composer parts of composer-core and chat-layout-core
   // leave with it (lean mounted no composer, so nothing lean does changes); lean went from 1_503_927 to 1_466_634 module bytes (-37_293), so the cap is that plus about 3_000 (3_066): a ratchet against growth. It is 87_400 under 1_557_100 (forge-core's reading in prompt 1053, for the driver to confirm: a raise that stays at or below 1_557_100 needs no new approval).
-  assert.ok(lean < 1_469_700, `lean code grew to ${lean} module bytes (code only, generated files stubbed; 1_510_599 at 2026-11-20-1004z, 1_512_470 at 2026-11-21-1011, 1_513_783 at 2026-11-21-1012, 1_537_781 at 2026-11-23-1023, 1_541_067 at 2026-11-23-1027, 1_544_072 at 2026-11-24-1033, 1_545_246 at 2026-11-24-1034, 1_554_033 at 2026-11-24-1031, 1_556_975 at 2026-11-25-1042, 1_500_072 at 2026-11-26-1047, 1_503_927 at 2026-11-27-1050, 1_466_634 at 2026-11-27-1053; the cap is 1_469_700, lowered on purpose at 2026-11-27-1053; lean has no users, the cap stays so lean does not rot)`);
+  // 2026-11-30-1071 (deliberate): the cap is RAISED from 1_469_700 to 1_472_000 (+2_300; the driver allows a stage to raise it up to 1_557_100 without asking, 2026-11-29). Stage 6 C1 (your own agent suggests lines): the new module is behind the list-model seam (not in lean), and lean grew from 1_468_757
+  // to 1_470_766 module bytes (+2_009): the shared description controller's one preview of an agent's answer is most of it (about +1_500), then score-first's and the settings page's calls and the lean stub. Nothing in main.ts was composer-only code that could move without rewiring the hosted service. The cap is that plus about 1_200.
+  assert.ok(lean < 1_472_000, `lean code grew to ${lean} module bytes (code only, generated files stubbed; 1_510_599 at 2026-11-20-1004z, 1_512_470 at 2026-11-21-1011, 1_513_783 at 2026-11-21-1012, 1_537_781 at 2026-11-23-1023, 1_541_067 at 2026-11-23-1027, 1_544_072 at 2026-11-24-1033, 1_545_246 at 2026-11-24-1034, 1_554_033 at 2026-11-24-1031, 1_556_975 at 2026-11-25-1042, 1_500_072 at 2026-11-26-1047, 1_503_927 at 2026-11-27-1050, 1_466_634 at 2026-11-27-1053; the cap is 1_469_700, lowered on purpose at 2026-11-27-1053; lean has no users, the cap stays so lean does not rot)`);
   assert.ok(lean * 5 < music, `lean (${lean}) is no longer far below music (${music})`);
 });
 
@@ -130,6 +132,7 @@ test("the size test does not depend on the generated assets: stubbing them chang
 // list-model.full.ts lists in `cores` (so esbuild keeps it there and a vacuous "lean has none" cannot pass); a core a lean build still REACHED but tree-shook to nothing would leave no sentinel, so the test ALSO asks the
 // build's metafile which source files lean reached and which it did not.
 const LIST_MODEL_CORES = [
+  "agent-handoff-core",  // 2026-11-30-1071 (deliberate): your own agent suggests lines (composer-only code)
   "bar-list-controller", "bar-list-core", "bar-grammar-core", "bar-box-host-core", "bar-list-note-core",
   "duplicate-sentence-core", "duplicate-note-core", "duplicate-undo-core",
   "phrase-steps-lineage-core",          // 2026-11-20-1000 (deliberate): the Inspector through the step lines (a Score-only core)

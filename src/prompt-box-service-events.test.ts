@@ -208,7 +208,7 @@ test('CONTROL: without fix (A) the box-owned entry is deleted again and the even
   assert.ok((await dropsVisibly(noBox)).length > 0, 'without the line under the box a drop is not said there');
   const noDialog = await damagedFactory("say(path, { type: 'dropped', message: message.replace(/\\.$/, '') });", '');       // fix (B), the message in the DIALOG (2026-11-13-1214: it was the strip)
   assert.ok((await dropsVisibly(noDialog)).length > 0, 'without the dialog line the drop is not said where the person looks');
-  const noSent = await damagedFactory('    ports.trace(askingServiceLine(basename(path)));', '');                               // fix (C), the send is traced
+  const noSent = await damagedFactory('    if (!by) ports.trace(askingServiceLine(basename(path)));', '');                      // fix (C), the send is traced (2026-11-30-1071, deliberate: the line is guarded now; the person's own agent's answer is not a request that leaves)
   assert.ok((await allSurvive(noSent)).length > 0, 'without (C) nothing says a request left');
   assert.deepEqual(await allSurvive(realFactory), [], 'the undamaged controller passes the survival scenarios');
   assert.deepEqual(await dropsVisibly(realFactory), [], 'and the visible-drop scenarios');

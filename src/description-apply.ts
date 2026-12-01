@@ -9,6 +9,7 @@
 // 2026-10-31-1120 (M15c) - "Update from Description": the controller. It hears the vault's `modify` of a phrase, arrangement or composition note, waits for the person to stop typing (DESCRIPTION_DEBOUNCE_MS), reads the CURRENT text,
 // and asks description-apply-core what the Description means: it parses (applied by ONE `process`, the same writers the controls use), it does not parse (nothing is written; the sentence says where; Revert; and, for a phrase, "Ask the
 // sentence service", which only ever PREVIEWS). No `obsidian` import: the vault, the clock, the service and the panes are ports (score-first.ts wires them, only in a score-first vault: P3).
+import type { AgentAnswerer, AgentHost } from './agent-handoff-core.ts';          // 2026-11-30-1071 (types only: the module is behind the list-model seam)
 import { mountDescriptionBar, type BarAction, type BarHandle, type BarView } from './description-bar-dom.ts';
 import {
   DESCRIPTION_DEBOUNCE_MS, DETACH_CONFIRM, appliedLine, applyDescriptionText, askedServiceLine, askingServiceLine, cacheParams, changeSummary, customFollowedLine, customNoteText, descriptionHeldLine, descriptionState, detachRefusal, detachedLine, familyOfPath, rejectedLine, rejectionMessage, revertDescriptionText, revertedLine,
@@ -144,6 +145,8 @@ export interface DescriptionController {
   /** 2026-11-19-0970 (the list model): take back the last sentence of an arrangement's or composition's list (Cmd/Ctrl+Z in an empty composer, the "+" menu), and put it back. One write each; the dialog says what was removed or added again. */
   undoLast(path: string, via?: UndoVia): Promise<{ ok: boolean; message: string }>;
   redoLast(path: string, via?: UndoVia): Promise<{ ok: boolean; message: string }>;
+  /** 2026-11-30-1071: what `Ask my own agent` and `Preview my agent's answer` use of this controller. */
+  agentHost: AgentHost;
   /** 2026-11-27-1050 (`Pop the last prompt`): take the last group of the note's prompt stack off (one write, one undo entry). */
   popLast(path: string): Promise<{ ok: boolean; message?: string }>;
   /** Is there a sentence to take back / to put back (the menu items are shown disabled when not)? Answered from the last text this controller saw of the note. */
@@ -173,6 +176,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
   const fp = fpReal === null ? null : { ...fpReal, fail: (...a: Parameters<typeof fpReal.fail>): void => { if (fpHold === 0) fpReal.fail(...a); }, ended: (...a: Parameters<typeof fpReal.ended>): void => { if (fpHold === 0) fpReal.ended(...a); } };
   const okSaid = new Map<string, string>();                       // 2026-11-26-1047: path -> the hand-edited Recipe and Python the person said OK to: not said again for that text
   const cancelledAsk = new Set<string>();                         // 2026-11-17-2001: Esc while the service thinks: its answer is dropped
+  const armed = new Map<string, AgentAnswerer>();                 // 2026-11-30-1071: path -> the person's own agent's answer, for the ONE preview the command is about to ask
   const looked = new WeakMap<HTMLElement, string>();              // pane element -> the note path it was last looked at for (a pane is read once per note it shows)
   let disposed = false;
   // ---- 2026-11-13-1214: the dialog. The history of what happened to a note's Description (per note, newest last, capped), the last note text we saw (to tell a control's change from a hand edit), the pinned "Current:" line.
@@ -952,11 +956,11 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     return { ok: true, params: fam.params };
   }
 
-  async function ask(path: string): Promise<void> {
+  async function ask(path: string, by?: AgentAnswerer): Promise<void> {          // `by` (2026-11-30-1071): answers in place of the service
     const u = ui.get(path);
     const family = familyOfPath(path);
     if (family === null) return;                                                                          // a note that is not ours costs nothing and says nothing
-    if (!u || u.state.kind !== 'rejected' || !ports.askPlan) { pb(`ask skipped: ${!u ? 'no pending sentence for this note' : u.state.kind !== 'rejected' ? `the note's state is ${u.state.kind}` : 'no sentence service in this build'}`); return; }
+    if (!u || u.state.kind !== 'rejected' || !(by ?? ports.askPlan)) { pb(`ask skipped: ${!u ? 'no pending sentence for this note' : u.state.kind !== 'rejected' ? `the note's state is ${u.state.kind}` : 'no sentence service in this build'}`); return; }
     if (u.busy) { pb('ask skipped: a request is already in flight'); return; }                                                                                    // ONE request in flight: a second ask while the service thinks does nothing
     const sentence = u.state.sentence; fp?.svc(path, null);
     const v = ports.vault();
@@ -966,18 +970,18 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     const keepBox = (x: Ui): Ui => (x.fromBox ? { ...x, fromBox: true, base: x.base } : x);
     if (req.ok === false) { fp?.svc(path, 'none', req.message); pbWarn(`request not built: ${req.message}`); set(path, keepBox({ state: u.state, message: req.message, fromBox: u.fromBox, base: u.base })); if (u.fromBox) { setBoxNote(path, req.message); say(path, { type: 'notice', message: req.message }); } return; }
     set(path, { ...u, busy: true });
-    if (u.fromBox) { setBoxBusy(path, 'Asking the sentence service...'); say(path, { type: 'asking' }); }
-    ports.trace(askingServiceLine(basename(path)));                                                         // 2026-11-13-1209 (C): a request LEFT
+    if (u.fromBox && !by) { setBoxBusy(path, 'Asking the sentence service...'); say(path, { type: 'asking' }); }
+    if (!by) ports.trace(askingServiceLine(basename(path)));                                                         // 2026-11-13-1209 (C): a request LEFT
     let outcome: Asked; let question: string | null = null; let code = 200;
     try {
       // 2026-11-20-1003 (THE SENTENCE SERVICE AS THE FLUENT FRONT END): a sentence typed in the composer goes with the grammar table, the note's own lines and the Score's bar numbers, and may be answered with CANONICAL LINES
       // (each one checked by the grammar before anything is shown) or ONE clarifying question; an answer with neither is the old plan, read as it always was. The work is in service-lines-core (behind the seam); lean asks the old way.
       const a = await listModel.service.ask({
-        payload: req.payload, askPlan: (x) => ports.askPlan!(x as PlanPayload), fromBox: u.fromBox, family, previous: asked.get(path), readNote: () => ports.read(path), pane: paneOf(path), vault: ports.vault(), ctx: ctxFor(path), draw: ports.drawSeed ?? defaultSeed, script: scriptWay(path),
+        payload: req.payload, askPlan: by ? by.askPlan : (x) => ports.askPlan!(x as PlanPayload), fromBox: u.fromBox, family, previous: by ? undefined : asked.get(path), readNote: () => ports.read(path), pane: paneOf(path), vault: ports.vault(), ctx: ctxFor(path), draw: ports.drawSeed ?? defaultSeed, script: by ? by.way : scriptWay(path),
         legacy: async (res) => (code = res.status, family === 'phrase' ? interpretPlanResponse(res, req.payload.bars) : await askNewKind(res, req.payload)),
       });
       outcome = a; question = 'question' in a && a.question !== undefined ? a.question : null;
-      if (question === null) asked.delete(path);
+      if (by) { outcome = by.read(a as Parameters<AgentAnswerer['read']>[0], question); question = null; } else if (question === null) asked.delete(path);
     }
     catch (e) { code = 0; outcome = { ok: false, message: `Could not reach the transpile service (${(e as Error)?.message ?? e}). Check your connection and Settings → Forge Actions (Beta) → Transpile service URL.` }; }
     if (u.fromBox) setBoxBusy(path, null);
@@ -1012,9 +1016,9 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     }
     ports.trace(askedServiceLine(basename(path), outcome.ok === false ? outcome.gap ? 'gap' : `refused: ${outcome.message}` : `${outcome.params.kind}`));          // (a gap is traced by its name only)
     if (outcome.ok === false) {
-      const gap = outcome.gap, words = gap ? outcome.message : `The service refused: ${outcome.message}`;
-      if (gap) { droppedAsk.add(path); fp?.gap(path, sentence, gap); } else fp?.svc(path, code, outcome.message);          // 2026-11-28-1055: a GAP is never applied and keeps no waiting line (nothing changes by itself); it is kept for review with the proposal
-      set(path, { state: now.state, message: outcome.message, ...(now.fromBox ? { fromBox: true, base: now.base } : {}) }); if (now.fromBox) { askMessage.set(path, words); setBoxNote(path, words); say(path, gap ? { type: 'notice', message: words } : { type: 'refused', message: outcome.message }); } return;
+      const gap = outcome.gap, words = gap || by ? outcome.message : `The service refused: ${outcome.message}`;
+      if (gap) { droppedAsk.add(path); fp?.gap(path, sentence, gap, by?.note); } else if (!by) fp?.svc(path, code, outcome.message);          // 2026-11-28-1055: a GAP is never applied and keeps no waiting line (nothing changes by itself); it is kept for review with the proposal
+      set(path, { state: now.state, message: outcome.message, ...(now.fromBox ? { fromBox: true, base: now.base } : {}) }); if (now.fromBox) { askMessage.set(path, words); setBoxNote(path, words); say(path, gap || by ? { type: 'notice', message: words } : { type: 'refused', message: outcome.message }); } return;
     }
     const name = basename(path);
     const recipe = (outcome.params.kind === 'arrangement' || outcome.params.kind === 'composition' ? familyRecipeSteps(outcome.params) : phraseRecipeSteps(outcome.params as PhraseParams)).join('\n');
@@ -1057,13 +1061,24 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
   /** 2026-11-17-2001 - the composer's FIRST Enter: what would this sentence do? Nothing is written. The grammar reads it first (free, instant, exact); when it cannot, the sentence service is asked ONCE (the same gates as
    *  before). The answer is a proposal (its canonical wording) the person sees in the dialog and applies with a second Enter, or a reason it cannot be one (the line under the card says it). */
   async function previewFromBox(path: string, text: string, instant = false): Promise<PreviewResult> {
-    try { return await saidNotKept(path, () => previewFromBoxCore(path, text, instant)); }
+    const by = armed.get(path); armed.delete(path);
+    try { return await saidNotKept(path, () => (by?.sentence === text ? previewAnswer(path, text, by) : previewFromBoxCore(path, text, instant))); }
     catch (e) {                                                                                           // never silent (2026-11-13-1211): the console, the dialog and the line under the card say it
       const why = (e as Error)?.message ?? String(e);
       pbWarn(`preview failed: ${why}`); console.error('[forge-promptbox] preview failed', e);
-      say(path, { type: 'failed', message: why });
+      say(path, { type: 'failed', message: why }); by?.done('refused', why);
       return { ok: false, message: `Could not ask: ${why}` };
     }
+  }
+  /** 2026-11-30-1071: the preview of the person's own agent's answer: no grammar verdict, no gate, no repair, never a Waiting line; the sentence is not sent anywhere. */
+  async function previewAnswer(path: string, text: string, by: AgentAnswerer): Promise<PreviewResult> {
+    say(path, { type: 'you', text }); cancelledAsk.delete(path); askMessage.delete(path);
+    set(path, { state: { kind: 'rejected', sentence: text, error: { message: '', line: 1, column: 1 }, message: '' }, fromBox: true, base: extractDescription(await ports.read(path)) });
+    await ask(path, by);
+    const pv = ui.get(path)?.preview; droppedAsk.delete(path);
+    if (pv?.forSentence === text) { by.done('previewed', ''); return { ok: true, proposal: { description: pv.description, via: 'service', ...(pv.replaces ? { replaces: pv.replaces } : {}) } }; }
+    const why = cancelledAsk.delete(path) ? 'Cancelled.' : askMessage.get(path) ?? 'Your agent\'s answer was not used.';
+    set(path, null); by.done(by.gap ? 'gap' : 'refused', why); return { ok: false, message: why };
   }
   async function previewFromBoxCore(path: string, text: string, instant = false): Promise<PreviewResult> {
     if (isBarPath(path)) {                                                                                   // 2026-11-19-0993: a bar's composer reads the bar grammar locally (no model call)
@@ -1148,6 +1163,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     focusBox(path) { for (const b of boxes.values()) if (path === undefined || b.path === path) { b.handle.focus(); return true; } return false; },
     applyFromBox, previewFromBox, applyProposal,
     duplicateArmed, duplicateEmpty, duplicateClick,
+    agentHost: { ports, family: familyOfPath, box: (path) => [...boxes.values()].find((b) => b.path === path)?.handle, discard: discardPreview, arm: (path, by) => { if (by) armed.set(path, by); else armed.delete(path); } },
     appendLine, undoLast, redoLast, popLast: (path) => groups.apply(path, null), canUndo: (path) => canStep(path, 'undo'), canRedo: (path) => canStep(path, 'redo'),
     update, revert, ask, syncBars, forge,
     canUpdate: (path) => ui.get(path)?.state.kind === 'apply',
