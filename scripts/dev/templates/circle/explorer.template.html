@@ -33,7 +33,7 @@
   }
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
   var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); };                 // an injected scheduler for tests; the page's own is setTimeout
-  var cur = 0, curAlt = false, timers = [], soundingForm = null;
+  var cur = 0, curAlt = false, chosen = false, timers = [], soundingForm = null;          // 2026-11-30-1078: no key is lit before a choice
 @@SCALE_VIEW@@
 @@CIRCLE_STAFF@@
 @@CIRCLE_WHEEL@@
@@ -42,6 +42,13 @@
   function midisOf() { return scaleMidis(ciPc(cur), "major", "up", BASE); }
   function render(announce) {
     var nb = ciNeighbours(cur), op = ciOpposite(cur), r, k, g;
+    $("play").disabled = !chosen;
+    if (!chosen) {                                                                      // the bare wheel, staff and keys, as the line under them says: choose a key
+      for (r in segs) for (k = 0; k < 12; k++) segs[r][k].setAttribute("class", "seg " + r);
+      for (k in keys) keys[k].setAttribute("class", "key " + (isBlack(+k) ? "black" : "white"));
+      ciStaffBase(); staff.setAttribute("aria-label", "Treble staff"); $("title").textContent = ""; $("detail").textContent = "";
+      return;
+    }
     for (r in segs) for (k = 0; k < 12; k++) { g = segs[r][k]; g.setAttribute("class", "seg " + r + (k === cur ? " lit" : "") + (k === nb[0] || k === nb[1] ? " nb" : "") + (k === op ? " opp" : "")); }
     var both = cur === 6 ? ciKeyTitle(6, !curAlt) : "";
     $("title").textContent = ciKeyTitle(cur, curAlt) + (both ? " (the same keys as " + both + ")" : "") + ", relative minor " + ciMinorTitle(cur, curAlt) + ": " + ciCountWords(cur, curAlt) + ".";
@@ -54,7 +61,7 @@
     $("detail").textContent = "Neighbours: " + ciKeyTitle(rel[0].sector, rel[0].alt) + " and " + ciKeyTitle(rel[1].sector, rel[1].alt) + " share " + rel[0].shared + " of their 7 notes with " + ciKeyTitle(cur, curAlt) + ". Opposite: " + (rel[2].sector === 6 ? ciName(6, false) + "/" + ciName(6, true) + " major" : ciKeyTitle(rel[2].sector, rel[2].alt)) + " shares " + rel[2].shared + ".";
     if (announce !== undefined) $("sr").textContent = announce;
   }
-  function choose(k, alt) { stopTimers(); cur = ciSector(k); curAlt = cur === 6 ? alt : false; render(ciKeyWords(cur, curAlt) + ", " + ciCountWords(cur, curAlt) + "."); }
+  function choose(k, alt) { stopTimers(); chosen = true; cur = ciSector(k); curAlt = cur === 6 ? alt : false; render(ciKeyWords(cur, curAlt) + ", " + ciCountWords(cur, curAlt) + "."); }
   // ---- sound: the piano voice (the block above, the same as the other gadgets) ------------------------------------------------------------------------------
   var ctx = null;
   function audio() { if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); } if (ctx.state === "suspended") ctx.resume(); return ctx; }

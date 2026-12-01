@@ -201,7 +201,7 @@ function open(file: string, seed = 7) {
 
 test('the explorer: twelve sectors on each ring (the count printed on the outer ones), a click lights the key, shows its signature on the staff, lights its scale on the strip and shades the neighbours and the opposite', () => {
   const p = open(EXPLORER); same(p.errors, []);
-  assert.equal(p.count('.seg.major'), 12); assert.equal(p.count('.seg.minor'), 12); assert.equal(p.count('.seg .count'), 12); assert.equal(p.text('title').startsWith('C major'), true); assert.equal(p.count('.acc.sig'), 0);
+  assert.equal(p.count('.seg.major'), 12); assert.equal(p.count('.seg.minor'), 12); assert.equal(p.count('.seg .count'), 12); assert.equal(p.text('title'), '', '2026-11-30-1078 (deliberate): no key is chosen before a tap'); assert.equal(p.count('.seg.lit'), 0); assert.equal(p.count('.acc.sig'), 0);
   p.click(p.seg('major', 3)); assert.match(p.text('title'), /^A major, relative minor F♯ minor: 3 sharps\.$/); assert.equal(p.count('.acc.sig'), 3); assert.equal(p.count('.seg.lit'), 2, 'the sector lights on both rings'); assert.equal(p.count('.seg.nb'), 4); assert.equal(p.count('.seg.opp'), 2);
   assert.equal(p.count('.key.lit'), 8, 'the scale of A major up to its octave note'); assert.equal(p.count('.key.tonic'), 2);
   p.click(p.seg('minor', 8)); assert.match(p.text('title'), /^A♭ major, relative minor F minor: 4 flats\.$/, 'the inner ring chooses the same sector'); assert.equal(p.count('.acc.sig'), 4);
@@ -315,9 +315,10 @@ test('the generator writes the ring files, the explorer and the new gadget exact
 });
 
 // 2026-11-24-1038: the four older circle gadgets are byte for byte what they were before the ring exercises lost their levels (their SHA-256, taken from the files of 0.11.131): this drain touches only the three ring files.
+// 2026-11-30-1078 (deliberate): every pin moved: the circle pages follow the theme, keep off the edge and sit centred.
 // 2026-11-25-1041 (deliberate): the EXPLORER's pin moved on purpose (Part B, it lost its two step buttons): the new SHA is that of what the generator writes now; the bundle may still hold the old explorer until the driver's sync (OLD_EXPLORER_SHA). The three exercises are as 1038 left them.
 test('the four older circle gadgets are byte for byte what they were, except the explorer which lost its step buttons on purpose: SHA-256 in the bundle, in the live vault and in what the generator writes', () => {
-  const SHA: Record<string, string> = { [EXPLORER]: '40ae14a4a010aa1444346b61e9bc6876aa73c4c0a9c9a375fef6d84bb760c63e', [EX1]: '76695dfda8cfb83f0decafd1797652ef08c274fea9775ff84978b640be6831f1', [EX2]: '4b7007f7d3d3cc524d86ae106bd04e42db1171dc16fe66e52c7119eebe831fba', [EX3]: '5950897a5e63e381a37682f39c2263c86434bb4a8f235bf328a446249738ea21' };
+  const SHA: Record<string, string> = { [EXPLORER]: 'a282b2787717f7dfbe3cfdbbdc41e9e3db40738a1fbe8f0ceb7ba11d5e9c2437', [EX1]: '2e56b523f630bbe801b70c77468ef003d766bbba43b6418e08f6049d17c1da1f', [EX2]: 'b78b72bca82acdc61d03182c40aa70df60e1fe3e35ea6b41c56084c27ad53304', [EX3]: '6bd906bc6916d5f8e0f0f54b9a4290f0569461ec82c608ece118010e4b48e2dc' };
   for (const dir of [DIR, generatedDir(), path.join(os.homedir(), 'projects/music-theory/circle_of_fifths/resources/html')]) for (const f of FILES) if (fs.existsSync(path.join(dir, f))) {
     const got = shaOf(fs.readFileSync(path.join(dir, f)));
     if (f === EXPLORER && dir === DIR && got === OLD_EXPLORER_SHA) continue;                                       // the bundle before the sync: the explorer of 0.11.133
@@ -679,7 +680,7 @@ test('hear the distance: Start over clears the picks and the answer and draws tw
   assert.doesNotMatch(markup, /id="level-|<select|linkbtn|class="score"/); assert.doesNotMatch(withoutComments(h.replace(block(h, 'piano voice'), '')).replace(/\(window\.__earRandom \|\| Math\.random\)\(\)/, ''), REMOVED_WORDS, 'no level, score, tries, Random, Reset, New exercise in the markup or the code (the piano voice\'s own `level` parameter, the loudness of a note, is a shared block)');
   const states: Array<[string, () => void]> = [['fresh', () => {}], ['two picked', () => { p.click(p.seg('major', 0)); p.click(p.seg('major', 6)); }], ['a wrong answer', () => { p.click(p.doc.getElementById('ansA')); p.click(p.doc.getElementById('ansB')); }], ['playing', () => { p.click(p.doc.getElementById('playB')); }], ['after Next pair', () => { p.flush(); p.click(p.doc.getElementById('next')); }]];
   for (const [what, go] of states) { go(); assert.doesNotMatch(visible(p), REMOVED_WORDS, `${what}: a removed word is on the page`); assert.doesNotMatch(visible(p), FORBIDDEN, `${what}: a forbidden word`); assert.equal(p.count('select'), 0); assert.deepEqual(buttons(p), HEAR_BUTTONS, `${what}: the buttons`); }
-  assert.doesNotMatch(h, /prefers-color-scheme/, 'the palette is fixed light, like the other gadgets'); same(p.errors, []);
+  assert.equal((h.match(/prefers-color-scheme: dark/g) ?? []).length, 1, '2026-11-30-1078 (deliberate): the light palette and the one dark block, like the other gadgets'); same(p.errors, []);
 });
 
 test('hear the distance: only a Play button makes a sound (never a tap, a pick, an answer, Next pair or Start over); no hover, no storage, no network, no talk to the page (the same scan as the ring files, above)', () => {
@@ -695,6 +696,6 @@ test('hear the distance: only a Play button makes a sound (never a tap, a pick, 
 // 2026-11-30-1066 (deliberate): ALL THREE ring pins moved on purpose (the outer ring's caption; a button label may break after its slash; the keyboard's focus has its own look; the counts show a counted key's scale; src/circle-small-fixes-1066.test.ts).
 // 2026-11-30-1067z (deliberate): ALL THREE ring pins moved on purpose (no Start over; no "Or type it"; no sentence under the strip; src/circle-removals-and-figure-caption-1067z.test.ts).
 test('the three ring exercises are pinned byte for byte (SHA-256: as 2026-11-30-1068z left them: the counts lose the typed field, the two ring exercises two unused input style lines) in the bundle, in the live vault and in what the generator writes', () => {
-  const SHA: Record<string, string> = { [OUTER]: 'd616b94dade0942b1fdf26ea945e79344e36a0f4287f52d442fe22ddcf673130', [INNER]: 'bb0a12350beb37f418ab2fbf9ca880b7bcb008b9dea552cc5fbe067b06ab741b', [COUNTS]: '1505fbe2557686740106f2af79098613642d0a637ecc594d9a541001cb9ab373' };
+  const SHA: Record<string, string> = { [OUTER]: 'a7f6d5c2ac501cac24dca61f5752ecac9ce4f1ca550119060f409c2e91e296a2', [INNER]: 'e81dcdd38d0d8ea7533f1a31d6342776f83262cef1513db6fc7ccada61e9a219', [COUNTS]: 'c483a62dcf62a73fbfe3f0fa10db75d38874b49be0e341ede7ae91591e354d77' };
   for (const dir of [DIR, generatedDir(), path.join(os.homedir(), 'projects/music-theory/circle_of_fifths/resources/html')]) for (const f of RING_FILES) if (fs.existsSync(path.join(dir, f))) assert.equal(shaOf(fs.readFileSync(path.join(dir, f))), SHA[f], `${dir}/${f} changed`);
 });

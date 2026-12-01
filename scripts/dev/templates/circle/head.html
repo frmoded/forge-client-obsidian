@@ -10,7 +10,11 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; background: var(--paper); }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--muted); font-size: 13px; -webkit-text-size-adjust: 100%; }
-  .wrap { max-width: 460px; }
+  body { padding: 0 10px; }                                                      /* 2026-11-30-1078: the content keeps off the frame's edge */
+  @media (max-width: 400px) { body { padding: 0 6px; } }                         /* a phone: less, so that no sentence takes a line more (measured at 360) */
+  @media (max-width: 219px) { body { padding: 0; } }                             /* the narrowest embeds: every pixel is a button label's (measured at 200) */
+  .wrap { max-width: 460px; margin: 0 auto; }                                     /* centred in a wide column; 460 as before: at the drawing's 600 the staff and keys grow and the embeds would scroll (measured) */
+  body .fig-cap { max-width: 460px; margin-left: auto; margin-right: auto; }
   .wrap > :first-child { margin-top: 0; }
   svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
   .row { display: flex; align-items: center; gap: 8px; margin: 3px 0 0; flex-wrap: wrap; min-height: 30px; }
@@ -34,7 +38,7 @@
   .head.tonic { stroke: var(--accent); stroke-width: 2; }
   .acc { fill: var(--ink); font-size: 14px; }
   .acc.sig { font-size: 18px; }
-  .wheelbox { max-width: 300px; margin: 3px 0 0; }
+  .wheelbox { max-width: 300px; margin: 3px auto 0; }
   .seg { cursor: pointer; }
   .seg path { fill: #FFFFFF; stroke: var(--axis); stroke-width: 1; }
   .seg.minor path { fill: #F7F5F0; }

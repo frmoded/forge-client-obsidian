@@ -10,7 +10,11 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; background: var(--paper); }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--muted); font-size: 13px; -webkit-text-size-adjust: 100%; }
-  .wrap { max-width: 460px; }
+  body { padding: 0 10px; }                                                      /* 2026-11-30-1078: the content keeps off the frame's edge */
+  @media (max-width: 400px) { body { padding: 0 6px; } }                         /* a phone: less, so that no sentence takes a line more (measured at 360) */
+  @media (max-width: 219px) { body { padding: 0; } }                             /* the narrowest embeds: every pixel is a button label's (measured at 200) */
+  .wrap { max-width: 460px; margin: 0 auto; }                                     /* centred in a wide column; 460 as before: at the drawing's 600 the staff and keys grow and the embeds would scroll (measured) */
+  body .fig-cap { max-width: 460px; margin-left: auto; margin-right: auto; }
   .wrap > :first-child { margin-top: 0; }
   svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
   .row { display: flex; align-items: center; gap: 8px; margin: 3px 0 0; flex-wrap: wrap; min-height: 30px; }
@@ -34,7 +38,7 @@
   .head.tonic { stroke: var(--accent); stroke-width: 2; }
   .acc { fill: var(--ink); font-size: 14px; }
   .acc.sig { font-size: 18px; }
-  .wheelbox { max-width: 300px; margin: 3px 0 0; }
+  .wheelbox { max-width: 300px; margin: 3px auto 0; }
   .seg { cursor: pointer; }
   .seg path { fill: #FFFFFF; stroke: var(--axis); stroke-width: 1; }
   .seg.minor path { fill: #F7F5F0; }
@@ -353,7 +357,7 @@
   }
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
   var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); };                 // an injected scheduler for tests; the page's own is setTimeout
-  var cur = 0, curAlt = false, timers = [], soundingForm = null;
+  var cur = 0, curAlt = false, chosen = false, timers = [], soundingForm = null;          // 2026-11-30-1078: no key is lit before a choice
   // ==== scale view BEGIN (2026-11-17-2003) =========================================================================================================
   // The SAME block is in scale_player.html and in the five scale exercise widgets (scale_build_major / _natural_minor / _modes_and_minor / _other_scales and scale_ear_build_the_scale; a test pins them identical): the piano strip (C4..C6) and the treble staff. A note given to drawStaff may be `hidden` (not drawn: the exercise has not found it yet) or `ghost` (drawn dashed: the exercise shows what was missed); the player never sets either.
   var NS = "http://www.w3.org/2000/svg";
@@ -455,6 +459,13 @@
   function midisOf() { return scaleMidis(ciPc(cur), "major", "up", BASE); }
   function render(announce) {
     var nb = ciNeighbours(cur), op = ciOpposite(cur), r, k, g;
+    $("play").disabled = !chosen;
+    if (!chosen) {                                                                      // the bare wheel, staff and keys, as the line under them says: choose a key
+      for (r in segs) for (k = 0; k < 12; k++) segs[r][k].setAttribute("class", "seg " + r);
+      for (k in keys) keys[k].setAttribute("class", "key " + (isBlack(+k) ? "black" : "white"));
+      ciStaffBase(); staff.setAttribute("aria-label", "Treble staff"); $("title").textContent = ""; $("detail").textContent = "";
+      return;
+    }
     for (r in segs) for (k = 0; k < 12; k++) { g = segs[r][k]; g.setAttribute("class", "seg " + r + (k === cur ? " lit" : "") + (k === nb[0] || k === nb[1] ? " nb" : "") + (k === op ? " opp" : "")); }
     var both = cur === 6 ? ciKeyTitle(6, !curAlt) : "";
     $("title").textContent = ciKeyTitle(cur, curAlt) + (both ? " (the same keys as " + both + ")" : "") + ", relative minor " + ciMinorTitle(cur, curAlt) + ": " + ciCountWords(cur, curAlt) + ".";
@@ -467,7 +478,7 @@
     $("detail").textContent = "Neighbours: " + ciKeyTitle(rel[0].sector, rel[0].alt) + " and " + ciKeyTitle(rel[1].sector, rel[1].alt) + " share " + rel[0].shared + " of their 7 notes with " + ciKeyTitle(cur, curAlt) + ". Opposite: " + (rel[2].sector === 6 ? ciName(6, false) + "/" + ciName(6, true) + " major" : ciKeyTitle(rel[2].sector, rel[2].alt)) + " shares " + rel[2].shared + ".";
     if (announce !== undefined) $("sr").textContent = announce;
   }
-  function choose(k, alt) { stopTimers(); cur = ciSector(k); curAlt = cur === 6 ? alt : false; render(ciKeyWords(cur, curAlt) + ", " + ciCountWords(cur, curAlt) + "."); }
+  function choose(k, alt) { stopTimers(); chosen = true; cur = ciSector(k); curAlt = cur === 6 ? alt : false; render(ciKeyWords(cur, curAlt) + ", " + ciCountWords(cur, curAlt) + "."); }
   // ---- sound: the piano voice (the block above, the same as the other gadgets) ------------------------------------------------------------------------------
   var ctx = null;
   function audio() { if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); } if (ctx.state === "suspended") ctx.resume(); return ctx; }
@@ -483,5 +494,46 @@
   render();
 })();
 </script>
+<style>
+/* 2026-11-30-1078: the circle pages follow Obsidian's theme. A sandboxed widget sees it as `prefers-color-scheme` (Obsidian sets `color-scheme` on its dark theme). Appended by the generator as the LAST style of each page, so it wins; the light page is
+   exactly what the other styles say. The piano keys stay a piano: light white keys, dark black keys, dark words on them. */
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --highlight: #75560A; --accent: #FF6B6F; --chip: #2C2C2C; --wrong: #FF6B6F; }
+  select, button { background: #2C2C2C; }
+  button[aria-pressed="true"] { background: var(--highlight); }
+  .key.white rect { fill: #D6D6D6; stroke: #6E6E6E; }
+  .key.black rect { fill: #111111; stroke: #6E6E6E; }
+  .key text { fill: #1E1E1E; }
+  .key.lit.white rect { fill: #F8C54B; stroke: #111111; }
+  .key.lit.black rect { fill: #B07F00; stroke: #DCDCDC; }
+  .key.tonic rect { stroke: var(--accent); }
+  .key.sounding rect { fill: #7FC79F; }
+  #staff path { fill: var(--ink); }
+  .head { fill: var(--paper); }
+  .head.found { fill: #1E5636; }
+  .head.wrong { fill: #6B272B; }
+  .seg path { fill: #2E2E2E; }
+  .seg.minor path { fill: #262626; }
+  .seg.nb path { fill: #4A3E17; }
+  .seg.opp path { fill: #233A5C; }
+  .seg.lit path { fill: var(--highlight); }
+  .seg.found path { fill: #1E5636; }
+  .seg.wrong path { fill: #6B272B; }
+  .seg.second path { fill: #2A456E; }
+  .seg.sounding path { fill: #2F6B48; }
+  .seg.empty path { fill: #232323; }
+  .seg.minor.empty path { fill: #1F1F1F; }
+  .seg.empty.lit path { fill: var(--highlight); }
+  .wrongbtn { background: #6B272B; }
+  .rightbtn { background: #1E5636; }
+  .pair { background: #2C2C2C; }
+  .pair.now { background: #4A3E17; }
+  .ring { background: var(--paper); }
+  .node { background: none; }
+  .node[aria-expanded="true"] .ring { background: #F8C54B; }
+  body .fig-cap .t { color: var(--ink); }
+  body .fig-cap .l { color: var(--muted); }
+}
+</style>
 </body>
 </html>

@@ -89,11 +89,11 @@ test('arrow keys move between the dates, opening each; they stop at the first an
   assert.equal(g.key('Tab'), false); assert.equal(g.key('a'), false); assert.deepEqual(g.openOnes(), [9]);
 });
 
-test('no tooltip, no typed field, no Start over, nothing on hover; the same look in both themes, in the wheel\'s own colours', () => {
+test('no tooltip, no typed field, no Start over, nothing on hover; one dark theme; in the light theme the wheel\'s own colours', () => {
   const h = read(); const g = open();
   assert.equal(g.doc.querySelectorAll('[title], [aria-label], input, textarea, select').length, 0);
   assert.doesNotMatch(h, /:hover|mouseenter|mouseover|pointerenter|pointerover|Start over|Or type it/);
-  assert.doesNotMatch(h, /prefers-color-scheme|theme-dark/, 'like the other circle gadgets today (1078 is about dark mode)');
+  assert.equal((h.match(/prefers-color-scheme: dark/g) ?? []).length, 1, '2026-11-30-1078 (deliberate): like the other circle gadgets it follows the theme (circle-gadgets-1078.test.ts)');
   const head = fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/circle/head.html'), 'utf8');
   const palette = new Set([...head.matchAll(/#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{3}\b/g)].map((m) => m[0].toUpperCase()));
   const own = fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/circle/timeline.template.html'), 'utf8');

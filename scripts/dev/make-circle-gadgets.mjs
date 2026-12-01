@@ -56,8 +56,11 @@ const fill = (t, f) => t
   .replace('@@STRIP_VIEW@@', () => rd('circle-strip-view.js'))
   .replace('@@STRIP_CSS@@', () => rd('strip.css'))
   .replace('@@STRIP_HTML@@', () => rd('strip.html'));
+// 2026-11-30-1078: the dark theme is the last style of every page, after the caption's own (which the caption step puts into the body): it goes in just before </body>.
+// A line of dark.css marked /*ring*/ is only for the pages with ring.css (their keyboard place is blue, not red); /*strip*/ only for the pages with the note strip.
+const withDark = (html, file, template) => { if (html.split('</body>').length !== 2) throw new Error(`${file}: expected one </body>`); const css = rd('dark.css').split('\n').filter((l) => [['/*ring*/', '@@RING_CSS@@'], ['/*strip*/', '@@STRIP_CSS@@']].every(([mark, part]) => !l.endsWith(mark) || template.includes(part))).join('\n'); return html.replace('</body>', () => `<style>\n${css}\n</style>\n</body>`); };
 for (const root of [vault, ...also]) {
   const dir = path.join(root, 'circle_of_fifths/resources/html');
   fs.mkdirSync(dir, { recursive: true });
-  for (const f of FILES) { const out = withCaption(vault, `circle_of_fifths/resources/html/${f.file}`, fill(rd(f.template), f) + '\n', CAPTIONS); if (/@@\w+@@/.test(out)) throw new Error(`${f.file}: a placeholder is left`); fs.writeFileSync(path.join(dir, f.file), out); console.log(`wrote ${path.join(dir, f.file)} (${out.length} bytes)`); }
+  for (const f of FILES) { const out = withDark(withCaption(vault, `circle_of_fifths/resources/html/${f.file}`, fill(rd(f.template), f) + '\n', CAPTIONS), f.file, rd(f.template)); if (/@@\w+@@/.test(out)) throw new Error(`${f.file}: a placeholder is left`); fs.writeFileSync(path.join(dir, f.file), out); console.log(`wrote ${path.join(dir, f.file)} (${out.length} bytes)`); }
 }

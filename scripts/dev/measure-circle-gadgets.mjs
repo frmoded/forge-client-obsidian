@@ -50,7 +50,8 @@ async function mount(file, width) {
     setHeight: (h) => page.ev(`document.getElementById('f').style.height = '${h}px'`),
     vScroll: () => probe('document.documentElement.scrollHeight - document.documentElement.clientHeight'),
     hz: () => page.ev('window.__hz.slice()'), clearHz: () => page.ev('window.__hz.length = 0'), errs: () => page.ev('window.__err.slice()'),
-    shot: async (name, h) => { for (const scheme of ['light', 'dark']) { await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }); await sleep(120); await page.shot(path.join(OUT, `${name}-${scheme}.png`), { x: 0, y: 0, width, height: h }); } },
+    shot: async (name, h) => { for (const scheme of ['light', 'dark', 'light']) {          // 2026-11-30-1078: back to light afterwards: the pages follow the theme now, and the checks that follow read light colours
+ await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }); await sleep(120); await page.shot(path.join(OUT, `${name}-${scheme}.png`), { x: 0, y: 0, width, height: h }); } },
   };
 }
 const DIR = 'circle_of_fifths/resources/html/';
@@ -395,6 +396,61 @@ if (!only || only.split(',').some((o) => 'circle_history_timeline'.includes(o)))
     await g.press('#node-0'); await g.shot(`circle_history_timeline-${width}`, h);
     verdict[`${tag}_noErrors`] = (await g.errs()).length === 0;
     g.page.close();
+  }
+}
+// ---- 2026-11-30-1078: every circle gadget at 328 (a 360 px page's column), 360 and 800 px: dark follows the theme (the page dark, no light block but the piano's white keys and the lit marks, words readable on what is behind them), the content 10 px off the
+// edges, centred and at most 460 wide, one height light and dark; the heights to compare with the notes' embeds; the drawing's labels at 328 -----------------------------------------------------------------------------------------------------------
+const ALL = ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle_exercise_signature_to_key', 'circle_exercise_neighbours', 'circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_exercise_signature_counts', 'circle_exercise_hear_distance', 'circle_history_timeline'];
+const LOOK = `(function () {
+  function rgb(c) { var m = /rgba?\\(([^)]+)\\)/.exec(c || ''); if (!m) return null; var v = m[1].split(/[ ,\\/]+/).map(Number); return v.length > 3 && v[3] === 0 ? null : v; }
+  function lum(v) { var a = [v[0], v[1], v[2]].map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]; }
+  function behind(e) { for (; e; e = e.parentElement) { var b = rgb(getComputedStyle(e).backgroundColor); if (b) return b; } return null; }
+  function seen(e) { var r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && !e.closest('.sr'); }
+  var light = [], faint = [];
+  Array.prototype.forEach.call(document.body.querySelectorAll('*'), function (e) {
+    if (!seen(e)) return; var s = getComputedStyle(e), tag = e.tagName.toLowerCase(), who = tag + '.' + (e.getAttribute('class') || '') + (e.id ? '#' + e.id : '');
+    var bg = rgb(s.backgroundColor); if (bg && lum(bg) > 0.5 && !e.matches('.ring')) light.push(who);
+    if (/^(rect|path|circle)$/.test(tag) && !e.closest('.key') && !e.closest('#staff')) { var f = rgb(s.fill); if (f && lum(f) > 0.5) light.push(who); }
+    var own = Array.prototype.some.call(e.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); }); if (!own || e.closest('.key') || e.disabled || e.closest(':disabled')) return;
+    var ink = rgb(tag === 'text' ? s.fill : s.color), back = tag === 'text' && e.closest('.seg') ? rgb(getComputedStyle(e.closest('.seg').querySelector('path')).fill) : behind(e);
+    if (ink && back) { var a = lum(ink), b = lum(back), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); if (ratio < 3) faint.push(who + ' ' + ratio.toFixed(1)); }
+  });
+  var wrap = document.querySelector('.wrap').getBoundingClientRect(), cap = document.querySelector('.fig-cap').getBoundingClientRect(), W = document.documentElement.clientWidth;
+  return { page: lum(rgb(getComputedStyle(document.body).backgroundColor) || [255, 255, 255]), light: light.slice(0, 6), faint: faint.slice(0, 6), left: Math.round(wrap.left), right: Math.round(W - wrap.right), wide: Math.round(wrap.width), capLeft: Math.round(cap.left) };
+})()`;
+if (!only || only.split(',').some((o) => '1078'.includes(o) && o === '1078')) {
+  const heights1078 = {};
+  for (const name of ALL) for (const width of [328, 360, 800]) {
+    const g = await mount(DIR + name + '.html', width); const tag = `look1078_${name}_${width}`; const got = {};
+    for (const scheme of ['light', 'dark']) {
+      await g.page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }); await sleep(200);
+      got[scheme] = { h: await g.height(), side: await g.hOverflow(), look: await g.probe(LOOK) };
+      await g.setHeight(got[scheme].h); await sleep(100); got[scheme].over = await g.vScroll(); await g.page.shot(path.join(OUT, `look1078-${name}-${width}-${scheme}.png`), { x: 0, y: 0, width, height: got[scheme].h }); await g.setHeight(900);
+    }
+    const d = got.dark.look, l = got.light.look; (heights1078[name] ??= {})[width] = got.light.h;
+    verdict[`${tag}_darkPageAndNoLightBlock`] = d.page < 0.05 && d.light.length === 0; if (d.light.length) numbers[`${tag}_lightBlocks`] = d.light;
+    verdict[`${tag}_darkWordsReadable`] = d.faint.length === 0; if (d.faint.length) numbers[`${tag}_faint`] = d.faint;
+    verdict[`${tag}_lightStaysLight`] = l.page > 0.9;
+    verdict[`${tag}_offTheEdgesCentredAtMost460`] = l.left >= (width <= 400 ? 6 : 10) && Math.abs(l.left - l.right) <= 1 && l.wide <= 460 && l.capLeft === l.left;
+    verdict[`${tag}_sameHeightInBothThemesNoScroll`] = got.light.h === got.dark.h && got.light.over <= 0 && got.dark.over <= 0 && got.light.side <= 0 && got.dark.side <= 0;
+    verdict[`${tag}_noErrors`] = (await g.errs()).length === 0;
+    g.page.close();
+  }
+  numbers.heights1078 = heights1078;
+  // the drawing, written into a page exactly as wide as the column, so that 1vw in it is 1 % of the drawn width, as inside an <img> (the helper's server does not give an .svg an image type)
+  for (const column of [328, 600]) {
+    const svg = fs.readFileSync(path.join(VAULT, 'circle_of_fifths/resources/images/fifths_on_a_line.svg'), 'utf8').replace(' width="600" height="431"', ' style="width:100%;height:auto;display:block"');
+    const q = await openPage({ dir: VAULT, width: column, height: 800, pageHtml: `<!doctype html><meta charset="utf-8"><body style="margin:0">${svg}</body>` });
+    await sleep(500);
+    const got = await q.ev(`(function () { var s = document.querySelector('svg'), k = s.getBoundingClientRect().width / s.viewBox.baseVal.width, out = {}; Array.prototype.forEach.call(s.querySelectorAll('text[class]'), function (e) { var c = e.getAttribute('class'), v = Math.round(parseFloat(getComputedStyle(e).fontSize) * k * 10) / 10; out[c] = Math.min(out[c] === undefined ? 99 : out[c], v); });
+      var boxes = Array.prototype.map.call(s.querySelectorAll('text[class]'), function (e) { var r = e.getBoundingClientRect(); return { t: e.textContent, c: e.getAttribute('class'), l: r.left, r: r.right, top: r.top, b: r.bottom }; }), hit = [];
+      boxes.forEach(function (a, i) { if (a.l < -0.5 || a.r > s.getBoundingClientRect().width + 0.5) hit.push(a.t + ' outside'); boxes.slice(i + 1).forEach(function (z) { if (a.l < z.r - 0.5 && z.l < a.r - 0.5 && a.top < z.b - 2 && z.top < a.b - 2) hit.push(a.t + ' over ' + z.t); }); });
+      return { px: out, hit: hit.slice(0, 8), width: s.getBoundingClientRect().width, height: Math.ceil(s.getBoundingClientRect().height) }; })()`);
+    numbers[`drawingLabels@${column}`] = got; await q.shot(path.join(OUT, `look1078-fifths-${column}.png`), { x: 0, y: 0, width: column, height: got.height });
+    if (column === 328) verdict.drawing_labelsAtLeast10pxAt328 = ['arrowlabel', 'arrowwhere', 'keylabel', 'octave'].every((c) => got.px[c] >= 10);
+    else verdict.drawing_wideLabelsAsWritten = got.px.arrowlabel === 18 && got.px.arrowwhere === 15 && got.px.keylabel === 14 && got.px.octave === 16;
+    verdict[`drawing_noLabelOverAnotherOrOutside@${column}`] = got.hit.length === 0;
+    q.close();
   }
 }
 console.log(JSON.stringify(numbers));

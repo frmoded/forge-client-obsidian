@@ -6,15 +6,16 @@
 <marker id="head2" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="14" refX="15" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 Z" fill="#D72027"/></marker>
 </defs>
 <g font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">
+<!-- each label carries its own size: on a narrow page (the figure is drawn smaller) it is set larger, 10 px or more in a 328 px column (a 360 px page); from 460 px it is the font-size written beside it -->
 <!-- the arrows: one flat cubic curve each (rise 48 units, level apexes), left to right above the keys, never folding back; the second is dashed as well as red -->
 <path class="arrow" d="M 40 118 C 80 54 160 54 200 118" fill="none" stroke="#2B2B2B" stroke-width="3.5" stroke-linecap="round" marker-end="url(#head1)"/>
 <circle cx="40" cy="118" r="4.5" fill="#2B2B2B"/>
-<text class="arrowlabel" x="120" y="30" font-size="18" font-weight="600" fill="#2B2B2B">a fifth: 7 half steps</text>
-<text class="arrowwhere" x="120" y="51" font-size="15" fill="#555555">C to G</text>
+<text class="arrowlabel" x="120" y="30" font-size="18" font-weight="600" fill="#2B2B2B" style="font-size:clamp(18px,calc(21.48px - 0.7576vw),19px)">a fifth: 7 half steps</text>
+<text class="arrowwhere" x="120" y="51" font-size="15" fill="#555555" style="font-size:clamp(15px,calc(28.94px - 3.0303vw),19px)">C to G</text>
 <path class="arrow" d="M 280 118 C 325 54 415 54 460 118" fill="none" stroke="#D72027" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="10 6" marker-end="url(#head2)"/>
 <circle cx="280" cy="118" r="4.5" fill="#D72027"/>
-<text class="arrowlabel" x="370" y="30" font-size="18" font-weight="600" fill="#2B2B2B">a fifth: 7 half steps</text>
-<text class="arrowwhere" x="370" y="51" font-size="15" fill="#555555">B to F♯</text>
+<text class="arrowlabel" x="370" y="30" font-size="18" font-weight="600" fill="#2B2B2B" style="font-size:clamp(18px,calc(21.48px - 0.7576vw),19px)">a fifth: 7 half steps</text>
+<text class="arrowwhere" x="370" y="51" font-size="15" fill="#555555" style="font-size:clamp(15px,calc(28.94px - 3.0303vw),19px)">B to F♯</text>
 <!-- the keys, C to B twice (white keys first, the black keys on top); the four keys an arrow starts or ends on are lit -->
 <rect class="key white end" data-i="0" data-note="C" x="20" y="126" width="40" height="150" rx="3" ry="3" fill="#F8C54B" stroke="#2B2B2B" stroke-width="1"/>
 <rect class="key white" data-i="2" data-note="D" x="60" y="126" width="40" height="150" rx="3" ry="3" fill="#FFFFFF" stroke="#2B2B2B" stroke-width="1"/>
@@ -41,35 +42,35 @@
 <rect class="key black" data-i="20" data-note="G♯" x="486" y="126" width="28" height="92" rx="3" ry="3" fill="#2B2B2B" stroke="#2B2B2B" stroke-width="1"/>
 <rect class="key black" data-i="22" data-note="A♯" x="526" y="126" width="28" height="92" rx="3" ry="3" fill="#2B2B2B" stroke="#2B2B2B" stroke-width="1"/>
 <!-- the labels: sharps only, one spelling -->
-<text class="keylabel" data-i="0" x="40" y="262" font-size="18" font-weight="600" fill="#2B2B2B">C</text>
-<text class="keylabel" data-i="1" x="60" y="206" font-size="14" font-weight="600" fill="#fdfcfa">C♯</text>
-<text class="keylabel" data-i="2" x="80" y="262" font-size="18" font-weight="600" fill="#2B2B2B">D</text>
-<text class="keylabel" data-i="3" x="100" y="206" font-size="14" font-weight="600" fill="#fdfcfa">D♯</text>
-<text class="keylabel" data-i="4" x="120" y="262" font-size="18" font-weight="600" fill="#2B2B2B">E</text>
-<text class="keylabel" data-i="5" x="160" y="262" font-size="18" font-weight="600" fill="#2B2B2B">F</text>
-<text class="keylabel" data-i="6" x="180" y="206" font-size="14" font-weight="600" fill="#fdfcfa">F♯</text>
-<text class="keylabel" data-i="7" x="200" y="262" font-size="18" font-weight="600" fill="#2B2B2B">G</text>
-<text class="keylabel" data-i="8" x="220" y="206" font-size="14" font-weight="600" fill="#fdfcfa">G♯</text>
-<text class="keylabel" data-i="9" x="240" y="262" font-size="18" font-weight="600" fill="#2B2B2B">A</text>
-<text class="keylabel" data-i="10" x="260" y="206" font-size="14" font-weight="600" fill="#fdfcfa">A♯</text>
-<text class="keylabel" data-i="11" x="280" y="262" font-size="18" font-weight="600" fill="#2B2B2B">B</text>
-<text class="keylabel" data-i="12" x="320" y="262" font-size="18" font-weight="600" fill="#2B2B2B">C</text>
-<text class="keylabel" data-i="13" x="340" y="206" font-size="14" font-weight="600" fill="#fdfcfa">C♯</text>
-<text class="keylabel" data-i="14" x="360" y="262" font-size="18" font-weight="600" fill="#2B2B2B">D</text>
-<text class="keylabel" data-i="15" x="380" y="206" font-size="14" font-weight="600" fill="#fdfcfa">D♯</text>
-<text class="keylabel" data-i="16" x="400" y="262" font-size="18" font-weight="600" fill="#2B2B2B">E</text>
-<text class="keylabel" data-i="17" x="440" y="262" font-size="18" font-weight="600" fill="#2B2B2B">F</text>
-<text class="keylabel" data-i="18" x="460" y="206" font-size="14" font-weight="600" fill="#fdfcfa">F♯</text>
-<text class="keylabel" data-i="19" x="480" y="262" font-size="18" font-weight="600" fill="#2B2B2B">G</text>
-<text class="keylabel" data-i="20" x="500" y="206" font-size="14" font-weight="600" fill="#fdfcfa">G♯</text>
-<text class="keylabel" data-i="21" x="520" y="262" font-size="18" font-weight="600" fill="#2B2B2B">A</text>
-<text class="keylabel" data-i="22" x="540" y="206" font-size="14" font-weight="600" fill="#fdfcfa">A♯</text>
-<text class="keylabel" data-i="23" x="560" y="262" font-size="18" font-weight="600" fill="#2B2B2B">B</text>
+<text class="keylabel" data-i="0" x="40" y="262" font-size="18" font-weight="600" fill="#2B2B2B" style="font-size:clamp(18px,calc(21.48px - 0.7576vw),19px)">C</text>
+<text class="keylabel" data-i="1" x="60" y="206" font-size="14" font-weight="600" fill="#fdfcfa" style="font-size:clamp(14px,calc(31.42px - 3.7879vw),19px)">C♯</text>
+<text class="keylabel" data-i="2" x="80" y="262" font-size="18" font-weight="600" fill="#2B2B2B" style="font-size:clamp(18px,calc(21.48px - 0.7576vw),19px)">D</text>
+<text class="keylabel" data-i="3" x="100" y="206" font-size="14" font-weight="600" fill="#fdfcfa" style="font-size:clamp(14px,calc(31.42px - 3.7879vw),19px)">D♯</text>
+<text class="keylabel" data-i="4" x="120" y="262" font-size="18" font-weight="600" fill="#2B2B2B" style="font-size:clamp(18px,calc(21.48px - 0.7576vw),19px)">E</text>
+<text class="keylabel" data-i="5" x="160" y="262" font-size="18" font-weight="600" fill="#2B2B2B" style="font-size:clamp(18px,calc(21.48px - 0.7576vw),19px)">F</text>
+<text class="keylabel" data-i="6" x="180" y="206" font-size="14" font-weight="600" fill="#fdfcfa" style="font-size:clamp(14px,calc(31.42px - 3.7879vw),19px)">F♯</text>
+<text class="keylabel" data-i="7" x="200" y="262" font-size="18" font-weight="600" fill="#2B2B2B" style="font-size:clamp(18px,calc(21.48px - 0.7576vw),19px)">G</text>
+<text class="keylabel" data-i="8" x="220" y="206" font-size="14" font-weight="600" fill="#fdfcfa" style="font-size:clamp(14px,calc(31.42px - 3.7879vw),19px)">G♯</text>
+<text class="keylabel" data-i="9" x="240" y="262" font-size="18" font-weight="600" fill="#2B2B2B" style="font-size:clamp(18px,calc(21.48px - 0.7576vw),19px)">A</text>
+<text class="keylabel" data-i="10" x="260" y="206" font-size="14" font-weight="600" fill="#fdfcfa" style="font-size:clamp(14px,calc(31.42px - 3.7879vw),19px)">A♯</text>
+<text class="keylabel" data-i="11" x="280" y="262" font-size="18" font-weight="600" fill="#2B2B2B" style="font-size:clamp(18px,calc(21.48px - 0.7576vw),19px)">B</text>
+<text class="keylabel" data-i="12" x="320" y="262" font-size="18" font-weight="600" fill="#2B2B2B" style="font-size:clamp(18px,calc(21.48px - 0.7576vw),19px)">C</text>
+<text class="keylabel" data-i="13" x="340" y="206" font-size="14" font-weight="600" fill="#fdfcfa" style="font-size:clamp(14px,calc(31.42px - 3.7879vw),19px)">C♯</text>
+<text class="keylabel" data-i="14" x="360" y="262" font-size="18" font-weight="600" fill="#2B2B2B" style="font-size:clamp(18px,calc(21.48px - 0.7576vw),19px)">D</text>
+<text class="keylabel" data-i="15" x="380" y="206" font-size="14" font-weight="600" fill="#fdfcfa" style="font-size:clamp(14px,calc(31.42px - 3.7879vw),19px)">D♯</text>
+<text class="keylabel" data-i="16" x="400" y="262" font-size="18" font-weight="600" fill="#2B2B2B" style="font-size:clamp(18px,calc(21.48px - 0.7576vw),19px)">E</text>
+<text class="keylabel" data-i="17" x="440" y="262" font-size="18" font-weight="600" fill="#2B2B2B" style="font-size:clamp(18px,calc(21.48px - 0.7576vw),19px)">F</text>
+<text class="keylabel" data-i="18" x="460" y="206" font-size="14" font-weight="600" fill="#fdfcfa" style="font-size:clamp(14px,calc(31.42px - 3.7879vw),19px)">F♯</text>
+<text class="keylabel" data-i="19" x="480" y="262" font-size="18" font-weight="600" fill="#2B2B2B" style="font-size:clamp(18px,calc(21.48px - 0.7576vw),19px)">G</text>
+<text class="keylabel" data-i="20" x="500" y="206" font-size="14" font-weight="600" fill="#fdfcfa" style="font-size:clamp(14px,calc(31.42px - 3.7879vw),19px)">G♯</text>
+<text class="keylabel" data-i="21" x="520" y="262" font-size="18" font-weight="600" fill="#2B2B2B" style="font-size:clamp(18px,calc(21.48px - 0.7576vw),19px)">A</text>
+<text class="keylabel" data-i="22" x="540" y="206" font-size="14" font-weight="600" fill="#fdfcfa" style="font-size:clamp(14px,calc(31.42px - 3.7879vw),19px)">A♯</text>
+<text class="keylabel" data-i="23" x="560" y="262" font-size="18" font-weight="600" fill="#2B2B2B" style="font-size:clamp(18px,calc(21.48px - 0.7576vw),19px)">B</text>
 <!-- the two octaves -->
 <polyline points="24,282 24,290 296,290 296,282" fill="none" stroke="#555555" stroke-width="1.5" stroke-linejoin="round"/>
 <polyline points="304,282 304,290 576,290 576,282" fill="none" stroke="#555555" stroke-width="1.5" stroke-linejoin="round"/>
-<text class="octave" x="160" y="314" font-size="16" font-weight="500" fill="#555555">1st octave</text>
-<text class="octave" x="440" y="314" font-size="16" font-weight="500" fill="#555555">2nd octave</text>
+<text class="octave" x="160" y="314" font-size="16" font-weight="500" fill="#555555" style="font-size:clamp(16px,calc(26.45px - 2.2727vw),19px)">1st octave</text>
+<text class="octave" x="440" y="314" font-size="16" font-weight="500" fill="#555555" style="font-size:clamp(16px,calc(26.45px - 2.2727vw),19px)">2nd octave</text>
 </g>
 <!-- caption BEGIN -->
 <!-- caption-box 0 0 600 336|600|336 -->
