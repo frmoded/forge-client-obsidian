@@ -11,6 +11,8 @@ circle_of_fifths/resources/html/circle_of_fifths.html
 <div style="
   display:flex;
   justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
   font-size:12px;
   color:#666666;
   border-top:1px solid #F2F2EC;

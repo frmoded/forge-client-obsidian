@@ -32,6 +32,7 @@ const FILES = [
   { file: 'circle_exercise_inner_ring.html', template: 'ex5.template.html', title: 'Exercise: build the inner ring' },
   { file: 'circle_exercise_signature_counts.html', template: 'ex6.template.html', title: 'Exercise: add the sharps and flats' },
   { file: 'circle_exercise_hear_distance.html', template: 'ex7.template.html', title: 'Exercise: hear the distance' },                  // 2026-11-25-1041: pick two keys and hear how far apart they sound, then which of two pairs is closer
+  { file: 'circle_history_timeline.html', template: 'timeline.template.html', title: 'Timeline: the circle of fifths through history' },     // 2026-11-30-1077
 ];
 // 2026-11-30-1066: the three ring exercises (the templates with ring.css) leave out the shared head's red focus rule: there red marks the asked key alone, and ring.css gives the keyboard's place its own look.
 const RED_FOCUS = '  .seg:focus path { stroke: var(--accent); stroke-width: 3; }\n';

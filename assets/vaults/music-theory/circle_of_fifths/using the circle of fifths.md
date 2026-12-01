@@ -18,6 +18,8 @@ The circle isn't a poster. It's a tool, and you'll reach for it six ways.
 <div style="
   display:flex;
   justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
   font-size:12px;
   color:#666666;
   border-top:1px solid #F2F2EC;
@@ -26,5 +28,5 @@ The circle isn't a poster. It's a tool, and you'll reach for it six ways.
 ">
 <span>&larr; <a class="internal-link" data-href="which keys are close" href="which keys are close" style="color:#1963D1;">which keys are close</a></span>
 <span>&uarr; <a class="internal-link" data-href="Circle of fifths" href="Circle of fifths" style="color:#1963D1;">Circle of fifths</a></span>
-<span><a class="internal-link" data-href="Coltrane circle" href="Coltrane circle" style="color:#1963D1;">Coltrane circle</a> &rarr;</span>
+<span><a class="internal-link" data-href="history of the circle" href="history of the circle" style="color:#1963D1;">history of the circle</a> &rarr;</span>
 </div>

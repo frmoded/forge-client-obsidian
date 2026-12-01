@@ -10,14 +10,16 @@ description: "A first look at the circle of fifths: where it comes from, how it'
 The wheel looks mystical, like an Aztec sun dial: rings carved around a centre. It is also the compass and the cornerstone of music theory. This chapter shows where it comes from, how it's built and how it's used. You get the basics here; chords, harmony and the lessons after them will lean on it again.
 
 1. [[building the circle of fifths (7 half steps)]] — climb by fifths from C and watch the ring close.
-2. [[playing with the fifths]] — tap any key, see its signature and its scale, hear it.
+2. [[fun with the fifths]] — tap any key, see its signature and its scale, hear it.
 3. [[which keys are close]] — why some key changes feel smooth and others feel like a jump cut.
 4. [[using the circle of fifths]] — what the wheel is for, on one page.
-5. [[Coltrane circle]] — the same wheel, read for patterns instead of key signatures.
+5. [[history of the circle]] — twenty-five centuries of fifths, ending with Coltrane's hand-drawn wheel.
 
 <div style="
   display:flex;
   justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
   font-size:12px;
   color:#666666;
   border-top:1px solid #F2F2EC;

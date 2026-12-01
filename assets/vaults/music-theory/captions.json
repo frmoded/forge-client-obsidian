@@ -27,6 +27,10 @@
     "title": "Exercise: signature to key",
     "line": "Given a signature on the staff, tap its major key and its relative minor on the wheel"
   },
+  "circle_of_fifths/resources/html/circle_history_timeline.html": {
+    "title": "History of the circle",
+    "line": "Tap a date to read more. The spacing is not to scale"
+  },
   "circle_of_fifths/resources/html/circle_of_fifths.html": {
     "title": "The circle of fifths",
     "line": "Click a key to see its signature, its scale on the keys and its neighbours; Play sounds the scale"

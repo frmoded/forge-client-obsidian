@@ -50,13 +50,15 @@ circle_of_fifths/resources/html/circle_exercise_hear_distance.html
 <div style="
   display:flex;
   justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
   font-size:12px;
   color:#666666;
   border-top:1px solid #F2F2EC;
   padding:6px 2px;
   margin:10px 0;
 ">
-<span>&larr; <a class="internal-link" data-href="playing with the fifths" href="playing with the fifths" style="color:#1963D1;">playing with the fifths</a></span>
+<span>&larr; <a class="internal-link" data-href="fun with the fifths" href="fun with the fifths" style="color:#1963D1;">fun with the fifths</a></span>
 <span>&uarr; <a class="internal-link" data-href="Circle of fifths" href="Circle of fifths" style="color:#1963D1;">Circle of fifths</a></span>
 <span><a class="internal-link" data-href="using the circle of fifths" href="using the circle of fifths" style="color:#1963D1;">using the circle of fifths</a> &rarr;</span>
 </div>

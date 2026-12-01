@@ -373,6 +373,30 @@ if (!only || only.split(',').some((o) => 'fifths_on_a_line'.includes(o) || o.inc
     }
   }
 }
+// ---- 2026-11-30-1077: the history TIMELINE: one height in every state at 360, 400, 700 and 800 px, no scroll bar either way when the frame is that high, each opened line in at most two rows, real taps and real arrow keys; light and dark shots -----------
+if (!only || only.split(',').some((o) => 'circle_history_timeline'.includes(o))) {
+  numbers.heights.circle_history_timeline = {};
+  for (const width of [360, 400, 700, 800]) {
+    const g = await mount(DIR + 'circle_history_timeline.html', width); const tag = `timeline${width}`; const hs = new Set();
+    const state = () => g.probe(`(function () { var b = Array.prototype.slice.call(document.querySelectorAll('#timeline .node')), rows = function (e) { var q = document.createRange(); q.selectNodeContents(e); return q.getClientRects().length; };
+      return { n: b.length, open: b.map(function (e, i) { return e.getAttribute('aria-expanded') === 'true' ? i : -1; }).filter(function (i) { return i >= 0; }), focus: b.indexOf(document.activeElement),
+        most: Math.max.apply(null, Array.prototype.map.call(document.querySelectorAll('#timeline .more'), function (e) { return e.hidden ? 0 : rows(e); })), heads: Math.max.apply(null, Array.prototype.map.call(document.querySelectorAll('#timeline .date, #timeline .name'), rows)),
+        small: Math.min.apply(null, Array.prototype.map.call(document.querySelectorAll('#timeline .date, #timeline .name, #timeline .more:not([hidden]), #timeline .gap span'), function (e) { return parseFloat(getComputedStyle(e).fontSize); })) }; })()`);
+    const key = async (name, code) => { for (const type of ['keyDown', 'keyUp']) await g.page.send('Input.dispatchKeyEvent', { type, key: name, code: name, windowsVirtualKeyCode: code }); await sleep(80); };
+    verdict[`${tag}_loadsWithoutErrors`] = (await g.errs()).length === 0;
+    const first = await state(); hs.add(await g.height()); verdict[`${tag}_tenDatesTheFirstOpen`] = first.n === 10 && first.open.join() === '0';
+    let taps = true, rows = 0;
+    for (let i = 9; i >= 0; i--) { await g.press(`#node-${i}`); const st = await state(); hs.add(await g.height()); taps = taps && st.open.join() === String(i); rows = Math.max(rows, st.most); if (st.heads !== 1) verdict[`${tag}_dateAndNameOnOneRowEach`] = false; }
+    verdict[`${tag}_realTapsOpenExactlyThatDate`] = taps; verdict[`${tag}_openedLineInAtMostTwoRows`] = rows >= 1 && rows <= 2; numbers[`${tag}_mostRows`] = rows; verdict[`${tag}_noTextUnder12px`] = (await state()).small >= 12;
+    await g.press('#node-0'); await key('ArrowDown', 40); const a = await state(); await key('ArrowRight', 39); const b = await state(); await key('ArrowUp', 38); const c = await state(); for (let i = 0; i < 12; i++) await key('ArrowDown', 40); const d = await state(); hs.add(await g.height());
+    verdict[`${tag}_realArrowKeysMoveAndOpen`] = [a, b, c, d].map((x) => `${x.focus}:${x.open.join()}`).join(' ') === '1:1 2:2 1:1 9:9'; numbers[`${tag}_keys`] = [a, b, c, d].map((x) => `${x.focus}:${x.open.join()}`).join(' ');
+    numbers.heights.circle_history_timeline[width] = [...hs]; verdict[`${tag}_oneHeightInEveryState`] = hs.size === 1;
+    const h = Math.max(...hs); await g.setHeight(h); await sleep(120); numbers[`${tag}_overflow`] = await g.probe(`(function () { var s = document.documentElement, low = 0, who = ''; Array.prototype.forEach.call(document.body.querySelectorAll('*'), function (e) { var b = e.getBoundingClientRect().bottom + window.scrollY; if (b > low) { low = b; who = e.tagName + '.' + e.getAttribute('class'); } }); return s.scrollHeight - s.clientHeight + ' px over: frame ' + s.clientHeight + ', body ' + document.body.getBoundingClientRect().height + ', lowest ' + low + ' ' + who; })()`); verdict[`${tag}_noVerticalScrollAtItsHeight`] = (await g.vScroll()) <= 0; verdict[`${tag}_noHorizontalScroll`] = (await g.hOverflow()) <= 0;
+    await g.press('#node-0'); await g.shot(`circle_history_timeline-${width}`, h);
+    verdict[`${tag}_noErrors`] = (await g.errs()).length === 0;
+    g.page.close();
+  }
+}
 console.log(JSON.stringify(numbers));
 console.log(JSON.stringify(verdict, null, 1));
 const ok = Object.values(verdict).every((v) => v === true);
