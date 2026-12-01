@@ -67,8 +67,12 @@ export function quietName<T extends HTMLElement>(el: T, title: string): T {
   setSrLabel(el, title);
   return el;
 }
+/** 2026-11-30-1073: every header button of this plugin carries this class; styles.css gives it the grey square under the pointer (driver: "only grey hover highlight"). */
+export const HEADER_ACTION_CLASS = 'forge-header-action';
 export function addQuietAction(host: ActionHost, icon: string, title: string, callback: (evt: MouseEvent) => void): HTMLElement {
-  return quietName(host.addAction(icon, title, callback), title);
+  const el = quietName(host.addAction(icon, title, callback), title);
+  el?.classList?.add(HEADER_ACTION_CLASS);
+  return el;
 }
 export function addQuietRibbonIcon(host: RibbonHost, icon: string, title: string, callback: (evt: MouseEvent) => void): HTMLElement {
   return quietName(host.addRibbonIcon(icon, title, callback), title);

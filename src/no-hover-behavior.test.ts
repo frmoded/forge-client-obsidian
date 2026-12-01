@@ -63,9 +63,14 @@ test('the plugin\'s code has no pointer-rest handler and no native tooltip (a dr
   assert.ok(SRC.length > 100, `non-vacuity: walked ${SRC.length} source files`);
   assert.equal(results.src.findings.join('\n'), '');
 });
-test('styles.css has no :hover selector (focus-visible and active stay; a control looks clickable by its shape and cursor: pointer)', () => {
+// 2026-11-30-1073 (deliberate; driver 2026-11-30: "only grey hover highlight"): ONE rule is allowed, the grey square under the pointer on the plugin's own header buttons. It changes a background only (src/header-action-hover-1073.test.ts holds it
+// to exactly that); nothing appears, moves or opens, so the 2026-11-18 rule stands for everything else.
+const THE_ONE_HIGHLIGHT = '.view-actions .view-action.forge-header-action:hover {';
+test('styles.css has no :hover selector but the one grey highlight of the plugin\'s header buttons (focus-visible and active stay; a control looks clickable by its shape and cursor: pointer)', () => {
   assert.ok(fs.readFileSync(CSS[0], 'utf8').length > 50000, 'non-vacuity: styles.css was read');
-  assert.equal(results.css.findings.join('\n'), '');
+  const found = results.css.findings.join('\n').split('\n').filter(Boolean);
+  assert.equal(found.filter((f) => f.includes(THE_ONE_HIGHLIGHT)).length, 1, found.join('\n'));
+  assert.equal(found.filter((f) => !f.includes(THE_ONE_HIGHLIGHT)).join('\n'), '');
 });
 test('no bundled vault gadget has a :hover rule, a pointer-rest handler or a native title tooltip', () => {
   assert.ok(GADGETS.length >= 37, `non-vacuity: walked ${GADGETS.length} gadget files`);
