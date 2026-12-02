@@ -25,6 +25,19 @@ export const PACKET_KEYS = ['mode', 'note_kind', 'sentence', 'list', 'bar_count'
 /** The script request cut to those fields: whatever else a request ever carries stays out of the file. */
 export const packetOf = (full: Record<string, unknown>): Record<string, unknown> => Object.fromEntries(PACKET_KEYS.filter((k) => full[k] !== undefined).map((k) => [k, full[k]]));
 
+const NAME_FIELDS = ['kits', 'phrases', 'arrangements', 'compositions'] as const;
+const strings = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+/** 2026-12-02-1079 (driver's choice B): the user message the person's own agent answers, one JSON object `{state, previous, prompt}` written from the packet and nothing else. The bar note names go in whenever the packet has them (a phrase, one name per bar): the sentence service's own rule about when to keep them is private and is not here. forge-mcp hands this string on as written. */
+export function agentMessageOf(packet: Record<string, unknown>): string {
+  const kind = typeof packet.note_kind === 'string' && packet.note_kind !== '' ? packet.note_kind : 'phrase';
+  const numbers = strings(packet.bar_numbers), names = strings(packet.bar_names), before = packet.previous;
+  const barNames = kind === 'phrase' && names.length > 0 && names.length === numbers.length ? names : null;
+  const previous = isObj(before) ? { sentence: before.sentence, question: before.question } : null;
+  const state: Record<string, unknown> = { note_kind: kind, script: strings(packet.list), bar_count: packet.bar_count ?? null, bar_numbers: numbers, bar_names: barNames };
+  if (kind === 'arrangement' || kind === 'composition') state.names = Object.fromEntries(NAME_FIELDS.map((f) => [f, strings(packet[f])]));
+  return JSON.stringify({ state, previous, prompt: typeof packet.sentence === 'string' ? packet.sentence.trim() : '' });
+}
+
 export const SAID = {
   off: `Turn on "${AGENT_SETTING_NAME}" in Settings → Forge Actions (Beta) first.`,
   noComposer: 'Open a phrase, an arrangement or a composition in its score tab first.',
@@ -89,11 +102,11 @@ export function listHash(list: readonly string[], barCount: number | null): stri
 }
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const parse = (text: string): unknown => { try { return JSON.parse(text); } catch { return undefined; } };
-export interface AgentRequest { v: 1; id: string; time: string; note: string; list_hash: string; packet: Record<string, unknown> & { sentence: string } }
+export interface AgentRequest { v: 1; id: string; time: string; note: string; list_hash: string; packet: Record<string, unknown> & { sentence: string }; /** 2026-12-02-1079: absent in a question written before it */ message?: string }
 /** The question as read back. Its sentence goes into the composer (and, after the person's Enter, beside the first line), so a file an agent changed is held to a sentence: one plain line, at most SENTENCE_MAX characters. */
 export function readRequestFile(text: string): AgentRequest | null {
   const r = text.length > REQUEST_MAX ? undefined : parse(text);
-  if (!isObj(r) || r.v !== 1 || typeof r.id !== 'string' || r.id === '' || typeof r.note !== 'string' || typeof r.list_hash !== 'string' || !isObj(r.packet)) return null;
+  if (!isObj(r) || r.v !== 1 || typeof r.id !== 'string' || r.id === '' || typeof r.note !== 'string' || typeof r.list_hash !== 'string' || !isObj(r.packet) || (r.message !== undefined && typeof r.message !== 'string')) return null;
   const s = r.packet.sentence;
   return typeof s === 'string' && s.trim() !== '' && s.length <= SENTENCE_MAX && !/[\u0000-\u001f\u007f]/.test(s) ? (r as unknown as AgentRequest) : null;          // eslint-disable-line no-control-regex
 }
@@ -162,7 +175,7 @@ export function createAgentHandoff(host: AgentHost, deps: AgentDeps): AgentHando
     const full = scriptRequest(built.payload, { family, list: now.list, barCount: now.drawn, barNames: drawnBarNames(now.pane) });
     const packet = packetOf(full);
     const id = `${deps.now().toString(36)}-${Math.floor(deps.rand() * 36 ** 6).toString(36).padStart(6, '0')}`;
-    await write(REQUEST_FILE, { v: 1, id, time: new Date(deps.now()).toISOString(), note: path, list_hash: listHash(now.list, now.drawn), packet });
+    await write(REQUEST_FILE, { v: 1, id, time: new Date(deps.now()).toISOString(), note: path, list_hash: listHash(now.list, now.drawn), packet, message: agentMessageOf(packet) });
     log(`question written: ${id}`); deps.notice(SAID.written); return true;
   }
 

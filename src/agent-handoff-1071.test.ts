@@ -38,7 +38,7 @@ test('Ask writes the question: the script request with the note\'s state, no key
   const s = await side(); const note = s.note(); s.r.type(`  ${SAY} `);
   assert.equal(await s.h.ask(), true);
   const q = s.request();
-  assert.deepEqual(Object.keys(q), ['v', 'id', 'time', 'note', 'list_hash', 'packet']); assert.equal(q.v, 1); assert.equal(q.note, PH); assert.equal(q.list_hash, listHash([EXTEND], 4));
+  assert.deepEqual(Object.keys(q), ['v', 'id', 'time', 'note', 'list_hash', 'packet', 'message']); assert.equal(q.v, 1); assert.equal(q.note, PH); assert.equal(q.list_hash, listHash([EXTEND], 4));
   assert.deepEqual(q.packet, { mode: 'script', note_kind: 'phrase', sentence: SAY, list: [EXTEND], bar_count: 4, bar_numbers: [1, 2, 3, 4] });
   for (const secret of [OWN_KEY, 'user_anthropic_key', SECRET_BODY, 'token']) assert.ok(!s.files.get(REQUEST_FILE)!.includes(secret), secret);
   assert.equal(s.note(), note); assert.equal(s.r.requests.length, 0); assert.deepEqual([...s.files.keys()], [REQUEST_FILE]); assert.deepEqual(s.notices, [SAID.written]);

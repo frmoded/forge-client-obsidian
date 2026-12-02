@@ -18,5 +18,6 @@
    3,
    4
   ]
- }
+ },
+ "message": "{\"state\":{\"note_kind\":\"phrase\",\"script\":[\"Extend [[bar_005]] to 4 bars, repeating with fills.\"],\"bar_count\":4,\"bar_numbers\":[1,2,3,4],\"bar_names\":null},\"previous\":null,\"prompt\":\"swap bars 1 and 2\"}"
 }

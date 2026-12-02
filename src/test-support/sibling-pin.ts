@@ -14,6 +14,7 @@ export const SIBLING_PINS = {
   'music-playground': 'a2a2b0fa397265baeaff99066ca9a86773fcc0ad',   // 2026-11-04 "notes snapshot for Restore to last commit": bars/bar_005.md and bar_006.md in their plugin-refreshed form
   'music-core': '80d816a2eafe19128b56ace7551e5fbb3bbc5970',
   'forge-tutorial': '872fe1396aed3dac0df61aace870815f3751eab4',
+  'forge-transpile': 'a566eb1d2bb1603b82268975ae3b2512fc79005c',   // 2026-12-02-1079: tests/golden_agent_message_1070.json, read for comparison only (a private repo's file is never copied here)
 } as const;
 export type SiblingName = keyof typeof SIBLING_PINS;
 
