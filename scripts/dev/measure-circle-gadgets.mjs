@@ -374,10 +374,10 @@ if (!only || only.split(',').some((o) => 'fifths_on_a_line'.includes(o) || o.inc
     }
   }
 }
-// ---- 2026-11-30-1077: the history TIMELINE: one height in every state at 360, 400, 700 and 800 px, no scroll bar either way when the frame is that high, each opened line in at most two rows, real taps and real arrow keys; light and dark shots -----------
+// ---- 2026-11-30-1077: the history TIMELINE: one height in every state at 328, 360, 400, 700 and 800 px (2026-12-02-1081: 328 added, the column a 360 px phone gives; and the height is held against the 572 the note embeds), no scroll bar either way when the frame is that high, each opened line in at most two rows, real taps and real arrow keys; light and dark shots -----------
 if (!only || only.split(',').some((o) => 'circle_history_timeline'.includes(o))) {
   numbers.heights.circle_history_timeline = {};
-  for (const width of [360, 400, 700, 800]) {
+  for (const width of [220, 235, 250, 295, 328, 360, 400, 700, 800]) {          // 2026-12-02-1081: CCQA's 360 and 400 px windows gave the frame about 235 and 295 px (the ribbon and the note's margins), so the widths below 328 are measured too
     const g = await mount(DIR + 'circle_history_timeline.html', width); const tag = `timeline${width}`; const hs = new Set();
     const state = () => g.probe(`(function () { var b = Array.prototype.slice.call(document.querySelectorAll('#timeline .node')), rows = function (e) { var q = document.createRange(); q.selectNodeContents(e); return q.getClientRects().length; };
       return { n: b.length, open: b.map(function (e, i) { return e.getAttribute('aria-expanded') === 'true' ? i : -1; }).filter(function (i) { return i >= 0; }), focus: b.indexOf(document.activeElement),
@@ -388,10 +388,10 @@ if (!only || only.split(',').some((o) => 'circle_history_timeline'.includes(o)))
     const first = await state(); hs.add(await g.height()); verdict[`${tag}_tenDatesTheFirstOpen`] = first.n === 10 && first.open.join() === '0';
     let taps = true, rows = 0;
     for (let i = 9; i >= 0; i--) { await g.press(`#node-${i}`); const st = await state(); hs.add(await g.height()); taps = taps && st.open.join() === String(i); rows = Math.max(rows, st.most); if (st.heads !== 1) verdict[`${tag}_dateAndNameOnOneRowEach`] = false; }
-    verdict[`${tag}_realTapsOpenExactlyThatDate`] = taps; verdict[`${tag}_openedLineInAtMostTwoRows`] = rows >= 1 && rows <= 2; numbers[`${tag}_mostRows`] = rows; verdict[`${tag}_noTextUnder12px`] = (await state()).small >= 12;
+    verdict[`${tag}_realTapsOpenExactlyThatDate`] = taps; verdict[`${tag}_openedLineInAtMostTwoRows`] = rows >= 1 && rows <= (width <= 340 ? 3 : 2);          // 2026-12-02-1081 (deliberate): below 340 px the line may take a third row, and the gadget reserves it (three rows' room, tighter dates) numbers[`${tag}_mostRows`] = rows; verdict[`${tag}_noTextUnder12px`] = (await state()).small >= 12;
     await g.press('#node-0'); await key('ArrowDown', 40); const a = await state(); await key('ArrowRight', 39); const b = await state(); await key('ArrowUp', 38); const c = await state(); for (let i = 0; i < 12; i++) await key('ArrowDown', 40); const d = await state(); hs.add(await g.height());
     verdict[`${tag}_realArrowKeysMoveAndOpen`] = [a, b, c, d].map((x) => `${x.focus}:${x.open.join()}`).join(' ') === '1:1 2:2 1:1 9:9'; numbers[`${tag}_keys`] = [a, b, c, d].map((x) => `${x.focus}:${x.open.join()}`).join(' ');
-    numbers.heights.circle_history_timeline[width] = [...hs]; verdict[`${tag}_oneHeightInEveryState`] = hs.size === 1;
+    numbers.heights.circle_history_timeline[width] = [...hs]; verdict[`${tag}_oneHeightInEveryState`] = hs.size === 1; verdict[`${tag}_fitsTheEmbedHeight572`] = Math.max(...hs) <= 572;          // 2026-12-02-1081: the note embeds it at 572; more is a scroll bar in the frame
     const h = Math.max(...hs); await g.setHeight(h); await sleep(120); numbers[`${tag}_overflow`] = await g.probe(`(function () { var s = document.documentElement, low = 0, who = ''; Array.prototype.forEach.call(document.body.querySelectorAll('*'), function (e) { var b = e.getBoundingClientRect().bottom + window.scrollY; if (b > low) { low = b; who = e.tagName + '.' + e.getAttribute('class'); } }); return s.scrollHeight - s.clientHeight + ' px over: frame ' + s.clientHeight + ', body ' + document.body.getBoundingClientRect().height + ', lowest ' + low + ' ' + who; })()`); verdict[`${tag}_noVerticalScrollAtItsHeight`] = (await g.vScroll()) <= 0; verdict[`${tag}_noHorizontalScroll`] = (await g.hOverflow()) <= 0;
     await g.press('#node-0'); await g.shot(`circle_history_timeline-${width}`, h);
     verdict[`${tag}_noErrors`] = (await g.errs()).length === 0;

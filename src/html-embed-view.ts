@@ -68,7 +68,7 @@
 import { TFile } from 'obsidian';
 import { HTML_EMBED_LANGUAGE, parseHtmlEmbedSource } from './html-embed-view-core.ts';
 import { resolveWidgetFile } from './bundled-widget-lookup.ts';
-import { createSandboxedWidgetIframe, releaseWidgetBlob } from './widget-iframe-core.ts';
+import { appIsDark, createSandboxedWidgetIframe, releaseWidgetBlob, startWidgetThemeFollow, type WidgetThemeFollower } from './widget-iframe-core.ts';
 
 /** Narrow structural slice of `Plugin` + `App` this file actually
  *  needs, per this repo's structural-adapter-type convention — keeps
@@ -85,7 +85,10 @@ export interface HtmlEmbedHostPlugin {
     handler: (source: string, el: HTMLElement, ctx: unknown) => Promise<unknown> | void,
   ): unknown;
   register(cb: () => void): void;
+  /** 2026-12-02-1081: optional, so a stub without a workspace still registers the processor. */
+  registerEvent?(ref: unknown): void;
   app: {
+    workspace?: { on(name: string, cb: () => void): unknown };
     vault: {
       getAbstractFileByPath(path: string): unknown;
       read(file: unknown): Promise<string>;
@@ -94,9 +97,11 @@ export interface HtmlEmbedHostPlugin {
 }
 
 export function registerHtmlEmbedProcessor(plugin: HtmlEmbedHostPlugin): void {
+  // 2026-12-02-1081: one follower for all embeds (widget-iframe-core.ts): a change of the app's theme rebuilds each live frame in the new theme.
+  const follower = startWidgetThemeFollow(plugin);
   try {
     plugin.registerMarkdownCodeBlockProcessor(HTML_EMBED_LANGUAGE, async (source, el) => {
-      await renderHtmlEmbed(plugin, source, el);
+      await renderHtmlEmbed(plugin, source, el, follower);
     });
   } catch (e) {
     console.warn(
@@ -113,6 +118,7 @@ async function renderHtmlEmbed(
   plugin: HtmlEmbedHostPlugin,
   source: string,
   el: HTMLElement,
+  follower: WidgetThemeFollower,
 ): Promise<void> {
   const parsed = parseHtmlEmbedSource(source);
 
@@ -145,13 +151,14 @@ async function renderHtmlEmbed(
   // block's own source) is the height — everything static lives in
   // styles.css's .forge-html-embed-iframe rule instead, per this repo's
   // inline-styles convention (see styles.css's own comment at that rule).
-  const { iframe, blobUrl } = createSandboxedWidgetIframe(el, html, `${parsed.heightPx}px`, { label: parsed.path });
+  const { iframe, blobUrl } = createSandboxedWidgetIframe(el, html, `${parsed.heightPx}px`, { label: parsed.path, appDark: appIsDark() });
 
-  // Matches the third-party plugin's own cleanup: revoke the blob URL
-  // when this component unloads (note closed/re-rendered, plugin
-  // unloaded) rather than leaking it for the life of the Obsidian
-  // process.
-  plugin.register(() => releaseWidgetBlob(blobUrl, 'plugin unload', { iframe }));
+  // Matches the third-party plugin's own cleanup: the blob URL is revoked
+  // rather than leaked for the life of the Obsidian process. 2026-12-02-1081:
+  // the follower owns it now (a theme change gives the frame a new blob):
+  // it revokes the current one when the frame has left the document at the
+  // next theme change, and every remaining one when the plugin unloads.
+  follower.add(iframe, html, blobUrl, parsed.path);
 }
 
 // createSandboxedWidgetIframe (the ONE place a vault-authored .html widget gets its iframe) lives in widget-iframe-core.ts (2026-11-17-1000: no obsidian import, so it is unit-tested);

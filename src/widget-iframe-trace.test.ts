@@ -65,12 +65,13 @@ test('with no options nothing changes for the caller: no throw, the blob URL and
 // ---- wiring: every place that makes or revokes a widget blob uses the traced calls (a mechanism pin: it says so) ------------------------------------------------------------------------------
 const src = (f: string): string => fs.readFileSync(path.resolve(import.meta.dirname, f), 'utf8');
 test('WIRING (a mechanism pin): the three callers name their widget in the creation call, and the three revoke sites go through releaseWidgetBlob (no bare URL.revokeObjectURL left for a widget blob)', () => {
-  assert.match(src('html-embed-view.ts'), /createSandboxedWidgetIframe\(el, html, `\$\{parsed\.heightPx\}px`, \{ label: parsed\.path \}\)/);
+  assert.match(src('html-embed-view.ts'), /createSandboxedWidgetIframe\(el, html, `\$\{parsed\.heightPx\}px`, \{ label: parsed\.path, appDark: appIsDark\(\) \}\)/);          // 2026-12-02-1081 (deliberate): the app's theme goes in
   assert.match(src('rhythm-embed-view.ts'), /createSandboxedWidgetIframe\(this\.bodyEl, widget\.html, `\$\{heightPx\}px`, \{ label: RHYTHM_BOX_WIDGET_PATH \}\)/);
   assert.match(src('rhythm-edit-view.ts'), /createSandboxedWidgetIframe\(this\.contentEl, html, '100%', \{ label: /);
   for (const f of ['html-embed-view.ts', 'rhythm-embed-view.ts', 'rhythm-edit-view.ts']) {
     const text = src(f).replace(/\/\/.*$/gm, '');
     assert.doesNotMatch(text, /URL\.revokeObjectURL/, `${f}: a widget blob is revoked through releaseWidgetBlob`);
+    if (f === 'html-embed-view.ts') { assert.match(text, /follower\.add\(iframe, html, blobUrl/, `${f}: 2026-12-02-1081 (deliberate): the theme follower owns the blob (a theme change gives the frame a new one) and releases it through releaseWidgetBlob in widget-iframe-core.ts`); assert.match(src('widget-iframe-core.ts').replace(/\/\/.*$/gm, ''), /releaseWidgetBlob\(f\.blobUrl/); continue; }
     assert.match(text, /releaseWidgetBlob\(/, `${f}: releases through releaseWidgetBlob`);
   }
   assert.match(src('rhythm-embed-view.ts'), /releaseWidgetBlob\(this\.blobUrl, [^)]*iframe: this\.iframe/);

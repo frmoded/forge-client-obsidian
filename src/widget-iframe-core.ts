@@ -4,6 +4,16 @@
 /** Where the evidence lines go: Info level (a strict console stays clean), permanent. A test (or a caller) can pass its own. */
 export type WidgetTrace = (line: string) => void;
 const defaultTrace: WidgetTrace = (line) => { console.info(line); };
+/**
+ * 2026-12-02-1081: a widget's theme rules are written as `@media (prefers-color-scheme: dark)`, and inside Obsidian that follows the OS, not the app (Obsidian never sets Electron's themeSource; the app's theme is the `theme-dark` class on `body`,
+ * which a sandboxed blob frame cannot see). The renderer says the APP's theme in the text it hands the frame: in a dark app the dark feature is always true (and the light one false), in a light app the other way round; the replacement keeps the query valid
+ * wherever the feature sits (`and` lists too). Only the media feature inside an `@media` prelude is touched: comments, prose and the widget's own scripts are not. The website never goes through here, so it keeps the real feature.
+ */
+const ALWAYS = '(min-width: 0px)', NEVER = '(min-width: 1000000px)';
+export function themedWidgetHtml(html: string, appDark: boolean): string {
+  return html.replace(/@media([^{};<>]*)(?=\{)/g, (whole, prelude: string) => `@media${prelude.replace(/\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/g, (_m, want: string) => ((want === 'dark') === appDark ? ALWAYS : NEVER))}`);
+}
+
 /** The first 8 characters of a blob URL's uuid: what the console's "Not allowed to load local resource: blob:..." names. Never the whole URL, never the widget's content. */
 export function blobId(blobUrl: string): string { const m = /^blob:.*\/([0-9A-Za-z]{8})[0-9A-Za-z-]*$/.exec(blobUrl); return m ? m[1] : 'unknown'; }
 
@@ -18,13 +28,14 @@ export function createSandboxedWidgetIframe(
   parent: HTMLElement,
   html: string,
   heightCss: string,
-  opts: { label?: string; trace?: WidgetTrace } = {},
+  opts: { label?: string; trace?: WidgetTrace; appDark?: boolean } = {},
 ): { iframe: HTMLIFrameElement; blobUrl: string } {
   const trace = opts.trace ?? defaultTrace;
-  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const text = opts.appDark === undefined ? html : themedWidgetHtml(html, opts.appDark);          // 2026-12-02-1081: the app's theme, said in the widget's own text
+  const blob = new Blob([text], { type: 'text/html;charset=utf-8' });
   const blobUrl = URL.createObjectURL(blob);
   const id = blobId(blobUrl);
-  trace(`[forge-widget] blob ${id} created for ${opts.label ?? 'widget'} (${html.length} chars)`);
+  trace(`[forge-widget] blob ${id} created for ${opts.label ?? 'widget'} (${text.length} chars)`);
 
   // 2026-11-17-1000 — ORDER MATTERS (measured in real Chrome 157): a sandbox attribute governs the NEXT navigation, so an iframe that is attached and given its
   // `src` first loads the widget UNSANDBOXED (origin = the app's, parent.document reachable, localStorage usable) even though `sandbox="allow-scripts"` is on the
@@ -52,4 +63,59 @@ export function releaseWidgetBlob(blobUrl: string, why: string, opts: { trace?: 
   const trace = opts.trace ?? defaultTrace;
   trace(`[forge-widget] blob ${blobId(blobUrl)} revoked (${why}${opts.iframe ? `; its iframe is still in the document: ${opts.iframe.isConnected}` : ''})`);
   URL.revokeObjectURL(blobUrl);
+}
+
+
+/**
+ * 2026-12-02-1081: the live widget frames, so a change of the app's theme (Obsidian's `css-change`) rebuilds each of them from the widget's own text in the new theme. Only `src` is swapped: the host never reads the widget's document.
+ * A frame that has left the document is dropped and its blob revoked; `dispose` revokes what is left (plugin unload). `refresh()` says how many frames it rebuilt.
+ */
+export interface WidgetThemeFollower {
+  add(iframe: { isConnected: boolean; src: string }, html: string, blobUrl: string, label?: string): void;
+  refresh(): number;
+  dispose(why: string): void;
+  size(): number;
+}
+export function createWidgetThemeFollower(o: { isDark(): boolean; trace?: WidgetTrace }): WidgetThemeFollower {
+  const trace = o.trace ?? defaultTrace;
+  const frames: Array<{ iframe: { isConnected: boolean; src: string }; html: string; blobUrl: string; label: string; dark: boolean }> = [];
+  return {
+    add: (iframe, html, blobUrl, label = 'widget') => { frames.push({ iframe, html, blobUrl, label, dark: o.isDark() }); },
+    refresh: () => {
+      const dark = o.isDark(); let rebuilt = 0;
+      for (let i = frames.length - 1; i >= 0; i--) {
+        const f = frames[i];
+        if (!f.iframe.isConnected) { releaseWidgetBlob(f.blobUrl, 'its frame left the document', { trace }); frames.splice(i, 1); continue; }
+        if (f.dark === dark) continue;
+        const next = URL.createObjectURL(new Blob([themedWidgetHtml(f.html, dark)], { type: 'text/html;charset=utf-8' }));
+        const old = f.blobUrl; f.iframe.src = next; f.blobUrl = next; f.dark = dark; releaseWidgetBlob(old, 'the app theme changed', { trace }); rebuilt++;
+      }
+      if (rebuilt > 0) trace(`[forge-widget] theme ${dark ? 'dark' : 'light'}: ${rebuilt} frame(s) rebuilt`);
+      return rebuilt;
+    },
+    dispose: (why) => { for (const f of frames.splice(0)) releaseWidgetBlob(f.blobUrl, why, { trace }); },
+    size: () => frames.length,
+  };
+}
+
+/** Obsidian's own theme is the `theme-dark` class on `body` (it never sets Electron's themeSource, so the frame's `prefers-color-scheme` follows the OS: see widget-theme-1081.test.ts). */
+export const appIsDark = (doc: { body?: { classList: { contains(c: string): boolean } } | null } | undefined = typeof document === 'undefined' ? undefined : document): boolean => doc?.body?.classList.contains('theme-dark') === true;
+
+/**
+ * The follower of one plugin: rebuilds the live frames when the app's theme changes, seen as a change of the `body` class (works whatever fires) and as Obsidian's `css-change`; both are cleaned up with the plugin.
+ * Every step is guarded: a host without a workspace or without a DOM still gets a working (idle) follower.
+ */
+export function startWidgetThemeFollow(
+  plugin: { register(cb: () => void): void; registerEvent?(ref: unknown): void; app?: { workspace?: { on(name: string, cb: () => void): unknown } } },
+  env: { doc?: Document; Observer?: typeof MutationObserver; trace?: WidgetTrace } = {},
+): WidgetThemeFollower {
+  const doc = env.doc ?? (typeof document === 'undefined' ? undefined : document); const Observer = env.Observer ?? (typeof MutationObserver === 'undefined' ? undefined : MutationObserver);
+  const follower = createWidgetThemeFollower({ isDark: () => appIsDark(doc), trace: env.trace });
+  const refresh = (): void => { try { follower.refresh(); } catch (e) { console.error('[forge-widget] theme refresh failed', e); } };
+  try {
+    if (Observer && doc?.body) { const observer = new Observer(refresh); observer.observe(doc.body, { attributes: true, attributeFilter: ['class'] }); plugin.register(() => observer.disconnect()); }
+    const hook = plugin.app?.workspace?.on('css-change', refresh); if (hook !== undefined) plugin.registerEvent?.(hook);
+    plugin.register(() => follower.dispose('plugin unload'));
+  } catch (e) { console.error('[forge-widget] theme follow could not be set up', e); }
+  return follower;
 }

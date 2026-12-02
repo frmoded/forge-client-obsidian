@@ -74,6 +74,11 @@
   #timeline > li.gap { padding-top: 6px; padding-bottom: 6px; font-size: 12px; line-height: 16px; color: var(--muted); }
   #timeline > li.gap::before { border-left-style: dotted; }
   .gap span { padding: 0 4px; }
+  /* 2026-12-02-1081: in a narrow frame (CCQA: about 235 and 295 px) the opened line takes a third row and the caption a second: each date takes 4 px less and the line reserves three rows, so every state is one height and it is under 572 (measured at nine widths, 220 to 800) */
+  @media (max-width: 340px) {
+    .node { padding: 1px 4px; }
+    .more { min-height: 60px; }
+  }
 </style>
 </head>
 <body>
