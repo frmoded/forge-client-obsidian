@@ -1,0 +1,44 @@
+---
+description: "Hear the four triad qualities side by side, then tell major from minor by ear in two short progressions."
+---
+Theory is cheap. Ears are where it counts.
+
+Here's how the four usually come across. **Major**: bright, settled, done. **Minor**: darker, heavier, a little inward. **Diminished**: tight and nervous, like it wants to leave the room. **Augmented**: floating, unresolved, a question nobody answers. These are habits of listening, not laws of physics. Context can turn a minor chord tender or a major one sad. But as a first map, they hold up.
+
+The trick for major against minor: listen to the middle note. Root and fifth are identical in both. Only the third moves, by one half step. Train your ear on that one note and the rest follows.
+
+Try it: flip between major and minor on the same root, then try the other two.
+
+```forge-scale
+mode: chord
+chord: minor
+tonic: C
+show: piano, staff
+```
+
+Now the listening task. Three rounds, no peeking until you've said your answer out loud.
+
+1. Press Run on [[build_triad]] with `tonic="C4"` and `quality="major"`, then `"minor"`. Go back and forth until you can hear the third drop. Then do `"diminished"` and `"augmented"` and hear the frame go wrong in two different directions.
+2. Press Run on [[chord_progression]] with `key_name="C"`, `mode_name="major"` and `progression=["I", "vi", "IV", "V"]`. For each of the four chords, say major or minor.
+3. Run it again with `progression=["ii", "V", "I"]`. Three chords, same question.
+
+Answers: round 2 is major, minor, major, major. Round 3 is minor, major, major. Got them? You just heard the [[triads of a key]] pattern doing real work. The progression in round 2 alone has carried a frankly embarrassing number of pop songs.
+
+Missed one? Don't sweat it. Run it again and sing the middle note of each chord. If you can sing it, you can hear it.
+
+Where next: flip the notes of a triad with [[inversion]], add a fourth note with [[seventh_chord]], or find out what jobs these chords do in a song with [[harmonic_function]].
+
+<div style="
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  font-size:12px;
+  color:#666666;
+  border-top:1px solid #F2F2EC;
+  padding:6px 2px;
+  margin:10px 0;
+">
+<span>&larr; <a class="internal-link" data-href="names and numbers" href="names and numbers" style="color:#1963D1;">names and numbers</a></span>
+<span>&uarr; <a class="internal-link" data-href="Triads" href="Triads" style="color:#1963D1;">Triads</a></span>
+</div>

@@ -1,0 +1,42 @@
+---
+description: "Tell major, minor, diminished and augmented triads apart by the sizes of their two stacked thirds."
+---
+Thirds come in two sizes, and that's the whole secret. A **major third** is 4 half steps: C up to E. A **minor third** is 3: C up to E♭. A triad is two thirds stacked, so you get two slots and two sizes. Four combinations. That's the entire menu.
+
+- **Major**: a major third, then a minor third. 4 + 3. C, E, G.
+- **Minor**: a minor third, then a major third. 3 + 4. C, E♭, G.
+- **Diminished**: two minor thirds. 3 + 3. C, E♭, G♭.
+- **Augmented**: two major thirds. 4 + 4. C, E, G♯.
+
+Now look at the outside edge, root to fifth. Major and minor both add up to 7 half steps: a perfect fifth, the sturdy frame. Diminished squeezes the frame to 6. Augmented stretches it to 8. So the fifth is the frame and the third is the mood. Major and minor share the frame and differ by one note, E against E♭, a single half step. That one half step is the difference between a wedding and a funeral, give or take.
+
+Try it: switch the quality and watch which notes move. The root never does.
+
+```forge-scale
+mode: chord
+chord: major
+tonic: C
+show: piano, staff, guitar
+```
+
+Then press Run on [[build_triad]] with `tonic="C4"` and walk `quality` through `"major"`, `"minor"`, `"diminished"` and `"augmented"`. Listen to the frame wobble on the last two.
+
+A spelling rule, because sloppy spelling is how people get lost. A triad always uses every other letter: root, skip one, third, skip one, fifth. C diminished is C, E♭, G♭, never C, D♯, F♯. On the piano those are the same keys. On paper, only one of them is a triad. Keep the letters skipping and the names take care of themselves.
+
+Why the names? Major and minor come from the size of the third. Diminished and augmented come from the fifth: it's been shrunk or stretched from perfect. The short reference version is [[chord_quality]].
+
+<div style="
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  font-size:12px;
+  color:#666666;
+  border-top:1px solid #F2F2EC;
+  padding:6px 2px;
+  margin:10px 0;
+">
+<span>&larr; <a class="internal-link" data-href="stacking thirds" href="stacking thirds" style="color:#1963D1;">stacking thirds</a></span>
+<span>&uarr; <a class="internal-link" data-href="Triads" href="Triads" style="color:#1963D1;">Triads</a></span>
+<span><a class="internal-link" data-href="triads of a key" href="triads of a key" style="color:#1963D1;">triads of a key</a> &rarr;</span>
+</div>
