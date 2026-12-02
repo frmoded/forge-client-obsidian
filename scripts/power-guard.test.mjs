@@ -1,5 +1,5 @@
 // 2026-11-18-1200 - the matrix does not start on battery power or below 30 % charge, keeps the Mac awake while it runs, and can take back the git worktrees a KILLED matrix leaves registered (measured 2026-11-18, drain 1000: a matrix started on
-// battery at 10 %, the Mac went to sleep during it twice, nested tests timed out at 300 s, one run hung for hours at a load average near 100, and two killed runs left their worktrees registered in seven repos).
+// battery at 10 %, the Mac went to sleep during it twice, nested tests timed out at 300 s, one run hung for hours at a load average near 100, and two killed runs left their worktrees registered in seven repos; 2026-12-02-1079: eight with forge-transpile).
 // The rules are pinned on READINGS: a stand-in file holding `pmset -g batt` text (FORGE_POWER_READ_FILE), so the decision is the same on any machine. Pins the MECHANISM (the sentence and the exit status of scripts/dev/power-check.mjs, read by
 // drain-matrix.sh; the script's refusal before any worktree exists; `caffeinate -i -s -w <pid>`; `--cleanup-worktrees` removes only what git registered under a drain-matrix.* directory, through `git worktree remove`, never rm -rf of a tree):
 // if the design moves this SHOULD go red - reassess, don't just rewrite.
@@ -128,13 +128,13 @@ function strand(p) {   // what a killed matrix leaves: a registered worktree und
   return { work, sentinel, other };
 }
 
-test('--cleanup-worktrees removes the registered worktrees of a killed matrix in all seven repos (links first, never following one), keeps every other worktree, and works on battery', { skip }, () => {
+test('--cleanup-worktrees removes the registered worktrees of a killed matrix in all eight repos (links first, never following one), keeps every other worktree, and works on battery', { skip }, () => {
   const p = projects();
   try {
     const s = strand(p);
     assert.equal(worktreesOf(p, 'forge-client-obsidian').length, 3, 'two stranded worktrees of the client + the repo');
     const r = matrix(p, ['--cleanup-worktrees'], { FORGE_POWER_READ_FILE: (fs.writeFileSync(path.join(p.dir, 'b.txt'), BATTERY_POWER), path.join(p.dir, 'b.txt')) });
-    assert.equal(r.status, 0, r.out + r.err); assert.match(r.out, /cleanup-worktrees: 8 removed/);
+    assert.equal(r.status, 0, r.out + r.err); assert.match(r.out, /cleanup-worktrees: 9 removed/);
     for (const repo of REPOS) assert.deepEqual(worktreesOf(p, repo).filter((w) => /\/drain-matrix\./.test(w)), [], `${repo}: nothing registered under a drain-matrix.* directory`);
     assert.ok(worktreesOf(p, 'music-theory').some((w) => w.endsWith('somebody-elses-worktree')), 'a worktree that is not the matrix\'s stays');
     assert.equal(fs.readFileSync(path.join(s.sentinel, 'keep.txt'), 'utf8'), 'the real directory behind the link', 'the directory a link pointed at is untouched');
@@ -150,7 +150,7 @@ test('a matrix that starts while a killed one\'s worktrees are still registered 
   try {
     strand(p);
     const r = matrix(p, ['--no-forge'], { TEST_MS: '100' }); assert.equal(r.status, 0, r.out + r.err);
-    assert.match(r.out, /^stale worktrees found: 8$/m);
+    assert.match(r.out, /^stale worktrees found: 9$/m);
     assert.doesNotMatch(r.err + r.out, /WARN: \d+ worktree\(s\) of an earlier matrix are still registered/);
     assert.deepEqual(worktreesOf(p, 'forge-client-obsidian').filter((w) => /\/drain-matrix\./.test(w)), []);
   } finally { p.done(); }
