@@ -7,15 +7,15 @@ Pick any note. Jump up seven half steps: seven keys on the piano, black ones too
 
 Here are all the notes in a line, two octaves, black keys too. The first arrow goes from C up to G: seven half steps. The second starts on B and lands on F♯: seven again, the same jump wherever you start. Past B the notes start over, higher up.
 
-Keep jumping from C: G, D, A, E, B, F♯, D♭, A♭, E♭, B♭, F, and C again. Twelve jumps, twelve keys, one loop.
+Keep jumping from C: G, D, A, E, B, F♯ (flats from here), D♭, A♭, E♭, B♭, F, and C again. Twelve jumps, twelve keys, one loop.
 
 So why fifths? Count letters. From C: C D E F G. G is the fifth letter, seven half steps up. From B: B C D E F. F is the fifth letter, and seven half steps make it F♯. The letters give the name, the half steps give the sharp or the flat. That's why the circle of seven half steps is called the circle of fifths.
 
-Fold the line onto a clock face: C at twelve o'clock, G at one, D at two. At six o'clock sit F♯ and G♭, the same key under two names. Sharp keys end there, flat keys begin, so this wheel never needs a double sharp.
+Fold the line onto a clock face: C at twelve o'clock, G at one, D at two. At six o'clock sit F♯ and G♭, the same key under two names. Sharp keys end there, flat keys begin, so the major keys on this wheel never need a double sharp.
 
 ## Build the outer ring
 
-You know the rule now, so build the ring yourself. C is already at the top. Tap any empty slot. Its key sits seven half steps above the key before it. If that one is still empty, count seven half steps more than once, starting from C. Any order you like. Stop when the ring is full.
+You know the rule now, so build the ring yourself. C is already at the top. Tap any empty slot. Its key sits seven half steps above the key before it. Slot before it still empty? Count from C, seven half steps at a time, until you get there. Any order you like. Stop when the ring is full.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_outer_ring.html
@@ -30,7 +30,7 @@ How do you find it? Start on C and go down three half steps: B, B♭, A. A minor
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_inner_ring.html
-577
+604
 ```
 
 ## Count the sharps and flats

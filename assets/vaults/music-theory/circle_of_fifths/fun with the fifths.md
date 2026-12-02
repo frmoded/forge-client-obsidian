@@ -1,7 +1,7 @@
 ---
 description: "Play with the wheel: tap any key and see its signature, its scale and its neighbours, then press Play to hear the scale."
 ---
-Tap any key on the wheel. Its signature, its scale and its neighbours appear. Press Play and hear the scale. No questions, no score. Just poke it and listen.
+Tap any key on the wheel. Its signature, its scale and its neighbours appear. Press Play and hear the scale. No questions, no grades. Just poke it and listen.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_of_fifths.html
