@@ -17,7 +17,7 @@
 #          FORGE_MATRIX_FILE_MB=1350                   # 2026-11-20-1001zz: the size ONE test file is assumed to take, in MB (default 600, measured 2026-11-02 at about 520 MB a file): the files a leg runs at once are FORGE_MEM_BUDGET_MB / this / legs, never more than 4 by default; a larger number here lowers the concurrency without naming it (FORGE_MATRIX_FILE_CONC=<n> sets it outright and wins)
 #          FORGE_MATRIX_RSS_MB / FORGE_HEAVY_GUARD=off # 2026-11-20-1001z: the memory guard around the whole run (see "ONE HEAVY THING AT A TIME" below and the header of scripts/heavy-guard.sh)
 #
-# What it does: worktrees (detached, committed state only) of forge-client-obsidian, music-theory, forge-tutorial, forge-moda, music-core, forge and music-playground
+# What it does: worktrees (detached, committed state only) of forge-client-obsidian, music-theory, forge-tutorial, forge-moda, music-core, forge, music-playground and forge-transpile
 # next to each other; links node_modules, forge/.venv and the music wheels into them; then THREE LEGS AT THE SAME TIME (drain 2026-10-26-1300; the machine has the cores):
 #   the MUSIC leg, in the client worktree:  sync-bundled-vault --all + sync-engine-bundle  ->  bundle-lag (FAILS when that sync changed the committed assets/vaults: the bundle lags the source vaults, 2026-10-27-0930)  ->  the pinned-engine-fixtures check (fails naming `npm run rerecord-engine-fixtures`)
 #                                           ->  the existing prebuild gates (engine drift, description hashes, open-time writes)  ->  the bundled-vault bump check  ->  build + `npm test` for the MUSIC edition;
@@ -65,7 +65,7 @@ if [ -z "${FORGE_HEAVY_LOCK_HELD:-}" ] && [ "${FORGE_HEAVY_LOCK:-}" != "off" ]; 
 fi
 
 PROJECTS="${PROJECTS:-$HOME/projects}"
-REPOS=(forge-client-obsidian music-theory forge-tutorial forge-moda music-core forge music-playground)
+REPOS=(forge-client-obsidian music-theory forge-tutorial forge-moda music-core forge music-playground forge-transpile)          # 2026-12-02-1079: forge-transpile (private, local, committed state only) so the test that compares the plugin's agent message with the service's golden cases (read at a pinned commit, never copied) runs in the matrix instead of being skipped
 FORGE_MODE=auto; FORGE_ONLY=0; QUIET_ONLY=0; NEEDQUIET=0; CLIENT_REF=HEAD; SERIAL=0; LEAN_FULL=0; CLEANUP_ONLY=0; CAFF=""
 for arg in "$@"; do
   case "$arg" in

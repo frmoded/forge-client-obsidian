@@ -9,7 +9,7 @@ export const SCRIPT = path.resolve(import.meta.dirname, '..', 'drain-matrix.sh')
 export const REAL_VENV = path.join(os.homedir(), 'projects', 'forge', '.venv');
 export const skip = fs.existsSync(path.join(REAL_VENV, 'bin', 'python')) ? false : 'forge/.venv is not there (the matrix needs the engine\'s Python env)';
 
-export const REPOS = ['forge-client-obsidian', 'music-theory', 'forge-tutorial', 'forge-moda', 'music-core', 'forge', 'music-playground'];
+export const REPOS = ['forge-client-obsidian', 'music-theory', 'forge-tutorial', 'forge-moda', 'music-core', 'forge', 'music-playground', 'forge-transpile'];
 
 export const git = (cwd, ...args) => {
   const r = spawnSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });

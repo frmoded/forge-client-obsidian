@@ -24,8 +24,8 @@ test('1037 B: a matrix that starts over the worktrees of a killed one says how m
     assert.equal(worktreesOf(p, 'music-core').filter((w) => /drain-matrix\./.test(w)).length, 1, 'registered, directory gone');
     const r = matrix(p, ['--no-forge'], { TEST_MS: '100' });
     assert.equal(r.status, 0, r.out + r.err);
-    assert.match(r.out, /^stale worktrees found: 8$/m, 'the number a drain reports (7 repos + the lean worktree, the one with the missing directory included)');
-    assert.match(r.out, /cleanup-worktrees: 7 removed, 0 could not be removed/);
+    assert.match(r.out, /^stale worktrees found: 9$/m, 'the number a drain reports (8 repos + the lean worktree, the one with the missing directory included; 2026-12-02-1079: forge-transpile joined the 7)');
+    assert.match(r.out, /cleanup-worktrees: 8 removed, 0 could not be removed/);
     assert.ok(r.out.indexOf('stale worktrees found') < r.out.indexOf('== worktrees in'), 'before the matrix makes its own worktrees');
     assert.ok(!/WARN: \d+ worktree\(s\) of an earlier matrix are still registered/.test(r.err + r.out), 'nothing is left to warn about');
     for (const repo of REPOS) assert.deepEqual(worktreesOf(p, repo).filter((w) => /\/drain-matrix\./.test(w)), [], `${repo}: nothing registered under a drain-matrix.* directory`);
@@ -49,7 +49,7 @@ test('1037 B: with the heavy lock OFF (no one keeps another matrix from running)
     strand(p);
     const r = matrix(p, ['--no-forge'], { TEST_MS: '100', FORGE_HEAVY_LOCK: 'off', FORGE_HEAVY_LOCK_HELD: '' });
     assert.equal(r.status, 0, r.out + r.err);
-    assert.match(r.out, /^stale worktrees found: 8 \(not removed: the heavy lock is off\)$/m);
+    assert.match(r.out, /^stale worktrees found: 9 \(not removed: the heavy lock is off\)$/m);
     assert.equal(worktreesOf(p, 'forge').filter((w) => /\/drain-matrix\.KiLLed1/.test(w)).length, 1, 'the stranded worktree is still registered');
   } finally { p.done(); }
 });

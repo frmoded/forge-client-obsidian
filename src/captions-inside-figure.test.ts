@@ -191,8 +191,7 @@ test('no note of the three chapters keeps the italic line a caption was seeded f
 });
 // 2026-11-30-1067za (deliberate): the driver had three notes removed (the wizard's TASK ad), and with them the only embeds of these two drills. The files STAY in the vault (nothing is lost; a later note may use them), so they are listed here, by full
 // path, as intentionally unembedded. The list is checked in both directions: any OTHER captioned gadget embedded nowhere fails, and a listed file that is embedded again, or is no longer a captioned gadget, fails until its line is removed.
-const UNEMBEDDED = ['circle_of_fifths/resources/html/circle_exercise_key_to_signature.html', 'circle_of_fifths/resources/html/circle_exercise_signature_to_key.html',
-  'circle_of_fifths/resources/html/circle_history_timeline.html'];   // 2026-11-30-1077 (deliberate): built before its note embeds it (the wizard adds the embed line); this line is removed when it does
+const UNEMBEDDED = ['circle_of_fifths/resources/html/circle_exercise_key_to_signature.html', 'circle_of_fifths/resources/html/circle_exercise_signature_to_key.html'];          // 2026-12-02-1079 (deliberate): the timeline's line (1077: built before its note embeds it) is removed: the wizard embedded it in `history of the circle` (34e2f76)
 function embedProblems(gadgets: string[], heights: Map<string, Set<number>>, unembedded: string[]): string[] {
   const problems = unembedded.filter((f) => !gadgets.includes(f)).map((f) => `${f}: listed as unembedded but not a captioned gadget`);
   for (const f of gadgets) {
@@ -215,7 +214,7 @@ test('every embed of one file carries ONE height (the same in every note), and o
   assert.deepEqual(embedProblems([...GADGETS, extra], heights, UNEMBEDDED), [`${extra}: embedded nowhere`]);
   assert.deepEqual(embedProblems(GADGETS, new Map([...heights, [a, new Set([600])]]), UNEMBEDDED), [`${a}: listed as unembedded but embedded`]);
   assert.deepEqual(embedProblems(GADGETS.filter((f) => f !== b), heights, UNEMBEDDED), [`${b}: listed as unembedded but not a captioned gadget`]);
-  assert.deepEqual(embedProblems(GADGETS, heights, UNEMBEDDED.filter((f) => f !== b)), [`${b}: embedded nowhere`]);          // 2026-11-30-1077: the list holds three now
+  assert.deepEqual(embedProblems(GADGETS, heights, UNEMBEDDED.filter((f) => f !== b)), [`${b}: embedded nowhere`]);          // 2026-12-02-1079: the list holds two again
 });
 // ---- the generators ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 test('both generators write the captioned file (their output carries the caption block exactly as apply-captions does), and with no captions.json they write the bare file', () => {
