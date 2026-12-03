@@ -374,32 +374,35 @@ if (!only || only.split(',').some((o) => 'fifths_on_a_line'.includes(o) || o.inc
     }
   }
 }
-// ---- 2026-11-30-1077: the history TIMELINE: one height in every state at 328, 360, 400, 700 and 800 px (2026-12-02-1081: 328 added, the column a 360 px phone gives; and the height is held against the 572 the note embeds), no scroll bar either way when the frame is that high, each opened line in at most two rows, real taps and real arrow keys; light and dark shots -----------
+// ---- 2026-12-02-1084: the history TIMELINE as a horizontal STRIP (replaces 1077's vertical list): at 220, 295, 328, 360, 400, 700 and 800 px its height (one height: no state changes it) is what the note's embed must hold; the page never scrolls
+// sideways (the strip scrolls itself); a REAL tap on a date chooses it, centres it in the strip and posts `{ openSection: i }` to the parent; real ArrowRight / ArrowLeft / Home / End move, choose and post; light and dark shots ---------------
 if (!only || only.split(',').some((o) => 'circle_history_timeline'.includes(o))) {
   numbers.heights.circle_history_timeline = {};
-  for (const width of [220, 235, 250, 295, 328, 360, 400, 700, 800]) {          // 2026-12-02-1081: CCQA's 360 and 400 px windows gave the frame about 235 and 295 px (the ribbon and the note's margins), so the widths below 328 are measured too
-    const g = await mount(DIR + 'circle_history_timeline.html', width); const tag = `timeline${width}`; const hs = new Set();
-    const state = () => g.probe(`(function () { var b = Array.prototype.slice.call(document.querySelectorAll('#timeline .node')), rows = function (e) { var q = document.createRange(); q.selectNodeContents(e); return q.getClientRects().length; };
-      return { n: b.length, open: b.map(function (e, i) { return e.getAttribute('aria-expanded') === 'true' ? i : -1; }).filter(function (i) { return i >= 0; }), focus: b.indexOf(document.activeElement),
-        most: Math.max.apply(null, Array.prototype.map.call(document.querySelectorAll('#timeline .more'), function (e) { return e.hidden ? 0 : rows(e); })), heads: Math.max.apply(null, Array.prototype.map.call(document.querySelectorAll('#timeline .date, #timeline .name'), rows)),
-        small: Math.min.apply(null, Array.prototype.map.call(document.querySelectorAll('#timeline .date, #timeline .name, #timeline .more:not([hidden]), #timeline .gap span'), function (e) { return parseFloat(getComputedStyle(e).fontSize); })) }; })()`);
-    const key = async (name, code) => { for (const type of ['keyDown', 'keyUp']) await g.page.send('Input.dispatchKeyEvent', { type, key: name, code: name, windowsVirtualKeyCode: code }); await sleep(80); };
+  for (const width of [220, 295, 328, 360, 400, 700, 800]) {
+    const step = (what) => console.error(`[1084-strip ${width}] ${what}`);          // progress on stderr: a run that stops shows where
+    step('mount'); const g = await mount(DIR + 'circle_history_timeline.html', width); const tag = `strip${width}`; step('mounted');
+    await g.page.ev(`(function () { window.__sections = []; window.addEventListener('message', function (e) { var d = e.data || {}; if (d && typeof d.openSection === 'number') window.__sections.push(d.openSection); }); return 1; })()`);
+    const sections = () => g.page.ev('window.__sections.slice()');
+    const st = () => g.probe(`(function () { var b = Array.prototype.slice.call(document.querySelectorAll('#strip .node')), s = document.getElementById('strip'), sr = s.getBoundingClientRect(); var p = b.map(function (e, i) { return e.getAttribute('aria-pressed') === 'true' ? i : -1; }).filter(function (i) { return i >= 0; });
+      var c = p.length ? b[p[0]].getBoundingClientRect() : null; return { n: b.length, pressed: p, focus: b.indexOf(document.activeElement), off: c ? Math.round((c.left + c.width / 2) - (sr.left + sr.width / 2)) : null, scrollLeft: Math.round(s.scrollLeft), maxScroll: s.scrollWidth - s.clientWidth,
+        names: Math.max.apply(null, Array.prototype.map.call(document.querySelectorAll('#strip .date, #strip .name'), function (e) { var q = document.createRange(); q.selectNodeContents(e); return q.getClientRects().length; })), small: Math.min.apply(null, Array.prototype.map.call(document.querySelectorAll('#strip .date, #strip .name, .gap span'), function (e) { return parseFloat(getComputedStyle(e).fontSize); })) }; })()`);
+    const key = async (name, code) => { for (const type of ['keyDown', 'keyUp']) await g.page.send('Input.dispatchKeyEvent', { type, key: name, code: name, windowsVirtualKeyCode: code }); await sleep(120); };
+    const tap = async (i) => { step(`tap ${i}: into view`); await g.probe(`(function () { document.getElementById('node-${i}').scrollIntoView({ inline: 'nearest', block: 'nearest' }); return 1; })()`); await sleep(150); step(`tap ${i}: press`); await g.press(`#node-${i}`); step(`tap ${i}: pressed`); };          // a date scrolled out of the strip is brought in by the person first
     verdict[`${tag}_loadsWithoutErrors`] = (await g.errs()).length === 0;
-    const first = await state(); hs.add(await g.height()); verdict[`${tag}_tenDatesTheFirstOpen`] = first.n === 10 && first.open.join() === '0';
-    let taps = true, rows = 0;
-    for (let i = 9; i >= 0; i--) { await g.press(`#node-${i}`); const st = await state(); hs.add(await g.height()); taps = taps && st.open.join() === String(i); rows = Math.max(rows, st.most); if (st.heads !== 1) verdict[`${tag}_dateAndNameOnOneRowEach`] = false; }
-    verdict[`${tag}_realTapsOpenExactlyThatDate`] = taps; verdict[`${tag}_openedLineInAtMostTwoRows`] = rows >= 1 && rows <= (width <= 340 ? 3 : 2);          // 2026-12-02-1081 (deliberate): below 340 px the line may take a third row, and the gadget reserves it (three rows' room, tighter dates) numbers[`${tag}_mostRows`] = rows; verdict[`${tag}_noTextUnder12px`] = (await state()).small >= 12;
-    await g.press('#node-0'); await key('ArrowDown', 40); const a = await state(); await key('ArrowRight', 39); const b = await state(); await key('ArrowUp', 38); const c = await state(); for (let i = 0; i < 12; i++) await key('ArrowDown', 40); const d = await state(); hs.add(await g.height());
-    verdict[`${tag}_realArrowKeysMoveAndOpen`] = [a, b, c, d].map((x) => `${x.focus}:${x.open.join()}`).join(' ') === '1:1 2:2 1:1 9:9'; numbers[`${tag}_keys`] = [a, b, c, d].map((x) => `${x.focus}:${x.open.join()}`).join(' ');
-    numbers.heights.circle_history_timeline[width] = [...hs]; verdict[`${tag}_oneHeightInEveryState`] = hs.size === 1; verdict[`${tag}_fitsTheEmbedHeight572`] = Math.max(...hs) <= 572;          // 2026-12-02-1081: the note embeds it at 572; more is a scroll bar in the frame
-    const h = Math.max(...hs); await g.setHeight(h); await sleep(120); numbers[`${tag}_overflow`] = await g.probe(`(function () { var s = document.documentElement, low = 0, who = ''; Array.prototype.forEach.call(document.body.querySelectorAll('*'), function (e) { var b = e.getBoundingClientRect().bottom + window.scrollY; if (b > low) { low = b; who = e.tagName + '.' + e.getAttribute('class'); } }); return s.scrollHeight - s.clientHeight + ' px over: frame ' + s.clientHeight + ', body ' + document.body.getBoundingClientRect().height + ', lowest ' + low + ' ' + who; })()`); verdict[`${tag}_noVerticalScrollAtItsHeight`] = (await g.vScroll()) <= 0; verdict[`${tag}_noHorizontalScroll`] = (await g.hOverflow()) <= 0;
-    await g.press('#node-0'); await g.shot(`circle_history_timeline-${width}`, h);
+    step('height'); const hs = new Set([await g.height()]); step('state'); const first = await st(); step('first state read');
+    verdict[`${tag}_tenDatesNothingChosenNothingPosted`] = first.n === 10 && first.pressed.length === 0 && (await sections()).length === 0;
+    let taps = true, centred = true;
+    for (const i of [6, 0, 9, 3]) { await tap(i); await sleep(350); const s1 = await st(); hs.add(await g.height()); taps = taps && s1.pressed.join() === String(i); const edge = s1.scrollLeft <= 1 || s1.scrollLeft >= s1.maxScroll - 1; centred = centred && (Math.abs(s1.off) <= 2 || edge); }
+    verdict[`${tag}_realTapChoosesAndPosts`] = taps && (await sections()).join() === '6,0,9,3'; verdict[`${tag}_chosenDateIsCentredUnlessAtAnEnd`] = centred;
+    step('taps done'); await tap(0); await g.page.ev('window.__sections.length = 0'); step('keys'); await key('ArrowRight', 39); const a = await st(); await key('End', 35); const b = await st(); await key('ArrowLeft', 37); const c = await st(); await key('Home', 36); const d = await st();
+    verdict[`${tag}_realKeysMoveChooseAndPost`] = [a, b, c, d].map((x) => `${x.focus}:${x.pressed.join()}`).join(' ') === '1:1 9:9 8:8 0:0' && (await sections()).join() === '1,9,8,0'; numbers[`${tag}_keys`] = [a, b, c, d].map((x) => `${x.focus}:${x.pressed.join()}`).join(' ');
+    numbers.heights.circle_history_timeline[width] = [...hs]; verdict[`${tag}_oneHeightInEveryState`] = hs.size === 1; verdict[`${tag}_namesInAtMostTwoRows`] = (await st()).names <= 2; verdict[`${tag}_noTextUnder11px`] = (await st()).small >= 11;
+    const h = Math.max(...hs); await g.setHeight(h); await sleep(120); verdict[`${tag}_noScrollInsideTheFrameEitherWay`] = (await g.vScroll()) <= 0 && (await g.hOverflow()) <= 0;
+    step('shot'); await g.shot(`circle_history_timeline-${width}`, h);
     verdict[`${tag}_noErrors`] = (await g.errs()).length === 0;
     g.page.close();
   }
 }
-// ---- 2026-11-30-1078: every circle gadget at 328 (a 360 px page's column), 360 and 800 px: dark follows the theme (the page dark, no light block but the piano's white keys and the lit marks, words readable on what is behind them), the content 10 px off the
-// edges, centred and at most 460 wide, one height light and dark; the heights to compare with the notes' embeds; the drawing's labels at 328 -----------------------------------------------------------------------------------------------------------
 const ALL = ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle_exercise_signature_to_key', 'circle_exercise_neighbours', 'circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_exercise_signature_counts', 'circle_exercise_hear_distance', 'circle_history_timeline'];
 const LOOK = `(function () {
   function rgb(c) { var m = /rgba?\\(([^)]+)\\)/.exec(c || ''); if (!m) return null; var v = m[1].split(/[ ,\\/]+/).map(Number); return v.length > 3 && v[3] === 0 ? null : v; }

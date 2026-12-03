@@ -3,7 +3,7 @@ description: "Use the wheel six ways: read a signature, find a minor twin, pick 
 ---
 The circle isn't a poster. It's a tool, and you'll reach for it six ways.
 
-**Read a key signature.** You counted these from the scales. The wheel just remembers the answer: from C, each step clockwise adds one sharp: G has one, D two, A three, E four, B five, F♯ six. Each step counter-clockwise adds one flat: F has one, B♭ two, E♭ three, A♭ four, D♭ five, G♭ six. Count the steps, done. Forget? Build the scale and count.
+**Read a key signature.** You counted these from the scales. The wheel just remembers the answer. From C, each step clockwise adds one sharp: G has one, D two, A three, E four, B five, F♯ six. Each step counter-clockwise adds one flat: F has one, B♭ two, E♭ three, A♭ four, D♭ five, G♭ six. Count the steps, done. Forget? Build the scale and count.
 
 **Find the minor twin.** Every major key has a minor key with the same signature, a minor third below: C and A minor, G and E minor.
 

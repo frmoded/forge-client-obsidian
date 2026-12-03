@@ -1,78 +1,77 @@
 @@HEAD@@
-  /* 2026-11-30-1077: a line of dates, top to bottom. Each date is a button with a ring on the line; the one chosen shows its line of text underneath. Exactly one is open and every line has room for two rows, so the page is one height. */
-  #timeline { list-style: none; margin: 0; padding: 0 4px 0 0; }          /* no top margin: it would push the whole page down and the frame would scroll (measured) */
-  #timeline > li { position: relative; padding: 0 0 0 26px; }
-  #timeline > li::before { content: ""; position: absolute; left: 8px; top: 0; bottom: 0; border-left: 2px solid var(--axis); }
-  #timeline > li:first-child::before { top: 14px; }
-  #timeline > li:last-child::before { bottom: auto; height: 14px; }
-  .node { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 3px 4px; min-height: 36px; }
-  .ring { position: absolute; left: 2px; top: 7px; width: 14px; height: 14px; border: 2px solid var(--ink); border-radius: 50%; background: #FFFFFF; }
-  .node[aria-expanded="true"] .ring { background: var(--highlight); }
-  .date { display: block; font-size: 17px; line-height: 21px; font-weight: 600; color: var(--ink); }
-  .name { display: block; font-size: 13px; line-height: 17px; color: var(--ink); }
-  .more { margin: 0; padding: 1px 4px 5px; min-height: 42px; font-size: 13px; line-height: 18px; color: var(--ink); }
-  #timeline > li.gap { padding-top: 6px; padding-bottom: 6px; font-size: 12px; line-height: 16px; color: var(--muted); }
-  #timeline > li.gap::before { border-left-style: dotted; }
-  .gap span { padding: 0 4px; }
-  /* 2026-12-02-1081: in a narrow frame (CCQA: about 235 and 295 px) the opened line takes a third row and the caption a second: each date takes 4 px less and the line reserves three rows, so every state is one height and it is under 572 (measured at nine widths, 220 to 800) */
-  @media (max-width: 340px) {
-    .node { padding: 1px 4px; }
-    .more { min-height: 60px; }
-  }
+  /* 2026-12-02-1084: a HORIZONTAL strip of dates (the driver, "[7] still vertical, thought we are switching to horizontal"). Each date is a button with a ring on one line; a tap or an arrow key chooses it, centres it, and asks the note to
+     open that date's section (the host folds the others). The strip holds dates and names only: the text of each date is the note's own section (DRY), so there is no line under a date any more (1077's lines are gone). */
+  #strip { display: flex; list-style: none; margin: 0; padding: 2px 0 6px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+  #strip > li { position: relative; flex: 0 0 auto; scroll-snap-align: center; }
+  #strip > li::before { content: ""; position: absolute; left: 0; right: 0; top: 13px; border-top: 2px solid var(--axis); }
+  #strip > li:first-child::before { left: 50%; }
+  #strip > li:last-child::before { right: 50%; }
+  .node { position: relative; display: flex; flex-direction: column; align-items: center; width: 96px; min-height: 76px; padding: 0 4px 2px; background: none; border: 0; text-align: center; }
+  .ring { position: relative; z-index: 1; display: block; width: 14px; height: 14px; margin: 5px 0 5px; border: 2px solid var(--ink); border-radius: 50%; background: #FFFFFF; }
+  .node[aria-pressed="true"] { background: none; border-color: transparent; }          /* the shared pressed-button fill is not for a date: only its ring fills */
+  .node[aria-pressed="true"] .ring { background: var(--highlight); }
+  .date { display: block; font-size: 15px; line-height: 19px; font-weight: 600; color: var(--ink); }
+  .name { display: block; font-size: 12px; line-height: 15px; color: var(--ink); }
+  #strip > li.gap { width: 60px; }
+  #strip > li.gap::before { border-top-style: dotted; }
+  .gap span { display: block; padding: 22px 2px 0; font-size: 11px; line-height: 14px; color: var(--muted); text-align: center; }
 </style>
 </head>
 <body>
 <div class="wrap">
-<ol id="timeline"></ol>
+<ol id="strip"></ol>
 </div>
 <script>
 (function () {
   "use strict";
-  // ==== timeline core BEGIN (2026-11-30-1077) ========================================================================================================
-  // [date, short title, the line a tap opens], by start date; the dates are not to scale. The break in the line comes after the entry TL_GAP_AFTER.
+  // ==== timeline core BEGIN (2026-12-02-1084) ========================================================================================================
+  // [date, short name], by start date; the dates are not to scale. The break in the line comes after the entry TL_GAP_AFTER. The i-th date opens the note's i-th level-2 section (the order is the contract: a vault test pins the ten).
   var TL_NODES = [
-    ["c. 500 BCE", "Pythagoras", "Twelve pure fifths overshoot seven octaves by a quarter of a semitone."],
-    ["c. 4th c. BCE", "China", "Shí-èr-lǜ: the same fifths, found without the Greeks."],
-    ["11th c.", "Guido", "Hexachords on C, F and G: tonic and its two neighbours."],
-    ["16th–17th c.", "Salinas and Mersenne", "Circles of tunings, notes still in order."],
-    ["1679", "Diletsky", "Usually credited with the first circle of fifths."],
-    ["1713–1739", "Mattheson", "Each key gets a feeling."],
-    ["1728", "Heinichen", "All 24 keys on one ring: the picture we use."],
-    ["18th–19th c.", "Temperament", "Shrink each fifth two cents and the circle closes."],
-    ["1739", "Euler, then Riemann", "Fifths and thirds on a grid."],
-    ["20th c.", "Coltrane", "A hand-drawn wheel, read for patterns."]
+    ["c. 500 BCE", "Pythagoras"],
+    ["c. 4th c. BCE", "China"],
+    ["11th c.", "Guido"],
+    ["16th–17th c.", "Salinas and Mersenne"],
+    ["1679", "Diletsky"],
+    ["1713–1739", "Mattheson"],
+    ["1728", "Heinichen"],
+    ["18th–19th c.", "Temperament"],
+    ["1739", "Euler, then Riemann"],
+    ["20th c.", "Coltrane"]
   ];
   var TL_GAP_AFTER = 1;
-  // The date an arrow key moves to from `i` (it stops at both ends), or null for any other key.
+  // The date a key moves to from `i` (arrows stop at both ends; Home and End jump), or null for any other key.
   function tlMove(i, key) {
-    var d = key === "ArrowDown" || key === "ArrowRight" ? 1 : key === "ArrowUp" || key === "ArrowLeft" ? -1 : 0;
-    return d === 0 ? null : Math.max(0, Math.min(TL_NODES.length - 1, i + d));
+    var last = TL_NODES.length - 1;
+    if (key === "Home") return 0;
+    if (key === "End") return last;
+    var d = key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0;
+    return d === 0 ? null : Math.max(0, Math.min(last, i + d));
   }
+  // What the strip asks of its note: exactly this shape (the host checks it, and that it comes from this frame).
+  function tlMessage(i) { return { openSection: i }; }
   // ==== timeline core END ============================================================================================================================
-  var list = document.getElementById("timeline"), buttons = [], lines = [];
+  var list = document.getElementById("strip"), buttons = [];
   function el(tag, cls, text, parent) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; parent.appendChild(e); return e; }
-  function show(i) {
-    for (var k = 0; k < buttons.length; k++) {
-      buttons[k].setAttribute("aria-expanded", k === i ? "true" : "false");
-      buttons[k].setAttribute("tabindex", k === i ? "0" : "-1");
-      lines[k].hidden = k !== i;
-    }
+  function choose(i, focus) {
+    for (var k = 0; k < buttons.length; k++) { buttons[k].setAttribute("aria-pressed", k === i ? "true" : "false"); buttons[k].setAttribute("tabindex", k === i ? "0" : "-1"); }
+    if (focus) buttons[i].focus();
+    if (buttons[i].scrollIntoView) buttons[i].scrollIntoView({ inline: "center", block: "nearest" });
+    try { parent.postMessage(tlMessage(i), "*"); } catch (e) { /* no parent: the strip still works */ }
   }
   TL_NODES.forEach(function (n, i) {
     var li = el("li", "", "", list), b = el("button", "node", "", li);
-    b.type = "button"; b.id = "node-" + i; b.setAttribute("aria-controls", "more-" + i);
+    b.type = "button"; b.id = "node-" + i; b.setAttribute("aria-pressed", "false"); b.setAttribute("tabindex", i === 0 ? "0" : "-1");
     el("span", "ring", "", b).setAttribute("aria-hidden", "true");
     el("span", "date", n[0], b); b.appendChild(document.createTextNode(" ")); el("span", "name", n[1], b);
-    var p = el("p", "more", n[2], li); p.id = "more-" + i;
-    buttons.push(b); lines.push(p);
-    b.addEventListener("click", function () { show(i); });
+    buttons.push(b);
+    b.addEventListener("click", function () { choose(i, false); });
     b.addEventListener("keydown", function (e) {
       var to = tlMove(i, e.key); if (to === null || e.altKey || e.ctrlKey || e.metaKey) return;
-      e.preventDefault(); show(to); buttons[to].focus();
+      e.preventDefault(); choose(to, true);
     });
     if (i === TL_GAP_AFTER) el("span", "", "gap in time", el("li", "gap", "", list));
   });
-  show(0);
+  // The first state chooses nothing: the note shows every section until a date is tapped (1084: first state folds nothing).
 })();
 </script>
 </body>

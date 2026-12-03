@@ -69,6 +69,7 @@ import { TFile } from 'obsidian';
 import { HTML_EMBED_LANGUAGE, parseHtmlEmbedSource } from './html-embed-view-core.ts';
 import { resolveWidgetFile } from './bundled-widget-lookup.ts';
 import { appIsDark, createSandboxedWidgetIframe, releaseWidgetBlob, startWidgetThemeFollow, type WidgetThemeFollower } from './widget-iframe-core.ts';
+import { startSectionFolder } from './section-fold-core.ts';
 
 /** Narrow structural slice of `Plugin` + `App` this file actually
  *  needs, per this repo's structural-adapter-type convention — keeps
@@ -88,7 +89,9 @@ export interface HtmlEmbedHostPlugin {
   /** 2026-12-02-1081: optional, so a stub without a workspace still registers the processor. */
   registerEvent?(ref: unknown): void;
   app: {
-    workspace?: { on(name: string, cb: () => void): unknown };
+    workspace?: { on(name: string, cb: () => void): unknown; iterateAllLeaves?(cb: (leaf: any) => unknown): void };
+    /** 2026-12-02-1084: a widget that opens one section of its note reads the note's headings here. */
+    metadataCache?: { getFileCache?(file: unknown): { headings?: Array<{ level: number; position: { start: { line: number } } }> } | null };
     vault: {
       getAbstractFileByPath(path: string): unknown;
       read(file: unknown): Promise<string>;
@@ -99,6 +102,8 @@ export interface HtmlEmbedHostPlugin {
 export function registerHtmlEmbedProcessor(plugin: HtmlEmbedHostPlugin): void {
   // 2026-12-02-1081: one follower for all embeds (widget-iframe-core.ts): a change of the app's theme rebuilds each live frame in the new theme.
   const follower = startWidgetThemeFollow(plugin);
+  // 2026-12-02-1084: a widget may ask its note to open one section (`{ openSection: i }`, from that frame only): every other level-2 section is folded (section-fold-core.ts).
+  startSectionFolder(plugin);
   try {
     plugin.registerMarkdownCodeBlockProcessor(HTML_EMBED_LANGUAGE, async (source, el) => {
       await renderHtmlEmbed(plugin, source, el, follower);
