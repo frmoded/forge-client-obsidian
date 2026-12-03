@@ -18,7 +18,7 @@ import { extractDescription } from './v2-note-core.ts';
 import { ARR_001, C5_LINES, C6_LINES, VAULT } from './test-support/sentence-list-fixtures.ts';
 import { replaceDescriptionSection } from './prompt-box-core.ts';
 import { splitSaid } from './sentence-list-core.ts';
-// 2026-11-21-1015 (deliberate): a plan the SERVICE made keeps the driver's words on its first line (`(you said: ...)`, Part B): these tests are about the plan's lines, so they read the list without the marker (`plain`); src/service-first-place-words.test.ts pins the marker.
+// 2026-11-21-1015 (deliberate): a plan the SERVICE made kept the driver's words on its first line (`(you said: ...)`, Part B; 2026-12-03-1096: no longer written, an old note's marker is still read): these tests are about the plan's lines, so they read the list without the marker (`plain`); src/service-first-place-words.test.ts pins the marker.
 const plain = (l: readonly string[]): string[] => l.map((x) => splitSaid(x).line);
 
 /** The lines of a numbered Description (the test reads the note itself, not through the code under test). */

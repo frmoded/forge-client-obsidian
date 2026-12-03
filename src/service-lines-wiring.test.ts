@@ -19,7 +19,7 @@ import { PLAYGROUND_BARS } from './test-support/bar-list-fixtures.ts';
 
 import { PH, ARR, BAR, EXTEND, SECRET_BODY, OWN_KEY, rig, lines, phraseWithHead, win, type Req, type Svc, type Rig } from './test-support/service-lines-rig.ts';
 import { splitSaid } from './sentence-list-core.ts';
-// 2026-11-21-1015 (deliberate): a plan the SERVICE made keeps the driver's words on its first line (`(you said: ...)`, Part B): these tests are about the plan's lines, so they read the list without the marker (`plain`); src/service-first-place-words.test.ts pins the marker.
+// 2026-11-21-1015 (deliberate): a plan the SERVICE made kept the driver's words on its first line (`(you said: ...)`, Part B; 2026-12-03-1096: no longer written, an old note's marker is still read): these tests are about the plan's lines, so they read the list without the marker (`plain`); src/service-first-place-words.test.ts pins the marker.
 const plain = (l: readonly string[]): string[] => l.map((x) => splitSaid(x).line);
 const plainNoWait = (l: readonly string[]): string[] => plain(l).filter((x) => !/^Waiting:/.test(x));          // a refused answer may leave its waiting line (Part C); no CANONICAL line reaches the list
 

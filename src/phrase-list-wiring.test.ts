@@ -19,7 +19,7 @@ import { replaceDescriptionSection } from './prompt-box-core.ts';
 import { PHRASE_VAULT, PLAYGROUND_PHRASES } from './test-support/phrase-list-fixtures.ts';
 import { ARR_001 } from './test-support/sentence-list-fixtures.ts';
 import { splitSaid } from './sentence-list-core.ts';
-// 2026-11-21-1015 (deliberate): a plan the SERVICE made keeps the driver's words on its first line (`(you said: ...)`, Part B): these tests are about the plan's lines, so they read the list without the marker (`plain`); src/service-first-place-words.test.ts pins the marker.
+// 2026-11-21-1015 (deliberate): a plan the SERVICE made kept the driver's words on its first line (`(you said: ...)`, Part B; 2026-12-03-1096: no longer written, an old note's marker is still read): these tests are about the plan's lines, so they read the list without the marker (`plain`); src/service-first-place-words.test.ts pins the marker.
 const plain = (l: readonly string[]): string[] => l.map((x) => splitSaid(x).line);
 
 const descriptionLines = (text: string): string[] => extractDescription(text).split('\n').filter((l) => l.trim() !== '').map((l) => l.replace(/^\s*\d+[.)]\s+/, ''));

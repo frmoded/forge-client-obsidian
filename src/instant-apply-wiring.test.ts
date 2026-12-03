@@ -412,7 +412,7 @@ test('P3: a typed Undo in a note that is not a list family (a plain note with no
 // 6. THE REAL PHRASE TAB (mountPhrase: the Score, the click on a bar) with the real composer: ONE Enter, byte for byte the two-Enter note
 // ================================================================================================================================================================================================
 import { rig as tabRig } from './test-support/phrase-steps-tab-rig.ts';
-// 2026-11-21-1015 (deliberate): a sentence nothing could read is kept as a waiting line (Part C: a refusal may write that ONE line, never a canonical one) and a line the repair or the service made keeps the driver's words (Part B: `(you said: ...)`).
+// 2026-11-21-1015 (deliberate): a sentence nothing could read is kept as a waiting line (Part C: a refusal may write that ONE line, never a canonical one) and a line the repair or the service made kept the driver's words (Part B: `(you said: ...)`; 2026-12-03-1096: no longer written, an old note's marker is still read).
 const unsaid = (l: readonly string[]): string[] => l.map((x) => x.replace(/ \(you said: [^()]*\)$/, ''));
 const atMostWaiting = (w: readonly unknown[]): boolean => w.length <= 1;
 
