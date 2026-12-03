@@ -52,7 +52,7 @@ test('createSandboxedWidgetIframe: with the app theme given, the blob carries it
   const c = createSandboxedWidgetIframe(parent, WIDGET, '100px', { trace: () => {} }); assert.equal(await textOf(c.blobUrl), WIDGET);
 });
 
-test('the follower: a theme change rebuilds every LIVE frame from the widget\'s own text and revokes the old blob; an unchanged theme touches nothing; a frame that left the document is dropped and its blob revoked; dispose revokes what is left', async () => {
+test('the follower: a theme change rebuilds every frame from the widget\'s own text and revokes the old blob; an unchanged theme touches nothing; a frame out of the document is kept and rebuilt too (1083z); dispose revokes what is left', async () => {
   let dark = false; const lines: string[] = []; revoked.length = 0;
   const follower = createWidgetThemeFollower({ isDark: () => dark, trace: (l) => lines.push(l) });
   const { parent, frames } = fakeParent();
@@ -60,11 +60,11 @@ test('the follower: a theme change rebuilds every LIVE frame from the widget\'s 
   const two = createSandboxedWidgetIframe(parent, WIDGET, '100px', { appDark: dark, trace: () => {} }); follower.add(frames[1], WIDGET, two.blobUrl, 'two.html');
   assert.equal(follower.size(), 2); assert.equal(follower.refresh(), 0, 'same theme: nothing rebuilt'); assert.deepEqual(revoked, []);
   dark = true; frames[1].isConnected = false;
-  assert.equal(follower.refresh(), 1, 'one live frame rebuilt'); assert.equal(follower.size(), 1, 'the one that left is dropped');
+  assert.equal(follower.refresh(), 2, '2026-12-02-1083z (deliberate): a frame out of the document is rebuilt too (Obsidian re-attaches it), never dropped while it exists'); assert.equal(follower.size(), 2);
   assert.ok(revoked.includes(one.blobUrl) && revoked.includes(two.blobUrl));
   assert.notEqual(frames[0].src, one.blobUrl); assert.equal(await textOf(frames[0].src), themedWidgetHtml(WIDGET, true), 'the new frame text says dark');
-  assert.equal(follower.refresh(), 0, 'and again: nothing'); dark = false; assert.equal(follower.refresh(), 1); assert.equal(await textOf(frames[0].src), themedWidgetHtml(WIDGET, false));
-  const last = frames[0].src; revoked.length = 0; follower.dispose('plugin unload'); assert.deepEqual(revoked, [last]); assert.equal(follower.size(), 0); assert.equal(follower.refresh(), 0);
+  assert.equal(follower.refresh(), 0, 'and again: nothing'); dark = false; assert.equal(follower.refresh(), 2); assert.equal(await textOf(frames[0].src), themedWidgetHtml(WIDGET, false));
+  const last = [frames[0].src, frames[1].src]; revoked.length = 0; follower.dispose('plugin unload'); assert.deepEqual([...revoked].sort(), [...last].sort()); assert.equal(follower.size(), 0); assert.equal(follower.refresh(), 0);
   assert.ok(lines.every((l) => l.startsWith('[forge-widget]')) && lines.some((l) => /theme/.test(l)), lines.join(' | '));
 });
 

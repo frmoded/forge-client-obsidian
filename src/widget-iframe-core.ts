@@ -68,7 +68,7 @@ export function releaseWidgetBlob(blobUrl: string, why: string, opts: { trace?: 
 
 /**
  * 2026-12-02-1081: the live widget frames, so a change of the app's theme (Obsidian's `css-change`) rebuilds each of them from the widget's own text in the new theme. Only `src` is swapped: the host never reads the widget's document.
- * A frame that has left the document is dropped and its blob revoked; `dispose` revokes what is left (plugin unload). `refresh()` says how many frames it rebuilt.
+ * 1083z: a frame out of the document is kept (Obsidian re-attaches it) and its blob stays alive; only a frame the runtime has collected is dropped. `dispose` revokes what is left (plugin unload). `refresh()` says how many frames it rebuilt.
  */
 export interface WidgetThemeFollower {
   add(iframe: { isConnected: boolean; src: string }, html: string, blobUrl: string, label?: string): void;
@@ -76,19 +76,25 @@ export interface WidgetThemeFollower {
   dispose(why: string): void;
   size(): number;
 }
-export function createWidgetThemeFollower(o: { isDark(): boolean; trace?: WidgetTrace }): WidgetThemeFollower {
-  const trace = o.trace ?? defaultTrace;
-  const frames: Array<{ iframe: { isConnected: boolean; src: string }; html: string; blobUrl: string; label: string; dark: boolean }> = [];
+type FrameLike = { isConnected: boolean; src: string };
+/** How the follower holds a frame: weakly where the runtime can (a frame Obsidian has thrown away is collected, and only then is its blob revoked), strongly otherwise. Tests pass their own to stand for the collector. */
+export type FrameRef = (frame: FrameLike) => { deref(): FrameLike | undefined };
+const defaultRef: FrameRef = (frame) => (typeof WeakRef === 'function' ? new WeakRef(frame) : { deref: () => frame });
+export function createWidgetThemeFollower(o: { isDark(): boolean; trace?: WidgetTrace; ref?: FrameRef }): WidgetThemeFollower {
+  const trace = o.trace ?? defaultTrace; const ref = o.ref ?? defaultRef;
+  // 2026-12-02-1083z: a frame OUT of the document is NOT gone: Obsidian detaches the sections it is not showing and re-attaches the same elements, and a re-attached frame reloads its `src`. So a blob is revoked only when no frame
+  // will load it again: the old one right after a frame's `src` is swapped, a collected frame's own, and every current one at unload (1081 revoked a detached frame's blob on any body-class change: CCQA's blank widgets).
+  const frames: Array<{ ref: { deref(): FrameLike | undefined }; html: string; blobUrl: string; label: string; dark: boolean }> = [];
   return {
-    add: (iframe, html, blobUrl, label = 'widget') => { frames.push({ iframe, html, blobUrl, label, dark: o.isDark() }); },
+    add: (iframe, html, blobUrl, label = 'widget') => { frames.push({ ref: ref(iframe), html, blobUrl, label, dark: o.isDark() }); },
     refresh: () => {
       const dark = o.isDark(); let rebuilt = 0;
       for (let i = frames.length - 1; i >= 0; i--) {
-        const f = frames[i];
-        if (!f.iframe.isConnected) { releaseWidgetBlob(f.blobUrl, 'its frame left the document', { trace }); frames.splice(i, 1); continue; }
-        if (f.dark === dark) continue;
+        const f = frames[i]; const iframe = f.ref.deref();
+        if (iframe === undefined) { releaseWidgetBlob(f.blobUrl, 'its frame is gone for good', { trace }); frames.splice(i, 1); continue; }
+        if (f.dark === dark) continue;          // in the document or not: a detached frame keeps a live blob and comes back as it was
         const next = URL.createObjectURL(new Blob([themedWidgetHtml(f.html, dark)], { type: 'text/html;charset=utf-8' }));
-        const old = f.blobUrl; f.iframe.src = next; f.blobUrl = next; f.dark = dark; releaseWidgetBlob(old, 'the app theme changed', { trace }); rebuilt++;
+        const old = f.blobUrl; iframe.src = next; f.blobUrl = next; f.dark = dark; releaseWidgetBlob(old, `the app theme changed${iframe.isConnected ? '' : ' (its frame is out of the document: it comes back in the new theme)'}`, { trace }); rebuilt++;
       }
       if (rebuilt > 0) trace(`[forge-widget] theme ${dark ? 'dark' : 'light'}: ${rebuilt} frame(s) rebuilt`);
       return rebuilt;
