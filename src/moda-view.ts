@@ -1,25 +1,19 @@
 import { FileSystemAdapter, ItemView, TFile, WorkspaceLeaf } from 'obsidian';
 import { ForgeOutputView, OUTPUT_VIEW_TYPE } from './output-view.ts';
 import { getPyodideHost } from './pyodide-host.ts';
-import type { ForgeSettings } from './settings.ts';
 
 export const MODA_VIEW_TYPE = 'forge-moda';
 
-// V1 Phase 2: iframe loads from the plugin's bundled assets by
-// default; the `useDevIframe` setting flips to the Vite dev server
-// for iterative iframe development.
-const DEV_IFRAME_URL = 'http://localhost:5173';
+// V1 Phase 2: the iframe loads from the plugin's bundled assets (2026-12-03-1093: the `useDevIframe` switch to the Vite dev server at
+// localhost:5173 is gone; nothing tested it and the dev project has not moved since 2026-07-30).
 
 interface FeaturedSnippet {
   snippet_id: string;
   label: string;
 }
 
-// Settings accessor injected by main.ts via the registerView factory.
-// Kept narrow (just the fields moda-view actually uses) so we don't
-// need a circular import on the full plugin instance.
+// Injected by main.ts via the registerView factory (narrow, so there is no circular import on the full plugin instance).
 type ModaViewDeps = {
-  getSettings: () => ForgeSettings;
   pluginId: string;
 };
 
@@ -33,13 +27,8 @@ export class ForgeModaView extends ItemView {
     this.deps = deps;
   }
 
-  /** Resolve the iframe source: dev (Vite at localhost:5173) when
-   *  the `useDevIframe` setting is on, else the bundled iframe from
-   *  the plugin's installed assets. */
+  /** The iframe source: the bundled iframe from the plugin's installed assets. */
   private iframeSrc(): string {
-    if (this.deps.getSettings().useDevIframe) {
-      return DEV_IFRAME_URL;
-    }
     const relpath = `.obsidian/plugins/${this.deps.pluginId}/assets/iframe/index.html`;
     return this.app.vault.adapter.getResourcePath(relpath);
   }

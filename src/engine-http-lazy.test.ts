@@ -72,7 +72,7 @@ test('STARTUP (the reported case): the real onload and its auto-connect, in-proc
   const plugin: LoadedPlugin = await loadRealOnload(real, base());
   await new Promise((res) => setTimeout(res, 2600));                         // onload's OWN auto-connect (3 attempts, 1 s apart) finishes first, so its late failure line cannot leak into the recorder below
   real.setPyodideHost(fakeHost());                                           // onload wired the real (unhydrated) host; the in-process engine under test is the fake one
-  plugin.target.settings = { ...(plugin.target.settings ?? {}), serverUrl };
+  // 2026-12-03-1093: the engine address is no longer a setting; with the in-process engine wired no address is contacted at all (asserted below).
   plugin.target.forgeOutput = async (t: string, k: string) => { panel.push([t, k]); };
   plugin.target.notice = (t: string) => { notices.push(t); };
   attempts.length = 0;                                                       // whatever onload's own start-up did is cleared; the explicit run below is measured on its own
@@ -115,13 +115,16 @@ test('DEV MODE, the lazy failure is loud and plain: Run with no in-process engin
   const plugin: LoadedPlugin = await loadRealOnload(real, base());
   await new Promise((res) => setTimeout(res, 2600));                         // onload's own auto-connect finishes first
   real.setPyodideHost(null);
-  plugin.target.settings = { ...(plugin.target.settings ?? {}), serverUrl };
+  // 2026-12-03-1093 (deliberate): the engine's address is no longer a setting (server.ts ENGINE_URL, localhost:8000), so this test cannot point it at its closed port: the recorder refuses without
+  // connecting (hermetic: a dev engine running on 8000 must not change the result), as the closed port did.
+  (globalThis as any).__shimFns = { requestUrl: async (o: { url: string; method?: string }) => { attempts.push({ url: o.url, method: o.method, outcome: 'refused (recorder)' }); throw new Error('net::ERR_CONNECTION_REFUSED'); } };
+  const engineUrl = 'http://localhost:8000';
   const notices: string[] = [];
   plugin.target.notice = (t: string) => { notices.push(t); };
   attempts.length = 0;
   await quiet(() => plugin.target.computeSnippetWithArgs('/vault', 'hello', [], {}));
   assert.equal(attempts.length, 1, JSON.stringify(attempts));
-  assert.equal(attempts[0].url, `${serverUrl}/connect`);
+  assert.equal(attempts[0].url, `${engineUrl}/connect`);
   assert.equal(notices.length, 1, JSON.stringify(notices));
-  assert.match(notices[0], new RegExp(`^Forge: connect failed — the engine at ${serverUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} did not answer, so hello could not run \\(net::ERR_CONNECTION_REFUSED\\)\\.$`));
+  assert.match(notices[0], new RegExp(`^Forge: connect failed — the engine at ${engineUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} did not answer, so hello could not run \\(net::ERR_CONNECTION_REFUSED\\)\\.$`));
 });

@@ -4,9 +4,8 @@
 
 import { ENGRAVING_SCALE, FIT_PAGE_FACTOR, pageWidthFor } from './host-width-core.ts';
 import { dedupeTempoMarks } from './tempo-marks-core.ts';
-import { mnumIntervalFor, renumberMeasures, stripBarNumbers } from './bar-numbers-core.ts';          // 2026-11-16-0902: a bar number at the start of every bar, by position
+import { BAR_NUMBER_INTERVAL, renumberMeasures } from './bar-numbers-core.ts';          // 2026-11-16-0902: a bar number at the start of every bar, by position
 import { installEngravingWarningFilter } from './engraving-warnings-core.ts';          // 2026-11-21-1012 (N3): the same engraving warning for every system is one console line with a count
-import { uiFlags } from './ui-flags-core.ts';          // 2026-11-15-2101: the tempo is written above a bar only when it changes
 
 let toolkitPromise: Promise<any> | null = null;
 
@@ -35,7 +34,7 @@ function applyOptions(toolkit: any, hostWidthPx?: number, noHeader = false, fit 
   const targetWidth = pageWidthFor(hostWidthPx, fit ? FIT_PAGE_FACTOR : 5);          // 2026-11-15-1217: a score-first tab engraves for its own width (wrapped systems, vertical scroll)   // M6 rider: a host that has not been laid out (16 px) used to ask for pageWidth 80, which Verovio refuses (minimum 100)
   toolkit.setOptions({
     adjustPageHeight: true,
-    mnumInterval: mnumIntervalFor(uiFlags().showBarNumbers),          // 2026-11-16-0902: Verovio's own bar numbers, at every bar (the first too); 0 = none
+    mnumInterval: BAR_NUMBER_INTERVAL,          // 2026-11-16-0902: Verovio's own bar numbers, at every bar (the first too); always on since 2026-12-03-1093
     breaks: 'auto',
     pageWidth: targetWidth,
     pageMarginTop: 50,
@@ -61,7 +60,6 @@ export interface RenderedScore {
 
 export async function renderMusicXMLAndMIDI(musicxml: string, hostWidthPx?: number, opts: { noHeader?: boolean; fit?: boolean } = {}): Promise<RenderedScore> {
   const toolkit = await getToolkit();
-  const showBarNumbers = uiFlags().showBarNumbers;
   applyOptions(toolkit, hostWidthPx, opts.noHeader === true, opts.fit === true);
   toolkit.loadData(prepareScore(musicxml));
   // v0.2.140 — multi-page rendering. Pre-v0.2.140 only rendered
@@ -75,7 +73,7 @@ export async function renderMusicXMLAndMIDI(musicxml: string, hostWidthPx?: numb
     typeof toolkit.getPageCount === 'function' ? toolkit.getPageCount() : 1;
   const pages: string[] = [];
   for (let p = 1; p <= pageCount; p++) {
-    pages.push(showBarNumbers ? toolkit.renderToSVG(p) : stripBarNumbers(toolkit.renderToSVG(p)));          // 2026-11-16-0902: off = no number at all (Verovio's interval 0 still numbers every system after the first)
+    pages.push(toolkit.renderToSVG(p));
   }
   // Wrap in a host div so the time-map querySelector still sees all
   // notes regardless of which page they live on (querySelectorAll on

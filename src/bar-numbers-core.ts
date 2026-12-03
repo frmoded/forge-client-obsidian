@@ -1,7 +1,7 @@
 // 2026-11-16-0902 - a bar number at the start of every bar of the Score. Verovio prints them itself (`mnumInterval: 1`: a number above the top staff at the start of every measure, the first included); this module is the rest: the number must be the
 // bar's POSITION in what is drawn (1, 2, 3 ...), not whatever `number` the engine wrote into the MusicXML (a joined, thinned or morphed Score can carry any), so every part's measures are renumbered by their order before the score is engraved.
 // Pure: text in, text out. No obsidian import.
-export const BAR_NUMBER_INTERVAL = 1;                 // Verovio's `mnumInterval` when the numbers are on: every bar; 0 when off
+export const BAR_NUMBER_INTERVAL = 1;                 // Verovio's `mnumInterval`: every bar
 const PART = /<part\b[^>]*>[\s\S]*?<\/part>/g;
 const MEASURE_OPEN = /<measure\b([^>]*)>/g;
 
@@ -18,11 +18,4 @@ export function renumberMeasures(xml: string): string {
   });
 }
 
-/** Verovio's `mnumInterval: 0` is not "none": it still writes the number at the start of every SYSTEM after the first (the engraver's usual habit). With the setting off the drawing must show NO number, so the number groups are taken out of the SVG text. */
-export function stripBarNumbers(svg: string): string {
-  if (typeof svg !== 'string' || !svg.includes('mNum')) return svg;
-  return svg.replace(/<g\b[^>]*\bclass="mNum[^"]*"[^>]*>[\s\S]*?<\/g>/g, '');
-}
-
-/** What Verovio is asked for: the interval of its measure numbers. */
-export function mnumIntervalFor(showBarNumbers: boolean): number { return showBarNumbers ? BAR_NUMBER_INTERVAL : 0; }
+// 2026-12-03-1093: the OFF path (stripBarNumbers, mnumIntervalFor) is gone with the setting `Show bar numbers`: a Score always numbers its bars (BAR_NUMBER_INTERVAL).

@@ -14,6 +14,9 @@ import type { PyodideHost } from './pyodide-host.ts';
 // connect — those stay on uvicorn until follow-up prompts.
 let _pyodideHost: PyodideHost | null = null;
 
+/** 2026-12-03-1093: the HTTP engine's address (the setting `Server URL` is gone). The in-process engine is always wired, so this is only the dev fallback of the operations below when no Pyodide host is set, and the name in their messages. */
+export const ENGINE_URL = 'http://localhost:8000';
+
 export function setPyodideHost(host: PyodideHost | null): void {
   _pyodideHost = host;
 }

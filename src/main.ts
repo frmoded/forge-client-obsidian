@@ -145,7 +145,7 @@ import { invalidateLibraryVaultCache } from './edges.ts';
 import { ForgeSettings, DEFAULT_SETTINGS, ForgeSettingTab } from './settings.ts';
 import { sectionPlugin, readOnlyFacetFilter } from './facet.ts';
 import { ForgeSnippetModal, ForgeFreezeModal, ForgeGenerationModal } from './modal.ts';
-import { computeSnippet, connectVault, generateSnippetAlpha, freezeEdge, syncDependencies, setPyodideHost, resolveSlotsAlpha, hasInProcessEngine, planPhraseAlpha, fetchServiceVersion } from './server.ts';
+import { computeSnippet, connectVault, generateSnippetAlpha, freezeEdge, syncDependencies, setPyodideHost, resolveSlotsAlpha, hasInProcessEngine, planPhraseAlpha, fetchServiceVersion, ENGINE_URL } from './server.ts';
 import { connectWithRetry } from './auto-connect-retry-core.ts';
 import {
   computeAutoConnectBanner,
@@ -794,7 +794,7 @@ export default class ForgePlugin extends Plugin {
     registerHtmlEmbedProcessor(this);
     // Beat-as-data Phase 5 (drain 2026-10-05-2100): "Edit rhythm in Rhythm Box" — edit a rhythm data note through the widget.
     this.rhythmEdit = registerRhythmEdit(this, {
-      isDefaultViewEnabled: () => this.settings.openRhythmNotesInBeatBox,
+      isDefaultViewEnabled: () => true,          // 2026-12-03-1093: a rhythm data note always opens in the Beat Box (the setting is gone)
       createNewNote: () => { void this.createNewSnippet(); },
       toggleEdgesPanel: () => { void this.toggleEdgesView(); },
     });
@@ -919,9 +919,8 @@ export default class ForgePlugin extends Plugin {
 
     this.registerView(OUTPUT_VIEW_TYPE, leaf => new ForgeOutputView(leaf));
     this.registerView(THREE_VIEW_TYPE, leaf => new ForgeThreeView(leaf));
-    this.registerView(EDGES_VIEW_TYPE, leaf => new ForgeEdgesView(leaf, () => this.settings.serverUrl));
+    this.registerView(EDGES_VIEW_TYPE, leaf => new ForgeEdgesView(leaf, () => ENGINE_URL));
     this.registerView(MODA_VIEW_TYPE, leaf => new ForgeModaView(leaf, {
-      getSettings: () => this.settings,
       pluginId: this.manifest.id,
     }));
     // The library-note palette side panel was retired (drain 2026-10-07-0200): sweep any saved `forge-chips` pane once the layout is up,
@@ -1533,7 +1532,7 @@ export default class ForgePlugin extends Plugin {
           const verb = state === 'frozen' ? 'freeze' : 'unfreeze';
           try {
             const res = await freezeEdge(
-              this.settings.serverUrl, vaultPath, caller, targetCallee, state,
+              ENGINE_URL, vaultPath, caller, targetCallee, state,
             );
             if (res.status === 200) {
               this.notice(`${NOTICE_PREFIX}${verb}d ${caller} → ${targetCallee}`);
@@ -1648,7 +1647,7 @@ export default class ForgePlugin extends Plugin {
    *  Output panel. On terminal failure: a red notice + full error dump
    *  in the panel. Never throws. */
   public async _autoConnectOnLoad(): Promise<void> {
-    const serverUrl = this.settings.serverUrl;
+    const serverUrl = ENGINE_URL;
     const vaultPath = (this.app.vault.adapter as FileSystemAdapter).getBasePath();
     // Drain 2026-10-22-1930 — start-up never contacts the HTTP engine (`serverUrl`). With the in-process engine wired the connect below is local; with none wired (a dev workflow
     // against a hand-run uvicorn) there is nothing to connect locally, and the HTTP engine is contacted lazily, by the first operation that needs it (computeSnippetWithArgs
@@ -2050,7 +2049,7 @@ export default class ForgePlugin extends Plugin {
     const vaultPath = (this.app.vault.adapter as FileSystemAdapter).getBasePath();
     let contentTypes: string[] | undefined;
     try {
-      const connectRes = await connectVault(this.settings.serverUrl, vaultPath);
+      const connectRes = await connectVault(ENGINE_URL, vaultPath);
       this.snippetInventory = connectRes?.snippets ?? {};
       contentTypes = connectRes?.content_types;
     } catch (e) {
@@ -2070,7 +2069,7 @@ export default class ForgePlugin extends Plugin {
     return {
       app: this.app,
       pluginDir: this.manifest.dir,
-      serverUrlOf: () => this.settings.serverUrl,
+      serverUrlOf: () => ENGINE_URL,
       vaultPathOf: () => (this.app.vault.adapter as FileSystemAdapter).getBasePath(),
       reloadActiveDomains: () => this.loadActiveDomains(),
       openModaView: () => { this.openModaView(); },
@@ -2457,7 +2456,7 @@ export default class ForgePlugin extends Plugin {
       const vaultPath = (this.app.vault.adapter as FileSystemAdapter).getBasePath();
       const verb = state === 'frozen' ? 'freeze' : 'unfreeze';
       try {
-        const res = await freezeEdge(this.settings.serverUrl, vaultPath, caller, callee, state);
+        const res = await freezeEdge(ENGINE_URL, vaultPath, caller, callee, state);
         if (res.status === 200) {
           this.notice(`${NOTICE_PREFIX}${verb}d ${caller} → ${callee}`);
         } else if (res.status === 404) {
@@ -4740,7 +4739,7 @@ export default class ForgePlugin extends Plugin {
           if (!this.b7SyncSkippedLogged) {
             console.info(
               prefixed('dependency sync skipped — no local engine reachable at ')
-              + `${this.settings.serverUrl}. This is expected in closed-beta; `
+              + `${ENGINE_URL}. This is expected in closed-beta; `
               + 'dependency-section refresh is engine-side only.',
             );
             this.b7SyncSkippedLogged = true;
@@ -6468,17 +6467,17 @@ export default class ForgePlugin extends Plugin {
     // engineRoutingLayer. Sending `'description'` makes the engine
     // return no code at all — see engine-routing-layer-core.ts.
     const routingLayer = engineRoutingLayer(canonicalLayer);
-    console.log('Forge Compute →', { serverUrl: this.settings.serverUrl, vaultPath, snippetId, args, inputs, canonicalLayer, routingLayer });
+    console.log('Forge Compute →', { serverUrl: ENGINE_URL, vaultPath, snippetId, args, inputs, canonicalLayer, routingLayer });
 
     try {
-      const connectRes = await connectVault(this.settings.serverUrl, vaultPath);
+      const connectRes = await connectVault(ENGINE_URL, vaultPath);
       this.snippetInventory = connectRes?.snippets ?? {};
     } catch (e) {
       console.error('Forge Connect Error:', e);
       const detail = e instanceof Error ? e.message : String(e);
       // Drain 2026-10-22-1930 — this is the ONE place the HTTP engine is asked for, lazily, and only when no in-process engine is wired (a dev workflow). A refusal here is said plainly,
       // naming the engine and the note, in the primary surface (a notice containing "failed" is routed red to the Forge panel).
-      const why = `the engine at ${this.settings.serverUrl} did not answer, so ${snippetId} could not run (${detail}).`;
+      const why = `the engine at ${ENGINE_URL} did not answer, so ${snippetId} could not run (${detail}).`;
       this.notice(errorPrefix ? `${errorPrefix}: connect failed — ${why}` : prefixed(`connect failed — ${why}`));
       return;
     }
@@ -6486,7 +6485,7 @@ export default class ForgePlugin extends Plugin {
     let res;
     try {
       res = await computeSnippet(
-        this.settings.serverUrl, vaultPath, snippetId, args, inputs,
+        ENGINE_URL, vaultPath, snippetId, args, inputs,
         undefined, routingLayer,
       );
     } catch (e) {
@@ -6653,7 +6652,7 @@ export default class ForgePlugin extends Plugin {
 
       // Refresh inventory so newly installed snippets become visible.
       try {
-        const refreshed = await connectVault(this.settings.serverUrl, vaultPath);
+        const refreshed = await connectVault(ENGINE_URL, vaultPath);
         this.snippetInventory = refreshed?.snippets ?? {};
         invalidateLibraryVaultCache();
         console.log('Forge inventory after install:', this.snippetInventory);

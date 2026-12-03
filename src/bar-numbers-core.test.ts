@@ -5,9 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test as baseTest } from 'node:test';
 
-import { BAR_NUMBER_INTERVAL, mnumIntervalFor, renumberMeasures, stripBarNumbers } from './bar-numbers-core.ts';
+import { BAR_NUMBER_INTERVAL, renumberMeasures } from './bar-numbers-core.ts';
 import { dedupeTempoMarks } from './tempo-marks-core.ts';
-import { DEFAULT_UI_FLAGS, SHOW_BAR_NUMBERS, readUiFlags } from './ui-flags-core.ts';
+import { DEFAULT_UI_FLAGS, readUiFlags } from './ui-flags-core.ts';
 import { WHEELS_PRESENT, engine, computePhrase } from './test-support/real-rhythm-engine.ts';
 import { phraseBarId, phraseLineageOf, phraseProvenance } from './phrase-lineage-core.ts';
 
@@ -27,13 +27,12 @@ baseTest('renumberMeasures: every part\'s measures are numbered 1..N by position
   assert.equal(renumberMeasures('' as string), ''); assert.equal(renumberMeasures(undefined as unknown as string), undefined);
   assert.deepEqual(numbers(renumberMeasures(score(part('P1', [measure('number="1"')])))), [['1']], 'a one-bar note is bar 1');
 });
-baseTest('the setting: SHOW_BAR_NUMBERS is ON by default (the only switch that is), in the constants, the defaults and a fresh install\'s settings; only a real boolean is read; the interval is 1 when on and 0 when off', () => {
-  assert.equal(SHOW_BAR_NUMBERS, true); assert.equal(DEFAULT_UI_FLAGS.showBarNumbers, true); assert.equal(BAR_NUMBER_INTERVAL, 1); assert.deepEqual([mnumIntervalFor(true), mnumIntervalFor(false)], [1, 0]);
-  assert.equal(readUiFlags({ showBarNumbers: false }).showBarNumbers, false); assert.equal(readUiFlags({ showBarNumbers: 'no' }).showBarNumbers, true, 'junk is the default (on)'); assert.equal(readUiFlags(null).showBarNumbers, true);
+baseTest('always on (2026-12-03-1093: the setting `Show bar numbers` is gone): Verovio is asked for a number at every bar; no flag, no setting, a stored `showBarNumbers` is not read', () => {
+  assert.equal(BAR_NUMBER_INTERVAL, 1); assert.ok(!('showBarNumbers' in DEFAULT_UI_FLAGS)); assert.ok(!('showBarNumbers' in readUiFlags({ showBarNumbers: false })));
   const settings = fs.readFileSync(path.join(ROOT, 'src/settings.ts'), 'utf8');
-  assert.match(settings, /showBarNumbers: true,/); assert.match(settings, /setName\('Show bar numbers'\)[\s\S]*?settings\.showBarNumbers = value/);
+  assert.doesNotMatch(settings, /setName\('Show bar numbers'\)|showBarNumbers/);
   const verovio = fs.readFileSync(path.join(ROOT, 'src/verovio.ts'), 'utf8');
-  assert.match(verovio, /mnumInterval: mnumIntervalFor\(uiFlags\(\)\.showBarNumbers\)/); assert.match(verovio, /function prepareScore\(musicxml: string\): string \{ return dedupeTempoMarks\(renumberMeasures\(musicxml\)\); \}/);
+  assert.match(verovio, /mnumInterval: BAR_NUMBER_INTERVAL,/); assert.match(verovio, /function prepareScore\(musicxml: string\): string \{ return dedupeTempoMarks\(renumberMeasures\(musicxml\)\); \}/);
   const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
   assert.match(css, /g\.mNum text[^{]*\{[^}]*text-anchor: end;[^}]*opacity: 0\.6;/); assert.match(css, /g\.mNum tspan[^{]*\{[^}]*font-size: 290px;/);
 });
@@ -72,17 +71,12 @@ test('REAL engine and Verovio: the numbers are POSITIONS: a Score whose measures
   let k = 0; const odd = ['7', '7', '40', '3']; const scrambled = xml.replace(/<measure number="\d+"/g, () => `<measure number="${odd[k++ % 4]}"`);
   assert.notDeepEqual(numbers(scrambled)[0], ['1', '2', '3', '4']); assert.deepEqual(engrave(tk, scrambled, 3000, 1).nums, ['1', '2', '3', '4']);
 });
-test('REAL engine and Verovio: the setting OFF draws no number at all; ON draws them; and the MIDI and the time map are byte-identical either way (and with the tempo rule), for the constant phrase and a ritardando', async () => {
+test('REAL engine and Verovio: the numbers are drawn for the constant phrase and a ritardando (4 bars, 4 numbers) and the MIDI and the time map do not depend on them (the same with Verovio\'s interval 0)', async () => {
   const py = await engine(); const tk = await verovio();
   for (const pct of [0, 10]) {
-    const xml: string = (computePhrase(py, barJson(), ext(4, pct), 'p') as any).content; const on = engrave(tk, xml, 3000, 1), off = engrave(tk, xml, 3000, 0);
-    assert.equal(on.nums.length, 4); assert.equal(off.nums.length, 0, 'off: no number'); assert.equal(off.midi, on.midi, 'the MIDI is unchanged'); assert.equal(off.time, on.time, 'the time map is unchanged');
+    const xml: string = (computePhrase(py, barJson(), ext(4, pct), 'p') as any).content; const on = engrave(tk, xml, 3000, 1), bare = engrave(tk, xml, 3000, 0);
+    assert.equal(on.nums.length, 4); assert.equal(bare.midi, on.midi, 'the MIDI is unchanged'); assert.equal(bare.time, on.time, 'the time map is unchanged');
   }
-  // Verovio's "interval 0" is NOT "none": on a wrapped Score it still numbers the start of every system after the first; the plugin's OFF takes those out of the drawing too
-  const long: string = (computePhrase(py, barJson(), ext(12), 'p') as any).content; const raw = engrave(tk, long, 1100, 0);
-  assert.ok(raw.nums.length > 0, 'non-vacuity: Verovio with interval 0 still draws system-start numbers on a wrapped Score'); assert.equal(engrave(tk, long, 1100, 0).nums.length, raw.nums.length);
-  assert.equal([...stripBarNumbers(raw.svg).matchAll(/<g [^>]*class="mNum/g)].length, 0, 'stripped: no number group left'); assert.ok(stripBarNumbers(raw.svg).includes('class="measure"'), 'the bars are still there');
-  assert.equal(stripBarNumbers('<svg></svg>'), '<svg></svg>'); assert.equal(stripBarNumbers(undefined as unknown as string), undefined);
 });
 test('the pin and the tooltip: a pinned bar\'s text names its POSITION ("bar 3 of 8") and the SOURCE bar note it came from (a link to bars/bar_007), for an extend; nothing to add', () => {
   const p = { kind: 'extend', source: 'bar_007', bars: 3, style: 'repeat_with_fills', tempo_change_pct: 0 } as any;

@@ -158,7 +158,7 @@ test('the mode switch refuses (with a Notice naming why) before any pane switche
 test('registration: main.ts registers the view, command and menus once, via registerRhythmEdit, lending it the setting and two vault-level actions', () => {
   assert.match(main, /import \{ registerRhythmEdit, type RhythmEditHandle \} from '\.\/rhythm-edit-view\.ts';/);   // drain 2026-10-20-1700: it now also returns the Beat Box opener
   assert.equal([...code(main).matchAll(/registerRhythmEdit\(this, \{/g)].length, 1);
-  assert.match(code(main), /isDefaultViewEnabled: \(\) => this\.settings\.openRhythmNotesInBeatBox,\s*createNewNote: \(\) => \{ void this\.createNewSnippet\(\); \},\s*toggleEdgesPanel: \(\) => \{ void this\.toggleEdgesView\(\); \},/);
+  assert.match(code(main), /isDefaultViewEnabled: \(\) => true,\s*createNewNote: \(\) => \{ void this\.createNewSnippet\(\); \},\s*toggleEdgesPanel: \(\) => \{ void this\.toggleEdgesView\(\); \},/);
   const body = code(view);
   assert.match(body, /id: 'edit-rhythm-in-rhythm-box'/);
   assert.match(body, /export const RHYTHM_EDIT_COMMAND_NAME = 'Edit rhythm in Rhythm Box';/);
@@ -238,11 +238,9 @@ test('default view: the mode switch marks the leaf BEFORE switching (so the even
   assert.match(code(view), /setMark: \(leaf: WorkspaceLeaf, path: string, mark: ModeMark \| null\) => defaultView\.setMark\(leaf, path, mark\),/);
 });
 
-test('setting: "Open rhythm data notes in Beat Box by default" exists, defaults ON, and is what the view consults', () => {
-  assert.match(settingsSrc, /openRhythmNotesInBeatBox: boolean;/);
-  assert.match(settingsSrc, /openRhythmNotesInBeatBox: true,/);
-  assert.match(settingsSrc, /setName\('Open rhythm data notes in Beat Box by default'\)/);
-  assert.match(settingsSrc, /this\.plugin\.settings\.openRhythmNotesInBeatBox = value;\s*await this\.plugin\.saveSettings\(\);/);
+test('2026-12-03-1093 (deliberate): the setting "Open rhythm data notes in Beat Box by default" is gone: a rhythm data note always opens in the Beat Box (the driver\'s R1 of 2026-10-07; nothing tested it off)', () => {
+  assert.doesNotMatch(settingsSrc, /openRhythmNotesInBeatBox|Open rhythm data notes in Beat Box by default/);
+  assert.match(code(main), /isDefaultViewEnabled: \(\) => true,/);
 });
 
 test('restore: the checkout runs INSIDE runRestoreWithHolds (single and all), after the markdown flush, and the Beat Box is held then released', () => {

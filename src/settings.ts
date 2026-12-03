@@ -6,17 +6,9 @@ import { listModel } from './list-model-selected.ts';
 import type ForgePlugin from './main.ts';
 
 export interface ForgeSettings {
-  serverUrl: string;
-  // v0.2.9: isPythonFacet removed — dead field, never read after
-  // Phase 6.5 moved facet mode into snippet frontmatter
-  // (edit_mode: english|python). Existing data.json copies of the
-  // field are harmless: Object.assign in loadSettings drops unknowns
-  // on first save.
-  // V1 Phase 2: when true, the moda simulator iframe loads from the
-  // Vite dev server (http://localhost:5173) for iterative iframe
-  // development. Defaults to false (production: load the bundled
-  // iframe from the plugin's installed assets/iframe/).
-  useDevIframe: boolean;
+  // 2026-12-03-1093: pruned. Gone: the HTTP engine's address (server.ts ENGINE_URL: a dev fallback), the dev-iframe switch (the bundled iframe is the only one), the Beat Box default (a rhythm
+  // data note always opens in the Beat Box) and the bar-number switch (a Score always numbers its bars); two older keys went in v0.2.9 and 2026-11-20. An old data.json that still carries one is
+  // loaded as it is: loadSettings merges it over DEFAULT_SETTINGS, so the key stays in memory and in the file (nothing rewrites or deletes it) and no code reads it.
   // V1 α (v0.2.4): hosted /generate endpoint. The plugin no longer
   // proxies to the local engine for transpilation — it POSTs to a
   // hosted service that holds the Anthropic key server-side. Single
@@ -52,18 +44,13 @@ export interface ForgeSettings {
    *  path runs it through clampStripFraction, because a 0 or 1 here
    *  hides a region AND the divider that would undo it. */
   panelStripFraction: number;
-  /** Beat-as-data Phase 5c (drain 2026-10-07-0100): open rhythm data notes (type: data, content_type: json, valid rhythm body) in the
-   *  Beat Box by default. Off = Phase 5b behaviour (the "Open as Beat Box" header button only). */
-  openRhythmNotesInBeatBox: boolean;
-  /** 2026-11-13-1214: the dialog above the prompt box: the last 50 entries per note (keyed by note path, never in the note), the dialog's height in px, and where it is docked ('bottom' | 'right'). Read through dialog-core's checks, never trusted as stored. */
   /** 2026-11-15-1217: show the strips that INPUT a value (Bars / Style / Tempo, the mix and morph strips, the arrangement's rows, the notebooks): off by default, read when a tab is (re)opened. */
   showLegacyControllers: boolean;
   /** 2026-11-15-1217: show the "Where did this bar come from?" inspector box under the Score: off by default, read when a tab is (re)opened. */
   showInspector: boolean;
   /** 2026-11-15-2101: show the chips row under the Score that says where the note came from (a phrase's sources, an arrangement's kits and phrases, a composition's sections): off by default, read when a tab is (re)opened. */
   showSourceChips: boolean;
-  /** 2026-11-16-0902: a bar number (1, 2, 3 ...) above the top staff at the start of every bar of the Score: ON by default, read when a Score is engraved. */
-  showBarNumbers: boolean;
+  /** 2026-11-13-1214: the dialog above the prompt box: the last 50 entries per note (keyed by note path, never in the note) and the dialog's height in px. Read through dialog-core's checks, never trusted as stored. */
   dialogHistory: Record<string, unknown>;
   /** 2026-11-21-1011: the creation time of the note each history above was written for (path -> ms): a history whose time is not the file's is another note's (a note re-created at the path). Absent until the first history is written. */
   dialogCtime?: Record<string, number>;
@@ -83,8 +70,6 @@ export interface ForgeSettings {
 }
 
 export const DEFAULT_SETTINGS: ForgeSettings = {
-  serverUrl: 'http://localhost:8000',
-  useDevIframe: false,
   transpileServiceUrl: 'https://forge.thecodingarena.com',
   transpileServiceToken: '',
   useOwnAnthropicKey: false,
@@ -94,11 +79,9 @@ export const DEFAULT_SETTINGS: ForgeSettings = {
   panelStripSignatures: {},
   panelStripCollapsed: false,
   panelStripFraction: 0.33,
-  openRhythmNotesInBeatBox: true,
   showLegacyControllers: false,
   showInspector: false,
   showSourceChips: false,
-  showBarNumbers: true,
   dialogHistory: {},
   dialogHeight: 112,
   dialogRatio: 0.4,
@@ -215,25 +198,6 @@ export class ForgeSettingTab extends PluginSettingTab {
         });
     }
 
-    // --- Notes ----------------------------------------------------
-    new Setting(containerEl).setName('Notes').setHeading();
-
-    new Setting(containerEl)
-      .setName('Open rhythm data notes in Beat Box by default')
-      .setDesc(
-        'A rhythm data note (type: data, content_type: json, with a valid rhythm pattern) opens as the Beat Box grid instead of JSON text. '
-        + '"Open as JSON" in the tab header switches that tab back and it stays JSON until you navigate away. '
-        + 'Off: rhythm notes open as text and you use "Open as Beat Box" in the header.'
-      )
-      .addToggle(toggle =>
-        toggle
-          .setValue(this.plugin.settings.openRhythmNotesInBeatBox)
-          .onChange(async (value) => {
-            this.plugin.settings.openRhythmNotesInBeatBox = value;
-            await this.plugin.saveSettings();
-          })
-      );
-
     // --- 2026-11-15-1217: the music tabs ---------------------------
     new Setting(containerEl).setName('Music tabs').setHeading();
 
@@ -315,20 +279,6 @@ export class ForgeSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Show bar numbers')
-      .setDesc(
-        'A small number (1, 2, 3 ...) above the top staff at the start of every bar of a Score: the bar\'s position in what is drawn. On by default. Takes effect the next time a Score is drawn.'
-      )
-      .addToggle(toggle =>
-        toggle
-          .setValue(this.plugin.settings.showBarNumbers)
-          .onChange(async (value) => {
-            this.plugin.settings.showBarNumbers = value;
-            await this.plugin.saveSettings();
-          })
-      );
-
-    new Setting(containerEl)
       .setName('Forge Description edits at once')
       .setDesc(
         'Off (the default): when you edit the Description of a phrase, an arrangement or a composition by hand, the note waits for you to click Forge in the strip above it. On: the edit is applied by itself a moment after you stop typing. A sentence typed in the composer always applies at once.'
@@ -346,43 +296,5 @@ export class ForgeSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName('Music ribbon buttons')
       .setDesc(musicRibbonStatusText());
-
-    // --- Local engine (dev, secondary endpoints) ------------------
-    new Setting(containerEl).setName('Local engine (dev)').setHeading();
-
-    new Setting(containerEl)
-      .setName('Server URL')
-      .setDesc(
-        'URL of the local engine. Used by /canonicalize and '
-        + '/sync_dependencies (non-/generate endpoints). V1 plugin '
-        + "uses Pyodide for compute and the transpile service above "
-        + 'for /generate — this field only matters if you run the '
-        + 'local engine for those secondary endpoints.'
-      )
-      .addText(text =>
-        text
-          .setPlaceholder('http://localhost:8000')
-          .setValue(this.plugin.settings.serverUrl)
-          .onChange(async (value) => {
-            this.plugin.settings.serverUrl = value;
-            await this.plugin.saveSettings();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName('Use dev iframe (localhost:5173)')
-      .setDesc(
-        'When enabled, the moda simulator loads from the Vite dev '
-        + 'server at http://localhost:5173 for iframe iteration. '
-        + 'Default (off) loads the iframe bundled with the plugin.'
-      )
-      .addToggle(toggle =>
-        toggle
-          .setValue(this.plugin.settings.useDevIframe)
-          .onChange(async (value) => {
-            this.plugin.settings.useDevIframe = value;
-            await this.plugin.saveSettings();
-          })
-      );
   }
 }
