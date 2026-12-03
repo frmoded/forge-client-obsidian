@@ -79,7 +79,9 @@ export interface WidgetThemeFollower {
 type FrameLike = { isConnected: boolean; src: string };
 /** How the follower holds a frame: weakly where the runtime can (a frame Obsidian has thrown away is collected, and only then is its blob revoked), strongly otherwise. Tests pass their own to stand for the collector. */
 export type FrameRef = (frame: FrameLike) => { deref(): FrameLike | undefined };
-const defaultRef: FrameRef = (frame) => (typeof WeakRef === 'function' ? new WeakRef(frame) : { deref: () => frame });
+type WeakRefCtor = new (target: FrameLike) => { deref(): FrameLike | undefined };
+const WeakRefOf = (globalThis as { WeakRef?: WeakRefCtor }).WeakRef;          // ES2021; this project's TypeScript library is older, the runtimes (Electron, Node) have it
+const defaultRef: FrameRef = (frame) => (typeof WeakRefOf === 'function' ? new WeakRefOf(frame) : { deref: () => frame });
 export function createWidgetThemeFollower(o: { isDark(): boolean; trace?: WidgetTrace; ref?: FrameRef }): WidgetThemeFollower {
   const trace = o.trace ?? defaultTrace; const ref = o.ref ?? defaultRef;
   // 2026-12-02-1083z: a frame OUT of the document is NOT gone: Obsidian detaches the sections it is not showing and re-attaches the same elements, and a re-attached frame reloads its `src`. So a blob is revoked only when no frame
