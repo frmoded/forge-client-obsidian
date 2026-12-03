@@ -11,7 +11,7 @@ import { musicTabsWorld, realMusicPlugin } from './test-support/music-tabs-world
 import type { RealPlugin } from './test-support/bundle-real-plugin.ts';
 
 const FIXTURES = path.join(process.cwd(), 'test/fixtures/agent-handoff');
-const SAY = 'swap bars 1 and 2', MOVE = 'Move bar 1 after bar 2.';
+const SAY = 'exchange bars 1 and 2', MOVE = 'Move bar 1 after bar 2.';          // 2026-12-03-1095 (deliberate): was 'swap bars 1 and 2', which the grammar now reads itself (shorthand for moves): a sentence it cannot read goes to the agent
 const KEPT = `${MOVE} (you said: ${SAY})`;          // today's provenance of a service's first line: the person's own words stay beside it
 const hosted: Svc = async () => ({ status: 200, json: { ok: true, lines: ['Delete bar 4.'] } });
 const flush = async (): Promise<void> => { for (let i = 0; i < 600; i++) await Promise.resolve(); };

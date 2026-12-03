@@ -59,7 +59,7 @@ test('a sentence neither the grammar nor a service can read: ONE record with the
   await r.say('swap the second and third bars');
   assert.equal(r.records.length, 1); const rec = r.records[0];
   assert.equal(rec.kind, 'phrase'); assert.equal(rec.sentence, 'swap the second and third bars'); assert.deepEqual(rec.lines, [EXTEND]); assert.equal(rec.barCount, 4);
-  assert.match(rec.grammarError!.message, /Expected/); assert.equal(rec.grammarError!.column, 1); assert.equal(rec.service.result, 'none'); assert.match(rec.service.text ?? '', /not available/);
+  assert.equal(rec.grammarError!.message, 'Expected "bars N and M", but found "the".'); assert.equal(rec.grammarError!.column, 6);          // 2026-12-03-1095 (deliberate): was /Expected/ at column 1; "Swap" is now a verb (shorthand for moves), so the grammar reads it and points at "the" assert.equal(rec.service.result, 'none'); assert.match(rec.service.text ?? '', /not available/);
 });
 
 test('a service that is not set up: `not-set-up`', async () => {

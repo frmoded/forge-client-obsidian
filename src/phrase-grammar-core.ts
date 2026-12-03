@@ -278,6 +278,60 @@ export function readStructureStep(f: Scan, afterDensity: boolean): StructureOp |
   return { op: 'move', runs, after: after as unknown as number | 'end' };
 }
 
+/**
+ * 2026-12-03-1095 (stage 1 of the 1086 plan): SHORTHAND for moves. `Reverse bars a to b.` is the b - a moves "Move bar b to the start / after bar k - 1" for k = a .. b - 1 (each takes the last bar of the range to the next place from the left);
+ * `Swap bars a and b.` (either order, "bar a and bar b" too) is "Move bar b after bar a - 1" and, when the two are not neighbours, "Move bar a + 1 after bar b". The sentence is read as its MOVES: the json cache, the Python and the engine see
+ * only Moves; they count toward the 16 changes and come before a Thin out like any Move. The note's line stays the short sentence (`sugarLineOf`, the canonical writer). forge-transpile's outcome.py reads them the same way, refusal words
+ * included (tests/reverse_swap_golden_1095.json there, read by both: src/reverse-swap-golden-1095.test.ts).
+ */
+type Sugar = { verb: 'reverse' | 'swap'; a: number; b: number };
+function readSugar(f: Scan): Sugar | null {
+  const start = f.i;
+  const verb = f.kw('reverse') ? 'reverse' : f.kw('swap') ? 'swap' : null;
+  if (verb === null) { f.i = start; return null; }
+  if (verb === 'reverse') {
+    const at = f.at;
+    const { first, last } = readRange(f);
+    f.end();
+    if (first === last) f.failAt(`Expected at least two bars to reverse ("Reverse bars N to M."), but found bar ${first} alone.`, at);
+    return { verb, a: first, b: last };
+  }
+  if (!(f.kw('bars') || f.kw('bar'))) f.fail('"bars N and M"');
+  const at = f.at;
+  const a = f.whole('a bar number', 1);
+  if (!f.kw('and')) f.fail('"and"');
+  f.kw('bars') || f.kw('bar');
+  const b = f.whole('a bar number', 1);
+  f.end();
+  if (a === b) f.failAt(`Expected two different bars to swap, but found bar ${a} twice.`, at);
+  return { verb, a: Math.min(a, b), b: Math.max(a, b) };
+}
+const moveTo = (bar: number, after: number): StructureOp => ({ op: 'move', runs: [[bar, bar]], after });
+function sugarMoves({ verb, a, b }: Sugar): StructureOp[] {
+  if (verb === 'reverse') return Array.from({ length: b - a }, (_, i) => moveTo(b, a + i - 1));
+  return b > a + 1 ? [moveTo(b, a - 1), moveTo(a + 1, b)] : [moveTo(b, a - 1)];
+}
+/** The steps a sentence starts with: a Reverse or a Swap (its moves) or one `readStructureStep`; null (nothing eaten) when it starts with none of the verbs. */
+function readSteps(f: Scan, afterDensity: boolean): StructureOp[] | null {
+  const start = f.i;
+  const word = f.peekKw('reverse') ? 'Reverse' : f.peekKw('swap') ? 'Swap' : null;
+  if (word !== null) {
+    if (afterDensity) f.failAt(`Expected "${word}" to come before any "Thin out" or "Double up" (a change of which bars there are comes first), but it comes after one.`, f.at, 'order');
+    return sugarMoves(readSugar(f) as Sugar);
+  }
+  f.i = start;
+  const one = readStructureStep(f, afterDensity);
+  return one === null ? null : [one];
+}
+/** The canonical words of a line that is a Reverse or a Swap ("Reverse bars 2 to 5.", "Swap bars 2 and 9.": the smaller bar first), or null for any other line or one that cannot be read. The canonical writer keeps the short sentence. */
+export function sugarLineOf(line: string): string | null {
+  const text = line.trim().replace(/\.$/, '');
+  try {
+    const s = readSugar(new Scan(text, 0));
+    return s === null ? null : s.verb === 'reverse' ? `Reverse bars ${s.a} to ${s.b}.` : `Swap bars ${s.a} and ${s.b}.`;
+  } catch (e) { if (e instanceof Fail) return null; throw e; }
+}
+
 /** "one bar left" / "left" / "back" / "earlier" / "to the left" -> -1 and the right-hand words -> 1; a number of places other than one is read and refused with the sentence to say instead. */
 function readMoveDirection(f: Scan, runs: BarRun[]): StructureOp {
   const at = f.at, start = f.i;
@@ -478,8 +532,8 @@ function parseRepeat(ss: Sentence[], vault: GrammarVault): ExtendPhrase {
     if (f.peekKw('bar')) { forks.push(s); continue; }
     const no = (more: string): never => f.failAt(`${BEATS} ${more}`, s.start, 'head');
     if (f.peekKw('make it')) { const tempo = /^\s*make\s+it\s+\S+\s*(?:percent|%)/i.test(f.s); no(tempo ? 'A melody bar has its own tempo: say it in the bar, Set the tempo to 72.' : `To change how many bars there are, change the number in the first line: Repeat [[${src.name}]] for N bars.`); }
-    const step = readStructureStep(f, false);
-    if (step !== null) { if (!isRunsOp(step)) no('A melody phrase keeps, deletes, copies and moves bars.'); ops.push(step); continue; }
+    const steps = readSteps(f, false);
+    if (steps !== null) { if (!steps.every(isRunsOp)) no('A melody phrase keeps, deletes, copies and moves bars.'); ops.push(...steps); continue; }
     if (f.peekKw('thin out') || f.peekKw('double up')) no('A melody phrase keeps, deletes, copies and moves bars.');
     f.fail('"Keep ...", "Delete ...", "Copy ...", "Move ..." or "Bar N is replaced by [[a melody bar]]"');
   }
@@ -501,8 +555,8 @@ function readTail(ss: Sentence[], vault: GrammarVault, head: 'extend' | 'morph',
     if (sc.peekKw('bar')) { forks.push(s); continue; }
     const m = readModifier(sc, head);
     if (m !== null) { if (m.segment === 'length') bars = m.value; else pct = m.value; continue; }
-    const step = readStructureStep(sc, false);
-    if (step !== null) { ops.push(step); continue; }
+    const steps = readSteps(sc, false);
+    if (steps !== null) { ops.push(...steps); continue; }
     densityRefusal(sc, head);
     sc.fail('"Make it N percent slower.", "Make it N bars long.", "Keep ...", "Delete ...", "Copy ...", "Move ..." or "Bar N is replaced by [[a bar]]"');
   }
@@ -627,8 +681,8 @@ function parseMix(ss: Sentence[], vault: GrammarVault): MixPhrase {
       said.add('ghost'); ghost = true; f.end();
     } else {
       f.i = 0; readModifier(f, 'mix');                                                                      // 2026-11-19-0980: a tempo and a length are not a mix's: refused in words that say so
-      const step = readStructureStep(f, false);
-      if (step !== null) { ops.push(step); continue; }
+      const steps = readSteps(f, false);
+      if (steps !== null) { ops.push(...steps); continue; }
       densityRefusal(f, 'mix');
       f.fail('"Threshold N percent.", "With ghost notes.", "Keep ...", "Delete ...", "Copy ..." or "Move ..."');
     }
@@ -654,8 +708,8 @@ function parseTransform(ss: Sentence[], vault: GrammarVault): TransformPhrase & 
       forks.push(s); continue;
     }
     readModifier(f, 'transform');                                        // 2026-11-19-0980: "Make it ..." is an Extend's or a Morph's: refused in words (it returns null, nothing eaten, for any other sentence)
-    const structure = readStructureStep(f, ops.some((o) => !isStructureOp(o)));      // 2026-11-16-1000: Keep / Delete / Copy / Move
-    if (structure !== null) { ops.push(structure); continue; }
+    const structure = readSteps(f, ops.some((o) => !isStructureOp(o)));      // 2026-11-16-1000: Keep / Delete / Copy / Move (2026-12-03-1095: and Reverse / Swap, as their moves)
+    if (structure !== null) { ops.push(...structure); continue; }
     if (f.kw('thin out')) {
       const { first, last } = readRange(f);
       let row: string | undefined, amount: number = TRANSFORM_DEFAULTS.amount, keep: 'seeded' | null = null, seed: number | null = null;

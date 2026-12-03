@@ -20,7 +20,7 @@
 // A later head REPLACES line 1 (and the modifier lines of a segment it says itself); the lines still valid for the new head stay, the first invalid one stops the replay. A modifier replaces the earlier one of the same segment, a fork the earlier fork of the
 // same bar, a thin out / double up the earlier one of the same range and row (all in place); a structure step never conflicts and one after a density step is REFUSED (never re-sorted). A random line draws its seed ONCE (`drawSeeds`), so a replay is the same.
 // `listAfterParams` is the STRIP's side: what the lines become when a slider wrote new params.
-import { parse, sentencesOf, type GrammarParams, type GrammarVault } from './phrase-grammar-core.ts';
+import { parse, sentencesOf, sugarLineOf, type GrammarParams, type GrammarVault } from './phrase-grammar-core.ts';
 import { canonical, compositionSentences, describe, lengthModifierSentence, tempoModifierSentence } from './phrase-describe-core.ts';
 import { wrongKindSentence, type Family } from './note-family-core.ts';
 import { arrangementPython, arrangementRecipeSteps, formatArrangementJson, type ArrangementParams } from './arrangement-core.ts';
@@ -229,6 +229,7 @@ export function extra(a: readonly string[], b: readonly string[]): string[] {
 function phraseLine(line: string, i: number, per: readonly GrammarParams[]): string {
   const after = (p: GrammarParams): string[] => linesOfParams(p, 'phrase').slice(1);
   if (i === 0) return linesOfParams(per[0], 'phrase')[0] ?? norm(line);
+  const short = sugarLineOf(line); if (short !== null) return short;                    // 2026-12-03-1095: a Reverse or a Swap stays the short sentence (its moves are derived on every read), even when it is ONE move
   const sub = phraseSubjectOf(line);
   const now = per[i] as unknown as { bars?: number; tempo_change_pct?: number };
   if (sub === 'tempo' && now.tempo_change_pct !== undefined) return tempoModifierSentence(now.tempo_change_pct);

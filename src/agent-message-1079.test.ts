@@ -10,7 +10,7 @@ import { pinnedSiblingFile } from './test-support/sibling-pin.ts';
 import { ARR, EXTEND, OWN_KEY, PH, phraseWithHead, rig, type Svc } from './test-support/service-lines-rig.ts';
 import { createAgentHandoff } from './agent-handoff-core.ts';
 
-const SAY = 'swap bars 1 and 2';
+const SAY = 'exchange bars 1 and 2';          // 2026-12-03-1095 (deliberate): was 'swap bars 1 and 2', which the grammar now reads itself (shorthand for moves); test/fixtures/agent-handoff/request.json says the same
 const hosted: Svc = async () => ({ status: 200, json: { ok: true, lines: ['Delete bar 4.'] } });
 const parse = (m: string): any => JSON.parse(m);
 
