@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build the triads of a key</title>
+<style>
+  /* 2026-12-03-1091: the layout, palette and controls of "Play and name the triad" (1088); the staff and the key signature are the circle exercises' (the Scales player's scale view and the circle staff block, byte for byte). Every state has the SAME content height. */
+  :root { --paper: #FDFCFA; --ink: #2B2B2B; --muted: #555555; --axis: #666666; --highlight: #F8C54B; --right: #2E8B57; --wrong: #D72027; --accent: #D72027; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--paper); }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--muted); font-size: 13px; -webkit-text-size-adjust: 100%; }
+  svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+  .wrap { max-width: 460px; }
+  .row { display: flex; align-items: center; gap: 6px; margin: 3px 0 0; flex-wrap: wrap; min-height: 30px; }
+  .switch { margin: 0 0 3px; gap: 4px; min-height: 26px; }
+  button { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--axis); border-radius: 6px; padding: 4px 12px; cursor: pointer; min-height: 30px; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .switch button { padding: 3px 8px; min-height: 26px; font-size: 11px; white-space: nowrap; }
+  .switch button[aria-pressed="true"] { background: var(--highlight); border-color: var(--ink); }
+  #answers button { padding: 3px 9px; min-height: 30px; font-size: 12px; }
+  #answers button.wrong { border-color: var(--wrong); border-style: dashed; background: #F6C9CB; }
+  #prompt { min-height: 36px; color: var(--ink); margin: 3px 0 0; font-size: 13px; }
+  #hint { color: var(--ink); }
+  .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .staffline, .ledger { stroke: #A69B91; stroke-width: 1; }
+  .head { fill: #fff; stroke: var(--ink); stroke-width: 1.4; }
+  .acc { fill: var(--ink); font-size: 14px; }
+  .acc.sig { font-size: 18px; }
+  .chord { cursor: pointer; }
+  .chord:focus { outline: none; }
+  .chord .hit { fill: transparent; stroke: none; }
+  .chord.sel .hit, .chord:focus-visible .hit { fill: #FBEFC4; stroke: var(--ink); stroke-width: 1; }
+  .chord.right .head { fill: #BFE3CD; stroke: var(--right); stroke-width: 2; }
+  .chord.shown .head { fill: #fff; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 3 2; }
+  #marks text { fill: var(--ink); font-size: 13px; text-anchor: middle; font-weight: 600; }
+  #marks text.shown { fill: var(--accent); }
+  .key rect { pointer-events: none; }
+  .key.white rect { fill: #FFFFFF; stroke: var(--axis); stroke-width: 1; }
+  .key.black rect { fill: var(--ink); stroke: var(--ink); stroke-width: 1; }
+  .key.lit.white rect { fill: var(--highlight); stroke: var(--ink); stroke-width: 1.5; }
+  .key.lit.black rect { fill: #B07F00; stroke: var(--ink); }
+  .score { display: flex; align-items: center; gap: 10px; margin: 3px 0 0; min-height: 22px; font-size: 12px; }
+  #counter { color: var(--ink); }
+  .linkbtn { background: none; border: 0; padding: 0; min-height: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 12px; }
+  #board { margin: 1px 0 0; min-height: 18px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  #board b { color: var(--ink); }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --highlight: #75560A; --accent: #FF6B6F; --wrong: #FF6B6F; }
+    button { background: #2C2C2C; }
+    .switch button[aria-pressed="true"] { background: var(--highlight); }
+    #answers button.wrong { background: #6B272B; }
+    #staff path { fill: var(--ink); }
+    .head { fill: var(--paper); }
+    .chord.sel .hit, .chord:focus-visible .hit { fill: #4A3E17; }
+    .chord.right .head { fill: #1E5636; }
+    .chord.shown .head { fill: var(--paper); }
+    .key.white rect { fill: #D6D6D6; stroke: #6E6E6E; }
+    .key.black rect { fill: #111111; stroke: #6E6E6E; }
+    .key.lit.white rect { fill: #F8C54B; stroke: #111111; }
+    .key.lit.black rect { fill: #B07F00; stroke: #DCDCDC; }
+    body .fig-cap .t { color: var(--ink); }
+    body .fig-cap .l { color: var(--muted); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="row switch" id="levels" role="group" aria-label="Choose a level"></div>
+<div id="prompt" aria-live="off"></div>
+<svg id="staff" role="group" aria-label="Treble staff"></svg>
+<svg id="marks" aria-hidden="true"></svg>
+<svg id="strip" role="img" aria-label="Piano keys, C4 to C6"></svg>
+<div class="row" id="answers" role="group" aria-label="The kind of the chosen triad"></div>
+<div class="row"><button id="next" type="button">New key</button><span id="hint"></span></div>
+<div class="score"><span id="counter"></span><button id="reset" class="linkbtn" type="button">Reset score</button></div>
+<div id="board" aria-label="Score of each level"></div>
+<span id="sr" class="sr" role="status" aria-live="polite"></span>
+</div>
+<script>
+(function () {
+  "use strict";
+  // 2026-12-03-1091: BUILD THE TRIADS OF A KEY (the note `triads of a key`). A major key's seven triads stand on the staff, stacked on each degree, under the key signature. Tap a triad (in any order): it sounds and lights on the piano; then
+  // say what kind it is: major, minor or diminished. The levels give 3, 2 or 1 attempts a key (as "Play and name the triad"); a score per level (memory only: the sandboxed page stores nothing). Generated by scripts/dev/make-triad-gadgets.mjs.
+  @@PRELUDE@@
+@@SCALE_CORE@@
+@@CIRCLE_CORE@@
+  // ==== triads of a key core BEGIN (2026-12-03-1091) ================================================================================================
+  var TK_KINDS = ["major", "minor", "diminished"];
+  var TK_SUFFIX = { major: "", minor: "m", diminished: "°" };
+  var TK_NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII"];
+  // A key: a sector of the circle (0 = C, clockwise) and, for the sixth, which spelling (F-sharp or G-flat major).
+  function tkKeys() { var out = [], i; for (i = 0; i < 12; i++) out.push({ sector: i, alt: false }); out.push({ sector: 6, alt: true }); return out; }
+  function tkSame(a, b) { return !!a && !!b && a.sector === b.sector && a.alt === b.alt; }
+  function tkPick(rng, previous) { var keys = tkKeys(), k, tries = 0; do { k = keys[Math.min(keys.length - 1, Math.floor(rng() * keys.length))]; tries++; } while (tkSame(k, previous) && tries < 50); return k; }
+  // The seven triads: on each degree, that degree and the next-but-one twice, spelled as the key spells them; their pitches from the tonic in the octave from C4; the kind from the two stacked thirds.
+  function tkTriads(key) {
+    var scale = ciScale(key.sector, key.alt), midis = scaleMidis(ciPc(key.sector), "major", "up", BASE), out = [], d;
+    function midiAt(k) { return midis[k % 7] + 12 * Math.floor(k / 7); }
+    for (d = 0; d < 7; d++) {
+      var notes = [scale[d], scale[(d + 2) % 7], scale[(d + 4) % 7]], m = [midiAt(d), midiAt(d + 2), midiAt(d + 4)], lo = m[1] - m[0], hi = m[2] - m[1];
+      var kind = lo === 4 && hi === 3 ? "major" : lo === 3 && hi === 4 ? "minor" : lo === 3 && hi === 3 ? "diminished" : "augmented";
+      var numeral = kind === "major" ? TK_NUMERALS[d] : kind === "minor" ? TK_NUMERALS[d].toLowerCase() : TK_NUMERALS[d].toLowerCase() + "°";
+      out.push({ degree: d + 1, notes: notes, midis: m, kind: kind, name: noteName(notes[0]) + TK_SUFFIX[kind], title: noteName(notes[0]) + " " + kind, words: noteWords(notes[0]) + " " + kind, numeral: numeral });
+    }
+    return out;
+  }
+  // The LEVELS: wrong answers allowed for a whole key (as "Play and name the triad" allows for a triad).
+  var LEVELS = ["easy", "medium", "hard"], BASE_ATTEMPTS = { easy: 3, medium: 2, hard: 1 }, DEFAULT_LEVEL = "medium";
+  function levelName(l) { return l.charAt(0).toUpperCase() + l.slice(1); }
+  function attemptsFor(level) { return BASE_ATTEMPTS.hasOwnProperty(level) ? BASE_ATTEMPTS[level] : BASE_ATTEMPTS[DEFAULT_LEVEL]; }
+  // The state: idle -> asked -> answered. `done[d]` is true once triad d is named right; `wrong[d]` the kinds said wrong for it; `selected` the triad tapped last (-1: none); `outcome` "solved" or "gaveup".
+  function tkInitial() { return { phase: "idle", key: null, triads: [], done: [], wrong: [], selected: -1, triesLeft: 0, outcome: null }; }
+  function tkAsk(key, attempts) { var t = tkTriads(key); return { phase: "asked", key: key, triads: t, done: t.map(function () { return false; }), wrong: t.map(function () { return []; }), selected: -1, triesLeft: attempts, outcome: null }; }
+  function tkCopy(s) { return { phase: s.phase, key: s.key, triads: s.triads, done: s.done.slice(), wrong: s.wrong.map(function (w) { return w.slice(); }), selected: s.selected, triesLeft: s.triesLeft, outcome: s.outcome }; }
+  // A tap on a triad: it becomes the selected one (any order; a triad already named may be tapped to hear it again, but is not asked again).
+  function tkSelect(s, d) { if (s.phase === "idle" || d < 0 || d > 6) return s; var n = tkCopy(s); n.selected = d; return n; }
+  // A kind said for the selected triad. Returns { state, event }: "ignored" (nothing selected, already named, said before, or not a kind), "right", "solved" (the seventh right: scored), "wrong" (an attempt used), "gaveup" (the last attempt: every answer is shown).
+  function tkSay(s, kind) {
+    var d = s.selected;
+    if (s.phase !== "asked" || d < 0 || s.done[d] || TK_KINDS.indexOf(kind) < 0 || s.wrong[d].indexOf(kind) >= 0) return { state: s, event: "ignored" };
+    var n = tkCopy(s);
+    if (kind === s.triads[d].kind) {
+      n.done[d] = true;
+      if (n.done.every(function (x) { return x; })) { n.phase = "answered"; n.outcome = "solved"; return { state: n, event: "solved" }; }
+      return { state: n, event: "right" };
+    }
+    n.wrong[d].push(kind); n.triesLeft -= 1;
+    if (n.triesLeft <= 0) { n.phase = "answered"; n.outcome = "gaveup"; n.triesLeft = 0; return { state: n, event: "gaveup" }; }
+    return { state: n, event: "wrong" };
+  }
+  function tkHint(s) { if (s.phase === "idle") return "Press New key"; if (s.phase === "answered") return s.outcome === "solved" ? "All seven named." : "Out of attempts."; return s.triesLeft + (s.triesLeft === 1 ? " attempt left" : " attempts left"); }
+  // The scores, per LEVEL: scores[level] = { score, asked }. Immutable. Memory only.
+  function emptyScores() { var s = {}; LEVELS.forEach(function (l) { s[l] = { score: 0, asked: 0 }; }); return s; }
+  function bump(scores, level, dScore, dAsked) { var out = {}; LEVELS.forEach(function (l) { out[l] = { score: scores[l].score, asked: scores[l].asked }; }); out[level].score += dScore; out[level].asked += dAsked; return out; }
+  function counterText(scores, level) { var c = scores[level]; return levelName(level) + ": score " + c.score + " of " + c.asked + " asked"; }
+  function boardText(scores) { return LEVELS.map(function (l) { return levelName(l) + " " + scores[l].score + "/" + scores[l].asked; }); }
+  // ==== triads of a key core END ====================================================================================================================
+@@PIANO_VOICE@@
+
+  if (typeof document === "undefined") {           // node test harness
+    module.exports = { BASE: BASE, TK_KINDS: TK_KINDS, tkKeys: tkKeys, tkPick: tkPick, tkTriads: tkTriads, tkInitial: tkInitial, tkAsk: tkAsk, tkSelect: tkSelect, tkSay: tkSay, tkHint: tkHint, LEVELS: LEVELS, DEFAULT_LEVEL: DEFAULT_LEVEL, attemptsFor: attemptsFor,
+      emptyScores: emptyScores, bump: bump, counterText: counterText, boardText: boardText, ciKeyTitle: ciKeyTitle, noteName: noteName };
+    return;
+  }
+  // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
+@@SCALE_VIEW@@
+@@CIRCLE_STAFF@@
+  var rng = function () { return (window.__earRandom || Math.random)(); };               // an injected random source for tests
+  var state = tkInitial(), previous = null, level = DEFAULT_LEVEL, scores = emptyScores(), sounding = [];
+  var marks = $("marks"); marks.setAttribute("viewBox", "0 0 " + ST.width + " 20");
+  // Where the seven triads stand: after the key signature (seven sharps or flats at most), evenly to the right edge.
+  function chordX(d, sigCount) { var left = ST.left + Math.max(sigCount, 2) * 11 + 6, room = ST.width - left - ST.right, gap = room / 7; return left + gap * d + gap / 2; }
+  function drawChords() {
+    var sigCount = state.key ? ciSignature(state.key.sector, state.key.alt).length : 0;
+    if (state.key) ciDrawSignature(state.key.sector, state.key.alt, "Treble staff: the seven triads of " + ciKeyWords(state.key.sector, state.key.alt) + ", under its key signature"); else ciStaffBase();
+    while (marks.firstChild) marks.removeChild(marks.firstChild);
+    state.triads.forEach(function (t, d) {
+      var x = chordX(d, sigCount), mids = t.midis.map(function (mm, i) { return yOf(staffPos(mm, t.notes[i])); });
+      var cls = "chord" + (d === state.selected && state.phase === "asked" ? " sel" : "") + (state.done[d] ? " right" : state.phase === "answered" ? " shown" : "");
+      var g = el("g", { "class": cls, "data-degree": d + 1, tabindex: "0", role: "button", "aria-label": "Triad on degree " + (d + 1) + (state.done[d] ? ": " + t.words : "") }, staff);
+      el("rect", { "class": "hit", x: x - 15, y: 2, width: 30, height: ST.height - 4, rx: 4 }, g);
+      t.midis.forEach(function (mm, i) {
+        var pos = staffPos(mm, t.notes[i]);
+        ledgersOf(pos).forEach(function (lp) { el("line", { "class": "ledger", x1: x - ST.ledgerHalf, y1: yOf(lp), x2: x + ST.ledgerHalf, y2: yOf(lp) }, g); });
+        el("ellipse", { "class": "head", cx: x, cy: mids[i], rx: ST.headRx, ry: ST.headRy, transform: "rotate(-20 " + x + " " + mids[i] + ")" }, g);
+      });
+      g.addEventListener("click", function () { tap(d); });
+      g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(d); } });
+      if (state.done[d] || state.phase === "answered") { var tx = el("text", { "class": state.done[d] ? "" : "shown", x: x, y: 15 }, marks); tx.textContent = t.name; }
+    });
+  }
+  function renderAnswers() {
+    var a = $("answers"); a.textContent = "";
+    var d = state.selected, can = state.phase === "asked" && d >= 0 && !state.done[d];
+    TK_KINDS.forEach(function (id) {
+      var b = document.createElement("button"); b.type = "button"; b.setAttribute("data-kind", id); b.textContent = id; b.disabled = !can;
+      if (can && state.wrong[d].indexOf(id) >= 0) { b.classList.add("wrong"); b.textContent = id + " ×"; }
+      b.addEventListener("click", function () { say(id); });
+      a.appendChild(b);
+    });
+  }
+  function render(announce) {
+    for (var k in keys) keys[k].setAttribute("class", "key " + (isBlack(+k) ? "black" : "white") + (sounding.indexOf(+k) >= 0 ? " lit" : ""));
+    var key = state.key;
+    $("prompt").textContent = state.phase === "idle" ? "Press New key: a key and its seven triads will appear." : state.phase === "asked" ? "The triads of " + ciKeyTitle(key.sector, key.alt) + ". Tap a triad, then say its kind." : state.outcome === "solved" ? "All seven triads of " + ciKeyTitle(key.sector, key.alt) + " named." : "The triads of " + ciKeyTitle(key.sector, key.alt) + ": " + state.triads.map(function (t) { return t.name; }).join(" ") + ".";
+    $("hint").textContent = tkHint(state);
+    LEVELS.forEach(function (l) { $("level-" + l).setAttribute("aria-pressed", l === level ? "true" : "false"); });
+    $("counter").textContent = counterText(scores, level);
+    var board = $("board"), parts = boardText(scores); board.textContent = "";
+    parts.forEach(function (p, i) { var n = document.createElement(LEVELS[i] === level ? "b" : "span"); n.textContent = p; board.appendChild(n); if (i < parts.length - 1) board.appendChild(document.createTextNode(" · ")); });
+    board.setAttribute("aria-label", "Score of each level: " + parts.join(", "));
+    drawChords(); renderAnswers();
+    if (announce !== undefined) $("sr").textContent = announce;
+  }
+  var ctx = null;
+  function audio() { if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); } if (ctx.state === "suspended") ctx.resume(); return ctx; }
+  function playTriad(t) { var c = audio(); sounding = t.midis.filter(function (mm) { return mm >= LOW && mm <= HIGH; }); if (c) { var t0 = c.currentTime + 0.02; t.midis.forEach(function (mm) { pianoVoice(c, pianoBus(c), midiToHz(mm), t0, NOTE_LEN * 1.6, 0.8, 1); }); } }
+  function tap(d) {
+    if (state.phase === "idle") return;
+    state = tkSelect(state, d); var t = state.triads[d]; playTriad(t);
+    render(state.done[d] || state.phase === "answered" ? t.words + "." : "Triad on degree " + (d + 1) + ". Major, minor or diminished?");
+  }
+  function say(kind) {
+    var r = tkSay(state, kind); if (r.event === "ignored") return;
+    state = r.state; if (r.event === "solved") scores = bump(scores, state.key.level, 1, 0);
+    var t = state.triads[state.selected], left = state.triesLeft;
+    render(r.event === "right" ? "Yes: " + t.words + "." : r.event === "solved" ? "Yes: " + t.words + ". All seven named." : r.event === "gaveup" ? "Out of attempts. The triads are shown." : "Not " + kind + ". " + left + (left === 1 ? " attempt left." : " attempts left."));
+  }
+  $("next").addEventListener("click", function () {
+    var k = tkPick(rng, previous); previous = k; k = { sector: k.sector, alt: k.alt, level: level }; state = tkAsk(k, attemptsFor(level)); sounding = []; scores = bump(scores, level, 0, 1);
+    render("The triads of " + ciKeyWords(k.sector, k.alt) + ". " + attemptsFor(level) + (attemptsFor(level) === 1 ? " attempt." : " attempts."));
+  });
+  $("reset").addEventListener("click", function () { scores = emptyScores(); render("Score cleared."); });
+  LEVELS.forEach(function (l) {
+    var b = document.createElement("button"); b.type = "button"; b.id = "level-" + l; b.textContent = levelName(l);
+    b.addEventListener("click", function () { if (l === level) return; level = l; state = tkInitial(); sounding = []; render(levelName(l) + ": " + attemptsFor(l) + (attemptsFor(l) === 1 ? " attempt" : " attempts") + " a key. Press New key."); });
+    $("levels").appendChild(b);
+  });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -19,7 +19,7 @@ const g = (): any => pureOf(scriptOf(read()));
 const plain = (x: unknown): unknown => JSON.parse(JSON.stringify(x));          // the gadget's arrays come from another realm (vm): compare their JSON
 
 test('the bundle copy is exactly what the generator writes, and the piano voice block is the Scales player\'s, byte for byte', () => {
-  assert.deepEqual(TRIAD_FILES.map((f: { file: string }) => f.file), [FILE]);
+  assert.equal(TRIAD_FILES[0].file, FILE);          // 2026-12-03-1091 (deliberate): the list holds the other triad exercises too; this one is first
   assert.equal(read(), buildTriadGadget(BUNDLE, TRIAD_FILES[0]), 'regenerate: node scripts/dev/make-triad-gadgets.mjs --also assets/vaults/music-theory');
   const block = (h: string): string => { const a = h.indexOf('  // ==== piano voice BEGIN'), e = h.indexOf('  // ==== piano voice END'); assert.ok(a > 0 && e > a); return h.slice(a, h.indexOf('\n', e)); };
   assert.equal(block(read()), block(fs.readFileSync(path.join(BUNDLE, 'scales/resources/html/scale_player.html'), 'utf8')));

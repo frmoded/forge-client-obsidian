@@ -2,7 +2,8 @@
 // 2026-12-03-1088 - the triads chapter's exercise gadgets in REAL headless Chrome, in the shipped mount (a sandboxed iframe holding the file from a blob, as the renderer does): at 328, 360, 400, 700 and 800 px, the CONTENT
 // HEIGHT in every state (idle, asked, a wrong answer, answered, after a level change) is ONE height (the embed height the wizard writes), nothing scrolls either way, REAL mouse clicks (DevTools Input.dispatchMouseEvent at the
 // box of each button) on Play and on the answers, the real Web Audio graph asked for the notes (20 oscillators a piano note), no page error; light and dark shots.
-//   bash scripts/heavy-guard.sh --what triad-measure -- node scripts/dev/measure-triad-gadgets.mjs [--vault ~/projects/music-theory] [--out <dir>]        exit 0 = every verdict true
+// 2026-12-03-1091: also "Build the triads of a key" (seven stacked triads, each marked by REAL clicks); --only name|key measures one.
+//   bash scripts/heavy-guard.sh --what triad-measure -- node scripts/dev/measure-triad-gadgets.mjs [--vault ~/projects/music-theory] [--out <dir>] [--only name|key]        exit 0 = every verdict true
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -36,8 +37,9 @@ async function mount(file, width) {
   return { page, probe, press, height: () => probe('Math.ceil(document.body.getBoundingClientRect().height)'), hOverflow: () => probe('document.documentElement.scrollWidth - document.documentElement.clientWidth') };
 }
 const verdict = {}, numbers = { heights: {} };
+const ONLY = arg('--only', null); const want = (k) => !ONLY || ONLY === k;
 const FILE = 'triads/resources/html/triad_ear_name_the_triad.html';
-for (const width of [328, 360, 400, 700, 800]) {
+if (want('name')) for (const width of [328, 360, 400, 700, 800]) {
   const g = await mount(FILE, width); const tag = `name${width}`; const hs = {};
   const sample = async (label) => { hs[label] = await g.height(); if ((await g.hOverflow()) > 0) verdict[`${tag}_${label}_noSidewaysScroll`] = false; };
   await sample('idle');
@@ -69,6 +71,38 @@ for (const width of [328, 360, 400, 700, 800]) {
   if (width === 360) { await g.page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }); await sleep(150); verdict.name360_darkPage = await g.probe('(function(){ var c = getComputedStyle(document.body).backgroundColor.match(/\\d+/g).map(Number); return (0.2126*c[0]+0.7152*c[1]+0.0722*c[2])/255 < 0.2; })()'); }
   g.page.close();
 }
+
+// ---- 2026-12-03-1091: Build the triads of a key -------------------------------------------------------------------------------------------------------
+const KINDS = ['major', 'minor', 'minor', 'major', 'major', 'minor', 'diminished'];
+if (want('key')) for (const width of [328, 360, 400, 700, 800]) {
+  const g = await mount('triads/resources/html/triad_build_the_triads_of_a_key.html', width); const tag = `key${width}`; const hs = {};
+  const chord = async (d) => { await g.probe('[].forEach.call(document.querySelectorAll("#staff g.chord"), function (c, i) { c.setAttribute("data-m", i); })'); await g.press(`#staff g.chord[data-m="${d}"] ellipse`); };   // the index marks are the measure's own (re-set before each click: a render redraws the chords)
+  const sample = async (label) => { hs[label] = await g.height(); if ((await g.hOverflow()) > 0) verdict[`${tag}_${label}_noSidewaysScroll`] = false; };
+  await sample('idle');
+  await g.press('#next'); await sleep(200); await sample('asked');
+  verdict[`${tag}_sevenTriadsOfThreeHeads`] = (await g.probe('(function(){ var c = document.querySelectorAll("#staff g.chord"); return c.length === 7 && [].every.call(c, function (x) { return x.querySelectorAll("ellipse.head").length === 3; }); })()')) === true;
+  await g.page.ev('window.__hz.length = 0'); await chord(4); await sleep(300); await sample('selected');
+  const hz = await g.page.ev('window.__hz.length');
+  verdict[`${tag}_realClickOnATriadSoundsIt_(${hz} oscillators)`] = hz === 3 * 20;
+  const sel = await g.probe('[].map.call(document.querySelectorAll("#staff g.chord"), function (c, i) { return c.classList.contains("sel") ? i : -1; }).filter(function (i) { return i >= 0; }).join(",")');
+  await g.press('#answers button[data-kind="minor"]'); await sample('wrong');
+  const wrongMarked = /×$/.test(await g.probe('document.querySelector(\'#answers button[data-kind="minor"]\').textContent'));
+  for (let d = 0; d < 7; d++) { await chord(d); await g.press(`#answers button[data-kind="${KINDS[d]}"]`); }
+  await sample('solved');
+  const right = await g.probe('document.querySelectorAll("#staff g.chord.right").length'); const prompt = await g.probe('document.getElementById("prompt").textContent');
+  verdict[`${tag}_realClicksSelect_(${sel})_aWrongKindMarked_(${wrongMarked})_andAllSevenNamed_(${right})`] = sel === '4' && wrongMarked && right === 7 && /^All seven triads of .+ major named\.$/.test(prompt);
+  numbers[`${tag}_prompt`] = prompt;
+  await g.press('#level-hard'); await sample('levelHard');
+  const set = new Set(Object.values(hs)); numbers.heights[`key${width}`] = hs;
+  verdict[`${tag}_oneHeightInEveryState (${[...set].join(', ')} px)`] = set.size === 1;
+  await g.page.ev(`document.getElementById('f').style.height = '${Math.max(...set)}px'`); await sleep(150);
+  verdict[`${tag}_noScrollAtItsHeight`] = (await g.probe('document.documentElement.scrollHeight - document.documentElement.clientHeight')) <= 0;
+  verdict[`${tag}_noPageError`] = (await g.page.ev('window.__err.length')) === 0;
+  numbers[`${tag}_tallest`] = Math.max(...set);
+  if (width === 360) { await g.press('#next'); await chord(1); for (const scheme of ['light', 'dark']) { await g.page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }); await sleep(150); await g.page.shot(path.join(OUT, `triads-of-a-key-360-${scheme}.png`), { x: 0, y: 0, width: 360, height: Math.max(...set) }); } }
+  g.page.close();
+}
+
 console.log(JSON.stringify(numbers)); console.log(JSON.stringify(verdict, null, 1));
 const ok = Object.values(verdict).length > 0 && Object.values(verdict).every((v) => v === true);
 console.log(`${Object.keys(verdict).length} verdicts, ${ok ? 'all true' : 'NOT all true'}; shots in ${OUT}`);

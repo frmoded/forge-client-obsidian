@@ -159,6 +159,10 @@
     "title": "G major",
     "line": "The same recipe from G; the seventh note is F♯"
   },
+  "triads/resources/html/triad_build_the_triads_of_a_key.html": {
+    "title": "Build the triads of a key",
+    "line": "Seven triads on a staff: mark each one major, minor or diminished, in any order"
+  },
   "triads/resources/html/triad_ear_name_the_triad.html": {
     "title": "Play and name the triad",
     "line": "You hear a triad; name its kind: major, minor, diminished or augmented"

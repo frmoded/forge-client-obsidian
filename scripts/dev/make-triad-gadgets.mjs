@@ -16,14 +16,23 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../.
 const T = path.join(ROOT, 'scripts/dev/templates/triads');
 export const TRIAD_FILES = [
   { file: 'triads/resources/html/triad_ear_name_the_triad.html', template: 'name-the-triad.template.html' },                // the note `hearing triads`
+  { file: 'triads/resources/html/triad_build_the_triads_of_a_key.html', template: 'triads-of-a-key.template.html' },       // 2026-12-03-1091: the note `triads of a key`
 ];
+const CIRCLE = path.join(ROOT, 'scripts/dev/templates/circle');
 /** The gadget's text from its template: the piano voice of the Scales player in, the caption of captions.json in. Pure apart from reading the two inputs. */
 export function buildTriadGadget(vaultRoot, f) {
   const player = fs.readFileSync(path.join(vaultRoot, 'scales/resources/html/scale_player.html'), 'utf8');
-  const a = player.indexOf('  // ==== piano voice BEGIN'), e = player.indexOf('  // ==== piano voice END');
-  if (a < 0 || e < a) throw new Error('scale_player.html has no "piano voice" block');
-  const voice = player.slice(a, player.indexOf('\n', e));
-  const filled = fs.readFileSync(path.join(T, f.template), 'utf8').replace('@@PIANO_VOICE@@', () => voice);
+  const blockOf = (name) => { const a = player.indexOf(`  // ==== ${name} BEGIN`), e = player.indexOf(`  // ==== ${name} END`); if (a < 0 || e < a) throw new Error(`scale_player.html has no "${name}" block`); return player.slice(a, player.indexOf('\n', e)); };
+  // 2026-12-03-1091: the staff exercises also take the Scales player's prelude, scale core and scale view, and the circle exercises' circle core and staff block (scripts/dev/templates/circle), as make-circle-gadgets.mjs copies them
+  const prelude = () => { const a = player.indexOf('  var BASE = 60, LOW'), i = player.indexOf('  function isBlack', a); return player.slice(a, player.indexOf('\n', i)); };
+  const circle = (name) => fs.readFileSync(path.join(CIRCLE, name), 'utf8').replace(/\n$/, '');
+  const filled = fs.readFileSync(path.join(T, f.template), 'utf8')
+    .replace('@@PIANO_VOICE@@', () => blockOf('piano voice'))
+    .replace('@@PRELUDE@@', () => prelude().replace(/^  /, ''))
+    .replace('@@SCALE_CORE@@', () => blockOf('scale core'))
+    .replace('@@SCALE_VIEW@@', () => blockOf('scale view'))
+    .replace('@@CIRCLE_CORE@@', () => circle('circle-core.js'))
+    .replace('@@CIRCLE_STAFF@@', () => circle('circle-staff-view.js'))
   if (/@@\w+@@/.test(filled)) throw new Error(`${f.file}: a placeholder is left`);
   const captions = readCaptions(vaultRoot); if (!captions[f.file]) throw new Error(`captions.json has no entry for ${f.file}`);
   return withCaption(vaultRoot, f.file, filled, captions);
