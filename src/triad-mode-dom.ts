@@ -27,6 +27,8 @@ import {
 import { diatonicChords } from './diatonic-chords-core.ts';
 import { TRIAD_LEGEND, TRIAD_ROLES, degreeOfStaffIndex, scaleStaffIndexes, triadOfDegree, triadReadout } from './triad-mode-core.ts';
 import type { ScaleExplorerDeps, ScaleExplorerHandle } from './scale-explorer-dom.ts';
+import { GUITAR_FRETS, INSTRUMENT_TUNINGS, positionsOf } from './guitar-core.ts';
+import { mountGuitar, neckHostsFor } from './guitar-dom.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** A click this close (pixels) to a notehead's rendered box, and no closer to another, picks it. */
@@ -143,6 +145,21 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
     const mid = (centerXOf(keys, sc[0].midi) + centerXOf(keys, sc[7].midi)) / 2;
     scroller.scrollLeft = initialScrollLeft(mid, scroller.clientWidth ?? 0, total);
   };
+
+  // ---- 2026-12-03-1089: the necks (guitar, mandolin, lute, each in its own tuning) under the piano: the triad's three notes everywhere on the neck, the root marked; a dot sounds its note (as in the other modes) -------------
+  const necks = neckHostsFor(doc, options.show).map(({ instrument: i, host }) => {
+    root.appendChild(host);
+    return { tuning: INSTRUMENT_TUNINGS[i], view: mountGuitar(host, { tuning: INSTRUMENT_TUNINGS[i], onClick: (pos) => { deps.sound.play([{ midi: pos.midi, startMs: 0, durMs: 350 }], { onNoteOn: () => {}, onNoteOff: () => {}, onEnd: () => {} }); } }) };
+  });
+  const markNecks = (): void => {
+    if (necks.length === 0) return;
+    const t = triadOfDegree(tonic, scale, degree, options.octave);
+    const pcs = t.midis.map((m) => ((m % 12) + 12) % 12);
+    const roles = new Map<number, number>(pcs.map((pc, i) => [pc, Number(ROLE_NUMBERS[i])]));
+    const names = new Map<number, string>(pcs.map((pc, i) => [pc, [t.root, t.third, t.fifth][i]]));
+    for (const { tuning, view } of necks) view.setDots(positionsOf(pcs, GUITAR_FRETS, { root: pcs[0], degrees: roles, tuning }).map((p) => ({ ...p, label: options.labels === 'degrees' ? String(p.degree) : names.get(p.pc)! })));
+  };
+  const litMidis = new Set<number>();
 
   // ---- the triad's own staff, the readout and the legend --------------------------------------------------------------------------------------------------------------------------
   const triadStaffHost = options.show.staff && deps.renderStaff ? h('div', 'forge-scale-staff forge-triad-chord-staff') : null;
@@ -262,10 +279,10 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
     if (next === degree) return;
     stop();
     degree = next;
-    markChips(); markPiano(); markStaff(); updateText(); drawTriadStaff();
+    markChips(); markPiano(); markNecks(); markStaff(); updateText(); drawTriadStaff();
   }
   const redrawAll = (): void => {
-    updateText(); drawChips(); markPiano(); drawScaleStaff(); drawTriadStaff();
+    updateText(); drawChips(); markPiano(); markNecks(); drawScaleStaff(); drawTriadStaff();
     scrollToKey();
   };
 
@@ -296,8 +313,12 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
   }
 
   // ---- sound: only on a press of a Play button --------------------------------------------------------------------------------------------------------------------------------
-  const light = (midi: number, on: boolean): void => { keyEls.get(midi)?.classList.toggle('is-playing', on); };
-  const clearLit = (): void => { for (const k of keyEls.values()) k.classList.remove('is-playing'); };
+  const light = (midi: number, on: boolean): void => {
+    keyEls.get(midi)?.classList.toggle('is-playing', on);
+    if (on) litMidis.add(midi); else litMidis.delete(midi);
+    for (const n of necks) n.view.setLit(litMidis);
+  };
+  const clearLit = (): void => { for (const k of keyEls.values()) k.classList.remove('is-playing'); litMidis.clear(); for (const n of necks) n.view.setLit(litMidis); };
   const refreshButtons = (): void => {
     for (const { mode, label } of PLAYS) {
       const b = playButtons.get(mode);

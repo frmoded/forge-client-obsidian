@@ -3,13 +3,21 @@
 //
 // STRINGS ARE NUMBERED THE WAY GUITARISTS SAY THEM: string 1 is the thinnest (E4), string 6 the lowest (E2). (The widget indexes its tuning low to high, 0 = the low E; `stringNumber` converts.) chordShape is NOT here (not part of 1173).
 
-import { fretMidi, tuningById } from './input-widget-guitar-fretboard.ts';
+import { tuningById } from './input-widget-guitar-fretboard.ts';
 
 export const GUITAR_FRETS = 15;
 export const STANDARD_TUNING = tuningById('standard').strings;
 
+/** 2026-12-03-1089: the fretted instruments a forge-scale block can show, in the order they are drawn. */
+export const INSTRUMENTS = ['guitar', 'mandolin', 'lute'] as const;
+export type Instrument = (typeof INSTRUMENTS)[number];
+/** Open strings (courses), MIDI, LOW to HIGH: the guitar's standard tuning; the mandolin G3 D4 A4 E5 (four courses) and the lute G2 C3 F3 A3 D4 G4 (six courses), the tunings of the vault's mandolin and lute widgets. */
+export const INSTRUMENT_TUNINGS: Readonly<Record<Instrument, readonly number[]>> = { guitar: STANDARD_TUNING, mandolin: [55, 62, 69, 76], lute: [43, 48, 53, 57, 62, 67] };
+
 /** The widget's index (0 = the low E) -> the string number guitarists say (6 = the low E, 1 = the high E). */
 export function stringNumber(index: number): number { return STANDARD_TUNING.length - index; }
+/** 2026-12-03-1089: the same on a neck of `courses` strings or courses (a mandolin: 4). Its own function, so `[...].map(stringNumber)` keeps meaning the guitar. */
+export function courseNumber(index: number, courses: number): number { return courses - index; }
 /** and back. */
 export function stringIndex(stringNo: number): number { return STANDARD_TUNING.length - stringNo; }
 
@@ -41,6 +49,8 @@ export interface PositionsOptions {
   root?: number | null;
   /** The degree to report for a pitch class (the scale's degree, the chord tone's number); default: its order of appearance, 1-based. */
   degrees?: ReadonlyMap<number, number>;
+  /** 2026-12-03-1089: the open strings (courses), MIDI, low to high; default the guitar's standard tuning. */
+  tuning?: readonly number[];
 }
 
 /**
@@ -52,22 +62,23 @@ export function positionsOf(input: readonly (string | number)[], frets = GUITAR_
   for (const x of input) { const pc = pitchClassOf(x); if (!order.includes(pc)) order.push(pc); }
   const root = opts.root === undefined ? (order.length > 0 ? order[0] : null) : opts.root;
   const out: GuitarPosition[] = [];
-  STANDARD_TUNING.forEach((_open, idx) => {
+  const tuning = opts.tuning ?? STANDARD_TUNING;
+  tuning.forEach((open, idx) => {
     for (let fret = 0; fret <= frets; fret++) {
-      const midi = fretMidi(tuningById('standard'), idx, fret);
+      const midi = open + fret;
       const pc = midi % 12;
       const i = order.indexOf(pc);
       if (i < 0) continue;
-      out.push({ string: stringNumber(idx), fret, midi, pc, isRoot: root !== null && pc === root, degree: opts.degrees?.get(pc) ?? i + 1 });
+      out.push({ string: courseNumber(idx, tuning.length), fret, midi, pc, isRoot: root !== null && pc === root, degree: opts.degrees?.get(pc) ?? i + 1 });
     }
   });
   return out;                                              // built string 6 to 1, frets ascending: already in order
 }
 
 /** Every position that sounds exactly `midi` (one pitch has several: E3 lies on three strings, middle C on four). */
-export function positionsOfMidi(midi: number, frets = GUITAR_FRETS): { string: number; fret: number }[] {
+export function positionsOfMidi(midi: number, frets = GUITAR_FRETS, tuning: readonly number[] = STANDARD_TUNING): { string: number; fret: number }[] {
   const out: { string: number; fret: number }[] = [];
-  STANDARD_TUNING.forEach((open, idx) => { const fret = midi - open; if (fret >= 0 && fret <= frets) out.push({ string: stringNumber(idx), fret }); });
+  tuning.forEach((open, idx) => { const fret = midi - open; if (fret >= 0 && fret <= frets) out.push({ string: courseNumber(idx, tuning.length), fret }); });
   return out;                                              // string 6 to 1
 }
 

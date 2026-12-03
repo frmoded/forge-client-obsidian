@@ -10,7 +10,7 @@ const refused = (source: string, re: RegExp) => { const r = parseScaleExplorerSo
 
 test('`mode: triad` alone is the defaults: C major, octave 4, degree 1, controls on, the piano and the staff, and none of the other rows', () => {
   const o = good('mode: triad');
-  assert.deepEqual(o, { tonic: 'C', scale: 'major', octave: 4, mode: 'triad', degree: 1, controls: true, chord: 'major', labels: 'names', tab: false, show: { piano: true, staff: true, numbers: false, diatonic: false, guitar: false, intervals: false } });
+  assert.deepEqual(o, { tonic: 'C', scale: 'major', octave: 4, mode: 'triad', degree: 1, controls: true, chord: 'major', labels: 'names', tab: false, show: { piano: true, staff: true, numbers: false, diatonic: false, guitar: false, intervals: false, mandolin: false, lute: false } });
 });
 
 test('every triad option, in any order, case-insensitive: tonic, scale, octave, degree, controls', () => {
@@ -20,14 +20,15 @@ test('every triad option, in any order, case-insensitive: tonic, scale, octave, 
 });
 
 test('`show` may list piano and staff (either or both); the rest of the block still parses', () => {
-  assert.deepEqual(good('mode: triad\nshow: piano').show, { piano: true, staff: false, numbers: false, diatonic: false, guitar: false, intervals: false });
-  assert.deepEqual(good('mode: triad\nshow: staff').show, { piano: false, staff: true, numbers: false, diatonic: false, guitar: false, intervals: false });
+  assert.deepEqual(good('mode: triad\nshow: piano').show, { piano: true, staff: false, numbers: false, diatonic: false, guitar: false, intervals: false, mandolin: false, lute: false });
+  assert.deepEqual(good('mode: triad\nshow: staff').show, { piano: false, staff: true, numbers: false, diatonic: false, guitar: false, intervals: false, mandolin: false, lute: false });
   assert.equal(good('mode: triad\nshow: Piano, Staff').show.piano, true);
 });
 
 test('triad mode refuses what belongs to the other modes, each in one sentence that names it', () => {
   refused('mode: triad\nshow: piano, staff, diatonic', /show: "diatonic" is the row of chords you click in free mode, so it is not available in mode: triad/);
-  refused('mode: triad\nshow: piano, guitar', /show: "guitar" is the guitar neck of the other modes, so it is not available in mode: triad/);
+  // 2026-12-03-1089: guitar is no longer refused in mode: triad (the necks came to it: src/neck-tuning-1089.test.ts); the tab did not
+  refused('mode: triad\nshow: piano, guitar\ntab: yes', /"tab: yes" writes the tab of a played run; mode: triad has none/);
   refused('mode: triad\nshow: piano, intervals', /show: "intervals" is the interval pattern of a scale, so it is not available in mode: triad/);
   refused('mode: triad\nshow: piano, numbers', /show: "numbers" is the degree numbers of a scale on the piano, so it is not available in mode: triad/);
   refused('mode: triad\nchord: minor', /"chord" picks the quality of a chord in mode: chord; in mode: triad the triad comes from the scale and the picked note/);

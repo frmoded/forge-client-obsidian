@@ -3,13 +3,37 @@
 // The geometry is input-widget-guitar-fretboard.ts's own (buildFretboard: each position's dot centre and hit rectangle; fretboardWidth; FRETBOARD_HEIGHT), not a copy: 164 px tall for six strings, the drawing of the strings, wires and inlays is here
 // (that widget draws them inside its own render()). No `obsidian`, no engine.
 
-import { FRETBOARD_HEIGHT, STRING_COUNT, buildFretboard, fretboardWidth } from './input-widget-guitar-fretboard.ts';
+import { FRETBOARD_HEIGHT, buildFretboard, fretboardHeightFor, fretboardWidth } from './input-widget-guitar-fretboard.ts';
 import { midiToPitchName } from './input-widget-piano.ts';
-import { DOUBLE_INLAY_FRET, GUITAR_FRETS, INLAY_FRETS, STANDARD_TUNING, stringNumber } from './guitar-core.ts';
+import { DOUBLE_INLAY_FRET, GUITAR_FRETS, INLAY_FRETS, INSTRUMENTS, STANDARD_TUNING, courseNumber, type Instrument } from './guitar-core.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** The neck's height in px (the widget's: 20 + 5 x 24 + 24). */
 export const GUITAR_HEIGHT = FRETBOARD_HEIGHT;
+/** 2026-12-03-1089: the height of a neck with this many courses (four: 116 px, six: 164 px). */
+export function neckHeight(courses: number): number { return fretboardHeightFor(courses); }
+
+/** 2026-12-03-1089: the host of one neck in a forge-scale block. The guitar's is the one it always was (class forge-scale-guitar, no attribute: its views stay byte-identical); a mandolin or lute host also carries
+ *  forge-scale-<instrument> and data-instrument. */
+export function neckHost(doc: Document, instrument: Instrument): HTMLDivElement {
+  const d = doc.createElement('div');
+  d.className = instrument === 'guitar' ? 'forge-scale-guitar' : `forge-scale-guitar forge-scale-${instrument}`;
+  if (instrument !== 'guitar') d.setAttribute('data-instrument', instrument);
+  return d;
+}
+
+const NECK_NAMES: Readonly<Record<Instrument, string>> = { guitar: 'Guitar', mandolin: 'Mandolin', lute: 'Lute' };
+/** The hosts of the necks a block shows, in the order guitar, mandolin, lute. When a mandolin or a lute is among them each neck carries its name on a line above it (the drawings look alike); a guitar alone has none,
+ *  so the guitar-only views stay byte-identical. The caller appends each host and mounts its neck. */
+export function neckHostsFor(doc: Document, show: Readonly<Record<Instrument, boolean>>): { instrument: Instrument; host: HTMLDivElement }[] {
+  const list = INSTRUMENTS.filter((i) => show[i]);
+  const named = list.some((i) => i !== 'guitar');
+  return list.map((instrument) => {
+    const host = neckHost(doc, instrument);
+    if (named) { const n = doc.createElement('div'); n.className = 'forge-scale-neck-name'; n.textContent = NECK_NAMES[instrument]; host.appendChild(n); }
+    return { instrument, host };
+  });
+}
 
 export interface GuitarDot {
   string: number;
@@ -39,21 +63,26 @@ export interface GuitarOptions {
   frets?: number;
   /** Free mode: every intersection is clickable (a transparent hit rectangle), not only the dots. */
   clickAll?: boolean;
+  /** 2026-12-03-1089: the open strings (courses), MIDI, low to high; default the guitar's standard tuning. The number of lines drawn is its length. */
+  tuning?: readonly number[];
   onClick(pos: GuitarClick): void;
 }
 
 export function mountGuitar(host: HTMLElement, opts: GuitarOptions): GuitarView {
   const doc = host.ownerDocument;
   const frets = opts.frets ?? GUITAR_FRETS;
-  const cells = buildFretboard(frets + 1);
+  const tuning = opts.tuning ?? STANDARD_TUNING;
+  const courses = tuning.length;
+  const height = neckHeight(courses);
+  const cells = buildFretboard(frets + 1, courses);
   const width = fretboardWidth(frets + 1);
   const scroller = doc.createElement('div');
   scroller.className = 'forge-piano-scroller forge-guitar-scroller';
   const svg = doc.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('class', `forge-guitar-svg forge-scale-guitar-svg${opts.clickAll ? ' is-clickall' : ''}`);
   svg.setAttribute('width', String(width));
-  svg.setAttribute('height', String(GUITAR_HEIGHT));
-  svg.setAttribute('viewBox', `0 0 ${width} ${GUITAR_HEIGHT}`);
+  svg.setAttribute('height', String(height));
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   scroller.appendChild(svg);
   host.appendChild(scroller);
 
@@ -86,21 +115,21 @@ export function mountGuitar(host: HTMLElement, opts: GuitarOptions): GuitarView 
       svg.appendChild(el('circle', { cx: String(x), cy: String(mid + 24), r: '4', class: 'forge-guitar-inlay' }));
     } else svg.appendChild(el('circle', { cx: String(x), cy: String(mid), r: '4', class: 'forge-guitar-inlay' }));
   }
-  STANDARD_TUNING.forEach((openMidi, idx) => {
+  tuning.forEach((openMidi, idx) => {
     const c = open.find((x) => x.string === idx)!;
     svg.appendChild(el('text', { x: String(c.x + 6), y: String(c.cy + 4), class: 'forge-guitar-open-label' }, midiToPitchName(openMidi).replace(/\d+$/, '')));
   });
-  if (open.length !== STRING_COUNT) throw new Error('guitar-dom: the widget geometry has an unexpected number of strings');
+  if (open.length !== courses) throw new Error('guitar-dom: the geometry does not have one line per course of the tuning');
 
   // ---- hit cells (free mode) and dots ------------------------------------------------------------------------------------------------------------------------------------------------
-  const cellOf = (stringNo: number, fret: number) => cells.find((c) => stringNumber(c.string) === stringNo && c.fret === fret)!;
+  const cellOf = (stringNo: number, fret: number) => cells.find((c) => courseNumber(c.string, courses) === stringNo && c.fret === fret)!;
   const dotGroup = el('g', { class: 'forge-guitar-dots' });
   if (opts.clickAll) {
     const hits = el('g', { class: 'forge-guitar-hits' });
     for (const c of cells) {
-      const midi = STANDARD_TUNING[c.string] + c.fret;
-      const r = el('rect', { x: String(c.x), y: String(c.y), width: String(c.w), height: String(c.h), class: 'forge-guitar-hit', 'data-string': String(stringNumber(c.string)), 'data-fret': String(c.fret), 'data-midi': String(midi) });
-      r.addEventListener('click', () => { opts.onClick({ string: stringNumber(c.string), fret: c.fret, midi }); });
+      const midi = tuning[c.string] + c.fret;
+      const r = el('rect', { x: String(c.x), y: String(c.y), width: String(c.w), height: String(c.h), class: 'forge-guitar-hit', 'data-string': String(courseNumber(c.string, courses)), 'data-fret': String(c.fret), 'data-midi': String(midi) });
+      r.addEventListener('click', () => { opts.onClick({ string: courseNumber(c.string, courses), fret: c.fret, midi }); });
       hits.appendChild(r);
     }
     svg.appendChild(hits);

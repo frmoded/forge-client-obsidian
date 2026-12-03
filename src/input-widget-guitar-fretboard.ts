@@ -101,6 +101,9 @@ const FRET_NUM_H = 24;
 export const FRETBOARD_HEIGHT =
   TOP + (STRING_COUNT - 1) * STRING_GAP + FRET_NUM_H;
 
+/** 2026-12-03-1089: the height of a neck with this many strings or courses (six: FRETBOARD_HEIGHT). */
+export function fretboardHeightFor(stringCount: number): number { return TOP + (stringCount - 1) * STRING_GAP + FRET_NUM_H; }
+
 /** Standard inlay positions. Cosmetic, but their absence is the first
  *  thing a guitarist notices — they are how you find fret 7 without
  *  counting. */
@@ -129,10 +132,10 @@ export interface FretCell {
  * out. The data keeps low-to-high indexing so the tuning arrays read in
  * the order people say them ("E A D G B E").
  */
-export function buildFretboard(fretCount = DEFAULT_FRET_COUNT): FretCell[] {
+export function buildFretboard(fretCount = DEFAULT_FRET_COUNT, stringCount = STRING_COUNT): FretCell[] {
   const cells: FretCell[] = [];
-  for (let s = 0; s < STRING_COUNT; s++) {
-    const cy = TOP + (STRING_COUNT - 1 - s) * STRING_GAP;
+  for (let s = 0; s < stringCount; s++) {
+    const cy = TOP + (stringCount - 1 - s) * STRING_GAP;   // 2026-12-03-1089: a neck of any number of courses (the mandolin's four); the widget keeps six
     for (let f = 0; f < fretCount; f++) {
       const x = f === 0 ? LABEL_W : NUT_X + (f - 1) * FRET_W;
       const w = f === 0 ? NUT_X - LABEL_W : FRET_W;

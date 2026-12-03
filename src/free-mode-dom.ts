@@ -9,8 +9,8 @@ import { KEYBOARD_HEIGHT, buildKeyboard, centerXOf, initialScrollLeft, keyboardW
 import { stackedMusicXML } from './chord-names-core.ts';
 import { diatonicChords, keyName } from './diatonic-chords-core.ts';
 import { clefFor, freeReadout, pickedNotes, spellInKey, toggleKey } from './free-mode-core.ts';
-import { GUITAR_FRETS, positionsOf, positionsOfMidi, tabForRun, tabText } from './guitar-core.ts';
-import { mountGuitar, type GuitarDot } from './guitar-dom.ts';
+import { GUITAR_FRETS, INSTRUMENT_TUNINGS, positionsOf, positionsOfMidi, tabForRun, tabText } from './guitar-core.ts';
+import { mountGuitar, neckHostsFor, type GuitarDot } from './guitar-dom.ts';
 import {
   SCALE_TYPES,
   SCALE_TYPE_LABELS,
@@ -94,10 +94,10 @@ export function mountFreeMode(el: HTMLElement, options: ScaleExplorerOptions, de
   const rowHost = options.show.diatonic ? h('div', 'forge-scale-diatonic') : null;
   if (rowHost) root.appendChild(rowHost);
   // 2026-11-04-1173: the guitar neck (every intersection clickable: a click toggles that PITCH like a piano key; a pitch has several dots, they all light) and the one-line tab of the picked notes.
-  const guitarHost = options.show.guitar ? h('div', 'forge-scale-guitar') : null;
-  if (guitarHost) root.appendChild(guitarHost);
+  // 2026-12-03-1089: and the mandolin and the lute, each its own neck in its own tuning (guitar, mandolin, lute; the tab stays under the guitar).
   const tabHost = options.show.guitar && options.tab ? h('div', 'forge-scale-tab') : null;
-  if (tabHost) root.appendChild(tabHost);
+  const neckHosts = neckHostsFor(doc, options.show);
+  for (const n of neckHosts) { root.appendChild(n.host); if (n.instrument === 'guitar' && tabHost) root.appendChild(tabHost); }
   const staffHost = options.show.staff && deps.renderStaff ? h('div', 'forge-scale-staff') : null;
   if (staffHost) root.appendChild(staffHost);
 
@@ -191,24 +191,26 @@ export function mountFreeMode(el: HTMLElement, options: ScaleExplorerOptions, de
     rowHost.appendChild(sw);
   };
 
-  const guitar = guitarHost ? mountGuitar(guitarHost, { clickAll: true, onClick: (pos) => { toggle(pos.midi); } }) : null;
+  const necks = neckHosts.map((n) => ({ tuning: INSTRUMENT_TUNINGS[n.instrument], view: mountGuitar(n.host, { clickAll: true, tuning: INSTRUMENT_TUNINGS[n.instrument], onClick: (pos) => { toggle(pos.midi); } }) }));
   /** The key's notes everywhere on the neck (tinted), the root larger; plus a dot for each picked pitch that is not a note of the key; every dot of a picked pitch is lit. */
   const refreshGuitar = (): void => {
-    if (!guitar) return;
+    if (necks.length === 0) return;
     const key = { tonic, scale };
     const sc = scaleNotes(tonic, scale, options.octave).slice(0, 7);
     const names = new Map<number, string>(sc.map((n) => [((n.midi % 12) + 12) % 12, n.name.replace(/\d+$/, '')]));
     const degrees = new Map<number, number>(sc.map((n) => [((n.midi % 12) + 12) % 12, n.degree]));
     const rootPc = ((sc[0].midi % 12) + 12) % 12;
     const labelOf = (pc: number, midi: number): string => (options.labels === 'degrees' ? (degrees.has(pc) ? String(degrees.get(pc)) : '') : (names.get(pc) ?? spellInKey(midi, key).replace(/\d+$/, '')));
-    const dots: GuitarDot[] = positionsOf(sc.map((n) => n.name), GUITAR_FRETS, { root: rootPc, degrees }).map((p) => ({ string: p.string, fret: p.fret, midi: p.midi, pc: p.pc, isRoot: p.isRoot, label: labelOf(p.pc, p.midi), tint: true }));
-    for (const m of picked) {
-      const pc = ((m % 12) + 12) % 12;
-      if (degrees.has(pc)) continue;
-      for (const pos of positionsOfMidi(m)) dots.push({ string: pos.string, fret: pos.fret, midi: m, pc, isRoot: false, label: labelOf(pc, m), tint: false });
+    for (const { tuning, view } of necks) {
+      const dots: GuitarDot[] = positionsOf(sc.map((n) => n.name), GUITAR_FRETS, { root: rootPc, degrees, tuning }).map((p) => ({ string: p.string, fret: p.fret, midi: p.midi, pc: p.pc, isRoot: p.isRoot, label: labelOf(p.pc, p.midi), tint: true }));
+      for (const m of picked) {
+        const pc = ((m % 12) + 12) % 12;
+        if (degrees.has(pc)) continue;
+        for (const pos of positionsOfMidi(m, GUITAR_FRETS, tuning)) dots.push({ string: pos.string, fret: pos.fret, midi: m, pc, isRoot: false, label: labelOf(pc, m), tint: false });
+      }
+      view.setDots(dots);
+      view.setPicked(new Set(picked));
     }
-    guitar.setDots(dots);
-    guitar.setPicked(new Set(picked));
     if (tabHost) tabHost.textContent = tabText(tabForRun(picked));
   };
 

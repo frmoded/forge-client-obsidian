@@ -1672,6 +1672,12 @@
 .forge-scale-guitar {
   margin: 6px 0;
 }
+/* 2026-12-03-1089: the name above each neck when a block shows a mandolin or a lute (the drawings look alike). */
+.forge-scale-neck-name {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 0 0 2px 2px;
+}
 
 .forge-guitar-hit {
   fill: transparent;

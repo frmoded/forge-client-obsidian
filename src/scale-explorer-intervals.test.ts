@@ -79,7 +79,7 @@ test('chord and free mode never show it: off by default, and listing it there is
 });
 
 test('the parser still refuses what it refused: an unknown part, an empty list, numbers without piano', () => {
-  for (const [source, re] of [['show: banjo', /show lists piano, staff, numbers, diatonic, guitar and intervals \(got "banjo"/], ['show:', /show must list what to show: piano, staff, numbers, diatonic, guitar, intervals/], ['show: numbers', /"numbers" labels the piano keys/]] as const) {
+  for (const [source, re] of [['show: banjo', /show lists piano, staff, numbers, diatonic, guitar, mandolin, lute and intervals \(got "banjo"/], ['show:', /show must list what to show: piano, staff, numbers, diatonic, guitar, mandolin, lute, intervals/], ['show: numbers', /"numbers" labels the piano keys/]] as const) {
     const r = parseScaleExplorerSource(source);
     assert.ok(!r.ok && re.test(r.message), `${source}: ${r.ok ? 'ok' : r.message}`);
   }

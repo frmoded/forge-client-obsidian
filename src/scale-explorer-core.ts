@@ -80,13 +80,14 @@ const STEP_FIFTHS: Record<Step, number> = { F: -1, C: 0, G: 1, D: 2, A: 3, E: 4,
 const SHARP_ORDER: readonly Step[] = ['F', 'C', 'G', 'D', 'A', 'E', 'B'];
 const FLAT_ORDER: readonly Step[] = ['B', 'E', 'A', 'D', 'G', 'C', 'F'];
 
-export interface ScaleShow { piano: boolean; staff: boolean; numbers: boolean; diatonic: boolean; guitar: boolean; intervals: boolean }
+/** 2026-12-03-1089: mandolin and lute are necks like the guitar (guitar-core.ts INSTRUMENTS), drawn in that order under the piano. */
+export interface ScaleShow { piano: boolean; staff: boolean; numbers: boolean; diatonic: boolean; guitar: boolean; intervals: boolean; mandolin: boolean; lute: boolean }
 /** What a guitar dot shows: the scale degree / the chord tone's number, or the note name. */
 export type GuitarLabels = 'degrees' | 'names';
 export type ExplorerMode = 'scale' | 'chord' | 'free' | 'triad';
 export interface ScaleExplorerOptions { tonic: string; scale: ScaleType; octave: number; show: ScaleShow; controls: boolean; mode: ExplorerMode; chord: ChordQuality; labels: GuitarLabels; tab: boolean; degree: number }
 
-export const DEFAULT_SCALE_OPTIONS: ScaleExplorerOptions = { tonic: 'C', scale: 'major', octave: 4, show: { piano: true, staff: true, numbers: true, diatonic: false, guitar: false, intervals: true }, controls: true, mode: 'scale', chord: 'major', labels: 'degrees', tab: false, degree: 1 };
+export const DEFAULT_SCALE_OPTIONS: ScaleExplorerOptions = { tonic: 'C', scale: 'major', octave: 4, show: { piano: true, staff: true, numbers: true, diatonic: false, guitar: false, intervals: true, mandolin: false, lute: false }, controls: true, mode: 'scale', chord: 'major', labels: 'degrees', tab: false, degree: 1 };
 
 export const MIN_OCTAVE = 1;
 export const MAX_OCTAVE = 6;
@@ -162,10 +163,10 @@ export function parseScaleExplorerSource(source: string): ScaleExplorerParse {
       out.octave = n;
     } else if (key === 'show') {
       const parts = value.split(',').map((p) => p.trim().toLowerCase()).filter((p) => p !== '');
-      if (parts.length === 0) return bad(`show must list what to show: piano, staff, numbers, diatonic, guitar, intervals (got "${value}").`);
-      const show: ScaleShow = { piano: false, staff: false, numbers: false, diatonic: false, guitar: false, intervals: false };
+      if (parts.length === 0) return bad(`show must list what to show: piano, staff, numbers, diatonic, guitar, mandolin, lute, intervals (got "${value}").`);
+      const show: ScaleShow = { piano: false, staff: false, numbers: false, diatonic: false, guitar: false, intervals: false, mandolin: false, lute: false };
       for (const p of parts) {
-        if (p !== 'piano' && p !== 'staff' && p !== 'numbers' && p !== 'diatonic' && p !== 'guitar' && p !== 'intervals') return bad(`show lists piano, staff, numbers, diatonic, guitar and intervals (got "${p}" in "${value}").`);
+        if (p !== 'piano' && p !== 'staff' && p !== 'numbers' && p !== 'diatonic' && p !== 'guitar' && p !== 'mandolin' && p !== 'lute' && p !== 'intervals') return bad(`show lists piano, staff, numbers, diatonic, guitar, mandolin, lute and intervals (got "${p}" in "${value}").`);
         show[p] = true;
       }
       if (show.numbers && !show.piano) return bad('show: "numbers" labels the piano keys, so it needs "piano" too.');
@@ -178,16 +179,17 @@ export function parseScaleExplorerSource(source: string): ScaleExplorerParse {
       else return bad(`controls must be yes or no (got "${value}").`);
     }
   }
-  if (seen.has('labels') && !out.show.guitar) return bad('"labels" names what the guitar dots show, so "show" must include "guitar".');
+  if (seen.has('labels') && !out.show.guitar && !out.show.mandolin && !out.show.lute) return bad('"labels" names what the dots on a neck show, so "show" must include guitar, mandolin or lute.');
   if (out.tab && !out.show.guitar) return bad('"tab: yes" writes the tab under the guitar, so "show" must include "guitar".');
   // 2026-11-05-1188: `mode: triad` - the scale as a score, a note picked from it, the triad of that note on the piano and on its own staff. `show` may list piano and staff only (the default is both); the rows and views of the other modes are refused in one sentence each.
   if (seen.has('degree') && out.mode !== 'triad') return bad('"degree" picks the root of a triad, so the block needs "mode: triad".');
   if (out.mode === 'triad') {
-    if (!seen.has('show')) out.show = { piano: true, staff: true, numbers: false, diatonic: false, guitar: false, intervals: false };
-    for (const [part, why] of [['diatonic', 'the row of chords you click in free mode'], ['guitar', 'the guitar neck of the other modes'], ['intervals', 'the interval pattern of a scale'], ['numbers', 'the degree numbers of a scale on the piano']] as const) {
-      if (out.show[part]) return bad(`show: "${part}" is ${why}, so it is not available in mode: triad (show lists piano and staff there).`);
+    if (!seen.has('show')) out.show = { piano: true, staff: true, numbers: false, diatonic: false, guitar: false, intervals: false, mandolin: false, lute: false };
+    for (const [part, why] of [['diatonic', 'the row of chords you click in free mode'], ['intervals', 'the interval pattern of a scale'], ['numbers', 'the degree numbers of a scale on the piano']] as const) {
+      if (out.show[part]) return bad(`show: "${part}" is ${why}, so it is not available in mode: triad (show lists piano, staff, guitar, mandolin and lute there).`);
     }
     if (seen.has('chord')) return bad('"chord" picks the quality of a chord in mode: chord; in mode: triad the triad comes from the scale and the picked note.');
+    if (out.tab) return bad('"tab: yes" writes the tab of a played run; mode: triad has none (the necks show the triad\'s three notes).');   // 2026-12-03-1089: the necks came to triad mode, the tab did not
   }
   // 2026-11-05-1185: the interval pattern is a SCALE row. With no `show:` line it is on in scale mode (the default picture) and off in chord and free mode; a `show:` line lists what to show, so it is off unless listed - and listing it in chord or free mode is an error.
   if (!seen.has('show') && out.mode !== 'scale') out.show.intervals = false;

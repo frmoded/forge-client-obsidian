@@ -8,8 +8,8 @@ import { setSrLabel } from './sr-label-core.ts';
 import { KEYBOARD_HEIGHT, buildKeyboard, centerXOf, initialScrollLeft, keyboardWidth } from './input-widget-piano.ts';
 import { mountFreeMode } from './free-mode-dom.ts';
 import { mountTriadMode } from './triad-mode-dom.ts';
-import { GUITAR_FRETS, positionsOf, tabForRun, tabText } from './guitar-core.ts';
-import { mountGuitar } from './guitar-dom.ts';
+import { GUITAR_FRETS, INSTRUMENT_TUNINGS, positionsOf, tabForRun, tabText } from './guitar-core.ts';
+import { mountGuitar, neckHostsFor } from './guitar-dom.ts';
 import { CHORD_QUALITIES, CHORD_QUALITY_LABELS, chordMusicXML, chordNotes, chordRootName, chordRootNamesFor, nameChord, type ChordQuality } from './chord-names-core.ts';
 import {
   SCALE_TYPES,
@@ -177,14 +177,14 @@ export function mountScaleExplorer(el: HTMLElement, options: ScaleExplorerOption
   const intervalsHost = !chordMode && options.show.intervals ? h('div', 'forge-scale-intervals') : null;
   if (intervalsHost) root.appendChild(intervalsHost);
   // 2026-11-04-1173: the guitar fretboard under the piano (or alone), and the one-line tab of the played run under it. Absent unless `show: guitar`: scale and chord mode without it are byte-identical.
-  const guitarHost = options.show.guitar ? h('div', 'forge-scale-guitar') : null;
-  if (guitarHost) root.appendChild(guitarHost);
+  // 2026-12-03-1089: and the mandolin and the lute, each its own neck in its own tuning, in the order guitar, mandolin, lute (the tab stays under the guitar).
   const tabHost = options.show.guitar && options.tab ? h('div', 'forge-scale-tab') : null;
-  if (tabHost) root.appendChild(tabHost);
+  const neckHosts = neckHostsFor(doc, options.show);
+  for (const n of neckHosts) { root.appendChild(n.host); if (n.instrument === 'guitar' && tabHost) root.appendChild(tabHost); }
   const staffHost = options.show.staff && deps.renderStaff ? h('div', 'forge-scale-staff') : null;
   if (staffHost) root.appendChild(staffHost);
   const litMidis = new Set<number>();
-  const guitar = guitarHost ? mountGuitar(guitarHost, { onClick: (pos) => { deps.sound.play([{ midi: pos.midi, startMs: 0, durMs: 350 }], { onNoteOn: () => {}, onNoteOff: () => {}, onEnd: () => {} }); } }) : null;
+  const necks = neckHosts.map((n) => ({ tuning: INSTRUMENT_TUNINGS[n.instrument], view: mountGuitar(n.host, { tuning: INSTRUMENT_TUNINGS[n.instrument], onClick: (pos) => { deps.sound.play([{ midi: pos.midi, startMs: 0, durMs: 350 }], { onNoteOn: () => {}, onNoteOff: () => {}, onEnd: () => {} }); } }) }));
 
   // ---- drawing -----------------------------------------------------------------------------------------------------------------------------------------------
   let notes: ScaleNote[] = [];
@@ -282,7 +282,7 @@ export function mountScaleExplorer(el: HTMLElement, options: ScaleExplorerOption
   };
 
   const drawGuitar = (): void => {
-    if (!guitar) return;
+    if (necks.length === 0) return;
     const names = new Map<number, string>();
     const degrees = new Map<number, number>();
     for (const n of notes) {
@@ -290,7 +290,7 @@ export function mountScaleExplorer(el: HTMLElement, options: ScaleExplorerOption
       if (!names.has(pc)) { names.set(pc, n.name.replace(/\d+$/, '')); degrees.set(pc, n.degree); }   // the first note of a pitch class: the octave note is degree 1 again
     }
     const rootPc = ((notes[0].midi % 12) + 12) % 12;
-    guitar.setDots(positionsOf(notes.map((n) => n.name), GUITAR_FRETS, { root: rootPc, degrees }).map((p) => ({ ...p, label: options.labels === 'degrees' ? String(p.degree) : names.get(p.pc)! })));
+    for (const { tuning, view } of necks) view.setDots(positionsOf(notes.map((n) => n.name), GUITAR_FRETS, { root: rootPc, degrees, tuning }).map((p) => ({ ...p, label: options.labels === 'degrees' ? String(p.degree) : names.get(p.pc)! })));
     if (tabHost) tabHost.textContent = tabText(tabForRun(notes.map((n) => n.midi)));
   };
 
@@ -317,9 +317,9 @@ export function mountScaleExplorer(el: HTMLElement, options: ScaleExplorerOption
   const light = (midi: number, on: boolean): void => {
     keyEls.get(midi)?.classList.toggle('is-playing', on);
     if (on) litMidis.add(midi); else litMidis.delete(midi);
-    guitar?.setLit(litMidis);
+    for (const n of necks) n.view.setLit(litMidis);
   };
-  const clearLit = (): void => { for (const k of keyEls.values()) k.classList.remove('is-playing'); litMidis.clear(); guitar?.setLit(litMidis); };
+  const clearLit = (): void => { for (const k of keyEls.values()) k.classList.remove('is-playing'); litMidis.clear(); for (const n of necks) n.view.setLit(litMidis); };
 
   const refreshButtons = (): void => {
     for (const { mode, label } of PLAY_MODES) {
