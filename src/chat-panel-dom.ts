@@ -162,6 +162,7 @@ export function mountChatPanel(host: HTMLElement, ports: ChatPanelPorts, initial
         if (s.bars !== undefined) m.append(Object.assign(doc.createElement('div'), { className: 'forge-chat-suggestion-bars', textContent: s.bars }));          // 2026-11-27-1050: the bar order, above the lines
         const d = doc.createElement('div'); d.className = 'forge-chat-suggestion-description'; d.textContent = s.description;
         m.append(d);
+        if (s.shortened !== undefined) m.append(Object.assign(doc.createElement('div'), { className: 'forge-chat-suggestion-shortened', textContent: `Shortened from ${s.shortened} lines.` }));          // 2026-12-03-1096: a model's chain of moves written as one line
         if (s.recipe !== '') { const r = doc.createElement('pre'); r.className = 'forge-chat-suggestion-recipe'; r.textContent = s.recipe; m.append(r); }
         const status = doc.createElement('div'); status.className = 'forge-chat-chosen';
         status.textContent = s.state === 'open' ? PREVIEW_HINT : CHOSEN[s.state];

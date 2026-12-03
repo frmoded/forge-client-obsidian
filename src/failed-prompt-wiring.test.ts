@@ -134,7 +134,7 @@ test('the PERSONAL TABLE: a sentence resolved before is offered as "Did you mean
   const r = rig({ service: none, known: { 'swap them please': ['Keep bars 1 to 2.'] } }); await r.ready(); await r.say(EXTEND); r.records.length = 0;
   await r.say('Swap them please.');
   assert.ok(r.texts().some((t) => /Did you mean: Keep bars 1 to 2\? You taught this sentence earlier\./.test(t))); assert.deepEqual(r.list(), [EXTEND], 'never applied silently'); assert.equal(r.records.length, 0); assert.equal(r.requests(), 0);
-  await r.press({ key: 'Enter' }); assert.deepEqual(r.list(), [EXTEND, 'Keep bars 1 to 2. (you said: Swap them please.)']);          // 2026-11-21-1015 (deliberate): a taught sentence is a repair: the line keeps the driver's words (Part B)
+  await r.press({ key: 'Enter' }); assert.deepEqual(r.list(), [EXTEND, 'Keep bars 1 to 2.']);          // 2026-12-03-1096 (deliberate): no `(you said: ...)` is written any more (the group keeps the words); was 'Keep bars 1 to 2. (you said: Swap them please.)'          // 2026-11-21-1015 (deliberate): a taught sentence is a repair: the line keeps the driver's words (Part B)
   const b = rig({ path: BAR, service: none, known: { 'make it groovier': ['Set the tempo to 100.'] } }); await b.ready(); await b.say('make it groovier');
   assert.ok(b.texts().some((t) => /Did you mean: Set the tempo to 100\?/.test(t))); assert.deepEqual(b.list(), []); await b.press({ key: 'Enter' }); assert.deepEqual(b.list(), ['Set the tempo to 100.']);
 });

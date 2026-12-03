@@ -45,7 +45,7 @@ test('B: ONE position: the service is NOT asked, the card says `Copy bar 2.` and
     const t = r.texts().slice(mark); assert.ok(t.includes('Did you mean: Copy bar 2? bar_007 is bar 2 of this phrase.'), `${said}: ${t.join(' | ')}`);
     assert.ok(!t.some((x) => /^Asking the sentence service|^The service|^The grammar did not accept/.test(x)), `${said}: nothing about the service or the grammar's refusal: ${t.join(' | ')}`);
     assert.deepEqual(r.list(), [EXTEND], 'the first Enter writes nothing'); await r.enter();
-    assert.equal(r.list().length, 2, said); assert.match(r.list()[1], /^Copy bar 2\. \(you said: .*bar_007.*\)$/, said); assert.equal(waiting(r).length, 0);
+    assert.equal(r.list().length, 2, said); assert.equal(r.list()[1], 'Copy bar 2.', said);          // 2026-12-03-1096 (deliberate): no `(you said: ...)` is written any more (the group keeps the words) assert.equal(waiting(r).length, 0);
     r.type(''); await r.press({ key: 'z', metaKey: true }); assert.deepEqual(r.list(), [EXTEND], 'one undo entry'); await r.press({ key: 'z', metaKey: true, shiftKey: true }); assert.equal(r.list().length, 2, 'one redo');
   }
 });

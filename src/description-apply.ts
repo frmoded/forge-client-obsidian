@@ -32,7 +32,7 @@ import { listModel } from './list-model-selected.ts';       // 2026-11-19-0997: 
 import type { PromptBoxHandle } from './prompt-box-dom.ts';
 import type { ChatPanelHandle } from './chat-panel-dom.ts';          // 2026-11-27-1053: types only; the panel itself is `listModel.composer.mount` (the lean bundle carries no composer UI)
 import { append, expireOpen, fromOutcome, memoryStore, openSuggestion, resolveSuggestion, type DialogEntry, type DialogEvent, type DialogStore } from './dialog-core.ts';
-import { createUndoStack, defaultSeed, drawSeeds, isHeadLine, linesOfParams, planAppend, replayGrammar, splitSaid, withSaid, replay, sentencesOfText, stopNotice, type ListStop, type Plan, type ReplayCtx, type UndoEntry, type UndoStack } from './sentence-list-core.ts';
+import { createUndoStack, defaultSeed, drawSeeds, isHeadLine, linesOfParams, planAppend, replayGrammar, splitSaid, replay, sentencesOfText, stopNotice, type ListStop, type Plan, type ReplayCtx, type UndoEntry, type UndoStack } from './sentence-list-core.ts';
 import type { GroupOp } from './group-note-core.ts';
 import { listOfNote, writeListNote } from './sentence-list-note-core.ts';
 import { REDO_ID, REDO_LABEL, UNDO_ID, UNDO_LABEL } from './composer-core.ts';
@@ -740,7 +740,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     if (a.kind === 'gap') return refuse(a.message);
     const outcome = a.outcome, lines = a.lines;
     if (lines.length === 0) return refuse('The service gave no sentence for that line.');
-    const next = [...list.slice(0, n - 1), withSaid(lines[0], words), ...lines.slice(1), ...list.slice(n)];
+    const next = [...list.slice(0, n - 1), ...lines, ...list.slice(n)];          // 2026-12-03-1096: no `(you said: ...)` (the group keeps the words)
     const rp = await replay(next, family, ctxFor(path));
     if (rp.stop !== null && rp.stop.index < n - 1 + lines.length) return refuse(`The suggestion does not fit this note: ${stopNotice(rp.stop, rp.applied)}`);
     const description = lines.join(' ');
@@ -788,7 +788,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     let cur = ''; try { cur = await ports.read(path); } catch (e) { console.error('[forge-promptbox] applyList: could not read the note', e); const m = `Could not read the note: ${(e as Error)?.message ?? e}`; say(path, { type: 'failed', message: m }); return { ok: false, message: m }; }
     const before = listOf(cur, family);
     const typedLines = sentencesFor(path, family, text);
-    if (original !== undefined && typedLines.length > 0) typedLines[0] = withSaid(typedLines[0], original);          // 2026-11-21-1015 (provenance): the first canonical line keeps the driver's own words beside it
+    // 2026-12-03-1096 (deliberate): the repaired line no longer carries `(you said: ...)` (was 2026-11-21-1015's provenance); the group keeps the words. `original` stays in the signature for the callers.
     const plan = await planAppend(before, family, typedLines, ctxFor(path));
     if (plan.ok === false) {
       if (plan.reason === 'loop') { pb(`apply refused: ${plan.message}`); say(path, { type: 'refused', message: plan.message, by: 'plugin' }); setBoxNote(path, `Refused: ${plan.message}`); return { ok: false, message: `Refused: ${plan.message}` }; }
@@ -840,7 +840,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     if (base !== (u.fromBox ? u.base : pv.forSentence)) return fail('The Description changed while the service was thinking; its suggestion was dropped.');
     const before = u.fromBox ? listOf(cur, family) : [];
     if (pv.replaceAt !== undefined) {                                                                      // 2026-11-21-1015: `Translate line N`: the waiting line is REPLACED by the canonical lines (the first carries the driver's words)
-      const lines = [...(pv.lines ?? [])]; if (lines.length > 0) lines[0] = withSaid(lines[0], pv.said ?? pv.forSentence);
+      const lines = [...(pv.lines ?? [])];          // 2026-12-03-1096: no `(you said: ...)`
       const old = listOf(cur, family), at = pv.replaceAt - 1;
       if (old[at] === undefined) return fail('That line is not there any more; ask again.');
       const next = [...old.slice(0, at), ...lines, ...old.slice(at + 1)];
@@ -852,7 +852,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
       if (done.stop !== null) sayCut(path, { stop: done.stop, applied: done.applied });
       return { ok: true, disk: '' };
     }
-    const svcLines = [...(pv.lines ?? [])]; if (svcLines.length > 0) svcLines[0] = withSaid(svcLines[0], pv.forSentence);          // 2026-11-21-1015 (provenance): the service's first line keeps the words the person typed
+    const svcLines = [...(pv.lines ?? [])];          // 2026-12-03-1096 (deliberate): the service's first line no longer carries `(you said: ...)` (2026-11-21-1015's provenance); the group keeps the words the person typed
     const plan = await planAppend(before, family, svcLines, ctxFor(path));
     if (plan.ok === false) return fail(plan.message, 'plugin');
     const done = await commitList(path, family, plan.list, base, { before, added: plan.added, replaced: plan.replaced }, false, u.fromBox ? pushed(pv.forSentence, 'service', pv.by) : undefined);          // (a hand-edited Description answered by the service is not a push)
@@ -939,7 +939,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     };
   }
 
-  type Asked = { ok: true; params: GrammarParams; /** 2026-11-20-1003: the service answered in canonical LINES (already checked by the grammar, seeds drawn): they are the plan itself */ lines?: string[]; droppedNotice?: string; by?: Provenance; served?: ServedOrder } | { ok: false; message: string; gap?: Gap };
+  type Asked = { ok: true; params: GrammarParams; /** 2026-11-20-1003: the service answered in canonical LINES (already checked by the grammar, seeds drawn): they are the plan itself */ lines?: string[]; droppedNotice?: string; by?: Provenance; served?: ServedOrder; /** 2026-12-03-1096 */ shortened?: { from: number }; kept?: string[] } | { ok: false; message: string; gap?: Gap };
   /** 2026-11-12-1206: the service's answer for an ARRANGEMENT or a COMPOSITION sentence, read by the plugin's own validators and the vault's lists, gated on the service version, and (a composition) checked for loops through the vault. */
   async function askNewKind(res: { status: number; json: unknown }, payload: PlanPayload): Promise<Asked> {
     const family = payload.family!;
@@ -1040,7 +1040,8 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     const shown = listed?.description ?? describe(outcome.params);
     set(path, { state: now.state, ...(now.fromBox ? { fromBox: true, base: now.base } : {}), preview: { params: outcome.params, forSentence: sentence, description: shown, recipe, by: outcome.by, ...(listed ? { lines: listed.lines, ...(listed.replaces ? { replaces: listed.replaces } : {}) } : {}) } });
     if (now.fromBox && outcome.droppedNotice !== undefined) say(path, { type: 'notice', message: outcome.droppedNotice });
-    if (now.fromBox) { setBoxNote(path, 'The service answered: the suggestion is in the dialog.'); say(path, { type: 'suggestion', description: shown, recipe, ...(listed?.replaces ? { replaces: listed.replaces } : {}), ...(listed?.bars ? { bars: listed.bars } : {}) }); }
+    if (outcome.kept !== undefined) for (const k of outcome.kept) pb(`simplifier: ${k}`);          // 2026-12-03-1096: why a model's chain of moves stayed long
+    if (now.fromBox) { setBoxNote(path, 'The service answered: the suggestion is in the dialog.'); say(path, { type: 'suggestion', description: shown, recipe, ...(outcome.shortened !== undefined ? { shortened: outcome.shortened.from } : {}), ...(listed?.replaces ? { replaces: listed.replaces } : {}), ...(listed?.bars ? { bars: listed.bars } : {}) }); }
     if (family === 'phrase') void phraseDescription(name, outcome.params as PhraseParams);
   }
 

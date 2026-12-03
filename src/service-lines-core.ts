@@ -11,6 +11,7 @@ import { drawSeeds, planAppend, type ReplayCtx } from './sentence-list-core.ts';
 import { listOfNote } from './sentence-list-note-core.ts';
 import { drawnBarNames } from './did-you-mean-core.ts';
 import { answerVersion, versionAtLeast } from './notebook-request-core.ts';
+import { shortenChains } from './move-chain-simplify-core.ts';
 import type { GrammarParams, GrammarVault } from './phrase-grammar-core.ts';
 
 export type LinesFamily = 'phrase' | 'arrangement' | 'composition' | 'bar';
@@ -230,7 +231,7 @@ export interface AskLinesIo<T> {
   legacy(res: Res): Promise<T>;
 }
 /** An answer of lines is the plan itself (`params` of the replay, the seeded `lines`); a question or a gap rides on a refusal. `by` and `served`: of a script answer only. */
-export type LinesOutcome = { ok: true; params: GrammarParams; lines: string[]; droppedNotice?: string; by?: Provenance; served?: ServedOrder } | { ok: false; message: string; question?: string; gap?: Gap };
+export type LinesOutcome = { ok: true; params: GrammarParams; lines: string[]; droppedNotice?: string; by?: Provenance; served?: ServedOrder; /** 2026-12-03-1096: the answer had this many lines before a chain of moves was written as one Reverse or Swap */ shortened?: { from: number }; /** 2026-12-03-1096: why a run of moves was kept long (for the log) */ kept?: string[] } | { ok: false; message: string; question?: string; gap?: Gap };
 
 /** What was left out of an answer, in one muted sentence. */
 export const droppedNoticeOf = (dropped: ReadonlyArray<{ line: string; why: string }>): string => `Left out of the service's answer: ${dropped.map((d) => `"${d.line}" (${d.why})`).join('; ')}.`;
@@ -249,12 +250,19 @@ export async function askLinesNote<T>(io: AskLinesIo<T>): Promise<T | LinesOutco
   if (lr.kind === 'refused') return { ok: false, message: lr.message };
   if (lr.kind === 'question') return { ok: false, message: lr.question, question: lr.question };
   if (lr.kind === 'gap') return { ok: false, message: lr.message, gap: lr.gap };
-  const { seeded, plan } = await planOf(lr.lines, io.draw);
-  if (plan.ok === false) return { ok: false, message: plan.message };
+  const long = await planOf(lr.lines, io.draw);
+  if (long.plan.ok === false) return { ok: false, message: long.plan.message };
+  // 2026-12-03-1096: a model's chain of moves that reverses a range or exchanges two bars is written as ONE line (move-chain-simplify-core.ts); the short list must read as well as the long one, else the long one stays
+  const sentence = typeof (io.payload as { sentence?: unknown })?.sentence === 'string' ? (io.payload as { sentence: string }).sentence : '';
+  const sh = family === 'phrase' ? shortenChains(long.seeded, { barCount: drawn > 0 ? drawn : null, words: sentence }) : { lines: long.seeded, kept: [] };
+  const shorter = sh.lines.length < long.seeded.length ? await planAppend(base, family, sh.lines, io.ctx) : null;
+  const useShort = shorter !== null && shorter.ok === true && shorter.replay.params !== null;
+  const seeded = useShort ? sh.lines : long.seeded, plan = useShort ? shorter : long.plan;
+  const kept = shorter !== null && !useShort ? [...sh.kept, 'the short lines do not read as the note\'s lines'] : sh.kept;
   if (plan.replay.params === null) return { ok: false, message: 'The service\'s lines do not change this note.' };
   const order = 'order' in lr ? lr.order : null;
   const whole = base.length <= REQUEST_LINES_MAX && base.every((l) => l.length <= LINE_MAX);          // the service saw the note's whole list, so its order is of this note
-  return { ok: true, params: plan.replay.params, lines: seeded, ...(lr.dropped.length > 0 ? { droppedNotice: droppedNoticeOf(lr.dropped) } : {}), ...('by' in lr ? { by: lr.by } : {}), ...(order !== null && whole && drawn > 0 && drawn <= REQUEST_BARS_MAX ? { served: { count: drawn, order } } : {}) };
+  return { ok: true, params: plan.replay.params, lines: seeded, ...(useShort ? { shortened: { from: long.seeded.length } } : {}), ...(kept.length > 0 ? { kept } : {}), ...(lr.dropped.length > 0 ? { droppedNotice: droppedNoticeOf(lr.dropped) } : {}), ...('by' in lr ? { by: lr.by } : {}), ...(order !== null && whole && drawn > 0 && drawn <= REQUEST_BARS_MAX ? { served: { count: drawn, order } } : {}) };
 }
 
 export interface AskBarIo {

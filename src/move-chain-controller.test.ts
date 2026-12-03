@@ -13,7 +13,7 @@ const after = (texts: string[], from: RegExp): string[] => texts.slice(texts.fin
 // ---- 2026-11-24-1040 (deliberate): `Move bar 1 after bar 3.` is READ by the grammar (one sentence, one op), so the service is not asked and no chain is mended: what these tests said for the chain (A: the dialog for every behaviour of the service; B: one Enter, one undo) is
 // said below for the single sentence, and the service-first flow is kept for a Move to a place the grammar still cannot read (`Move bars 3 to 1 after bar 4.`: a reversed range).
 const UNREADABLE = 'Move bars 3 to 1 after bar 4.';
-const ONE = (said: string) => ` (you said: ${said})`;
+const ONE = (_said: string) => '';          // 2026-12-03-1096 (deliberate): no `(you said: ...)` is written any more (the group keeps the words); was ` (you said: ${said})`
 
 test('A: `move bar 1 after bar 3` is ONE line: the grammar reads it, the service is not asked (set up or not), no card and no waiting line (a line the grammar reads has no `you said` marker: that is for a plan or a repair)', async () => {
   for (const configured of [true, false]) {

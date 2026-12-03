@@ -39,7 +39,7 @@ test('C: "Translate line 2." asks the service for THAT line only: the plan is sh
   assert.equal(r.requests.length, asked + 1); assert.equal(r.requests[asked].sentence, 'blorp the second bar', 'the words of the waiting line, not "Translate line 2."'); assert.deepEqual(r.requests[asked].list, [EXTEND], 'the service is told the lines that come BEFORE line 2');
   assert.deepEqual(r.list(), [EXTEND, WAITING], 'a plan, never applied at once'); assert.equal(r.suggestion(), 'Move bar 4 one bar left. Move bar 3 one bar left.');
   await r.enter();
-  assert.deepEqual(r.list(), [EXTEND, 'Move bar 4 one bar left. (you said: blorp the second bar)', 'Move bar 3 one bar left.'], 'the waiting line is REPLACED');
+  assert.deepEqual(r.list(), [EXTEND, 'Move bar 4 one bar left.', 'Move bar 3 one bar left.'], 'the waiting line is REPLACED');          // 2026-12-03-1096 (deliberate): no `(you said: ...)` is written any more (the group keeps the words)
   await r.press({ key: 'z', metaKey: true }); assert.deepEqual(r.list(), [EXTEND, WAITING], 'undo brings the waiting line back');
 });
 test('C: Translate on a refusal changes nothing; on a line that reads, an unknown line, and with no service it says so in plain words and changes nothing; "Translate line N." is never a list line or a service sentence', async () => {
@@ -54,7 +54,7 @@ test('C: Translate also works on a line the grammar cannot read after a HAND edi
   const r = await phraseWithHead(lines('Move bar 3 one bar left.'));
   r.store.set('phrases/phrase_001.md', r.store.get('phrases/phrase_001.md')!.replace(EXTEND, `${EXTEND}\n2. put the third bar first`)); r.ctl.modified('phrases/phrase_001.md'); await r.ready();
   await r.say('Translate line 2.'); assert.equal(r.requests.at(-1)?.sentence, 'put the third bar first'); await r.enter();
-  assert.deepEqual(r.list(), [EXTEND, 'Move bar 3 one bar left. (you said: put the third bar first)']);
+  assert.deepEqual(r.list(), [EXTEND, 'Move bar 3 one bar left.']);          // 2026-12-03-1096 (deliberate): no `(you said: ...)` is written any more (the group keeps the words)
 });
 test('C: the "+" menu has a quiet item that puts "Translate line N." in the composer for the first waiting line, disabled when there is none', async () => {
   const r = await phraseWithHead(REFUSE); const items = () => [...r.el.querySelectorAll('.forge-composer-menuitem')] as any[];

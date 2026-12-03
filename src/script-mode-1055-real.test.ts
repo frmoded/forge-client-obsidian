@@ -31,7 +31,7 @@ test('1055 REAL plugin, music: a fresh install asks a free sentence in script mo
     await x.say(x.viewOf(leaf), 'lose the second one please');
     assert.equal(sent.length, 1); assert.equal(sent[0].url, 'https://svc.example/plan');
     assert.deepEqual(Object.keys(sent[0].body!).sort(), ['bar_count', 'bar_numbers', 'list', 'mode', 'note_kind', 'sentence']); assert.equal(sent[0].body!.mode, 'script');
-    assert.match(x.store.get(PATH)!, /Delete bar 2\. \(you said: lose the second one please\)/);
+    assert.match(x.store.get(PATH)!, /\d+\. Delete bar 2\.\n/); assert.doesNotMatch(x.store.get(PATH)!, /\(you said:/);          // 2026-12-03-1096 (deliberate): no `(you said: ...)` is written any more (the group keeps the words)
     assert.match(x.store.get(PATH)!, /"who":"service","model":"claude-haiku-4-5-20251001","card":"card-x"/);
   } finally { delete (globalThis as any).__shimFns; x.done(); }
 });

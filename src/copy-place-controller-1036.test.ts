@@ -47,7 +47,7 @@ test('B: the free words with a link: the service is NOT asked; the card says the
     const t = r.texts().slice(mark); assert.ok(t.includes(CARD), `${said}: ${t.join(' | ')}`);
     assert.ok(!t.some((x) => /^Asking the sentence service|^The service|^The grammar did not accept/.test(x)), `${said}: nothing about the service or the grammar's refusal: ${t.join(' | ')}`);
     assert.deepEqual(r.list(), [EXTEND], 'the first Enter writes nothing'); await r.enter();
-    assert.equal(r.list().length, 2, said); assert.match(r.list()[1], /^Copy bar 6 and put it at the end\. \(you said: .*bar_006.*\)$/, said); assert.equal(waiting(r).length, 0);
+    assert.equal(r.list().length, 2, said); assert.equal(r.list()[1], 'Copy bar 6 and put it at the end.', said);          // 2026-12-03-1096 (deliberate): no `(you said: ...)` is written any more (the group keeps the words) assert.equal(waiting(r).length, 0);
     r.type(''); await r.press({ key: 'z', metaKey: true }); assert.deepEqual(r.list(), [EXTEND], 'one undo entry'); await r.press({ key: 'z', metaKey: true, shiftKey: true }); assert.equal(r.list().length, 2, 'one redo');
   }
 });
@@ -55,7 +55,7 @@ test('B: every place of the closed list, by link and by number: the line written
   for (const [said, written] of [['Make a copy of [[bar_006]] at the start of the score.', 'Copy bar 6 and put it at the start.'], ['Make a copy of [[bar_006]] after [[bar_012]].', 'Copy bar 6 and put it after bar 12.'], ['Make a copy of [[bar_006]] before [[bar_002]].', 'Copy bar 6 and put it after bar 1.'],
     ['Make a copy of bars 3 to 5 at the end of the score.', 'Copy bars 3 to 5 and put them at the end.'], ['Put a copy of bar 6 after the last bar.', 'Copy bar 6 and put it at the end.']] as const) {
     const r = await phrase({ names: N12 }); await r.say(said); assert.equal(r.requests.length, 0, said); await r.enter();
-    assert.match(r.list()[1], new RegExp(`^${written.replace(/[.]/g, '\\.')} \\(you said: `), `${said}: ${r.list()[1]}`);
+    assert.equal(r.list()[1], written, `${said}: ${r.list()[1]}`);          // 2026-12-03-1096 (deliberate): no `(you said: ...)` is written any more (the group keeps the words)
   }
 });
 test('B: bar NUMBERS in free words need no names from the Score (a Score that says nothing): the card is still offered, the service is not asked', async () => {

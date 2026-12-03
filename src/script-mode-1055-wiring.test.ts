@@ -48,14 +48,14 @@ test('1055 a free sentence goes in script mode: the note\'s lines, the drawn bar
   assert.equal(r.requests[0].mode, 'script'); assert.deepEqual(r.requests[0].list, [EXTEND]); assert.deepEqual(r.requests[0].bar_numbers, [1, 2, 3, 4]);
 });
 
-test('1055 lines: nothing is written by the first Enter; the second writes them with the (you said:) marker, and the group says the model and the card', async () => {
+test('1055 lines: nothing is written by the first Enter; the second writes them (2026-12-03-1096: with no (you said:) marker), and the group says the model and the card', async () => {
   const r = await headed(script({ lines: ['Move bar 4 to the start.', 'Delete bar 4.'] }));
   const before = r.store.get(PH)!;
   await r.say('last one first and drop the new last');
   assert.equal(r.store.get(PH), before, 'nothing before the confirm');
   assert.match(r.suggestion(), /Move bar 4 to the start\./);
   await r.enter();
-  assert.deepEqual(r.list(), [EXTEND, 'Move bar 4 to the start. (you said: last one first and drop the new last)', 'Delete bar 4.']);
+  assert.deepEqual(r.list(), [EXTEND, 'Move bar 4 to the start.', 'Delete bar 4.']);          // 2026-12-03-1096 (deliberate): no `(you said: ...)` is written any more (the group keeps the words)
   const groups = readGroups(r.store.get(PH)!).groups;
   assert.equal(groups.length, 2);
   assert.equal('model' in groups[0], false, 'the typed head is no answer of a model'); assert.equal('card' in groups[0], false);

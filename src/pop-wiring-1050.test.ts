@@ -13,7 +13,7 @@ import { emptyPhraseNote, emptyArrangementNote } from './empty-note-core.ts';
 
 const SAID = 'please throw bar two away';
 const COPY = 'Copy bar 1 and put it at the end.', SLOW = 'Make it 20 percent slower.';
-const FREE = `Delete bar 2. (you said: ${SAID})`;
+const FREE = 'Delete bar 2.';          // 2026-12-03-1096 (deliberate): was `Delete bar 2. (you said: ${SAID})`; the service's line no longer carries the marker (the group keeps the words)
 const answer = (...l: string[]) => ({ status: 200, json: { ok: true, lines: l } });
 const refusal = { status: 200, json: { ok: false, error: 'I cannot say that yet.', lines: null, question: null } };
 const queue = (...a: unknown[]): Svc => async () => (a.length > 1 ? a.shift() : a[0]) as { status: number; json: unknown };
@@ -223,7 +223,7 @@ test('Waiting line: a group of its own; Translate replaces it inside the group; 
   assert.deepEqual(r.groups().map((g) => [g.p, g.n]).at(-1), ['lose two of them', 1]);
   const waiting = r.text();
   await r.say('Translate line 2.'); await r.enter();
-  assert.deepEqual(r.list(), [EXTEND, 'Delete bar 2. (you said: lose two of them)', 'Delete bar 1.']);
+  assert.deepEqual(r.list(), [EXTEND, 'Delete bar 2.', 'Delete bar 1.']);
   assert.deepEqual(r.groups().map((g) => [g.p, g.n]), [['Extend bar_005 to 4 bars, repeating with fills.', 1], ['lose two of them', 2]]);
   const done = r.text();
   await r.say('Pop.');

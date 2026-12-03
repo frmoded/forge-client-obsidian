@@ -48,30 +48,36 @@ test('a place-word sentence the grammar READS ("Move bars 2 to 3 before bar 5.")
 });
 
 // ---- PART B, on the real controller: the driver's words stay beside the lines the repair or the service made -------------------------------------------------------------------------------------------------------
-const SAID = ` (you said: ${UNREADABLE})`;
-test('B: a service plan applied keeps the driver\'s words on its FIRST line (the second line has none); the dialog says the line with them; a canonical line typed directly has no marker', async () => {
+const SAID = ` (you said: ${UNREADABLE})`;          // 2026-12-03-1096 (deliberate): an OLD note's marker; the plugin no longer writes one (the group keeps the words), and the reader still strips it
+test('B: a service plan applied writes its lines with NO `(you said: ...)` (2026-12-03-1096, deliberate: was the driver\'s words on the first line); the words are the group\'s; a canonical line typed directly has no marker either', async () => {
   const r = await phraseWithHead(lines('Move bar 4 one bar left.', 'Move bar 3 one bar left.'));
   await r.say(UNREADABLE); await r.enter();
-  assert.deepEqual(r.list(), [EXTEND, `Move bar 4 one bar left.${SAID}`, 'Move bar 3 one bar left.']);
+  assert.deepEqual(r.list(), [EXTEND, 'Move bar 4 one bar left.', 'Move bar 3 one bar left.']);
+  assert.match(r.store.get('phrases/phrase_001.md')!, new RegExp(`"p":"${UNREADABLE.replace(/[.?]/g, '\\$&')}"`), 'the person\'s words are kept in the group');
   await r.say('Delete bar 1.'); assert.equal(r.list()[3], 'Delete bar 1.', 'typed canonically: no marker');
 });
-test('B: undo (Cmd/Ctrl+Z in the empty composer) takes the line and its marker off together, and redo puts them back', async () => {
+test('B: undo (Cmd/Ctrl+Z in the empty composer) takes the service\'s lines off together, and redo puts them back', async () => {
   const r = await phraseWithHead(lines('Move bar 4 one bar left.', 'Move bar 3 one bar left.'));
   await r.say(UNREADABLE); await r.enter(); assert.equal(r.list().length, 3);
-  await r.press({ key: 'z', metaKey: true }); assert.deepEqual(r.list(), [EXTEND], 'both lines and the marker are gone');
-  await r.press({ key: 'z', metaKey: true, shiftKey: true }); assert.deepEqual(r.list(), [EXTEND, `Move bar 4 one bar left.${SAID}`, 'Move bar 3 one bar left.']);
+  await r.press({ key: 'z', metaKey: true }); assert.deepEqual(r.list(), [EXTEND], 'both lines are gone');
+  await r.press({ key: 'z', metaKey: true, shiftKey: true }); assert.deepEqual(r.list(), [EXTEND, 'Move bar 4 one bar left.', 'Move bar 3 one bar left.']);
 });
-test('B: the replay is the same with or without the marker (the Recipe the note writes is byte-identical to the one a clean list gives), and a hand edit that deletes the marker is fine', async () => {
+test('B: an OLD note\'s marker is still read: the replay is the same with or without it (the Recipe the note writes is byte-identical to a clean list\'s), and a hand edit that deletes it is fine', async () => {
   const a = await phraseWithHead(lines('Move bar 4 one bar left.')); await a.say(UNREADABLE); await a.enter();
   const b = await phraseWithHead(lines('Move bar 4 one bar left.')); await b.say('Move bar 4 one bar left.');
-  assert.equal(a.list()[1], `Move bar 4 one bar left.${SAID}`); assert.equal(b.list()[1], 'Move bar 4 one bar left.');
+  assert.equal(a.list()[1], 'Move bar 4 one bar left.'); assert.equal(b.list()[1], 'Move bar 4 one bar left.');
+  const old = a.store.get('phrases/phrase_001.md')!.replace('2. Move bar 4 one bar left.', `2. Move bar 4 one bar left.${SAID}`);          // as a note written before 1096 says it
+  a.store.set('phrases/phrase_001.md', old); a.ctl.modified('phrases/phrase_001.md'); await a.ready();
+  assert.equal(a.list()[1], `Move bar 4 one bar left.${SAID}`);
   const body = (t: string) => t.slice(t.indexOf('```'));          // from the first fence down: the Recipe, the Python and the cache
   assert.equal(body(a.store.get('phrases/phrase_001.md')!), body(b.store.get('phrases/phrase_001.md')!), 'the Recipe, the Python and the cache do not depend on the marker');
   const text = a.store.get('phrases/phrase_001.md')!; a.store.set('phrases/phrase_001.md', text.replace(SAID, '')); a.ctl.modified('phrases/phrase_001.md'); await a.ready();
   assert.deepEqual(a.list(), [EXTEND, 'Move bar 4 one bar left.'], 'the marker is gone, the line stays');
 });
-test('B: the marker carries no token, URL or file name (a sentence with them is cut down before it is kept)', async () => {
+test('B: the words kept for a service plan (since 2026-12-03-1096 only in its group, the same sanitiser as the old marker) carry no token, URL or file name', async () => {
   const r = await phraseWithHead(lines('Move bar 4 one bar left.'));
   await r.say(`${UNREADABLE.slice(0, -1)} see https://example.com/x?t=1 notes/secret.md`); await r.enter();
   assert.doesNotMatch(r.list()[1] ?? '', /https?:|\.md|secret|example\.com/);
+  const groups = /\ngroups:\n([\s\S]*?)\n---/.exec(r.store.get('phrases/phrase_001.md')!)?.[1] ?? '';
+  assert.match(groups, /"who":"service"/); assert.doesNotMatch(groups, /https?:|\.md|secret|example\.com/);
 });
