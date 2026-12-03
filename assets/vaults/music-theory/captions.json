@@ -159,6 +159,10 @@
     "title": "G major",
     "line": "The same recipe from G; the seventh note is F♯"
   },
+  "triads/resources/html/triad_ear_name_the_triad.html": {
+    "title": "Play and name the triad",
+    "line": "You hear a triad; name its kind: major, minor, diminished or augmented"
+  },
   "tuning/resources/html/piano_keyboard_equal.html": {
     "title": "C to C in equal temperament",
     "line": "The white keys C3 to C4 are held and tuned to Equal; press Play ascending and listen"

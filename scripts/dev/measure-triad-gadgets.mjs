@@ -1,0 +1,75 @@
+#!/usr/bin/env node
+// 2026-12-03-1088 - the triads chapter's exercise gadgets in REAL headless Chrome, in the shipped mount (a sandboxed iframe holding the file from a blob, as the renderer does): at 328, 360, 400, 700 and 800 px, the CONTENT
+// HEIGHT in every state (idle, asked, a wrong answer, answered, after a level change) is ONE height (the embed height the wizard writes), nothing scrolls either way, REAL mouse clicks (DevTools Input.dispatchMouseEvent at the
+// box of each button) on Play and on the answers, the real Web Audio graph asked for the notes (20 oscillators a piano note), no page error; light and dark shots.
+//   bash scripts/heavy-guard.sh --what triad-measure -- node scripts/dev/measure-triad-gadgets.mjs [--vault ~/projects/music-theory] [--out <dir>]        exit 0 = every verdict true
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { openPage, sleep } from './cdp.mjs';
+
+const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
+const VAULT = arg('--vault', path.join(os.homedir(), 'projects/music-theory')).replace(/^~/, os.homedir());
+const OUT = arg('--out', path.join(os.homedir(), '.forge-mem-evidence/measure/triads')).replace(/^~/, os.homedir());
+fs.mkdirSync(OUT, { recursive: true });
+const INSTRUMENT = `<script>(function () {
+  var A = window.AudioContext;
+  window.AudioContext = class extends A { createOscillator() { var o = super.createOscillator(), s = o.start.bind(o); o.start = function (t) { parent.postMessage({ hz: o.frequency.value }, '*'); return s(t); }; return o; } };
+  window.addEventListener('error', function (e) { parent.postMessage({ err: String(e.message) }, '*'); });
+  window.addEventListener('message', function (e) { if (e.data && e.data.q) { var r; try { r = (0, eval)(e.data.q); } catch (x) { r = 'ERR ' + x; } parent.postMessage({ a: e.data.id, r: r }, '*'); } });
+})();</script>
+`;
+async function mount(file, width) {
+  const served = fs.readFileSync(path.join(VAULT, file), 'utf8').replace('<script>', INSTRUMENT + '<script>');
+  const host = `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff">
+<iframe id="f" sandbox="allow-scripts" style="width:${width}px;height:900px;border:0;display:block"></iframe>
+<script>
+  window.__hz = []; window.__err = []; window.__ans = {}; var n = 0;
+  window.addEventListener('message', function (e) { var d = e.data || {}; if (d.hz !== undefined) window.__hz.push(d.hz); if (d.err) window.__err.push(d.err); if (d.a) window.__ans[d.a] = d.r; });
+  window.probe = function (q) { var id = ++n; document.getElementById('f').contentWindow.postMessage({ q: q, id: id }, '*'); return new Promise(function (ok) { var t = setInterval(function () { if (id in window.__ans) { clearInterval(t); ok(window.__ans[id]); } }, 20); }); };
+  document.getElementById('f').src = URL.createObjectURL(new Blob([${JSON.stringify(served).replace(/</g, '\\u003c')}], { type: 'text/html' }));
+</script>`;
+  const page = await openPage({ dir: VAULT, width: width + 20, height: 960, pageHtml: host });
+  await sleep(700);
+  const probe = (js) => page.ev(`window.probe(${JSON.stringify(js)})`);
+  const press = async (sel) => { const c = await probe(`(function () { var e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; var b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`); if (!c) throw new Error(`no ${sel}`); await page.click(c.x, c.y); await sleep(150); };
+  return { page, probe, press, height: () => probe('Math.ceil(document.body.getBoundingClientRect().height)'), hOverflow: () => probe('document.documentElement.scrollWidth - document.documentElement.clientWidth') };
+}
+const verdict = {}, numbers = { heights: {} };
+const FILE = 'triads/resources/html/triad_ear_name_the_triad.html';
+for (const width of [328, 360, 400, 700, 800]) {
+  const g = await mount(FILE, width); const tag = `name${width}`; const hs = {};
+  const sample = async (label) => { hs[label] = await g.height(); if ((await g.hOverflow()) > 0) verdict[`${tag}_${label}_noSidewaysScroll`] = false; };
+  await sample('idle');
+  await g.page.ev('window.__hz.length = 0'); await g.press('#next'); await sleep(300); await sample('asked');
+  verdict[`${tag}_realClickOnPlaySoundsSixPianoNotes`] = (await g.page.ev('window.__hz.length')) === 6 * 20;
+  const right = await g.probe('(function(){ var b = document.querySelectorAll("#answers button"); return b.length; })()');
+  const answer = await g.probe('(function(){ var p = document.getElementById("prompt").textContent; return p; })()');
+  numbers[`${tag}_answers`] = right; numbers[`${tag}_prompt`] = answer;
+  const quality = await g.probe('(function(){ var k = document.querySelector(".key.tonic"); return k ? 1 : 0; })()');
+  verdict[`${tag}_theRootIsLit`] = quality === 1;
+  // a wrong answer then the right one, both REAL clicks: the right one is found by trying (the page never says it before)
+  const order = ['major', 'minor', 'diminished', 'augmented']; let solved = false, wrongSeen = false;
+  for (const q of order) {
+    await g.press(`#answers button[data-quality="${q}"]`);
+    const t = await g.probe(`document.querySelector('#answers button[data-quality="${q}"]').textContent`);
+    if (/×$/.test(t)) { wrongSeen = true; await sample('wrong'); }
+    if (/✓$/.test(t) || /^It was/.test(await g.probe('document.getElementById("prompt").textContent'))) { solved = true; break; }
+  }
+  await sample('answered');
+  verdict[`${tag}_realClicksAnswerAndTheThreeKeysShow`] = solved && (await g.probe('document.querySelectorAll(".key.right").length')) === 3;
+  numbers[`${tag}_aWrongAnswerSeen`] = wrongSeen;
+  await g.press('#level-hard'); await sample('levelHard');
+  const set = new Set(Object.values(hs)); numbers.heights[width] = hs;
+  verdict[`${tag}_oneHeightInEveryState`] = set.size === 1;
+  await g.page.ev(`document.getElementById('f').style.height = '${[...set][0]}px'`); await sleep(150);
+  verdict[`${tag}_noScrollAtItsHeight`] = (await g.probe('document.documentElement.scrollHeight - document.documentElement.clientHeight')) <= 0;
+  verdict[`${tag}_noPageError`] = (await g.page.ev('window.__err.length')) === 0;
+  if (width === 360) for (const scheme of ['light', 'dark']) { await g.page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }); await sleep(150); await g.page.shot(path.join(OUT, `name-the-triad-360-${scheme}.png`), { x: 0, y: 0, width: 360, height: [...set][0] }); }
+  if (width === 360) { await g.page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }); await sleep(150); verdict.name360_darkPage = await g.probe('(function(){ var c = getComputedStyle(document.body).backgroundColor.match(/\\d+/g).map(Number); return (0.2126*c[0]+0.7152*c[1]+0.0722*c[2])/255 < 0.2; })()'); }
+  g.page.close();
+}
+console.log(JSON.stringify(numbers)); console.log(JSON.stringify(verdict, null, 1));
+const ok = Object.values(verdict).length > 0 && Object.values(verdict).every((v) => v === true);
+console.log(`${Object.keys(verdict).length} verdicts, ${ok ? 'all true' : 'NOT all true'}; shots in ${OUT}`);
+process.exit(ok ? 0 : 1);

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play and name the triad</title>
+<style>
+  /* 2026-12-03-1088: the layout, palette and controls of scale_ear_name_the_scale.html (the model the prompt names). No margin, no padding, no fixed height: the page is exactly its content, and every state has the SAME content height. */
+  :root { --paper: #FDFCFA; --ink: #2B2B2B; --muted: #555555; --axis: #666666; --highlight: #F8C54B; --right: #2E8B57; --wrong: #D72027; --accent: #D72027; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--paper); }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--muted); font-size: 13px; -webkit-text-size-adjust: 100%; }
+  svg { display: block; width: 100%; max-width: 334px; height: auto; user-select: none; -webkit-user-select: none; }
+  .wrap { max-width: 360px; }
+  .wrap > :not(.switch) { max-width: 334px; }
+  .row { display: flex; align-items: center; gap: 6px; margin: 3px 0 0; flex-wrap: wrap; min-height: 30px; }
+  .switch { margin: 0 0 3px; gap: 4px; min-height: 26px; }
+  button { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--axis); border-radius: 6px; padding: 4px 12px; cursor: pointer; min-height: 30px; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .switch button { padding: 3px 8px; min-height: 26px; font-size: 11px; white-space: nowrap; }
+  .switch button[aria-pressed="true"] { background: var(--highlight); border-color: var(--ink); }
+  #answers { min-height: 36px; align-content: flex-start; }
+  #answers button { padding: 3px 9px; min-height: 30px; font-size: 12px; }
+  #answers button.wrong { border-color: var(--wrong); border-style: dashed; background: #F6C9CB; }
+  #answers button.right { border-color: var(--right); background: #BFE3CD; }
+  #prompt { min-height: 36px; color: var(--ink); margin: 3px 0 0; font-size: 13px; }
+  #hint { color: var(--ink); }
+  .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .key rect { pointer-events: none; }
+  .key.white rect { fill: #FFFFFF; stroke: var(--axis); stroke-width: 1; }
+  .key.black rect { fill: var(--ink); stroke: var(--ink); stroke-width: 1; }
+  .key.tonic rect { fill: var(--highlight); stroke: var(--ink); stroke-width: 2; }
+  .key.right rect { fill: #BFE3CD; stroke: var(--right); stroke-width: 3; }
+  .key.black.right rect { fill: var(--right); stroke: #1B5E3A; }
+  .key.tonic.right rect { fill: var(--highlight); stroke: var(--right); stroke-width: 3; }
+  .score { display: flex; align-items: center; gap: 10px; margin: 3px 0 0; min-height: 22px; font-size: 12px; }
+  #counter { color: var(--ink); }
+  .linkbtn { background: none; border: 0; padding: 0; min-height: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 12px; }
+  #board { margin: 1px 0 0; min-height: 18px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  #board b { color: var(--ink); }
+  /* the theme of the page around it (the renderer says the app's theme in this text, 1081): the piano keys stay a piano */
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --highlight: #75560A; --accent: #FF6B6F; --wrong: #FF6B6F; }
+    button { background: #2C2C2C; }
+    .switch button[aria-pressed="true"] { background: var(--highlight); }
+    #answers button.wrong { background: #6B272B; }
+    #answers button.right { background: #1E5636; }
+    .key.white rect { fill: #D6D6D6; stroke: #6E6E6E; }
+    .key.black rect { fill: #111111; stroke: #6E6E6E; }
+    .key.tonic rect { fill: #F8C54B; stroke: #111111; }
+    .key.right rect { fill: #7FC79F; stroke: #2E8B57; }
+    body .fig-cap .t { color: var(--ink); }          /* the caption's own colours are fixed (it comes after this style): `body` makes these win, as the circle gadgets' dark.css does */
+    body .fig-cap .l { color: var(--muted); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="row switch" id="levels" role="group" aria-label="Choose a level"></div>
+<div id="prompt" aria-live="off"></div>
+<svg id="strip" role="img" aria-label="Piano keys, C4 to C6"></svg>
+<div class="row" id="answers" role="group" aria-label="Answers"></div>
+<div class="row"><button id="next" type="button">Play</button><button id="replay" type="button" disabled>Replay</button><span id="hint"></span></div>
+<div class="score"><span id="counter"></span><button id="reset" class="linkbtn" type="button">Reset score</button></div>
+<div id="board" aria-label="Score of each level"></div>
+<span id="sr" class="sr" role="status" aria-live="polite"></span>
+</div>
+<script>
+(function () {
+  "use strict";
+  // 2026-12-03-1088: PLAY AND NAME THE TRIAD (the note `hearing triads`). A triad is played (its three notes one after the other, then together) from a root; pick major, minor, diminished or augmented.
+  // The levels, the score of each level (memory only: the sandboxed page stores nothing) and the piano voice are those of scale_ear_name_the_scale.html. Generated by scripts/dev/make-triad-gadgets.mjs.
+  // ==== triad ear core BEGIN (2026-12-03-1088) =====================================================================================================
+  var BASE = 60, LOW = 60, HIGH = 84, A4_HZ = 440, STEP_SECONDS = 0.45, NOTE_LEN = 0.7;
+  function midiToHz(m) { return A4_HZ * Math.pow(2, (m - 69) / 12); }
+  function isBlack(m) { return [1, 3, 6, 8, 10].indexOf(((m % 12) + 12) % 12) >= 0; }
+  function mod(n, m) { return ((n % m) + m) % m; }
+  var QUALITIES = ["major", "minor", "diminished", "augmented"];
+  var STEPS = { major: [4, 3], minor: [3, 4], diminished: [3, 3], augmented: [4, 4] };        // half steps root to third, third to fifth
+  var LETTERS = ["C", "D", "E", "F", "G", "A", "B"], LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
+  // The root's spelling for each pitch class: the usual one (C, D-flat, D, E-flat, E, F, F-sharp, G, A-flat, A, B-flat, B). The third and the fifth are the next-but-one LETTERS, so the spelling is always a stack of thirds.
+  var ROOT_SPELLING = [[0, 0], [1, -1], [1, 0], [2, -1], [2, 0], [3, 0], [3, 1], [4, 0], [5, -1], [5, 0], [6, -1], [6, 0]];
+  function accText(a) { return a === 0 ? "" : a === 1 ? "♯" : a === -1 ? "♭" : a === 2 ? "♯♯" : a === -2 ? "♭♭" : ""; }
+  function accWords(a) { return a === 0 ? "" : a === 1 ? " sharp" : a === -1 ? " flat" : a === 2 ? " double sharp" : a === -2 ? " double flat" : ""; }
+  function noteName(n) { return LETTERS[n.l] + accText(n.a); }
+  function noteWords(n) { return LETTERS[n.l] + accWords(n.a); }
+  // The three notes of a triad, spelled: [{ l, a }] for the root, the third and the fifth (l a letter index 0..6, a the accidental -2..2).
+  function spellTriad(rootPc, quality) {
+    var r = ROOT_SPELLING[mod(rootPc, 12)], out = [{ l: r[0], a: r[1] }], pc = mod(rootPc, 12);
+    STEPS[quality].forEach(function (st, i) { pc = mod(pc + st, 12); var l = mod(r[0] + 2 * (i + 1), 7), d = mod(pc - LETTER_PC[l], 12); out.push({ l: l, a: d > 6 ? d - 12 : d }); });
+    return out;
+  }
+  function triadMidis(rootPc, quality) { var root = BASE + mod(rootPc, 12); return [root, root + STEPS[quality][0], root + STEPS[quality][0] + STEPS[quality][1]]; }
+  function triadTitle(rootPc, quality) { return noteName(spellTriad(rootPc, quality)[0]) + " " + quality; }
+  function triadWords(rootPc, quality) { return noteWords(spellTriad(rootPc, quality)[0]) + " " + quality; }
+  function triadNotesText(rootPc, quality) { return spellTriad(rootPc, quality).map(noteName).join(" "); }
+  // The LEVELS: ATTEMPTS a question (four answers, so easy has three: one answer is always left for the last try). Every guess uses one.
+  var LEVELS = ["easy", "medium", "hard"], BASE_ATTEMPTS = { easy: 3, medium: 2, hard: 1 }, DEFAULT_LEVEL = "medium";
+  function levelName(l) { return l.charAt(0).toUpperCase() + l.slice(1); }
+  function attemptsFor(level) { return BASE_ATTEMPTS.hasOwnProperty(level) ? BASE_ATTEMPTS[level] : BASE_ATTEMPTS[DEFAULT_LEVEL]; }
+  // The next question: a root (a pitch class) and a quality, never the same pair as `previous`. The sound: the three notes one after the other, then together.
+  function pickQuestion(rng, previous) {
+    var r, q, tries = 0;
+    do { r = Math.min(11, Math.floor(rng() * 12)); q = QUALITIES[Math.min(3, Math.floor(rng() * 4))]; tries++; } while (previous && previous.root === r && previous.quality === q && tries < 50);
+    var notes = triadMidis(r, q), sound = notes.map(function (m, i) { return { midi: m, when: i * STEP_SECONDS }; });
+    notes.forEach(function (m) { sound.push({ midi: m, when: 3 * STEP_SECONDS + 0.15 }); });
+    return { root: r, quality: q, notes: notes, sound: sound };
+  }
+  // The state of a question: idle -> asked -> answered. `triesLeft` counts down on a wrong guess; `wrong` what was guessed wrong; `outcome` "solved" or "gaveup".
+  function initial() { return { phase: "idle", question: null, triesLeft: 0, wrong: [], outcome: null }; }
+  function ask(q, attempts) { return { phase: "asked", question: q, triesLeft: attempts, wrong: [], outcome: null }; }
+  // One guess (a quality). Returns { state, event, scored }: "ignored" (no question, or already guessed), "solved" (scored), "wrong" (a try used), "gaveup" (the last try: the answer is shown).
+  function guessQuality(state, quality) {
+    if (state.phase !== "asked" || state.wrong.indexOf(quality) >= 0 || QUALITIES.indexOf(quality) < 0) return { state: state, event: "ignored", scored: false };
+    if (quality === state.question.quality) return { state: { phase: "answered", question: state.question, triesLeft: state.triesLeft, wrong: state.wrong, outcome: "solved" }, event: "solved", scored: true };
+    var wrong = state.wrong.concat([quality]), left = state.triesLeft - 1;
+    if (left <= 0) return { state: { phase: "answered", question: state.question, triesLeft: 0, wrong: wrong, outcome: "gaveup" }, event: "gaveup", scored: false };
+    return { state: { phase: "asked", question: state.question, triesLeft: left, wrong: wrong, outcome: null }, event: "wrong", scored: false };
+  }
+  // The scores, per LEVEL: scores[level] = { score, asked }. Immutable. Memory only.
+  function emptyScores() { var s = {}; LEVELS.forEach(function (l) { s[l] = { score: 0, asked: 0 }; }); return s; }
+  function bump(scores, level, dScore, dAsked) { var out = {}; LEVELS.forEach(function (l) { out[l] = { score: scores[l].score, asked: scores[l].asked }; }); out[level].score += dScore; out[level].asked += dAsked; return out; }
+  function markAsked(scores, level) { return bump(scores, level, 0, 1); }
+  function award(scores, level) { return bump(scores, level, 1, 0); }
+  function counterText(scores, level) { var c = scores[level]; return levelName(level) + ": score " + c.score + " of " + c.asked + " asked"; }
+  function boardText(scores) { return LEVELS.map(function (l) { return levelName(l) + " " + scores[l].score + "/" + scores[l].asked; }); }
+  function hintText(state) { if (state.phase !== "asked") return "Press Play"; return state.triesLeft + (state.triesLeft === 1 ? " attempt left" : " attempts left"); }
+  // What a guess sounds: nothing, unless the question is over by running out: then the triad is played again.
+  function planFeedback(q, event) { return event === "gaveup" ? q.sound.map(function (n) { return { midi: n.midi, when: n.when }; }) : []; }
+  // ==== triad ear core END =====================================================================================================================
+@@PIANO_VOICE@@
+
+  if (typeof document === "undefined") {           // node test harness
+    module.exports = { BASE: BASE, LOW: LOW, HIGH: HIGH, QUALITIES: QUALITIES, STEPS: STEPS, LEVELS: LEVELS, DEFAULT_LEVEL: DEFAULT_LEVEL, attemptsFor: attemptsFor, spellTriad: spellTriad, noteName: noteName, triadMidis: triadMidis,
+      triadTitle: triadTitle, triadWords: triadWords, triadNotesText: triadNotesText, pickQuestion: pickQuestion, initial: initial, ask: ask, guessQuality: guessQuality, emptyScores: emptyScores, markAsked: markAsked, award: award,
+      counterText: counterText, boardText: boardText, hintText: hintText, planFeedback: planFeedback, midiToHz: midiToHz, isBlack: isBlack };
+    return;
+  }
+  // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
+  var NS = "http://www.w3.org/2000/svg";
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var a in attrs) n.setAttribute(a, attrs[a]); if (parent) parent.appendChild(n); return n; }
+  var rng = function () { return (window.__earRandom || Math.random)(); };               // an injected random source for tests
+  var WW = 22, WH = 56, BW = 13, BH = 34, PAD = 1, keys = {}, whites = [], blacks = [], wi = 0, m;
+  for (m = LOW; m <= HIGH; m++) { if (isBlack(m)) blacks.push({ m: m, x: PAD + wi * WW - BW / 2 }); else { whites.push({ m: m, x: PAD + wi * WW }); wi++; } }
+  var strip = $("strip"); strip.setAttribute("viewBox", "0 0 " + (wi * WW + 2 * PAD) + " " + (WH + 2 * PAD));
+  function makeKey(k, black) { var g = el("g", { "class": "key " + (black ? "black" : "white") }, strip); el("rect", { x: k.x, y: PAD, width: black ? BW : WW, height: black ? BH : WH, rx: black ? 2 : 3 }, g); keys[k.m] = g; }
+  whites.forEach(function (k) { makeKey(k, false); }); blacks.forEach(function (k) { makeKey(k, true); });
+  var state = initial(), previous = null, level = DEFAULT_LEVEL, scores = emptyScores();
+  function renderAnswers() {
+    var a = $("answers"); a.textContent = "";
+    QUALITIES.forEach(function (id) {
+      var b = document.createElement("button"); b.type = "button"; b.setAttribute("data-quality", id); b.textContent = id;
+      b.disabled = state.phase !== "asked";
+      if (state.wrong.indexOf(id) >= 0) { b.classList.add("wrong"); b.textContent = id + " ×"; }
+      if (state.phase === "answered" && id === state.question.quality) { b.classList.add("right"); b.textContent = id + " ✓"; }
+      b.addEventListener("click", function () { guess(id); });
+      a.appendChild(b);
+    });
+  }
+  function render(announce) {
+    var q = state.question;
+    for (var k in keys) keys[k].setAttribute("class", "key " + (isBlack(+k) ? "black" : "white"));
+    if (state.phase !== "idle") {
+      keys[q.notes[0]].classList.add("tonic");
+      if (state.phase === "answered") q.notes.forEach(function (mm) { keys[mm].classList.add("right"); });
+    }
+    $("prompt").textContent = state.phase === "idle" ? "Press Play: a triad will play." : state.phase === "asked" ? "Which triad was it? The yellow key is its root." : "It was " + triadTitle(q.root, q.quality) + ": " + triadNotesText(q.root, q.quality) + ".";
+    $("hint").textContent = hintText(state);
+    $("replay").disabled = state.phase === "idle";
+    LEVELS.forEach(function (l) { $("level-" + l).setAttribute("aria-pressed", l === level ? "true" : "false"); });
+    $("counter").textContent = counterText(scores, level);
+    var board = $("board"), parts = boardText(scores); board.textContent = "";
+    parts.forEach(function (p, i) { var n = document.createElement(LEVELS[i] === level ? "b" : "span"); n.textContent = p; board.appendChild(n); if (i < parts.length - 1) board.appendChild(document.createTextNode(" · ")); });
+    board.setAttribute("aria-label", "Score of each level: " + parts.join(", "));
+    renderAnswers();
+    if (announce !== undefined) $("sr").textContent = announce;
+  }
+  var ctx = null;
+  function audio() { if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); } if (ctx.state === "suspended") ctx.resume(); return ctx; }
+  function sound(plan) { var c = audio(); if (!c || !plan.length) return; var t0 = c.currentTime; plan.forEach(function (n) { pianoVoice(c, pianoBus(c), midiToHz(n.midi), t0 + n.when, NOTE_LEN, 0.8, 1); }); }
+  function guess(id) {
+    var r = guessQuality(state, id); if (r.event === "ignored") return;
+    state = r.state; if (r.scored) scores = award(scores, state.question.level);
+    var q = state.question, left = state.triesLeft, tl = left + (left === 1 ? " attempt left." : " attempts left.");
+    render(r.event === "solved" ? "Correct. Press Play." : r.event === "gaveup" ? "Out of attempts. It was " + triadWords(q.root, q.quality) + ". Press Play." : "Not that one. " + tl);
+    sound(planFeedback(q, r.event));
+  }
+  $("next").addEventListener("click", function () {
+    var q = pickQuestion(rng, previous); q.level = level; previous = q; state = ask(q, attemptsFor(level)); scores = markAsked(scores, level);
+    render("A triad was played. Which one? " + attemptsFor(level) + (attemptsFor(level) === 1 ? " attempt." : " attempts."));
+    sound(q.sound);
+  });
+  $("replay").addEventListener("click", function () { if (state.question) sound(state.question.sound); });       // never reveals the answer
+  $("reset").addEventListener("click", function () { scores = emptyScores(); render("Score cleared."); });
+  LEVELS.forEach(function (l) {
+    var b = document.createElement("button"); b.type = "button"; b.id = "level-" + l; b.textContent = levelName(l);
+    b.addEventListener("click", function () { if (l === level) return; level = l; state = initial(); render(levelName(l) + ": " + attemptsFor(l) + (attemptsFor(l) === 1 ? " attempt" : " attempts") + " a question. Press Play."); });
+    $("levels").appendChild(b);
+  });
+  render();
+})();
+</script>
+</body>
+</html>
