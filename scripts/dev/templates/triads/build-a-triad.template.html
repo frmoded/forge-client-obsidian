@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a triad</title>
+<style>
+  /* 2026-12-03-1092: the layout, palette and controls of "Play and name the triad" (1088). A picker of letters and accidentals, not a typed field (a piano key cannot tell C-sharp from D-flat; the spelling is the point). Every state has the SAME content height. */
+  :root { --paper: #FDFCFA; --ink: #2B2B2B; --muted: #555555; --axis: #666666; --highlight: #F8C54B; --right: #2E8B57; --wrong: #D72027; --accent: #D72027; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--paper); }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--muted); font-size: 13px; -webkit-text-size-adjust: 100%; }
+  svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+  .wrap { max-width: 400px; }
+  .row { display: flex; align-items: center; gap: 6px; margin: 3px 0 0; flex-wrap: wrap; min-height: 30px; }
+  .switch { margin: 0 0 3px; gap: 4px; min-height: 26px; }
+  button { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--axis); border-radius: 6px; padding: 4px 12px; cursor: pointer; min-height: 30px; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .switch button { padding: 3px 8px; min-height: 26px; font-size: 11px; white-space: nowrap; }
+  .switch button[aria-pressed="true"], #slots button[aria-pressed="true"] { background: var(--highlight); border-color: var(--ink); }
+  #slots { flex-wrap: nowrap; }
+  #slots button { flex: 1 1 0; min-width: 0; padding: 3px 4px; font-size: 12px; white-space: nowrap; }
+  #slots button.right { border-color: var(--right); background: #BFE3CD; }
+  #slots button.wrong { border-color: var(--wrong); border-style: dashed; background: #F6C9CB; }
+  #slots button.shown { border-color: var(--accent); border-style: dashed; }
+  #letters, #accs { flex-wrap: nowrap; gap: 4px; }
+  #letters button, #accs button { flex: 1 1 0; min-width: 0; padding: 3px 0; font-size: 14px; }
+  #prompt { min-height: 36px; color: var(--ink); margin: 3px 0 0; font-size: 13px; }
+  #hint { color: var(--ink); }
+  .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .staffline, .ledger { stroke: #A69B91; stroke-width: 1; }
+  .head { fill: #fff; stroke: var(--ink); stroke-width: 1.4; }
+  .head.right { fill: #BFE3CD; stroke: var(--right); stroke-width: 2; }
+  .head.shown { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 3 2; }
+  .acc { fill: var(--ink); font-size: 14px; }
+  .key rect { pointer-events: none; }
+  .key.white rect { fill: #FFFFFF; stroke: var(--axis); stroke-width: 1; }
+  .key.black rect { fill: var(--ink); stroke: var(--ink); stroke-width: 1; }
+  .key.lit.white rect { fill: var(--highlight); stroke: var(--ink); stroke-width: 1.5; }
+  .key.lit.black rect { fill: #B07F00; stroke: var(--ink); }
+  .score { display: flex; align-items: center; gap: 10px; margin: 3px 0 0; min-height: 22px; font-size: 12px; }
+  #counter { color: var(--ink); }
+  .linkbtn { background: none; border: 0; padding: 0; min-height: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 12px; }
+  #board { margin: 1px 0 0; min-height: 18px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  #board b { color: var(--ink); }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --highlight: #75560A; --accent: #FF6B6F; --wrong: #FF6B6F; }
+    button { background: #2C2C2C; }
+    .switch button[aria-pressed="true"], #slots button[aria-pressed="true"] { background: var(--highlight); }
+    #slots button.right { background: #1E5636; }
+    #slots button.wrong { background: #6B272B; }
+    #staff path { fill: var(--ink); }
+    .head { fill: var(--paper); }
+    .head.right { fill: #1E5636; }
+    .key.white rect { fill: #D6D6D6; stroke: #6E6E6E; }
+    .key.black rect { fill: #111111; stroke: #6E6E6E; }
+    .key.lit.white rect { fill: #F8C54B; stroke: #111111; }
+    .key.lit.black rect { fill: #B07F00; stroke: #DCDCDC; }
+    body .fig-cap .t { color: var(--ink); }
+    body .fig-cap .l { color: var(--muted); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="row switch" id="levels" role="group" aria-label="Choose a level"></div>
+<div id="prompt" aria-live="off"></div>
+<div class="row" id="slots" role="group" aria-label="The three notes: root, third, fifth"></div>
+<div class="row" id="letters" role="group" aria-label="Letter"></div>
+<div class="row" id="accs" role="group" aria-label="Sharp or flat"></div>
+<svg id="staff" role="img" aria-label="Treble staff"></svg>
+<svg id="strip" role="img" aria-label="Piano keys, C4 to C6"></svg>
+<div class="row"><button id="next" type="button">New triad</button><button id="check" type="button" disabled>Check</button><button id="play" type="button" disabled>Play</button><span id="hint"></span></div>
+<div class="score"><span id="counter"></span><button id="reset" class="linkbtn" type="button">Reset score</button></div>
+<div id="board" aria-label="Score of each level"></div>
+<span id="sr" class="sr" role="status" aria-live="polite"></span>
+</div>
+<script>
+(function () {
+  "use strict";
+  // 2026-12-03-1092: BUILD A TRIAD (the note `four kinds of triad`). A root and a kind are given ("Build E-flat minor"); spell its three notes, root, third and fifth, each a letter and a sharp, flat or neither, and press Check. The spelling is
+  // what is checked: C E-flat G-flat is C diminished; C D-sharp F-sharp sounds the same and is not. The spelling core is "Play and name the triad"'s own block (copied by the generator, a test pins it identical); the staff and the piano strip
+  // are the Scales player's scale view. The levels give 3, 2 or 1 attempts a triad; a score per level (memory only). Generated by scripts/dev/make-triad-gadgets.mjs.
+@@TRIAD_EAR_CORE@@
+  // ==== build a triad core BEGIN (2026-12-03-1092) ==================================================================================================
+  var BK_ROLES = ["Root", "Third", "Fifth"];
+  var BK_ACCS = [-2, -1, 0, 1, 2];
+  function bkAccLabel(a) { return a === 0 ? "♮" : accText(a); }
+  // A question: a root (a pitch class) and a kind, never the same pair as `previous`; the answer is spellTriad's.
+  function bkPick(rng, previous) { var q = pickQuestion(rng, previous); return { root: q.root, quality: q.quality, answer: spellTriad(q.root, q.quality) }; }
+  function bkTitle(q) { return triadTitle(q.root, q.quality); }
+  // The state: idle -> asked -> answered. `slots` the notes spelled so far ({ l, a } or null), `active` the slot a letter goes to, `wrongSlots` the slots the last Check found wrong.
+  function bkInitial() { return { phase: "idle", question: null, slots: [null, null, null], active: 0, triesLeft: 0, wrongSlots: [], outcome: null }; }
+  function bkAsk(q, attempts) { return { phase: "asked", question: q, slots: [null, null, null], active: 0, triesLeft: attempts, wrongSlots: [], outcome: null }; }
+  function bkCopy(s) { return { phase: s.phase, question: s.question, slots: s.slots.map(function (n) { return n ? { l: n.l, a: n.a } : null; }), active: s.active, triesLeft: s.triesLeft, wrongSlots: s.wrongSlots.slice(), outcome: s.outcome }; }
+  function bkSlot(s, i) { if (s.phase !== "asked" || i < 0 || i > 2) return s; var n = bkCopy(s); n.active = i; return n; }
+  // A letter: into the active slot, with no sharp or flat (yet). An accidental: onto the active slot's letter, then the next slot that is still empty becomes active.
+  function bkLetter(s, l) { if (s.phase !== "asked" || l < 0 || l > 6) return s; var n = bkCopy(s); n.slots[n.active] = { l: l, a: 0 }; n.wrongSlots = n.wrongSlots.filter(function (i) { return i !== n.active; }); return n; }
+  function bkAcc(s, a) {
+    if (s.phase !== "asked" || BK_ACCS.indexOf(a) < 0 || !s.slots[s.active]) return s;
+    var n = bkCopy(s), i; n.slots[n.active].a = a; n.wrongSlots = n.wrongSlots.filter(function (j) { return j !== n.active; });
+    for (i = 1; i <= 3; i++) if (!n.slots[(n.active + i) % 3]) { n.active = (n.active + i) % 3; break; }
+    return n;
+  }
+  function bkFull(s) { return s.slots.every(function (x) { return !!x; }); }
+  // Check: { state, event }: "ignored" (not every slot spelled), "solved" (scored), "wrong" (an attempt used; the wrong slots marked), "gaveup" (the last attempt: the answer is shown).
+  function bkCheck(s) {
+    if (s.phase !== "asked" || !bkFull(s)) return { state: s, event: "ignored" };
+    var ans = s.question.answer, wrong = [0, 1, 2].filter(function (i) { return s.slots[i].l !== ans[i].l || s.slots[i].a !== ans[i].a; }), n = bkCopy(s);
+    if (!wrong.length) { n.phase = "answered"; n.outcome = "solved"; n.wrongSlots = []; return { state: n, event: "solved" }; }
+    n.wrongSlots = wrong; n.triesLeft -= 1; n.active = wrong[0];
+    if (n.triesLeft <= 0) { n.phase = "answered"; n.outcome = "gaveup"; n.triesLeft = 0; return { state: n, event: "gaveup" }; }
+    return { state: n, event: "wrong" };
+  }
+  // The pitches of what is spelled (or of the answer): the root in the octave from C4, each next note the first of its pitch class above the one before.
+  function bkMidis(notes) { var out = [], prev = -1; notes.forEach(function (n) { if (!n) { out.push(null); return; } var pc = mod(LETTER_PC[n.l] + n.a, 12), m = prev < 0 ? BASE + pc : prev + 1 + mod(pc - (prev + 1), 12); out.push(m); prev = m; }); return out; }
+  function bkHint(s) { if (s.phase === "idle") return "Press New triad"; if (s.phase === "answered") return s.outcome === "solved" ? "" : "Out of attempts."; return s.triesLeft + (s.triesLeft === 1 ? " attempt left" : " attempts left"); }
+  // ==== build a triad core END ======================================================================================================================
+@@PIANO_VOICE@@
+
+  if (typeof document === "undefined") {           // node test harness
+    module.exports = { BASE: BASE, LETTERS: LETTERS, QUALITIES: QUALITIES, spellTriad: spellTriad, noteName: noteName, BK_ACCS: BK_ACCS, bkAccLabel: bkAccLabel, bkPick: bkPick, bkTitle: bkTitle, bkInitial: bkInitial, bkAsk: bkAsk, bkSlot: bkSlot, bkLetter: bkLetter, bkAcc: bkAcc,
+      bkFull: bkFull, bkCheck: bkCheck, bkMidis: bkMidis, bkHint: bkHint, LEVELS: LEVELS, DEFAULT_LEVEL: DEFAULT_LEVEL, attemptsFor: attemptsFor, emptyScores: emptyScores, markAsked: markAsked, award: award, counterText: counterText, boardText: boardText };
+    return;
+  }
+  // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
+@@SCALE_VIEW@@
+  var rng = function () { return (window.__earRandom || Math.random)(); };               // an injected random source for tests
+  var state = bkInitial(), previous = null, level = DEFAULT_LEVEL, scores = emptyScores();
+  function drawBuilt() {
+    drawStaff([], []);                                                                     // the bare staff and the clef (the scale view's own)
+    var shown = state.phase === "answered" && state.outcome === "gaveup", notes = shown ? state.question.answer : state.slots, midis = bkMidis(notes), x = ST.width / 2;
+    notes.forEach(function (n, i) {
+      if (!n) return;
+      var pos = staffPos(midis[i], n), y = yOf(pos), cls = "head" + (state.phase === "answered" ? (shown ? " shown" : " right") : "");
+      ledgersOf(pos).forEach(function (lp) { el("line", { "class": "ledger", x1: x - ST.ledgerHalf, y1: yOf(lp), x2: x + ST.ledgerHalf, y2: yOf(lp) }, staff); });
+      el("ellipse", { "class": cls, "data-slot": i, cx: x, cy: y, rx: ST.headRx, ry: ST.headRy, transform: "rotate(-20 " + x + " " + y + ")" }, staff);
+      if (n.a !== 0) { var t = el("text", { "class": "acc", x: x - ST.headRx - 9 - (i % 2) * 10, y: y + 4.5, "text-anchor": "middle" }, staff); t.textContent = n.a === 1 ? "♯" : n.a === -1 ? "♭" : n.a === 2 ? "×" : "♭♭"; }
+    });
+    var heard = midis.filter(function (m) { return m !== null; });
+    for (var k in keys) keys[k].setAttribute("class", "key " + (isBlack(+k) ? "black" : "white") + (heard.indexOf(+k) >= 0 ? " lit" : ""));
+    staff.setAttribute("aria-label", "Treble staff: " + (notes.filter(function (n) { return !!n; }).map(noteWords).join(", ") || "no notes yet"));
+  }
+  function buttons(id, items) { var box = $(id); box.textContent = ""; return items.map(function (it) { var b = document.createElement("button"); b.type = "button"; b.textContent = it.text; b.setAttribute("aria-label", it.label); b.addEventListener("click", it.on); box.appendChild(b); return b; }); }
+  var slotBtns = buttons("slots", BK_ROLES.map(function (r, i) { return { text: r, label: r, on: function () { state = bkSlot(state, i); render(r + "."); } }; }));
+  var letterBtns = buttons("letters", LETTERS.map(function (L, l) { return { text: L, label: L, on: function () { state = bkLetter(state, l); render(BK_ROLES[state.active] + ": " + L + "."); } }; }));
+  var accBtns = buttons("accs", BK_ACCS.map(function (a) { return { text: bkAccLabel(a), label: a === 0 ? "natural: no sharp or flat" : accWords(a).trim(), on: function () { var was = state.active; state = bkAcc(state, a); render(state.slots[was] ? BK_ROLES[was] + ": " + noteWords(state.slots[was]) + "." : "Choose a letter first."); } }; }));
+  function render(announce) {
+    var asked = state.phase === "asked", q = state.question;
+    slotBtns.forEach(function (b, i) {
+      var shownNote = state.phase === "answered" && state.outcome === "gaveup" ? q.answer[i] : state.slots[i];
+      b.textContent = BK_ROLES[i] + ": " + (shownNote ? noteName(shownNote) : "·"); b.disabled = !asked;
+      b.setAttribute("aria-pressed", asked && i === state.active ? "true" : "false");
+      b.className = state.phase === "answered" ? (state.outcome === "solved" ? "right" : "shown") : state.wrongSlots.indexOf(i) >= 0 ? "wrong" : "";
+      b.setAttribute("aria-label", BK_ROLES[i] + ": " + (shownNote ? noteWords(shownNote) : "not spelled yet") + (state.wrongSlots.indexOf(i) >= 0 && asked ? ", not right" : ""));
+    });
+    letterBtns.forEach(function (b) { b.disabled = !asked; });
+    accBtns.forEach(function (b) { b.disabled = !asked || !state.slots[state.active]; });
+    $("check").disabled = !asked || !bkFull(state);
+    $("play").disabled = !(state.slots.some(function (x) { return !!x; }) || state.phase === "answered");
+    $("prompt").textContent = state.phase === "idle" ? "Press New triad: a root and a kind will be given." : asked ? "Build " + bkTitle(q) + ": a letter, then its sharp, flat or ♮, for each note." : state.outcome === "solved" ? "Yes: " + bkTitle(q) + " is " + triadNotesText(q.root, q.quality) + "." : bkTitle(q) + " is " + triadNotesText(q.root, q.quality) + ".";
+    $("hint").textContent = bkHint(state);
+    LEVELS.forEach(function (l) { $("level-" + l).setAttribute("aria-pressed", l === level ? "true" : "false"); });
+    $("counter").textContent = counterText(scores, level);
+    var board = $("board"), parts = boardText(scores); board.textContent = "";
+    parts.forEach(function (p, i) { var n = document.createElement(LEVELS[i] === level ? "b" : "span"); n.textContent = p; board.appendChild(n); if (i < parts.length - 1) board.appendChild(document.createTextNode(" · ")); });
+    board.setAttribute("aria-label", "Score of each level: " + parts.join(", "));
+    drawBuilt();
+    if (announce !== undefined) $("sr").textContent = announce;
+  }
+  var ctx = null;
+  function audio() { if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); } if (ctx.state === "suspended") ctx.resume(); return ctx; }
+  function playNotes(notes) { var c = audio(), midis = bkMidis(notes).filter(function (m) { return m !== null; }); if (!c || !midis.length) return; var t0 = c.currentTime + 0.02; midis.forEach(function (m, i) { pianoVoice(c, pianoBus(c), midiToHz(m), t0 + i * STEP_SECONDS, NOTE_LEN, 0.8, 1); }); midis.forEach(function (m) { pianoVoice(c, pianoBus(c), midiToHz(m), t0 + midis.length * STEP_SECONDS + 0.15, NOTE_LEN, 0.8, 1); }); }
+  $("check").addEventListener("click", function () {
+    var r = bkCheck(state); if (r.event === "ignored") return;
+    state = r.state; if (r.event === "solved") scores = award(scores, state.question.level);
+    var left = state.triesLeft;
+    render(r.event === "solved" ? "Yes. Press New triad." : r.event === "gaveup" ? "Out of attempts. " + triadWords(state.question.root, state.question.quality) + " is spelled " + state.question.answer.map(noteWords).join(", ") + "." : "Not yet: " + state.wrongSlots.map(function (i) { return BK_ROLES[i].toLowerCase(); }).join(" and ") + ". " + left + (left === 1 ? " attempt left." : " attempts left."));
+  });
+  $("play").addEventListener("click", function () { playNotes(state.phase === "answered" && state.outcome === "gaveup" ? state.question.answer : state.slots); });
+  $("next").addEventListener("click", function () {
+    var q = bkPick(rng, previous); q.level = level; previous = q; state = bkAsk(q, attemptsFor(level)); scores = markAsked(scores, level);
+    render("Build " + triadWords(q.root, q.quality) + ". " + attemptsFor(level) + (attemptsFor(level) === 1 ? " attempt." : " attempts."));
+  });
+  $("reset").addEventListener("click", function () { scores = emptyScores(); render("Score cleared."); });
+  LEVELS.forEach(function (l) {
+    var b = document.createElement("button"); b.type = "button"; b.id = "level-" + l; b.textContent = levelName(l);
+    b.addEventListener("click", function () { if (l === level) return; level = l; state = bkInitial(); render(levelName(l) + ": " + attemptsFor(l) + (attemptsFor(l) === 1 ? " attempt" : " attempts") + " a triad. Press New triad."); });
+    $("levels").appendChild(b);
+  });
+  render();
+})();
+</script>
+</body>
+</html>

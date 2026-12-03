@@ -2,8 +2,8 @@
 // 2026-12-03-1088 - the triads chapter's exercise gadgets in REAL headless Chrome, in the shipped mount (a sandboxed iframe holding the file from a blob, as the renderer does): at 328, 360, 400, 700 and 800 px, the CONTENT
 // HEIGHT in every state (idle, asked, a wrong answer, answered, after a level change) is ONE height (the embed height the wizard writes), nothing scrolls either way, REAL mouse clicks (DevTools Input.dispatchMouseEvent at the
 // box of each button) on Play and on the answers, the real Web Audio graph asked for the notes (20 oscillators a piano note), no page error; light and dark shots.
-// 2026-12-03-1091: also "Build the triads of a key" (seven stacked triads, each marked by REAL clicks); --only name|key measures one.
-//   bash scripts/heavy-guard.sh --what triad-measure -- node scripts/dev/measure-triad-gadgets.mjs [--vault ~/projects/music-theory] [--out <dir>] [--only name|key]        exit 0 = every verdict true
+// 2026-12-03-1091 / 1092: also "Build the triads of a key" (seven stacked triads, each marked by REAL clicks) and "Build a triad" (a root and a kind; the letters and accidentals clicked); --only name|key|build measures one.
+//   bash scripts/heavy-guard.sh --what triad-measure -- node scripts/dev/measure-triad-gadgets.mjs [--vault ~/projects/music-theory] [--out <dir>] [--only name|key|build]        exit 0 = every verdict true
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -103,6 +103,45 @@ if (want('key')) for (const width of [328, 360, 400, 700, 800]) {
   g.page.close();
 }
 
+// ---- 2026-12-03-1092: Build a triad ----------------------------------------------------------------------------------------------------------------------
+// The answer is not on the page before Check, so the measure asks the SHIPPED core (the file's own script, run in Node as the tests do) for the spelling of the asked title.
+function shippedCore(file) {
+  const h = fs.readFileSync(path.join(VAULT, file), 'utf8'); const code = /<script>([\s\S]*?)<\/script>/.exec(h)[1];
+  const m = { exports: {} }; new Function('module', 'document', code)(m, undefined); return m.exports;
+}
+if (want('build')) {
+  const BUILD = 'triads/resources/html/triad_build_a_triad.html'; const c = shippedCore(BUILD); const byTitle = new Map();
+  for (let i = 0; i < 4000; i++) { const q = c.bkPick(Math.random, null); byTitle.set(c.bkTitle(q), q.answer); }
+  numbers.build_titles = byTitle.size;
+  for (const width of [328, 360, 400, 700, 800]) {
+    const g = await mount(BUILD, width); const tag = `build${width}`; const hs = {};
+    const sample = async (label) => { hs[label] = await g.height(); if ((await g.hOverflow()) > 0) verdict[`${tag}_${label}_noSidewaysScroll`] = false; };
+    const spell = async (notes) => { for (const n of notes) { await g.press(`#letters button:nth-child(${n.l + 1})`); await g.press(`#accs button:nth-child(${[-2, -1, 0, 1, 2].indexOf(n.a) + 1})`); } };
+    await sample('idle');
+    await g.press('#next'); await sleep(150); await sample('asked');
+    const title = /^Build (.+): a letter/.exec(await g.probe('document.getElementById("prompt").textContent'))[1]; const ans = byTitle.get(title);
+    verdict[`${tag}_theAskedTitleIsAKnownTriad_(${title})`] = !!ans;
+    const wrong = ans.map((n, i) => (i === 1 ? { l: (n.l + 1) % 7, a: 0 } : n));
+    await spell(wrong); await sample('spelled');
+    verdict[`${tag}_threeHeadsOnTheStaff`] = (await g.probe('document.querySelectorAll("#staff ellipse.head").length')) === 3;
+    await g.page.ev('window.__hz.length = 0'); await g.press('#play'); await sleep(900);
+    const hz = await g.page.ev('window.__hz.length'); verdict[`${tag}_realClickOnPlaySoundsTheThreeNotesOneAfterTheOtherThenTogether_(${hz} oscillators)`] = hz === 6 * 20;
+    await g.press('#check'); await sample('wrong');
+    const marked = await g.probe('[].map.call(document.querySelectorAll("#slots button"), function (b) { return b.className; }).join(",")');
+    await g.press('#slots button:nth-child(2)'); await spell([ans[1]]); await g.press('#check'); await sample('solved');
+    const yes = await g.probe('document.getElementById("prompt").textContent');
+    verdict[`${tag}_aWrongThirdMarked_(${marked})_thenTheRightSpellingSolves`] = marked === ',wrong,' && /^Yes: /.test(yes);
+    await g.press('#level-hard'); await sample('levelHard');
+    const set = new Set(Object.values(hs)); numbers.heights[`build${width}`] = hs;
+    verdict[`${tag}_oneHeightInEveryState (${[...set].join(', ')} px)`] = set.size === 1;
+    await g.page.ev(`document.getElementById('f').style.height = '${Math.max(...set)}px'`); await sleep(150);
+    verdict[`${tag}_noScrollAtItsHeight`] = (await g.probe('document.documentElement.scrollHeight - document.documentElement.clientHeight')) <= 0;
+    verdict[`${tag}_noPageError`] = (await g.page.ev('window.__err.length')) === 0;
+    numbers[`${tag}_tallest`] = Math.max(...set);
+    if (width === 360) { await g.press('#next'); const t2 = /^Build (.+): a letter/.exec(await g.probe('document.getElementById("prompt").textContent'))[1]; await spell(byTitle.get(t2).slice(0, 2)); for (const scheme of ['light', 'dark']) { await g.page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }); await sleep(150); await g.page.shot(path.join(OUT, `build-a-triad-360-${scheme}.png`), { x: 0, y: 0, width: 360, height: Math.max(...set) }); } }
+    g.page.close();
+  }
+}
 console.log(JSON.stringify(numbers)); console.log(JSON.stringify(verdict, null, 1));
 const ok = Object.values(verdict).length > 0 && Object.values(verdict).every((v) => v === true);
 console.log(`${Object.keys(verdict).length} verdicts, ${ok ? 'all true' : 'NOT all true'}; shots in ${OUT}`);
