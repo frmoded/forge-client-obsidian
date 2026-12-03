@@ -60,6 +60,20 @@
   #detail, #prompt { min-height: 34px; margin: 2px 0 0; font-size: 12px; line-height: 16px; color: var(--ink); }
   #prompt { min-height: 36px; font-size: 13px; line-height: 18px; margin: 3px 0 0; }
   .chg { min-height: 16px; margin: 2px 0 0; font-size: 12px; line-height: 16px; color: var(--ink); }                 /* one short sentence now (2026-11-25-1041): one line, not two */
+  /* 2026-12-03-1090: the instrument switch. The strip and the neck share ONE box (the neck's proportions), so the page has one height whichever instrument is chosen; the strip sits in its middle. */
+  #inst { gap: 6px; }
+  #inst button { padding: 4px 10px; }
+  .instbox { position: relative; aspect-ratio: 332 / 84; margin: 3px 0 0; }
+  .instbox svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .instbox svg.off { display: none; }
+  .nstring { stroke: #A69B91; stroke-width: 1; }
+  .nfret { stroke: #CFC6BC; stroke-width: 1; }
+  .nnut { stroke: var(--ink); stroke-width: 3; }
+  .inlay { fill: #E4DDD3; }
+  .nopen, .nnum { fill: var(--muted); font-size: 8px; }
+  .ndot { fill: var(--highlight); stroke: var(--ink); stroke-width: 1; }
+  .ndot.tonic { stroke: var(--accent); stroke-width: 2.4; }
+  .ndot.sounding { fill: #9DD9B5; }
 </style>
 </head>
 <body>
@@ -68,7 +82,8 @@
 <div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: major keys on the outer ring, their relative minors on the inner ring"></svg></div>
 <div id="title" aria-live="off"></div>
 <svg id="staff" role="img" aria-label="Treble staff"></svg>
-<svg id="strip" role="img" aria-label="Piano keys, C4 to C6"></svg>
+<div class="row" id="inst" role="group" aria-label="Instrument"><button type="button" data-inst="piano" aria-pressed="true">Piano</button><button type="button" data-inst="guitar" aria-pressed="false">Guitar</button><button type="button" data-inst="mandolin" aria-pressed="false">Mandolin</button><button type="button" data-inst="lute" aria-pressed="false">Lute</button></div>
+<div class="instbox"><svg id="strip" role="img" aria-label="Piano keys, C4 to C6"></svg><svg id="neck" class="off" role="img"></svg></div>
 <div class="chg" id="change">Choose a key on the wheel.</div>
 <div id="detail"></div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
@@ -251,6 +266,25 @@
     return [{ role: "ccw", sector: nb[0], alt: nb[0] === 6, shared: ciShared(i, nb[0]) }, { role: "cw", sector: nb[1], alt: false, shared: ciShared(i, nb[1]) }, { role: "opposite", sector: op, alt: op === 6 ? !alt : false, shared: ciShared(i, op) }];
   }
   // ==== circle core END ============================================================================================================================
+  // ==== circle neck core BEGIN (2026-12-03-1090) ===================================================================================================
+  // Pure: no DOM. The fretted necks of the explorer's instrument switch: the plugin's tunings (src/guitar-core.ts INSTRUMENT_TUNINGS, open strings low to high, MIDI) and where a set of pitch classes lies on a neck, every position from the open string to fret
+  // NK_FRETS. Courses are numbered as players say them: 1 = the highest. src/circle-explorer-instruments-1090.test.ts pins that these positions are exactly the plugin's positionsOf for every instrument and every key (the gadget is a sandboxed page: it cannot import the plugin's code, so the
+  // generator copies this block in and the test keeps it the same as the plugin's).
+  var NK_TUNINGS = { guitar: [40, 45, 50, 55, 59, 64], mandolin: [55, 62, 69, 76], lute: [43, 48, 53, 57, 62, 67] };
+  var NK_INSTRUMENTS = ["piano", "guitar", "mandolin", "lute"];
+  var NK_LABELS = { piano: "Piano", guitar: "Guitar", mandolin: "Mandolin", lute: "Lute" };
+  var NK_FRETS = 12;
+  function nkPositions(inst, pcs, rootPc) {
+    var tuning = NK_TUNINGS[inst], out = [], idx, fret, midi, pc;
+    for (idx = 0; idx < tuning.length; idx++) for (fret = 0; fret <= NK_FRETS; fret++) {
+      midi = tuning[idx] + fret; pc = midi % 12;
+      if (pcs.indexOf(pc) < 0) continue;
+      out.push({ course: tuning.length - idx, fret: fret, midi: midi, pc: pc, root: pc === rootPc });
+    }
+    return out;
+  }
+  function nkOpenNames(inst) { return NK_TUNINGS[inst].map(function (m) { return ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"][m % 12]; }); }
+  // ==== circle neck core END =======================================================================================================================
   // ==== piano voice BEGIN (2026-11-16-1001) ======================================================================================================
   // The SAME block is in every gadget that plays the piano (a test walks the vault and pins them identical; each gadget is one self-contained file, so it is copied) and in piano_voice_lab.html, where it can be tried with other numbers.
   // A piano-like note by ADDITIVE SYNTHESIS: 10 partials per string with a slight inharmonic stretch (stiff strings: partial n at n*f*sqrt(1 + B*n*n), B from about 0.0003 in the treble to about 0.001
@@ -352,12 +386,14 @@
   if (typeof document === "undefined") {           // node test harness
     module.exports = { BASE: BASE, SC_SCALES: SC_SCALES, scaleNotes: scaleNotes, spellScale: spellScale, scaleMidis: scaleMidis, scHeptatonic: scHeptatonic, noteName: noteName, noteWords: noteWords, midiToHz: midiToHz, isBlack: isBlack, pianoVoice: pianoVoice, pianoBus: pianoBus, PIANO_OSC_PER_NOTE: PIANO_OSC_PER_NOTE,
       CIRCLE_TONICS: CIRCLE_TONICS, ciPc: ciPc, ciMinorPc: ciMinorPc, ciTonic: ciTonic, ciScale: ciScale, ciSigned: ciSigned, ciSignature: ciSignature, ciName: ciName, ciWords: ciWords, ciMinorName: ciMinorName, ciMinorWords: ciMinorWords, ciKeyTitle: ciKeyTitle, ciKeyWords: ciKeyWords, ciMinorTitle: ciMinorTitle, ciMinorKeyWords: ciMinorKeyWords,
-      ciCountText: ciCountText, ciCountWords: ciCountWords, ciNeighbours: ciNeighbours, ciOpposite: ciOpposite, ciSteps: ciSteps, ciShared: ciShared, ciSharedByPitch: ciSharedByPitch, ciChange: ciChange, ciChangeText: ciChangeText, ciChangeWords: ciChangeWords, ciSharedText: ciSharedText, ciRelations: ciRelations };
+      ciCountText: ciCountText, ciCountWords: ciCountWords, ciNeighbours: ciNeighbours, ciOpposite: ciOpposite, ciSteps: ciSteps, ciShared: ciShared, ciSharedByPitch: ciSharedByPitch, ciChange: ciChange, ciChangeText: ciChangeText, ciChangeWords: ciChangeWords, ciSharedText: ciSharedText, ciRelations: ciRelations,
+      NK_TUNINGS: NK_TUNINGS, NK_INSTRUMENTS: NK_INSTRUMENTS, NK_LABELS: NK_LABELS, NK_FRETS: NK_FRETS, nkPositions: nkPositions, nkOpenNames: nkOpenNames };
     return;
   }
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
   var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); };                 // an injected scheduler for tests; the page's own is setTimeout
   var cur = 0, curAlt = false, chosen = false, timers = [], soundingForm = null;          // 2026-11-30-1078: no key is lit before a choice
+  var inst = "piano";                                                                  // 2026-12-03-1090: the instrument the scale is shown on (memory only)
   // ==== scale view BEGIN (2026-11-17-2003) =========================================================================================================
   // The SAME block is in scale_player.html and in the five scale exercise widgets (scale_build_major / _natural_minor / _modes_and_minor / _other_scales and scale_ear_build_the_scale; a test pins them identical): the piano strip (C4..C6) and the treble staff. A note given to drawStaff may be `hidden` (not drawn: the exercise has not found it yet) or `ghost` (drawn dashed: the exercise shows what was missed); the player never sets either.
   var NS = "http://www.w3.org/2000/svg";
@@ -454,12 +490,46 @@
     return segs;
   }
   // ==== circle wheel END ===========================================================================================================================
+  // ==== circle neck view BEGIN (2026-12-03-1090) ===================================================================================================
+  // Browser only. One neck drawing in svg#neck, in the SAME box as the piano strip (the viewBox of the strip's width and the neck's height; the strip sits in the middle of the same box), so the page keeps one height whichever instrument is chosen.
+  // The courses run top (highest) to bottom (lowest), the nut on the left, frets 1 to 12, inlays at 3 5 7 9 and two at 12, the open names on the left. A dot for every position of the scale's notes: lit (yellow) like a key of the strip,
+  // the tonic ringed in red, the sounding note green. Nothing on it is tapped.
+  var NK = { w: 332, h: 84, left: 30, right: 4, top: 9, gap: 12, r: 4.8 };     // left: the open names (x 2) clear the open dots (x 22)
+  function nkFretX(f) { var fw = (NK.w - NK.left - NK.right) / NK_FRETS; return f === 0 ? NK.left - 8 : NK.left + (f - 0.5) * fw; }
+  function nkCourseY(course, count) { var span = (count - 1) * NK.gap, top = NK.top + ((5 * NK.gap) - span) / 2; return top + (course - 1) * NK.gap; }
+  function nkDraw(svg, inst, pcs, rootPc, soundingPc) {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    svg.setAttribute("viewBox", "0 0 " + NK.w + " " + NK.h);
+    var tuning = NK_TUNINGS[inst], n = tuning.length, names = nkOpenNames(inst), fw = (NK.w - NK.left - NK.right) / NK_FRETS, c, f;
+    var yTop = nkCourseY(1, n), yBot = nkCourseY(n, n), mid = (yTop + yBot) / 2;
+    [3, 5, 7, 9].forEach(function (f) { el("circle", { "class": "inlay", cx: NK.left + (f - 0.5) * fw, cy: mid, r: 2.4 }, svg); });
+    el("circle", { "class": "inlay", cx: NK.left + 11.5 * fw, cy: mid - NK.gap, r: 2.4 }, svg); el("circle", { "class": "inlay", cx: NK.left + 11.5 * fw, cy: mid + NK.gap, r: 2.4 }, svg);
+    for (c = 1; c <= n; c++) { el("line", { "class": "nstring", x1: NK.left, y1: nkCourseY(c, n), x2: NK.w - NK.right, y2: nkCourseY(c, n) }, svg); var t = el("text", { "class": "nopen", x: 2, y: nkCourseY(c, n) + 3 }, svg); t.textContent = names[n - c]; }
+    el("line", { "class": "nnut", x1: NK.left, y1: yTop - 4, x2: NK.left, y2: yBot + 4 }, svg);
+    for (f = 1; f <= NK_FRETS; f++) el("line", { "class": "nfret", x1: NK.left + f * fw, y1: yTop - 4, x2: NK.left + f * fw, y2: yBot + 4 }, svg);
+    [3, 5, 7, 9, 12].forEach(function (f) { var t = el("text", { "class": "nnum", x: NK.left + (f - 0.5) * fw, y: NK.h - 2, "text-anchor": "middle" }, svg); t.textContent = String(f); });
+    nkPositions(inst, pcs, rootPc).forEach(function (p) {
+      el("circle", { "class": "ndot" + (p.root ? " tonic" : "") + (p.pc === soundingPc ? " sounding" : ""), "data-course": p.course, "data-fret": p.fret, "data-midi": p.midi, cx: nkFretX(p.fret), cy: nkCourseY(p.course, n), r: NK.r }, svg);
+    });
+    svg.setAttribute("aria-label", NK_LABELS[inst] + " neck: the scale's notes on every course, frets 0 to " + NK_FRETS);
+  }
+  // ==== circle neck view END =======================================================================================================================
   var segs = buildWheel($("wheel"), { counts: true, onPick: function (ring, k) { choose(k, k === 6 && k === cur ? !curAlt : false); } });
   Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, k) { g.setAttribute("aria-label", r === "major" ? ciKeyWords(k, false) + (k === 6 ? " or " + ciKeyWords(6, true) : "") + ", " + ciCountWords(k, false) + (k === 6 ? " or " + ciCountWords(6, true) : "") : ciMinorKeyWords(k, false) + (k === 6 ? " or " + ciMinorKeyWords(6, true) : "") + ", the relative minor of " + ciKeyWords(k, false)); }); });
   function midisOf() { return scaleMidis(ciPc(cur), "major", "up", BASE); }
+  var instBtns = [].slice.call(document.querySelectorAll("#inst button"));
+  function drawInstrument() {                                                          // 2026-12-03-1090: the strip for the piano, the neck for a fretted instrument; the same box either way
+    instBtns.forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-inst") === inst ? "true" : "false"); });
+    strip.setAttribute("class", inst === "piano" ? "" : "off"); $("neck").setAttribute("class", inst === "piano" ? "off" : "");
+    if (inst === "piano") return;
+    var midis = chosen ? midisOf() : [];
+    nkDraw($("neck"), inst, midis.map(function (m) { return m % 12; }), chosen ? ciPc(cur) : -1, soundingIndex >= 0 && chosen ? midis[soundingIndex] % 12 : -1);
+  }
+  instBtns.forEach(function (b) { b.addEventListener("click", function () { inst = b.getAttribute("data-inst"); drawInstrument(); $("sr").textContent = NK_LABELS[inst] + (chosen ? ": " + ciKeyWords(cur, curAlt) + "." : "."); }); });
   function render(announce) {
     var nb = ciNeighbours(cur), op = ciOpposite(cur), r, k, g;
     $("play").disabled = !chosen;
+    drawInstrument();
     if (!chosen) {                                                                      // the bare wheel, staff and keys, as the line under them says: choose a key
       for (r in segs) for (k = 0; k < 12; k++) segs[r][k].setAttribute("class", "seg " + r);
       for (k in keys) keys[k].setAttribute("class", "key " + (isBlack(+k) ? "black" : "white"));
@@ -528,6 +598,11 @@
   .rightbtn { background: #1E5636; }
   .pair { background: #2C2C2C; }
   .pair.now { background: #4A3E17; }
+  .nstring { stroke: #6E6E6E; }   /*neck*/
+  .nfret { stroke: #4A4A4A; }   /*neck*/
+  .inlay { fill: #4A4A4A; }   /*neck*/
+  .ndot { fill: #F8C54B; stroke: #111111; }   /*neck*/
+  .ndot.sounding { fill: #7FC79F; }   /*neck*/
   .ring { background: var(--paper); }
   .node { background: none; }
   .node[aria-expanded="true"] .ring { background: #F8C54B; }

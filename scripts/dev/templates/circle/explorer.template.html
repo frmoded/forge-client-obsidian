@@ -1,5 +1,19 @@
 @@HEAD@@
   .chg { min-height: 16px; margin: 2px 0 0; font-size: 12px; line-height: 16px; color: var(--ink); }                 /* one short sentence now (2026-11-25-1041): one line, not two */
+  /* 2026-12-03-1090: the instrument switch. The strip and the neck share ONE box (the neck's proportions), so the page has one height whichever instrument is chosen; the strip sits in its middle. */
+  #inst { gap: 6px; }
+  #inst button { padding: 4px 10px; }
+  .instbox { position: relative; aspect-ratio: 332 / 84; margin: 3px 0 0; }
+  .instbox svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .instbox svg.off { display: none; }
+  .nstring { stroke: #A69B91; stroke-width: 1; }
+  .nfret { stroke: #CFC6BC; stroke-width: 1; }
+  .nnut { stroke: var(--ink); stroke-width: 3; }
+  .inlay { fill: #E4DDD3; }
+  .nopen, .nnum { fill: var(--muted); font-size: 8px; }
+  .ndot { fill: var(--highlight); stroke: var(--ink); stroke-width: 1; }
+  .ndot.tonic { stroke: var(--accent); stroke-width: 2.4; }
+  .ndot.sounding { fill: #9DD9B5; }
 </style>
 </head>
 <body>
@@ -8,7 +22,8 @@
 <div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: major keys on the outer ring, their relative minors on the inner ring"></svg></div>
 <div id="title" aria-live="off"></div>
 <svg id="staff" role="img" aria-label="Treble staff"></svg>
-<svg id="strip" role="img" aria-label="Piano keys, C4 to C6"></svg>
+<div class="row" id="inst" role="group" aria-label="Instrument"><button type="button" data-inst="piano" aria-pressed="true">Piano</button><button type="button" data-inst="guitar" aria-pressed="false">Guitar</button><button type="button" data-inst="mandolin" aria-pressed="false">Mandolin</button><button type="button" data-inst="lute" aria-pressed="false">Lute</button></div>
+<div class="instbox"><svg id="strip" role="img" aria-label="Piano keys, C4 to C6"></svg><svg id="neck" class="off" role="img"></svg></div>
 <div class="chg" id="change">Choose a key on the wheel.</div>
 <div id="detail"></div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
@@ -24,25 +39,39 @@
   @@PRELUDE@@
 @@SCALE_CORE@@
 @@CIRCLE_CORE@@
+@@NECK_CORE@@
 @@PIANO_VOICE@@
   if (typeof document === "undefined") {           // node test harness
     module.exports = { BASE: BASE, SC_SCALES: SC_SCALES, scaleNotes: scaleNotes, spellScale: spellScale, scaleMidis: scaleMidis, scHeptatonic: scHeptatonic, noteName: noteName, noteWords: noteWords, midiToHz: midiToHz, isBlack: isBlack, pianoVoice: pianoVoice, pianoBus: pianoBus, PIANO_OSC_PER_NOTE: PIANO_OSC_PER_NOTE,
       CIRCLE_TONICS: CIRCLE_TONICS, ciPc: ciPc, ciMinorPc: ciMinorPc, ciTonic: ciTonic, ciScale: ciScale, ciSigned: ciSigned, ciSignature: ciSignature, ciName: ciName, ciWords: ciWords, ciMinorName: ciMinorName, ciMinorWords: ciMinorWords, ciKeyTitle: ciKeyTitle, ciKeyWords: ciKeyWords, ciMinorTitle: ciMinorTitle, ciMinorKeyWords: ciMinorKeyWords,
-      ciCountText: ciCountText, ciCountWords: ciCountWords, ciNeighbours: ciNeighbours, ciOpposite: ciOpposite, ciSteps: ciSteps, ciShared: ciShared, ciSharedByPitch: ciSharedByPitch, ciChange: ciChange, ciChangeText: ciChangeText, ciChangeWords: ciChangeWords, ciSharedText: ciSharedText, ciRelations: ciRelations };
+      ciCountText: ciCountText, ciCountWords: ciCountWords, ciNeighbours: ciNeighbours, ciOpposite: ciOpposite, ciSteps: ciSteps, ciShared: ciShared, ciSharedByPitch: ciSharedByPitch, ciChange: ciChange, ciChangeText: ciChangeText, ciChangeWords: ciChangeWords, ciSharedText: ciSharedText, ciRelations: ciRelations,
+      NK_TUNINGS: NK_TUNINGS, NK_INSTRUMENTS: NK_INSTRUMENTS, NK_LABELS: NK_LABELS, NK_FRETS: NK_FRETS, nkPositions: nkPositions, nkOpenNames: nkOpenNames };
     return;
   }
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
   var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); };                 // an injected scheduler for tests; the page's own is setTimeout
   var cur = 0, curAlt = false, chosen = false, timers = [], soundingForm = null;          // 2026-11-30-1078: no key is lit before a choice
+  var inst = "piano";                                                                  // 2026-12-03-1090: the instrument the scale is shown on (memory only)
 @@SCALE_VIEW@@
 @@CIRCLE_STAFF@@
 @@CIRCLE_WHEEL@@
+@@NECK_VIEW@@
   var segs = buildWheel($("wheel"), { counts: true, onPick: function (ring, k) { choose(k, k === 6 && k === cur ? !curAlt : false); } });
   Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, k) { g.setAttribute("aria-label", r === "major" ? ciKeyWords(k, false) + (k === 6 ? " or " + ciKeyWords(6, true) : "") + ", " + ciCountWords(k, false) + (k === 6 ? " or " + ciCountWords(6, true) : "") : ciMinorKeyWords(k, false) + (k === 6 ? " or " + ciMinorKeyWords(6, true) : "") + ", the relative minor of " + ciKeyWords(k, false)); }); });
   function midisOf() { return scaleMidis(ciPc(cur), "major", "up", BASE); }
+  var instBtns = [].slice.call(document.querySelectorAll("#inst button"));
+  function drawInstrument() {                                                          // 2026-12-03-1090: the strip for the piano, the neck for a fretted instrument; the same box either way
+    instBtns.forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-inst") === inst ? "true" : "false"); });
+    strip.setAttribute("class", inst === "piano" ? "" : "off"); $("neck").setAttribute("class", inst === "piano" ? "off" : "");
+    if (inst === "piano") return;
+    var midis = chosen ? midisOf() : [];
+    nkDraw($("neck"), inst, midis.map(function (m) { return m % 12; }), chosen ? ciPc(cur) : -1, soundingIndex >= 0 && chosen ? midis[soundingIndex] % 12 : -1);
+  }
+  instBtns.forEach(function (b) { b.addEventListener("click", function () { inst = b.getAttribute("data-inst"); drawInstrument(); $("sr").textContent = NK_LABELS[inst] + (chosen ? ": " + ciKeyWords(cur, curAlt) + "." : "."); }); });
   function render(announce) {
     var nb = ciNeighbours(cur), op = ciOpposite(cur), r, k, g;
     $("play").disabled = !chosen;
+    drawInstrument();
     if (!chosen) {                                                                      // the bare wheel, staff and keys, as the line under them says: choose a key
       for (r in segs) for (k = 0; k < 12; k++) segs[r][k].setAttribute("class", "seg " + r);
       for (k in keys) keys[k].setAttribute("class", "key " + (isBlack(+k) ? "black" : "white"));

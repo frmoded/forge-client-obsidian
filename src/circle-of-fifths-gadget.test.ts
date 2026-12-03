@@ -228,7 +228,7 @@ test('the explorer has no Clockwise / Counter-clockwise buttons: not in the mark
   assert.match(markup, /<div class="chg" id="change">Choose a key on the wheel\.<\/div>/, 'the instruction line is exactly one sentence');
   const p = open(EXPLORER); same(p.errors, []);
   const gone = (what: string) => { assert.ok(p.doc.getElementById('cw') === null && p.doc.getElementById('ccw') === null, `${what}: no #cw / #ccw`); const labels = [...p.doc.querySelectorAll('[aria-label],[title]')].flatMap((e: any) => [e.getAttribute('aria-label'), e.getAttribute('title')]).filter(Boolean).join(' | '); assert.doesNotMatch(p.doc.body.textContent + ' | ' + labels + ' | ' + p.text('sr'), /Counter-clockwise|\bClockwise\b|step round/, `${what}: no word of them`); };
-  gone('fresh'); assert.equal(p.text('change'), 'Choose a key on the wheel.'); assert.deepEqual([...p.doc.querySelectorAll('button')].map((b: any) => b.textContent.trim()), ['Play'], 'Play is the only button');
+  gone('fresh'); assert.equal(p.text('change'), 'Choose a key on the wheel.'); assert.deepEqual([...p.doc.querySelectorAll('button')].map((b: any) => b.textContent.trim()), ['Play', 'Piano', 'Guitar', 'Mandolin', 'Lute'], 'Play, then the instrument switch (2026-12-03-1090, deliberate): no step button');
   p.click(p.seg('major', 4)); gone('after a tap'); assert.equal(p.text('change'), 'Choose a key on the wheel.', 'the line does not change: nothing writes it any more'); assert.equal(p.count('.acc.sig'), 4, 'a tap still shows the signature');
   p.click(p.doc.getElementById('play')); gone('after Play'); assert.match(p.text('sr'), /^Playing E major\.$/);
 });
@@ -316,9 +316,10 @@ test('the generator writes the ring files, the explorer and the new gadget exact
 
 // 2026-11-24-1038: the four older circle gadgets are byte for byte what they were before the ring exercises lost their levels (their SHA-256, taken from the files of 0.11.131): this drain touches only the three ring files.
 // 2026-11-30-1078 (deliberate): every pin moved: the circle pages follow the theme, keep off the edge and sit centred.
+// 2026-12-03-1090 (deliberate): the EXPLORER's pin moved again: the instrument switch (piano, guitar, mandolin, lute); the other three are unchanged.
 // 2026-11-25-1041 (deliberate): the EXPLORER's pin moved on purpose (Part B, it lost its two step buttons): the new SHA is that of what the generator writes now; the bundle may still hold the old explorer until the driver's sync (OLD_EXPLORER_SHA). The three exercises are as 1038 left them.
 test('the four older circle gadgets are byte for byte what they were, except the explorer which lost its step buttons on purpose: SHA-256 in the bundle, in the live vault and in what the generator writes', () => {
-  const SHA: Record<string, string> = { [EXPLORER]: 'a282b2787717f7dfbe3cfdbbdc41e9e3db40738a1fbe8f0ceb7ba11d5e9c2437', [EX1]: '2e56b523f630bbe801b70c77468ef003d766bbba43b6418e08f6049d17c1da1f', [EX2]: 'b78b72bca82acdc61d03182c40aa70df60e1fe3e35ea6b41c56084c27ad53304', [EX3]: '6bd906bc6916d5f8e0f0f54b9a4290f0569461ec82c608ece118010e4b48e2dc' };
+  const SHA: Record<string, string> = { [EXPLORER]: '98b32731c745cdede1c1c0537a4084cfed5ece6ba2be7fef620743de80054f41', [EX1]: '2e56b523f630bbe801b70c77468ef003d766bbba43b6418e08f6049d17c1da1f', [EX2]: 'b78b72bca82acdc61d03182c40aa70df60e1fe3e35ea6b41c56084c27ad53304', [EX3]: '6bd906bc6916d5f8e0f0f54b9a4290f0569461ec82c608ece118010e4b48e2dc' };
   for (const dir of [DIR, generatedDir(), path.join(os.homedir(), 'projects/music-theory/circle_of_fifths/resources/html')]) for (const f of FILES) if (fs.existsSync(path.join(dir, f))) {
     const got = shaOf(fs.readFileSync(path.join(dir, f)));
     if (f === EXPLORER && dir === DIR && got === OLD_EXPLORER_SHA) continue;                                       // the bundle before the sync: the explorer of 0.11.133

@@ -1,6 +1,6 @@
 name = "music-theory"
-version = "0.11.154"
-description = "Forge vault for music theory pedagogy: exercises, quizzes, and worked compositions."
+version = "0.11.155"
+description = "Forge vault for music theory pedagogy: exercises and worked compositions."
 domains = ["music"]
 
 # Cross-vault imports (spec: forge/docs/specs/vault-imports.md).

@@ -33,6 +33,11 @@
   .pair { background: #2C2C2C; }
   .pair.now { background: #4A3E17; }
   #notestrip span.now { background: #1E5636; }   /*strip*/
+  .nstring { stroke: #6E6E6E; }   /*neck*/
+  .nfret { stroke: #4A4A4A; }   /*neck*/
+  .inlay { fill: #4A4A4A; }   /*neck*/
+  .ndot { fill: #F8C54B; stroke: #111111; }   /*neck*/
+  .ndot.sounding { fill: #7FC79F; }   /*neck*/
   .ring { background: var(--paper); }
   .node { background: none; }
   .node[aria-expanded="true"] .ring { background: #F8C54B; }

@@ -55,10 +55,12 @@ const fill = (t, f) => t
   .replace('@@STRIP_CORE@@', () => rd('circle-strip-core.js'))
   .replace('@@STRIP_VIEW@@', () => rd('circle-strip-view.js'))
   .replace('@@STRIP_CSS@@', () => rd('strip.css'))
-  .replace('@@STRIP_HTML@@', () => rd('strip.html'));
+  .replace('@@STRIP_HTML@@', () => rd('strip.html'))
+  .replace('@@NECK_CORE@@', () => rd('circle-neck-core.js'))                                                    // 2026-12-03-1090: the explorer's instrument switch
+  .replace('@@NECK_VIEW@@', () => rd('circle-neck-view.js'));
 // 2026-11-30-1078: the dark theme is the last style of every page, after the caption's own (which the caption step puts into the body): it goes in just before </body>.
 // A line of dark.css marked /*ring*/ is only for the pages with ring.css (their keyboard place is blue, not red); /*strip*/ only for the pages with the note strip.
-const withDark = (html, file, template) => { if (html.split('</body>').length !== 2) throw new Error(`${file}: expected one </body>`); const css = rd('dark.css').split('\n').filter((l) => [['/*ring*/', '@@RING_CSS@@'], ['/*strip*/', '@@STRIP_CSS@@']].every(([mark, part]) => !l.endsWith(mark) || template.includes(part))).join('\n'); return html.replace('</body>', () => `<style>\n${css}\n</style>\n</body>`); };
+const withDark = (html, file, template) => { if (html.split('</body>').length !== 2) throw new Error(`${file}: expected one </body>`); const css = rd('dark.css').split('\n').filter((l) => [['/*ring*/', '@@RING_CSS@@'], ['/*strip*/', '@@STRIP_CSS@@'], ['/*neck*/', '@@NECK_VIEW@@']].every(([mark, part]) => !l.endsWith(mark) || template.includes(part))).join('\n'); return html.replace('</body>', () => `<style>\n${css}\n</style>\n</body>`); };
 for (const root of [vault, ...also]) {
   const dir = path.join(root, 'circle_of_fifths/resources/html');
   fs.mkdirSync(dir, { recursive: true });
