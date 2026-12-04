@@ -46,11 +46,20 @@ test('scale mode is byte for byte what 1170 drew: three scales, their DOM and th
     const bare = html.replace(/<span class="forge-sr-only" id="(forge-sr-\d+)"(?: data-sr-key="[^"]*")?>([^<]*)<\/span>/g, (_m, id: string, text: string) => { names.set(id, text); return ''; });
     return bare.replace(/ aria-labelledby="(forge-sr-\d+)"/g, (_m, id: string) => ` aria-label="${names.get(id) ?? 'MISSING'}"`);
   };
+  // 2026-12-03-1097 (captions follow the style guide): the THIRD allowed difference: the live caption moved from under the controls to the bottom of the widget, inside a `.forge-scale-figcap` in the circle gadgets' style
+  // (scale-figcap-dom.ts). The new DOM is read through the one mechanical inverse (the caption box goes, the caption goes back where 1170 drew it: right after the controls, or first with no controls), same words.
+  const captionBack = (html: string): string => {
+    const m = /<div class="forge-scale-figcap"><div class="forge-scale-caption forge-scale-figcap-title" aria-live="polite">([^<]*)<\/div><\/div>/.exec(html);
+    if (!m) return 'NO 1097 CAPTION';
+    const old = `<div class="forge-scale-caption" aria-live="polite">${m[1]}</div>`, bare = html.replace(m[0], '');
+    const at = bare.indexOf('<div class="forge-scale-piano">');
+    return at < 0 ? 'NO PIANO' : bare.slice(0, at) + old + bare.slice(at);
+  };
   for (const name of Object.keys(golden)) {
     assert.ok(!/ title="/.test(now[name].html), `${name}: no native title tooltip in the DOM`);
     assert.ok(!/ aria-label="/.test(now[name].html), `${name}: no aria-label in the DOM (a tooltip in Obsidian)`);
     assert.ok(now[name].html.includes('forge-sr-only') === /aria-label="/.test(golden[name].html), `${name}: a hidden name stands for every aria-label the golden had`);
-    assert.ok(hiddenNames(now[name].html) === noTooltip(golden[name].html), `${name}: the DOM differs from the 1170 golden`);
+    assert.ok(captionBack(hiddenNames(now[name].html)) === noTooltip(golden[name].html), `${name}: the DOM differs from the 1170 golden`);
     assert.deepEqual(now[name].staffXml, golden[name].staffXml, `${name}: the staff MusicXML differs`);
     assert.ok(golden[name].html.length > 2000, `${name}: non-vacuity: the golden holds a real picture`);
   }

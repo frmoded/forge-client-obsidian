@@ -8,6 +8,7 @@
 // Nothing is laid over the engraving, so nothing has to be re-placed when the pane is resized. The chips are the route that never depends on the engraving.
 
 import { setSrLabel } from './sr-label-core.ts';
+import { scaleFigcap } from './scale-figcap-dom.ts';
 import { KEYBOARD_HEIGHT, buildKeyboard, centerXOf, initialScrollLeft, keyboardWidth } from './input-widget-piano.ts';
 import { stackedMusicXML } from './chord-names-core.ts';
 import { clefFor } from './free-mode-core.ts';
@@ -99,9 +100,7 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
     fillTonics();
   }
 
-  const caption = h('div', 'forge-scale-caption');
-  caption.setAttribute('aria-live', 'polite');
-  root.appendChild(caption);
+  const { box: figcap, live: caption } = scaleFigcap(doc, options);   // 2026-12-03-1097: the caption (the legend is its last line), appended last
 
   // ---- the scale staff, and the row of chips under it ----------------------------------------------------------------------------------------------------------------------------
   const scaleStaffHost = options.show.staff && deps.renderStaff ? h('div', 'forge-scale-staff forge-triad-scale-staff') : null;
@@ -167,9 +166,10 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
   const readout = h('div', 'forge-triad-readout');
   readout.setAttribute('aria-live', 'polite');
   root.appendChild(readout);
-  const legend = h('div', 'forge-triad-legend', TRIAD_LEGEND);
+  const legend = h('div', 'forge-triad-legend forge-scale-figcap-line', TRIAD_LEGEND);
   legend.setAttribute('aria-description', TRIAD_LEGEND);
-  root.appendChild(legend);
+  figcap.appendChild(legend);
+  root.appendChild(figcap);
 
   // ---- drawing -------------------------------------------------------------------------------------------------------------------------------------------------------------------
   const drawChips = (): void => {

@@ -5,6 +5,7 @@
 // Reached through mountScaleExplorer (which dispatches here for `mode: free`); no `obsidian`, no engine: the sound and the staff are injected, exactly as in scale-explorer-dom.ts.
 
 import { setSrLabel } from './sr-label-core.ts';
+import { scaleFigcap } from './scale-figcap-dom.ts';
 import { KEYBOARD_HEIGHT, buildKeyboard, centerXOf, initialScrollLeft, keyboardWidth } from './input-widget-piano.ts';
 import { stackedMusicXML } from './chord-names-core.ts';
 import { diatonicChords, keyName } from './diatonic-chords-core.ts';
@@ -75,9 +76,7 @@ export function mountFreeMode(el: HTMLElement, options: ScaleExplorerOptions, de
     tonicSelect.value = tonic;
   };
 
-  const caption = h('div', 'forge-scale-caption');
-  caption.setAttribute('aria-live', 'polite');
-  root.appendChild(caption);
+  const { box: figcap, live: caption } = scaleFigcap(doc, options);   // 2026-12-03-1097: the caption, appended last (below the picture)
   const pianoHost = h('div', 'forge-scale-piano');
   root.appendChild(pianoHost);
 
@@ -100,6 +99,7 @@ export function mountFreeMode(el: HTMLElement, options: ScaleExplorerOptions, de
   for (const n of neckHosts) { root.appendChild(n.host); if (n.instrument === 'guitar' && tabHost) root.appendChild(tabHost); }
   const staffHost = options.show.staff && deps.renderStaff ? h('div', 'forge-scale-staff') : null;
   if (staffHost) root.appendChild(staffHost);
+  root.appendChild(figcap);
 
   // ---- the piano -----------------------------------------------------------------------------------------------------------------------------------------------------------------
   let keyEls = new Map<number, SVGElement>();

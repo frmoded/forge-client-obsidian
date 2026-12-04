@@ -43,12 +43,13 @@ function mount(source: string, opts: { failStaff?: boolean } = {}) {
   return { win, el, handle, plays, staffCalls, q, qa, click, tick, scaleNotes, pitchesOf, marks, keysOn, pick, stops: () => stops };
 }
 
-test('the block: controls, the scale staff, the chips under it, the piano, the triad\'s own staff, the readout, the legend - in that order; the default pick is degree 1', async () => {
+test('the block: controls, the scale staff, the chips under it, the piano, the triad\'s own staff, the readout, the caption (1097: the live words, then the legend) - in that order; the default pick is degree 1', async () => {
   const m = mount('mode: triad'); await m.tick();
   const order = [...m.q('.forge-scale').children].map((c: any) => String(c.className).split(' ').filter((x: string) => x.startsWith('forge-'))[0] + (String(c.className).includes('forge-triad-') ? '' : ''));
   assert.deepEqual([...m.q('.forge-scale').children].map((c: any) => String(c.className)), [
-    'forge-scale-controls', 'forge-scale-caption', 'forge-scale-staff forge-triad-scale-staff', 'forge-triad-chips', 'forge-scale-piano', 'forge-scale-staff forge-triad-chord-staff', 'forge-triad-readout', 'forge-triad-legend',
+    'forge-scale-controls', 'forge-scale-staff forge-triad-scale-staff', 'forge-triad-chips', 'forge-scale-piano', 'forge-scale-staff forge-triad-chord-staff', 'forge-triad-readout', 'forge-scale-figcap',
   ], order.join(' | '));
+  assert.deepEqual([...m.q('.forge-scale-figcap').children].map((c: any) => String(c.className)), ['forge-scale-caption forge-scale-figcap-title', 'forge-triad-legend forge-scale-figcap-line']);
   assert.equal(m.q('.forge-scale').getAttribute('data-mode'), 'triad');
   assert.equal(m.q('.forge-triad-readout').textContent, 'C major: degrees 1, 3 and 5 of C major, the I chord');
   assert.deepEqual(m.qa('.forge-triad-chip').map((c) => c.getAttribute('data-numeral')), ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°']);

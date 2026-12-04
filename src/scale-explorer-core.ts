@@ -85,9 +85,9 @@ export interface ScaleShow { piano: boolean; staff: boolean; numbers: boolean; d
 /** What a guitar dot shows: the scale degree / the chord tone's number, or the note name. */
 export type GuitarLabels = 'degrees' | 'names';
 export type ExplorerMode = 'scale' | 'chord' | 'free' | 'triad';
-export interface ScaleExplorerOptions { tonic: string; scale: ScaleType; octave: number; show: ScaleShow; controls: boolean; mode: ExplorerMode; chord: ChordQuality; labels: GuitarLabels; tab: boolean; degree: number }
+export interface ScaleExplorerOptions { tonic: string; scale: ScaleType; octave: number; show: ScaleShow; controls: boolean; mode: ExplorerMode; chord: ChordQuality; labels: GuitarLabels; tab: boolean; degree: number; title: string | null; caption: string | null }
 
-export const DEFAULT_SCALE_OPTIONS: ScaleExplorerOptions = { tonic: 'C', scale: 'major', octave: 4, show: { piano: true, staff: true, numbers: true, diatonic: false, guitar: false, intervals: true, mandolin: false, lute: false }, controls: true, mode: 'scale', chord: 'major', labels: 'degrees', tab: false, degree: 1 };
+export const DEFAULT_SCALE_OPTIONS: ScaleExplorerOptions = { tonic: 'C', scale: 'major', octave: 4, show: { piano: true, staff: true, numbers: true, diatonic: false, guitar: false, intervals: true, mandolin: false, lute: false }, controls: true, mode: 'scale', chord: 'major', labels: 'degrees', tab: false, degree: 1, title: null, caption: null };
 
 export const MIN_OCTAVE = 1;
 export const MAX_OCTAVE = 6;
@@ -95,7 +95,9 @@ export const MAX_OCTAVE = 6;
 export type ScaleExplorerParse = { ok: true; options: ScaleExplorerOptions } | { ok: false; message: string };
 
 const OPTION_RE = /^([A-Za-z_]+)\s*:\s*(.*)$/;
-const SUPPORTED_OPTIONS = ['tonic', 'scale', 'mode', 'chord', 'octave', 'show', 'controls', 'labels', 'tab', 'degree'] as const;
+const SUPPORTED_OPTIONS = ['tonic', 'scale', 'mode', 'chord', 'octave', 'show', 'controls', 'labels', 'tab', 'degree', 'title', 'caption'] as const;
+/** 2026-12-03-1097: the longest `title:` and `caption:` a block takes (a figure's caption is a short title and ONE line, style guide principle 22). */
+export const CAPTION_LIMITS = { title: 60, caption: 120 } as const;
 const TONIC_RE = /^([A-Ga-g])([#b♯♭]?)$/;
 
 /** A tonic as typed -> the spelling kept (`bb` -> `Bb`, `F♯` -> `F#`), or null. */
@@ -128,7 +130,12 @@ export function parseScaleExplorerSource(source: string): ScaleExplorerParse {
     if (!(SUPPORTED_OPTIONS as readonly string[]).includes(key)) return bad(`Unknown option "${m[1]}" (supported: ${SUPPORTED_OPTIONS.join(', ')}).`);
     if (seen.has(key)) return bad(`The option "${key}" is given twice.`);
     seen.add(key);
-    if (key === 'tonic') {
+    if (key === 'title' || key === 'caption') {
+      // 2026-12-03-1097: the figure's caption, plain text as typed (drawn as text, never as markdown)
+      if (value === '') return bad(`${key} must be a short line of text (got nothing).`);
+      if (value.length > CAPTION_LIMITS[key]) return bad(`${key} is at most ${CAPTION_LIMITS[key]} characters (got ${value.length}).`);
+      out[key] = value;
+    } else if (key === 'tonic') {
       const t = normalizeTonic(value);
       if (!t) return bad(`tonic must be a note name like C, F#, Bb (got "${value}").`);
       out.tonic = t;

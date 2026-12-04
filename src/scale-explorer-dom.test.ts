@@ -243,7 +243,7 @@ test('chord mode, C major: C E G highlighted, the root marked once, the labels 1
   assert.equal(w.q('.forge-scale')[0].getAttribute('data-mode'), 'chord');
   assert.deepEqual(w.handle.state(), { tonic: 'C', chord: 'major' });
   const order = [...w.q('.forge-scale')[0].children].map((c) => c.className.split(' ')[0]);
-  assert.deepEqual(order, ['forge-scale-controls', 'forge-scale-chord-name', 'forge-scale-caption', 'forge-scale-piano', 'forge-scale-staff'], 'controls, the name, the note names, the piano, the staff');
+  assert.deepEqual(order, ['forge-scale-controls', 'forge-scale-chord-name', 'forge-scale-piano', 'forge-scale-staff', 'forge-scale-figcap'], 'controls, the name, the piano, the staff, the caption (1097: the note names, at the bottom)');
 });
 
 test('chord mode, Bb dom7: four notes, the name "Bb7" (ASCII flat, as 1170 names notes), the labels 1 3 5 7; a control: it is not C major\'s picture', () => {

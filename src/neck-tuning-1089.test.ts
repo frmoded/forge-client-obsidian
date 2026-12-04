@@ -15,9 +15,17 @@ import { GUITAR_SOURCES, renderBlock } from './test-support/neck-views.ts';
 
 const FIX = path.resolve(import.meta.dirname, '../test/fixtures/neck-1089');
 
-test('the guitar views are byte-identical to before the change (scale, scale with names and tab, chord, free)', () => {
+// 2026-12-03-1097: the caption moved to the bottom of the widget, in the circle gadgets' style (scale-figcap-dom.ts). The pin stays byte for byte on everything else: the old caption is taken out of the fixture, the new one out of
+// today's HTML, and the two captions must say the same words.
+const CAPTION_BEFORE = /<div class="forge-scale-caption" aria-live="polite">([^<]*)<\/div>/;
+const CAPTION_NOW = /<div class="forge-scale-figcap"><div class="forge-scale-caption forge-scale-figcap-title" aria-live="polite">([^<]*)<\/div><\/div>/;
+test('the guitar views are byte-identical to before the change (scale, scale with names and tab, chord, free), the caption apart (1097: it moved to the bottom, same words)', () => {
   for (const [name, src] of Object.entries(GUITAR_SOURCES)) {
-    assert.equal(renderBlock(src), fs.readFileSync(path.join(FIX, `${name}.html`), 'utf8'), name);
+    const now = renderBlock(src), before = fs.readFileSync(path.join(FIX, `${name}.html`), 'utf8');
+    const a = CAPTION_NOW.exec(now), b = CAPTION_BEFORE.exec(before);
+    assert.ok(a && b, `${name}: one caption each`);
+    assert.equal(a![1], b![1], `${name}: the same words`);
+    assert.equal(now.replace(CAPTION_NOW, ''), before.replace(CAPTION_BEFORE, ''), name);
   }
 });
 

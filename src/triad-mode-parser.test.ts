@@ -10,7 +10,7 @@ const refused = (source: string, re: RegExp) => { const r = parseScaleExplorerSo
 
 test('`mode: triad` alone is the defaults: C major, octave 4, degree 1, controls on, the piano and the staff, and none of the other rows', () => {
   const o = good('mode: triad');
-  assert.deepEqual(o, { tonic: 'C', scale: 'major', octave: 4, mode: 'triad', degree: 1, controls: true, chord: 'major', labels: 'names', tab: false, show: { piano: true, staff: true, numbers: false, diatonic: false, guitar: false, intervals: false, mandolin: false, lute: false } });
+  assert.deepEqual(o, { tonic: 'C', scale: 'major', octave: 4, mode: 'triad', degree: 1, controls: true, chord: 'major', labels: 'names', tab: false, title: null, caption: null, show: { piano: true, staff: true, numbers: false, diatonic: false, guitar: false, intervals: false, mandolin: false, lute: false } });
 });
 
 test('every triad option, in any order, case-insensitive: tonic, scale, octave, degree, controls', () => {

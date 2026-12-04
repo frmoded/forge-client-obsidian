@@ -26,13 +26,13 @@ test('an empty block is the defaults: C major, octave 4, piano + staff + numbers
   const r = parseScaleExplorerSource('');
   assert.ok(r.ok);
   if (r.ok) assert.deepEqual(r.options, DEFAULT_SCALE_OPTIONS);
-  assert.deepEqual(DEFAULT_SCALE_OPTIONS, { tonic: 'C', scale: 'major', octave: 4, show: { piano: true, staff: true, numbers: true, diatonic: false, guitar: false, intervals: true, mandolin: false, lute: false }, controls: true, mode: 'scale', chord: 'major', labels: 'degrees', tab: false, degree: 1 });
+  assert.deepEqual(DEFAULT_SCALE_OPTIONS, { tonic: 'C', scale: 'major', octave: 4, show: { piano: true, staff: true, numbers: true, diatonic: false, guitar: false, intervals: true, mandolin: false, lute: false }, controls: true, mode: 'scale', chord: 'major', labels: 'degrees', tab: false, degree: 1, title: null, caption: null });
 });
 
 test('every option, in any order, case-insensitive, blank lines and CRLF ignored', () => {
   const r = parseScaleExplorerSource('\r\nScale: Harmonic Minor\r\n\r\ntonic: A\r\noctave: 3\r\nshow: staff, numbers, piano\r\ncontrols: no\r\n');
   assert.ok(r.ok);
-  if (r.ok) assert.deepEqual(r.options, { tonic: 'A', scale: 'harmonic minor', octave: 3, show: { piano: true, staff: true, numbers: true, diatonic: false, guitar: false, intervals: false, mandolin: false, lute: false }, controls: false, mode: 'scale', chord: 'major', labels: 'degrees', tab: false, degree: 1 });
+  if (r.ok) assert.deepEqual(r.options, { tonic: 'A', scale: 'harmonic minor', octave: 3, show: { piano: true, staff: true, numbers: true, diatonic: false, guitar: false, intervals: false, mandolin: false, lute: false }, controls: false, mode: 'scale', chord: 'major', labels: 'degrees', tab: false, degree: 1, title: null, caption: null });
 });
 
 test('show picks the parts; "numbers" alone is refused (it labels the piano)', () => {

@@ -1741,10 +1741,26 @@
   color: var(--text-muted);
 }
 
-.forge-scale-caption {
-  margin: 2px 0 6px;
+/* 2026-12-03-1097: the caption of every forge-scale mode (scale-figcap-dom.ts), at the bottom of the widget and inside its frame, drawn as the circle gadgets draw theirs (`.fig-cap .t` / `.fig-cap .l`: style guide principles 20 and
+   22, a title then one line). The theme's own colours, so dark mode follows the theme. No hover rule. */
+.forge-scale-figcap {
+  margin: 12px 0 0;
+  text-align: left;
+}
+.forge-scale-figcap-title {
+  font-size: 15px;
+  line-height: 19px;
+  font-weight: 600;
+  color: var(--text-normal);
+}
+.forge-scale-figcap-line {
+  font-size: 12px;
+  line-height: 17px;
+  margin-top: 2px;
   color: var(--text-muted);
-  font-size: var(--font-ui-small);
+}
+.forge-scale-figcap [hidden] {
+  display: none;
 }
 
 /* 2026-11-05-1185: the interval pattern of the scale type under the piano - seven chips, each the step's letter (W, H, W+H) over its semitones. A grid of seven equal columns that may shrink (min-width 0), so it fits a 300 px pane
@@ -1864,11 +1880,6 @@
   font-size: var(--font-ui-larger, 1.2em);
   font-weight: 700;
   line-height: 1.3;
-}
-.forge-triad-legend {
-  margin: 0 0 4px;
-  color: var(--text-muted);
-  font-size: var(--font-ui-small);
 }
 
 .forge-scale-svg .forge-piano-key {
@@ -2860,6 +2871,8 @@ button.forge-prompts-pop:not(.clickable-icon):disabled { color: var(--text-faint
 .forge-scale-error,
 .forge-scale-staff-error,
 .forge-scale-caption,
+.forge-scale-figcap-title,
+.forge-scale-figcap-line,
 .forge-scale-chord-name,
 .forge-scale-tab,
 .forge-scale-readout,
