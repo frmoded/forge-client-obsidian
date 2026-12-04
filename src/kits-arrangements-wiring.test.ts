@@ -71,7 +71,7 @@ for (const edition of ['lean', 'music'] as const) {
       metadataCache: { resolvedLinks: {}, on: () => ({}) }, plugins: {},
     };
     const plugin = await loadRealOnload(real, app);
-    Object.assign(plugin.target.settings, { showLegacyControllers: true, showInspector: true, showSourceChips: true });        // 2026-11-15-1217: these older whole-view tests are about the strips / the inspector: both switches ON (the default is off: music-tabs-flags.test.ts, score-first-order-wiring.test.ts)
+    real.overrideUiFlagsForTests({ showLegacyControllers: true, showInspector: true, showSourceChips: true });   // 2026-12-03-1098: no longer settings: the code-only switches        // 2026-11-15-1217: these older whole-view tests are about the strips / the inspector: both switches ON (the default is off: music-tabs-flags.test.ts, score-first-order-wiring.test.ts)
     await clock.advance(60);
     // the stand-in Modal: open() builds the content element and calls onOpen, close() calls onClose, as Obsidian does
     const modals: any[] = [];

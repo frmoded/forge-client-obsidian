@@ -24,23 +24,17 @@ test('the three music-tab switches are OFF by default and the bar numbers (2026-
   assert.equal(COMPOSER_AUTO_APPLY, true); assert.equal(PREVIEW_BEFORE_APPLYING, false); assert.equal(composerAutoApplyOf(DEFAULT_UI_FLAGS), true); assert.equal(composerAutoApplyOf({ ...DEFAULT_UI_FLAGS, previewBeforeApplying: true }), false);
   assert.deepEqual(uiFlags(), DEFAULT_UI_FLAGS, 'with no source registered a view gets the defaults');
   const settings = fs.readFileSync(path.join(ROOT, 'src/settings.ts'), 'utf8');
-  assert.match(settings, /showLegacyControllers: false,\s*showInspector: false,\s*showSourceChips: false,/);
-  assert.match(settings, /forgeDescriptionAtOnce: false,/, '2026-11-23-1018 (deliberate): a fresh install waits for the Forge button');
+  // 2026-12-03-1098 (deliberate): the four are no longer settings (settings-prune-1098.test.ts): no stored default, so a fresh install has them off by the constants above
+  assert.doesNotMatch(settings, /^\s*(showLegacyControllers|showInspector|showSourceChips|forgeDescriptionAtOnce): (false|boolean)/m);
   assert.match(settings, /previewBeforeApplying: false,/, '2026-11-20-1002 (deliberate): a fresh install applies at once (was: composerAutoApply: false = the two Enters)');
   assert.ok(!/composerAutoApply/.test(settings), 'the old key is gone from the settings (a stored one is ignored: the old false would have kept every existing install on two Enters)');
 });
-test('1018 the setting `Forge Description edits at once` is in the settings tab: its name, a description that says what off and on do, and a toggle that saves the value', () => {
-  const settings = fs.readFileSync(path.join(ROOT, 'src/settings.ts'), 'utf8');
-  assert.match(settings, /\.setName\('Forge Description edits at once'\)/);
-  assert.match(settings, /Off \(the default\): when you edit the Description of a phrase, an arrangement or a composition by hand, the note waits for you to click Forge in the strip above it\. On: the edit is applied by itself/);
-  assert.match(settings, /\.setValue\(this\.plugin\.settings\.forgeDescriptionAtOnce\)\s*\.onChange\(async \(value\) => \{\s*this\.plugin\.settings\.forgeDescriptionAtOnce = value;\s*await this\.plugin\.saveSettings\(\);/);
-});
-test('readUiFlags takes only real booleans from the settings object: junk, null and absent are the default (off); a saved true survives data.json', () => {
+// 2026-12-03-1098: the test of the `Forge Description edits at once` row went with the row (settings-prune-1098.test.ts checks it is gone).
+test('readUiFlags takes only a real boolean `previewBeforeApplying` from the settings object; 2026-12-03-1098: the four code-only switches are never read from it (a saved true is ignored)', () => {
   assert.deepEqual(readUiFlags(undefined), DEFAULT_UI_FLAGS); assert.deepEqual(readUiFlags(null), DEFAULT_UI_FLAGS);
-  assert.deepEqual(readUiFlags({ showLegacyControllers: 'true', showInspector: 1, showSourceChips: 'yes' }), DEFAULT_UI_FLAGS);
-  assert.deepEqual(readUiFlags({ showLegacyControllers: true, showInspector: false }), { showLegacyControllers: true, showInspector: false, showSourceChips: false, previewBeforeApplying: false, forgeDescriptionAtOnce: false });
-  assert.deepEqual(readUiFlags(JSON.parse(JSON.stringify({ showLegacyControllers: true, showInspector: true, showSourceChips: true }))), { showLegacyControllers: true, showInspector: true, showSourceChips: true, previewBeforeApplying: false, forgeDescriptionAtOnce: false });
-  assert.equal(readUiFlags({ forgeDescriptionAtOnce: true }).forgeDescriptionAtOnce, true, '2026-11-23-1018: a saved true survives'); assert.equal(readUiFlags({ forgeDescriptionAtOnce: 'yes' }).forgeDescriptionAtOnce, false);
+  assert.deepEqual(readUiFlags({ previewBeforeApplying: 'yes' } as never), DEFAULT_UI_FLAGS);
+  assert.deepEqual(readUiFlags({ previewBeforeApplying: true }), { ...DEFAULT_UI_FLAGS, previewBeforeApplying: true });
+  assert.deepEqual(readUiFlags(JSON.parse(JSON.stringify({ showLegacyControllers: true, showInspector: true, showSourceChips: true, forgeDescriptionAtOnce: true }))), DEFAULT_UI_FLAGS);
 });
 test('the source: a registered source is asked at every call (a change takes effect when a tab mounts), a throwing source is the default, and null puts the default back', () => {
   let on = false;
@@ -49,11 +43,9 @@ test('the source: a registered source is asked at every call (a change takes eff
   registerUiFlagsSource(() => { throw new Error('boom'); }); assert.deepEqual(uiFlags(), DEFAULT_UI_FLAGS);
   registerUiFlagsSource(null); assert.deepEqual(uiFlags(), DEFAULT_UI_FLAGS);
 });
-test('WIRING: the Forge settings tab has the two toggles, saved to the settings object; main.ts registers the source from it; the three views read it when they mount', () => {
+test('WIRING: the Forge settings tab has the Preview before applying toggle, saved to the settings object; main.ts registers the source from it; the three views read the flags when they mount', () => {
   const settings = fs.readFileSync(path.join(ROOT, 'src/settings.ts'), 'utf8');
-  assert.match(settings, /setName\('Show legacy controllers \(editing strips\)'\)[\s\S]*?settings\.showLegacyControllers = value/);
-  assert.match(settings, /setName\('Show the bar inspector'\)[\s\S]*?settings\.showInspector = value/);
-  assert.match(settings, /setName\('Show source chips'\)[\s\S]*?settings\.showSourceChips = value/);
+  // 2026-12-03-1098: the three toggles of the strips, the inspector and the chips are gone (settings-prune-1098.test.ts)
   // 2026-11-20-1002: the setting `Preview before applying` (default OFF) lives in the SAME tab, saved to the settings object; score-first.ts hands the composer `composerAutoApplyOf(uiFlags())`, read at every Enter
   assert.match(settings, /setName\('Preview before applying'\)[\s\S]*?settings\.previewBeforeApplying = value/);
   assert.match(fs.readFileSync(path.join(ROOT, 'src/score-first.ts'), 'utf8'), /composerAutoApply: \(\) => composerAutoApplyOf\(uiFlags\(\)\)/);

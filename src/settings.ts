@@ -9,6 +9,8 @@ export interface ForgeSettings {
   // 2026-12-03-1093: pruned. Gone: the HTTP engine's address (server.ts ENGINE_URL: a dev fallback), the dev-iframe switch (the bundled iframe is the only one), the Beat Box default (a rhythm
   // data note always opens in the Beat Box) and the bar-number switch (a Score always numbers its bars); two older keys went in v0.2.9 and 2026-11-20. An old data.json that still carries one is
   // loaded as it is: loadSettings merges it over DEFAULT_SETTINGS, so the key stays in memory and in the file (nothing rewrites or deletes it) and no code reads it.
+  // 2026-12-03-1098: four more went the same way (the keys showLegacyControllers, showInspector, showSourceChips, forgeDescriptionAtOnce): a person always gets their default (off); they stay as code-only test switches
+  // in ui-flags-core.ts (the driver's choice), and a stored value is never read.
   // V1 α (v0.2.4): hosted /generate endpoint. The plugin no longer
   // proxies to the local engine for transpilation — it POSTs to a
   // hosted service that holds the Anthropic key server-side. Single
@@ -44,12 +46,6 @@ export interface ForgeSettings {
    *  path runs it through clampStripFraction, because a 0 or 1 here
    *  hides a region AND the divider that would undo it. */
   panelStripFraction: number;
-  /** 2026-11-15-1217: show the strips that INPUT a value (Bars / Style / Tempo, the mix and morph strips, the arrangement's rows, the notebooks): off by default, read when a tab is (re)opened. */
-  showLegacyControllers: boolean;
-  /** 2026-11-15-1217: show the "Where did this bar come from?" inspector box under the Score: off by default, read when a tab is (re)opened. */
-  showInspector: boolean;
-  /** 2026-11-15-2101: show the chips row under the Score that says where the note came from (a phrase's sources, an arrangement's kits and phrases, a composition's sections): off by default, read when a tab is (re)opened. */
-  showSourceChips: boolean;
   /** 2026-11-13-1214: the dialog above the prompt box: the last 50 entries per note (keyed by note path, never in the note) and the dialog's height in px. Read through dialog-core's checks, never trusted as stored. */
   dialogHistory: Record<string, unknown>;
   /** 2026-11-21-1011: the creation time of the note each history above was written for (path -> ms): a history whose time is not the file's is another note's (a note re-created at the path). Absent until the first history is written. */
@@ -61,8 +57,6 @@ export interface ForgeSettings {
   previewBeforeApplying: boolean;
   /** 2026-11-28-1055: `Ask the service in script mode` (default ON): a sentence the grammar cannot read goes to the sentence service in script mode (its own grammar card; the request carries data only). OFF: lines mode, as before. */
   askServiceInScriptMode: boolean;
-  /** 2026-11-23-1018: ON = a hand edit of a music list note's Description is applied by itself after you stop typing (the old behaviour); OFF (default) = it waits for the Forge button. */
-  forgeDescriptionAtOnce: boolean;
   /** 2026-11-20-1004: `Keep unprocessed sentences for review` (default OFF): a sentence typed in a composer that neither the grammar nor the sentence service could turn into canonical lines is kept in a local file in this plugin's own folder, for the review tab. Nothing leaves the machine. */
   keepUnprocessedSentences: boolean;
   /** 2026-11-30-1071: `Let my own agent suggest lines` (default off). */
@@ -79,14 +73,10 @@ export const DEFAULT_SETTINGS: ForgeSettings = {
   panelStripSignatures: {},
   panelStripCollapsed: false,
   panelStripFraction: 0.33,
-  showLegacyControllers: false,
-  showInspector: false,
-  showSourceChips: false,
   dialogHistory: {},
   dialogHeight: 112,
   dialogRatio: 0.4,
   previewBeforeApplying: false,
-  forgeDescriptionAtOnce: false,
   keepUnprocessedSentences: false,
   ownAgentSuggestsLines: false,
   askServiceInScriptMode: true,
@@ -202,21 +192,6 @@ export class ForgeSettingTab extends PluginSettingTab {
     new Setting(containerEl).setName('Music tabs').setHeading();
 
     new Setting(containerEl)
-      .setName('Show legacy controllers (editing strips)')
-      .setDesc(
-        'The prompt box and the dialog do the inputting now. On: the strips that input a value come back under the Score of a phrase, arrangement and composition tab '
-        + '(Bars, Style, Tempo; the mix, morph and transform strips; the arrangement rows; the notebooks). Takes effect when a tab is reopened.'
-      )
-      .addToggle(toggle =>
-        toggle
-          .setValue(this.plugin.settings.showLegacyControllers)
-          .onChange(async (value) => {
-            this.plugin.settings.showLegacyControllers = value;
-            await this.plugin.saveSettings();
-          })
-      );
-
-    new Setting(containerEl)
       .setName('Preview before applying')
       .setDesc(
         'Off (default): one Enter applies a sentence the grammar reads completely (a sentence the sentence service translated is still shown first). '
@@ -250,47 +225,8 @@ export class ForgeSettingTab extends PluginSettingTab {
           })
       );
 
-    new Setting(containerEl)
-      .setName('Show the bar inspector')
-      .setDesc(
-        'The "Where did this bar come from?" box under the Score. Off by default (clicking a bar still pins and highlights it). Takes effect when a tab is reopened.'
-      )
-      .addToggle(toggle =>
-        toggle
-          .setValue(this.plugin.settings.showInspector)
-          .onChange(async (value) => {
-            this.plugin.settings.showInspector = value;
-            await this.plugin.saveSettings();
-          })
-      );
 
-    new Setting(containerEl)
-      .setName('Show source chips')
-      .setDesc(
-        'The row of chips under the Score that says where the note came from (the notes behind what is drawn). Off by default (clicking a bar still shows it). Takes effect when a tab is reopened.'
-      )
-      .addToggle(toggle =>
-        toggle
-          .setValue(this.plugin.settings.showSourceChips)
-          .onChange(async (value) => {
-            this.plugin.settings.showSourceChips = value;
-            await this.plugin.saveSettings();
-          })
-      );
 
-    new Setting(containerEl)
-      .setName('Forge Description edits at once')
-      .setDesc(
-        'Off (the default): when you edit the Description of a phrase, an arrangement or a composition by hand, the note waits for you to click Forge in the strip above it. On: the edit is applied by itself a moment after you stop typing. A sentence typed in the composer always applies at once.'
-      )
-      .addToggle(toggle =>
-        toggle
-          .setValue(this.plugin.settings.forgeDescriptionAtOnce)
-          .onChange(async (value) => {
-            this.plugin.settings.forgeDescriptionAtOnce = value;
-            await this.plugin.saveSettings();
-          })
-      );
 
     // 2026-11-16-1102: are the four music buttons in the left ribbon? Read live from Obsidian's ribbon when this page is drawn.
     new Setting(containerEl)

@@ -498,7 +498,7 @@ export default class ForgePlugin extends Plugin {
 
   async onload() {
     await this.loadSettings();
-    registerUiFlagsSource(() => readUiFlags(this.settings));          // 2026-11-15-1217: the music tabs read these two switches when they mount
+    registerUiFlagsSource(() => readUiFlags(this.settings));          // 2026-11-15-1217: the music tabs read these switches when they mount (2026-12-03-1098: only `Preview before applying` comes from the settings)
 
     // Drains 2026-08-05-1500/-1530/-1600 — the run-input widgets (piano / guitar fretboard /
     // chord builder) are a music-edition feature: registered through the seam. In the lean

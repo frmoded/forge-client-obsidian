@@ -18,7 +18,7 @@ Object.assign(globalThis, { document: win.document, window: win, HTMLElement: wi
 const REMOVED = ['useDevIframe', 'serverUrl', 'openRhythmNotesInBeatBox', 'showBarNumbers'] as const;
 const LEAN = [
   'Build', '# Transpile service', 'Transpile service URL', 'Transpile service token', 'Use my own Anthropic API key',
-  '# Music tabs', 'Show legacy controllers (editing strips)', 'Preview before applying', 'Show the bar inspector', 'Show source chips', 'Forge Description edits at once', 'Music ribbon buttons',
+  '# Music tabs', 'Preview before applying', 'Music ribbon buttons',          // 2026-12-03-1098: four more rows went (settings-prune-1098.test.ts)
 ];
 const MUSIC_ONLY = ['Ask the service in script mode', 'Let my own agent suggest lines', 'Keep unprocessed sentences for review'];
 const names = (rows: { name: string | null; heading: boolean }[]) => rows.map((r) => (r.heading ? `# ${r.name}` : r.name));
@@ -28,7 +28,7 @@ test('the settings tab lists exactly the kept rows, in order: lean', async () =>
 });
 
 test('the settings tab lists exactly the kept rows, in order: music (the three music-only rows after Preview before applying)', async () => {
-  const music = [...LEAN.slice(0, 8), ...MUSIC_ONLY, ...LEAN.slice(8)];
+  const music = [...LEAN.slice(0, 7), ...MUSIC_ONLY, ...LEAN.slice(7)];
   assert.deepEqual(names(await settingsRows('music', {})), music);
 });
 

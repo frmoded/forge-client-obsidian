@@ -67,7 +67,7 @@ test('B9 reload keeps the pending mark (the stamps, not memory): the note as it 
 test('B10 the setting `Forge Description edits at once` ON restores the old behaviour: the hand edit is replayed by itself', async () => {
   const w = await musicTabsWorld(real);
   try {
-    (w.plugin as any).target.settings.forgeDescriptionAtOnce = true;
+    real.overrideUiFlagsForTests({ forgeDescriptionAtOnce: true });   // 2026-12-03-1098: no longer a setting: the code-only switch
     await composition(w);
     await w.handEdit(COMP, (t) => editDescription(t, 'for 4 bars', 'for 2 bars'));
     assert.match(recipeOf(w.store.get(COMP)!), /for 2 bars/, 'forged by itself, as before');

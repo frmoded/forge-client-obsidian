@@ -99,7 +99,7 @@ for (const edition of ['lean', 'music'] as const) {
     (Object.prototype as any).addAction = function () { return { remove() {} }; };
     const g: any = globalThis; const savedRaf = g.requestAnimationFrame; g.requestAnimationFrame = (fn: () => void) => setImmediate(fn);
     const plugin = await loadRealOnload(real, app);
-    if (flagsOn) Object.assign(plugin.target.settings, { showLegacyControllers: true, showInspector: true, showSourceChips: chips ?? true });        // 2026-11-15-1217: the older whole-view tests are about the strips and the inspector: they run with both switches ON (the default is off: src/music-tabs-flags.test.ts)
+    if (flagsOn) real.overrideUiFlagsForTests({ showLegacyControllers: true, showInspector: true, showSourceChips: chips ?? true });   // 2026-12-03-1098: no longer settings: the code-only switches        // 2026-11-15-1217: the older whole-view tests are about the strips and the inspector: they run with both switches ON (the default is off: src/music-tabs-flags.test.ts)
     await clock.advance(60);
     real.setPyodideHostSingleton({ getInstance: async () => ({ computePhraseScore: () => new Promise(() => {}) }) });         // the engine never answers: no Score is ever drawn, the tab is as it was built
     const open = async (type: string, file: string) => {
