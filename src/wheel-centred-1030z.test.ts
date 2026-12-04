@@ -9,6 +9,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { Window } from 'happy-dom';
+import { withoutRemovedOnPurpose } from './test-support/styles-removed.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..'), CSS_TEXT = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
 const BASE = '9fb83d0', WHEEL = 'circle_of_fifths_wheel.svg', KEY = `[src$="${WHEEL}"]`;
@@ -52,6 +53,7 @@ test('1030z: the selectors match the embed of the wheel in the DOM shapes Obsidi
 test('1030z: no other selector or declaration in styles.css changed (every line of the stylesheet at 9fb83d0 is still there, in order; the block is the only addition)', () => {
   let base: string;
   try { base = execFileSync('git', ['show', `${BASE}:styles.css`], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return; /* no git history on this machine: the check cannot run */ }
+  base = withoutRemovedOnPurpose(base);          // 2026-12-03-1097: the blocks a later drain removed on purpose, named in test-support/styles-removed.ts
   const have = CSS_TEXT.split('\n'); let at = 0;
   for (const line of base.split('\n')) { if (line.trim() === '') continue; const i = have.indexOf(line, at); assert.ok(i >= 0, `a line of the stylesheet at ${BASE} is gone or moved: ${line.slice(0, 100)}`); at = i + 1; }
   const without = CSS_TEXT.replace(block(), '');

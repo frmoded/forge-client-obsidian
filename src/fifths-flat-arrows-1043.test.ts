@@ -13,6 +13,7 @@ import { Window } from 'happy-dom';
 
 import * as C from '../scripts/dev/caption-core.mjs';
 import { applyCaptionsTo, readCaptions } from '../scripts/dev/apply-captions.mjs';
+import { withoutRemovedOnPurpose } from './test-support/styles-removed.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const LIVE = path.join(os.homedir(), 'projects/music-theory');
@@ -140,6 +141,7 @@ test('1043 C: the rules select the drawing\'s embed in Reading view and in Live 
 test('1043 C: styles.css only ADDS lines over the committed 042634a: every line of that stylesheet is still there, in order', () => {
   let base: string;
   try { base = execFileSync('git', ['show', '042634a:styles.css'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return; /* no git history on this machine */ }
+  base = withoutRemovedOnPurpose(base);          // 2026-12-03-1097: the blocks a later drain removed on purpose, named in test-support/styles-removed.ts
   const have = CSS_TEXT.split('\n'); let i = 0;
   for (const line of base.split('\n')) { const j = have.indexOf(line, i); assert.ok(j >= 0, `a line is gone, changed or moved: ${line.slice(0, 120)}`); i = j + 1; }
 });
