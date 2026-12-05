@@ -138,6 +138,13 @@ export interface ListModel {
     create: typeof import('./group-controller.ts').createGroups;
     command: typeof import('./group-controller.ts').popCommand;
   };
+  /** 2026-12-04-1108 (the guarded simplify, simplify-line-core.ts): `plan` the whole Recipe simplified, `differ` the engine check of two renders, `guard` the side-effect guard of a structural line. Lean: it has no engine check, so `plan`
+   *  refuses with a clear sentence and nothing is written; `guard` and `differ` are never reached (lean pushes nothing). */
+  simplify: {
+    plan: typeof import('./simplify-line-core.ts').planSimplify;
+    differ: typeof import('./simplify-line-core.ts').renderDifference;
+    guard: typeof import('./simplify-line-core.ts').structuralGuard;
+  };
   dialogs: {
     renamed: typeof import('./dialog-follow-core.ts').dialogRenamed; deleted: typeof import('./dialog-follow-core.ts').dialogDeleted; ctime: typeof import('./dialog-follow-core.ts').noteCtimeOf;
     fresh: typeof import('./dialog-follow-core.ts').dialogFresh; stamp: typeof import('./dialog-follow-core.ts').dialogStamp; prune: typeof import('./dialog-follow-core.ts').dialogPrune;

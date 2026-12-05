@@ -36,6 +36,7 @@ import { LIST_MODEL_SENTINEL_FAILED_PROMPT_SETUP_CORE, createReview, createTrack
 import { LIST_MODEL_SENTINEL_SERVICE_LINES_CORE, LINES_SERVICE_VERSION, askLinesBar, askLinesNote, linesRequestFields, readLinesAnswer, scriptSettingRow } from './service-lines-core.ts';
 import { LIST_MODEL_SENTINEL_GROUP_CORE } from './group-core.ts';
 import { LIST_MODEL_SENTINEL_MOVE_CHAIN_SIMPLIFY_CORE } from './move-chain-simplify-core.ts';
+import { LIST_MODEL_SENTINEL_SIMPLIFY_LINE_CORE, planSimplify, renderDifference, structuralGuard } from './simplify-line-core.ts';
 import { LIST_MODEL_SENTINEL_GROUP_NOTE_CORE, carryGroups, dropGroups, writeNoteGroups } from './group-note-core.ts';
 import { LIST_MODEL_SENTINEL_GROUP_CONTROLLER, createGroups, popCommand } from './group-controller.ts';
 import { LIST_MODEL_SENTINEL_GROUP_PROMPTS_DOM } from './group-prompts-dom.ts';
@@ -58,6 +59,7 @@ export const listModel: ListModel = {
     LIST_MODEL_SENTINEL_PHRASE_STEPS_LINEAGE_CORE, LIST_MODEL_SENTINEL_DID_YOU_MEAN_CORE, LIST_MODEL_SENTINEL_TYPED_STEP_CORE, LIST_MODEL_SENTINEL_SERVICE_LINES_CORE, LIST_MODEL_SENTINEL_UNDO_TRACE_CORE, LIST_MODEL_SENTINEL_RENAME_FOLLOW_CORE, LIST_MODEL_SENTINEL_DIALOG_FOLLOW_CORE, LIST_MODEL_SENTINEL_WAITING_LINE_CORE, LIST_MODEL_SENTINEL_SCRIPT_EDIT_CORE, LIST_MODEL_SENTINEL_RENAME_DESCRIPTION_CORE, LIST_MODEL_SENTINEL_FAILED_PROMPT_CORE, LIST_MODEL_SENTINEL_FAILED_PROMPT_STORE, LIST_MODEL_SENTINEL_FAILED_PROMPT_TAB_DOM, LIST_MODEL_SENTINEL_FAILED_PROMPT_SETUP_CORE,
     LIST_MODEL_SENTINEL_GROUP_CORE, LIST_MODEL_SENTINEL_GROUP_NOTE_CORE, LIST_MODEL_SENTINEL_GROUP_CONTROLLER, LIST_MODEL_SENTINEL_GROUP_PROMPTS_DOM, LIST_MODEL_SENTINEL_BAR_ORDER_CORE,          // 2026-11-27-1050 (the prompt stack)
     LIST_MODEL_SENTINEL_MOVE_CHAIN_SIMPLIFY_CORE,          // 2026-12-03-1096 (a model's chain of moves written as one Reverse or Swap)
+    LIST_MODEL_SENTINEL_SIMPLIFY_LINE_CORE,          // 2026-12-04-1108 (Simplify. as a line, the engine check, the side-effect guard)
     LIST_MODEL_SENTINEL_DESCRIPTION_LIST_CORE, LIST_MODEL_SENTINEL_DESCRIPTION_LIST_DOM,          // 2026-11-30-1067zzzz (the Description block of the composer panel)
     LIST_MODEL_SENTINEL_CHAT_PANEL_DOM, LIST_MODEL_SENTINEL_PROMPT_BOX_DOM, LIST_MODEL_SENTINEL_PROMPT_BOX_CORE, LIST_MODEL_SENTINEL_CHAT_DIVIDER_DOM, LIST_MODEL_SENTINEL_RELATIVE_TIME_CORE,          // 2026-11-27-1053 (the composer UI)
   ],
@@ -75,6 +77,7 @@ export const listModel: ListModel = {
   waiting: { line: waitingLine, words: waitingWords, translate: translateRequest, kept: keptMessage, is: isWaitingLine, already: alreadyWaiting, blocked: blockedMessage, tail: blockedTail },          // 2026-11-21-1015 (Part C)
   script: { on: true, forge: forgeText },          // 2026-11-23-1023: the Forge button
   groups: { carry: carryGroups, drop: dropGroups, write: writeNoteGroups, create: createGroups, command: popCommand },          // 2026-11-27-1050 (the prompt stack)
+  simplify: { plan: planSimplify, differ: renderDifference, guard: structuralGuard },          // 2026-12-04-1108
   dialogs: { renamed: dialogRenamed, deleted: dialogDeleted, ctime: noteCtimeOf, fresh: dialogFresh, stamp: dialogStamp, prune: dialogPrune },          // 2026-11-21-1011
   review: { create: createReview, track: createTracker },          // 2026-11-20-1004
   agent: { register: registerAgentHandoff, setting: agentSettingRow },          // 2026-11-30-1071 (your own agent suggests lines)

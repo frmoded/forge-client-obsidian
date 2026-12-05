@@ -22,6 +22,8 @@ export type ActionRead =
   | { kind: 'undo' | 'redo'; count: number }
   /** 2026-11-27-1050: a typed `Pop.` (`to` null) or `Pop to N.` (typed-step-core.ts): the prompt stack's, in every composer. */
   | { kind: 'pop'; to: number | null }
+  /** 2026-12-04-1108: a typed `Simplify.` (typed-step-core.ts): the guarded simplify, routed by the controller. */
+  | { kind: 'simplify' }
   /** `step: true` = the refusal is the typed Undo/Redo reader's (every composer says it); a refused Duplicate has no mark (only a phrase's composer says it). */
   | { kind: 'refused'; message: string; step?: true };
 

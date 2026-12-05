@@ -13,6 +13,8 @@ export type StepRead =
   | { kind: 'undo' | 'redo'; count: number }
   /** 2026-11-27-1050 (the prompt stack): `Pop` (`to` null) or `Pop to N` (`to` = N). */
   | { kind: 'pop'; to: number | null }
+  /** 2026-12-04-1108: `Simplify.` / `Simplify the description` (the guarded simplify: no model, an engine check, one line and one group). */
+  | { kind: 'simplify' }
   /** `step: true` marks a refusal of THIS reader (the composers of an arrangement, a composition and a bar refuse it too; a refused Duplicate they ignore, as ever). */
   | { kind: 'refused'; message: string; step: true };
 
@@ -33,11 +35,16 @@ function popIn(sentence: string): { to: number | null } | null {
   return to !== null && Number.isNaN(to) ? null : { to };
 }
 
+/** 2026-12-04-1108: `Simplify`, `Simplify it`, `Simplify the description` (or `the recipe`), alone (any case, a closing mark or none). "simplify the beat in bar 2" is a sentence like every other. */
+const SIMPLIFY = /^simplify(?:\s+(?:it|this|the\s+(?:description|recipe|phrase)))?\s*[.!?]*$/i;
+const ALONE_SIMPLIFY = 'Simplify has to be on its own: empty the box, then write Simplify. by itself.';
+
 /** What a typed text says: "none" = not a step sentence (the grammar's, as ever); a step with how many; or a refusal in words. */
 export function readStepText(text: string): StepRead {
   const t = String(text ?? '').trim();
   const sentences = t.split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter((x) => x !== '');
   if (sentences.some((x) => popIn(x) !== null)) return sentences.length > 1 ? refuse(ALONE_POP) : { kind: 'pop', to: popIn(sentences[0])!.to };
+  if (sentences.some((x) => SIMPLIFY.test(x))) return sentences.length > 1 ? refuse(ALONE_SIMPLIFY) : { kind: 'simplify' };
   if (!sentences.some((x) => /^(?:undo|redo)(?![A-Za-z0-9_])/i.test(x))) return { kind: 'none' };
   if (sentences.length > 1) return refuse(ALONE);
   const m = /^(undo|redo)\s*(.*?)\s*[.!?]*$/is.exec(t);
@@ -64,12 +71,15 @@ export interface StepPorts {
     preview(path: string, to: number | null): Preview | Promise<Preview>;
     apply(path: string, to: number | null): Promise<{ ok: boolean; disk?: string; message?: string }>;
   };
+  /** 2026-12-04-1108: the guarded simplify of the note (description-apply.ts): one write, or a refusal said in the dialog. Absent = this surface has none. */
+  simplify?(path: string): Promise<{ ok: boolean; disk?: string; message?: string }>;
 }
 const refused = (path: string, message: string, p: StepPorts): { ok: false; message: string } => { p.pb(`step refused: ${message}`); p.say(path, 'refused', message); return { ok: false, message: `Refused: ${message}` }; };
 
 /** The first Enter on a text: null = not a step sentence (the caller goes on as ever); a refusal in words (never sent to the grammar or the service); or the proposal, applied at once whatever the setting says (a typed Undo IS the take-back, and Redo undoes it). */
 export function previewTyped(path: string, text: string, p: StepPorts): { ok: false; message: string } | { ok: true; proposal: { description: string; via: 'grammar'; now: true } } | Preview | Promise<Preview> | null {
   const st = readStepText(text);
+  if (st.kind === 'simplify') return { ok: true, proposal: { description: 'Simplify', via: 'grammar', now: true } };
   return st.kind === 'pop' ? p.pop.preview(path, st.to) : st.kind === 'none' ? null : st.kind === 'refused' ? refused(path, st.message, p) : { ok: true, proposal: { description: st.kind === 'undo' ? 'Undo' : 'Redo', via: 'grammar', now: true } };
 }
 /** The apply of such a text (`said`: the typed text is in the dialog already): Undo (or Redo) up to `count` applies, one after the other, with the stack's own words for each; several are summed up in one line; none is said in words. A step that fails ends it (its words were said).
@@ -82,6 +92,7 @@ async function runTyped(path: string, text: string, said: boolean, st: Exclude<S
   if (!said) p.you(path, text);
   if (st.kind === 'refused') return refused(path, st.message, p);
   if (st.kind === 'pop') return p.pop.apply(path, st.to);
+  if (st.kind === 'simplify') return p.simplify !== undefined ? p.simplify(path) : refused(path, 'Simplify is not available here.', p);
   const which = st.kind; let done = 0;
   while (done < st.count && p.canStep(path, which)) {
     const r = await p.step(path, which);

@@ -4,7 +4,7 @@
 // 16-step grid, morph_rhythm, mix_rhythm, the region transforms). Pure: the engine and the vault are injected.
 import { produceArrangement, type ArrangementDeps } from './arrangement-core.ts';
 import { composeMismatchSentence, plainEngineSentence } from './engine-refusal-core.ts';
-import { installNotePreflight, installedNotePreflight, type NotePreflight } from './note-preflight-seam.ts';
+import { installNotePreflight, installedNotePreflight, type NotePreflight, type NoteRender } from './note-preflight-seam.ts';
 import { phraseDepsWithSources, produceComposition, type CompositionDeps } from './composition-core.ts';
 import { producePhraseNote, type PhraseScoreDeps } from './phrase-core.ts';
 
@@ -44,3 +44,19 @@ export function makeNotePreflight(engine: PreflightEngine): NotePreflight {
   };
 }
 export { composeMismatchSentence, installNotePreflight, installedNotePreflight, type NotePreflight };
+
+/** 2026-12-04-1108: the engine check's render of a PHRASE text (the same producers and engine calls as the phrase tab's Score): its MusicXML and `bars_data`, compared byte for byte by the guarded simplify. Never throws. */
+export function makeNoteRender(engine: PreflightEngine): NoteRender {
+  const phrases = (): PhraseScoreDeps => phraseDepsWithSources({ readNote: engine.readNote, compute: engine.compute }, { computeArrangement: engine.computeArrangement, computeComposition: engine.computeComposition });
+  return async (path, content) => {
+    if (!path.startsWith('phrases/')) return { ok: false, message: 'Only a phrase is checked.' };
+    const name = (path.split('/').pop() ?? path).replace(/\.md$/, '');
+    try {
+      const out = await producePhraseNote(phrases(), content, name);
+      if (out.kind !== 'score') return { ok: false, message: out.message === '' ? 'There is no Score to check.' : out.message };
+      const p = out.payload as { content?: unknown; bars_data?: unknown };
+      if (typeof p.content !== 'string') return { ok: false, message: 'The engine drew no MusicXML.' };
+      return { ok: true, xml: p.content, bars: JSON.stringify(p.bars_data ?? null) };
+    } catch (e) { return { ok: false, message: (e as Error)?.message ?? String(e) }; }
+  };
+}

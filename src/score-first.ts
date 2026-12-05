@@ -23,7 +23,8 @@ import { refreshLine, refreshNoteLinks, refreshNotice } from './refresh-notes-co
 import { descriptionPortsFor, vaultListsOf } from './description-wiring.ts';
 import { BAR_FOLDER_NAME, PHRASE_FOLDER, PHRASE_VIEW_TYPE, createNewMix, isBarPath, createNewMorph, createNewEmptyPhrase, createNewPhrase, createNewPhraseFromParams, isPhrasePath, type NewPhraseResult, newMixAvailable, newMorphAvailable, newPhraseAvailable, readPhraseKind, turnMixIntoMorph, turnMixIntoMorphAvailable, type PhraseParams } from './phrase-core.ts';
 import { computeArrangementScoreViaEngine, computeCompositionScoreViaEngine, computePhraseScoreViaEngine, morphChangesViaEngine } from './phrase-engine.ts';
-import { installNotePreflight, makeNotePreflight } from './note-preflight-core.ts';
+import { installNotePreflight, makeNotePreflight, makeNoteRender } from './note-preflight-core.ts';
+import { installNoteRender } from './note-preflight-seam.ts';
 import { PhraseView, openPhrase, openPhraseInLeaf, type PhraseStructureHooks } from './phrase-view.ts';
 import { ArrangementView, openArrangementInLeaf, registerKitsAndArrangements } from './kits-arrangements.ts';
 import { CompositionView, openCompositionInLeaf, registerCompositions } from './compositions.ts';
@@ -129,6 +130,14 @@ export function registerScoreFirst(plugin: Plugin, hooks: ScoreFirstHooks): void
     computeComposition: (data, t) => computeCompositionScoreViaEngine(data, t),
   }));
   plugin.register(() => installNotePreflight(null));
+  // 2026-12-04-1108: the guarded simplify's engine check draws the phrase before and after with the same engine (the lean edition never asks: its list model refuses Simplify first).
+  installNoteRender(makeNoteRender({
+    readNote: async (p) => { const f = app.vault.getAbstractFileByPath(p); if (!(f instanceof TFile)) throw new Error('File not found'); return app.vault.read(f); },
+    compute: (data, params, t) => computePhraseScoreViaEngine(data, params, t),
+    computeArrangement: (data, t) => computeArrangementScoreViaEngine(data, t),
+    computeComposition: (data, t) => computeCompositionScoreViaEngine(data, t),
+  }));
+  plugin.register(() => installNoteRender(null));
 
   const createBar = (template?: (name: string) => string): Promise<unknown> => createNewBar<TFile>({
     ...(template ? { template } : {}),

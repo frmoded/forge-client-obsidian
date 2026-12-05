@@ -48,6 +48,7 @@ export const listModel: ListModel = {
   script: { on: false, forge: () => ({ ok: false, message: '' }) },          // 2026-11-23-1023: lean has no Forge button
   groups: { carry: (text) => text, drop: (text) => text, write: (_cur, text) => ({ text }), command() {},          // 2026-11-27-1050: lean mounts no composer: nothing is pushed or popped, a `groups:` key is left as it is
     create: () => ({ preview: async () => NO_POP, apply: async () => NO_POP, discard() {}, bars: () => ({}), draw() {}, whole: () => null }) },          // 2026-12-04-1107: no group to take back whole
+  simplify: { plan: () => ({ kind: 'refused', message: 'Simplify needs the music edition: this edition has no engine to check that the music stays the same. Nothing was changed.' }), differ: () => null, guard: () => null },          // 2026-12-04-1108: no engine check in lean
   dialogs: { renamed() {}, deleted() {}, ctime: () => undefined, fresh: () => true, stamp() {}, prune() {} },          // 2026-11-21-1011: lean keeps no per-note history to move, drop or date
   review: { create: () => null, track: () => null },          // 2026-11-20-1004: lean keeps nothing and has no review tab
   service: { fields: () => null, read: async () => ({ kind: 'legacy' }), version: '', ask: async (io) => io.legacy(await io.askPlan(io.payload)), askBar: async () => null, setting() {} },          // 2026-11-20-1003: lean adds nothing to a request and reads every answer as it always did

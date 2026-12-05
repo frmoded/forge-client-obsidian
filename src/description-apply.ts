@@ -16,6 +16,7 @@ import {
   type DescriptionState, type Family,
 } from './description-apply-core.ts';
 import { CUSTOM_BANNER, GENERATED_EDITED, isCustomNote, pythonEditedByHand } from './phrase-notes-core.ts';
+import { installedNoteRender, type NoteRender } from './note-preflight-seam.ts';
 import type { GrammarParams, GrammarVault } from './phrase-grammar-core.ts';
 import { buildPlanRequest, interpretPlanResponse, versionAtLeast, type PlanPayload } from './sentence-plan-core.ts';
 import type { FailedPromptsPort } from './failed-prompt-setup-core.ts';
@@ -85,6 +86,8 @@ export interface DescriptionPorts {
   redraw?(path: string): void;
   /** 2026-11-19-0980: the seed a random line of a phrase draws, ONCE, when the sentence is typed (a whole number; absent = a random one from 0 to 999). Tests give it a fixed one. */
   drawSeed?(): number;
+  /** 2026-12-04-1108: the guarded simplify's engine check (note-preflight-seam `NoteRender`): absent = the one the plugin installed at load (none in the pure tests: Simplify then refuses and writes nothing). */
+  render?: NoteRender;
   /** 2026-11-17-2001: the composer's "+" menu (the New actions; `pickNote` gives "Insert a link to a note"); absent = no "+". */
   composerMenu?(): { items: readonly ComposerMenuItem[]; run(id: string): void; pickNote?(): Promise<string | null> } | undefined;
   /** 2026-11-19-0992: make the copy `Duplicate [[bar_007]].` asks for (a new note under the next free name; nothing that exists is written). Absent = this build cannot copy notes: the sentence is refused in words. */
@@ -99,6 +102,9 @@ interface Ui { state: DescriptionState; message?: string; preview?: { params: Gr
 const basename = (path: string): string => path.replace(/^.*\//, '').replace(/\.md$/, '');
 /** 2026-11-19-0970 and 2026-11-19-0980: the three kinds whose Description is a list of canonical sentences (a phrase, an arrangement, a composition). 2026-11-19-0993 (stage 3): a BAR is a list too (front matter `lines:`), but it is not a `Family` (no grammar of the three, no Recipe, no Python, no stamps): it is routed by its PATH (`isBarPath`) to bar-list-controller.ts, which shares this controller's dialog, tracked write and box. */
 type ListFamily = Family;
+/** 2026-12-04-1108: the words of the guarded simplify's group, and why it is refused with no engine to check it (simplify-line-core is a list-model core: lean never carries it, so these few words live here). */
+const SIMPLIFY_LINE = 'Simplify.';
+const SIMPLIFY_NO_ENGINE = 'Simplify was not applied: it needs the music edition\'s engine to check that the music stays the same, and this build has none. Nothing was changed.';
 const isList = (f: Family | null): f is ListFamily => f !== null;
 
 export interface DescriptionController {
@@ -538,10 +544,14 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
 
   /** Write `next` as the note's list in ONE `process`, if the Description on disk is still `expectBase` (what the plan was made against). `record` (an apply) goes on the undo stack once it is written. */
   /** 2026-11-27-1050: `op` is what the write does to the prompt stack (a push, a translation inside a group, a stack to put back: group-note-core `writeNoteGroups`); a pop and its undo also name the exact list (`op.list`: written as it was, not reworded). */
-  async function commitList(path: string, family: ListFamily, next: readonly string[], expectBase: string, record?: { before: string[]; added: string[]; replaced: Array<{ index: number; sentence: string }>; pop?: string }, allowNone = false, op?: GroupOp): Promise<{ ok: true; change: string; stop: ListStop | null; applied: number } | { ok: false; message: string }> {
+  async function commitList(path: string, family: ListFamily, next: readonly string[], expectBase: string, record?: { before: string[]; added: string[]; replaced: Array<{ index: number; sentence: string }>; pop?: string }, allowNone = false, op?: GroupOp): Promise<{ ok: true; change: string; stop: ListStop | null; applied: number } | { ok: false; message: string; refused?: true }> {
     const rp = await replay(next, family, ctxFor(path));
     const wrote = op?.list !== undefined ? [...next] : rp.list; let stack: UndoEntry['groups'];
     if (rp.params === null && next.length > 0 && !allowNone) return { ok: false, message: rp.stop !== null ? stopNotice(rp.stop, 0) : 'No line of the Description can be read.' };          // (allowNone: a list that is only waiting lines is kept as it is)
+    if (op?.push !== undefined && family === 'phrase' && record?.pop === undefined && op.push.words !== SIMPLIFY_LINE) {          // 2026-12-04-1108: the side-effect guard of a new structural line (Simplify has its own engine check)
+      const guard = listModel.simplify.guard(record?.before ?? listOf(await ports.read(path), family), wrote);
+      if (guard !== null) return { ok: false, message: guard, refused: true };
+    }
     let failure: string | null = null, change = '';
     try {
       await proc(path, (cur) => {
@@ -911,6 +921,34 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     say(path, { type: 'notice', message: out.message });
     return { ok: out.state === 'removed', message: out.message };
   }
+  /** 2026-12-04-1108 (the guarded simplify): `Simplify.` runs the deterministic simplifier over the WHOLE Recipe (the list), draws the phrase before and after with the engine and compares the MusicXML and bars_data byte for byte: the same, and it is
+   *  ONE write that adds one line and one group (the short lines, the long ones kept as what the group replaced, so Undo puts them back); not the same, and it is refused with the difference. No model call. */
+  async function simplifyNote(path: string): Promise<{ ok: boolean; disk?: string; message?: string }> {
+    const refuse = (message: string): { ok: false; message: string } => { pb(`simplify refused: ${message}`); say(path, { type: 'refused', message, by: 'plugin' }); return { ok: false, message }; };
+    const family = isBarPath(path) ? null : familyOfPath(path);
+    let cur = ''; try { cur = await ports.read(path); } catch (e) { return refuse(`Could not read the note: ${(e as Error)?.message ?? e}`); }
+    if (isCustomNote(cur)) return refuse(CUSTOM_BANNER);
+    const list = family === null ? [] : listOf(cur, family);
+    const plan = listModel.simplify.plan(list, family ?? 'bar');
+    if (plan.kind === 'refused') return refuse(plan.message);
+    if (plan.kind === 'none') { say(path, { type: 'notice', message: plan.message }); return { ok: true, disk: '' }; }
+    const render = ports.render ?? installedNoteRender();
+    if (render === null || family === null) return refuse(SIMPLIFY_NO_ENGINE);
+    const rp = await replay(plan.list, family, ctxFor(path));
+    const w = writeListNote(cur, basename(path), family, { params: rp.params, list: plan.list });
+    if (w.ok === false) return refuse(w.message);
+    const [a, b] = await Promise.all([render(path, cur), render(path, w.text)]);
+    if (a.ok === false) return refuse(`Simplify was not applied: the phrase as it is could not be drawn to check it (${a.message}). Nothing was changed.`);
+    if (b.ok === false) return refuse(`Simplify was not applied: the simplified phrase could not be drawn (${b.message}). Nothing was changed.`);
+    const diff = listModel.simplify.differ(a, b);
+    if (diff !== null) return refuse(`Simplify was not applied. ${diff} Nothing was changed.`);
+    const done = await commitList(path, family, plan.list, extractDescription(cur), { before: list, added: plan.short, replaced: [] }, false, pushed(SIMPLIFY_LINE, 'typed'));
+    if (done.ok === false) return refuse(done.message);
+    told.delete(path); set(path, null); ports.trace(appliedLine(basename(path), `simplify: ${done.change}`));
+    const n = plan.long.length;
+    say(path, { type: 'notice', message: `Simplified: ${n} ${n === 1 ? 'line is' : 'lines are'} now ${plan.short.length === 1 ? `one line: ${plan.short[0]}` : `${plan.short.length} lines: ${plan.short.join(' ')}`} The music is the same (checked). Cmd/Ctrl+Z takes it back.` });
+    return { ok: true, disk: '' };
+  }
   const undoLast = (path: string, via?: UndoVia) => stepList(path, 'undo', via);
   const redoLast = (path: string, via?: UndoVia) => stepList(path, 'redo', via);
   const canStep = (path: string, which: 'undo' | 'redo'): boolean => {
@@ -921,7 +959,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     return which === 'undo' ? stackOf(path).canUndo(list) : stackOf(path).canRedo(list);
   };
   /** 2026-11-20-1002 (A TYPED UNDO AND REDO, typed-step-core): what its runner borrows: the note's own undo stack, its dialog and its box. */
-  const stepPorts: StepPorts = { you: (p, text) => say(p, { type: 'you', text }), canStep, step: (p, w) => stepList(p, w, 'typed'), pb, say: (p, kind, message) => say(p, kind === 'refused' ? { type: 'refused', message, by: 'plugin' } : { type: 'notice', message }), pop: groups };
+  const stepPorts: StepPorts = { you: (p, text) => say(p, { type: 'you', text }), canStep, step: (p, w) => stepList(p, w, 'typed'), pb, say: (p, kind, message) => say(p, kind === 'refused' ? { type: 'refused', message, by: 'plugin' } : { type: 'notice', message }), pop: groups, simplify: simplifyNote };
   /** The composer's "+" menu of a list note: the New actions (as every tab has them), then "Undo last sentence" and "Redo", shown disabled (never hidden) when there is nothing to undo or redo. */
   function withListMenu(path: string, base: ReturnType<NonNullable<DescriptionPorts['composerMenu']>>, contentEl: HTMLElement): NonNullable<PromptBoxPorts['menu']> {
     return {

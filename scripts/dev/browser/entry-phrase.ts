@@ -122,6 +122,8 @@ proto.setText = function (t: string) { this.textContent = t; };
       setTimer: (fn, ms) => window.setTimeout(fn, ms), clearTimer: (h) => window.clearTimeout(h as number),
       trace: (line) => { console.info(line); },
       panes: () => [{ path: PATH, contentEl: parent, tab: true }],
+      // 2026-12-04-1108: `render: 'differ'` = the guarded simplify's engine check answers that the simplified phrase draws differently (a stand-in: the refusal card is what is measured; the real engine never differs here)
+      ...((opts as any).render === 'differ' ? { render: async (_p: string, content: string) => ({ ok: true as const, xml: `<score-partwise>${/Reverse bars|Swap bars/.test(content) ? '<!-- drawn differently -->' : ''}</score-partwise>`, bars: '[]' }) } : {}),
       // 2026-11-12-1204: a stand-in for the sentence service (POST /plan): answers with `opts.plan` after `opts.planMs`, and counts every request in window.__asked (the real service is the driver's: it costs money and needs a token)
       ...((opts as any).plan ? { askPlan: async (payload: any) => { ((window as any).__asked ??= []).push(payload.sentence);
         // 2026-11-13-1209: opt-in, what real Obsidian does while a request is out: `interleaveMs` after the request left the rig fires an `inspect` (a file-open / layout change) and a vault `modify` of the note (the controller hears it and its debounce re-reads the note)
