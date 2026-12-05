@@ -27,7 +27,10 @@ Why the names? Major and minor come from the size of the third. Diminished and a
 
 Your turn: build a triad, one third at a time.
 
-![[triads/resources/html/triad_build_a_triad.html|467]]
+```html-embed
+triads/resources/html/triad_build_a_triad.html
+467
+```
 
 <div style="
   display:flex;
