@@ -4,10 +4,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  MORPH_DEFAULTS, MORPH_KEYS, MORPH_ORDERS, applyPhraseWrite, clampMorphPosition, clampMorphSeed, createNewMorph, formatPhraseJson, isPhrasePath, morphEditCount, morphNoteContent, morphRhythmRefusal, morphSentence,
-  morphTraceEngine, morphTraceWritten, newMorphAvailable, normalizeMorph, planNewMorph, producePhrase, producePhraseNote, readPhraseKind, readPhraseNote, validatePhrase,
-  type MorphPhrase, type PhraseParams,
-} from './phrase-core.ts';
+  MORPH_DEFAULTS, MORPH_KEYS, MORPH_ORDERS, applyPhraseWrite, createNewMorph, formatPhraseJson, isPhrasePath, morphEditCount, morphNoteContent, morphRhythmRefusal,
+  morphTraceEngine, morphTraceWritten, newMorphAvailable, planNewMorph, producePhrase, producePhraseNote, readPhraseKind, readPhraseNote, validatePhrase,
+  type MorphPhrase, type PhraseParams,} from './phrase-core.ts';
 import type { RhythmData } from './rhythm-edit-core.ts';
 
 const note = (json: object) => `---\ntype: data\ncontent_type: json\n---\n\n\`\`\`json\n${JSON.stringify(json, null, 2)}\n\`\`\`\n`;
@@ -86,18 +85,7 @@ test('a control-strip write is a rewrite of the json block only, and a read-only
 
 // ---- the helpers the strip uses -----------------------------------------------------------------------------------------
 
-test('a position lives only while bars = 1: normalizeMorph adds 0 when it is missing and drops it otherwise', () => {
-  assert.deepEqual(normalizeMorph({ ...MORPH, bars: 1 }), { ...MORPH, bars: 1, position: 0 });
-  assert.deepEqual(normalizeMorph({ ...MORPH, bars: 1, position: 3 }), { ...MORPH, bars: 1, position: 3 });
-  assert.deepEqual(normalizeMorph({ ...MORPH, bars: 4, position: 3 }), { ...MORPH, bars: 4 });
-  assert.equal('position' in normalizeMorph({ ...MORPH, bars: 4, position: 3 }), false);
-});
-
-test('the seed and the position are written as whole numbers in range', () => {
-  assert.equal(clampMorphSeed(-5), 0); assert.equal(clampMorphSeed(2.6), 3); assert.equal(clampMorphSeed(NaN), 0); assert.equal(clampMorphSeed(7), 7);
-  assert.equal(clampMorphSeed(1e300), Number.MAX_SAFE_INTEGER);
-  assert.equal(clampMorphPosition(-1, 4), 0); assert.equal(clampMorphPosition(9, 4), 4); assert.equal(clampMorphPosition(2.4, 4), 2); assert.equal(clampMorphPosition(NaN, 4), 0); assert.equal(clampMorphPosition(3, 0), 0);
-});
+// 2026-12-04-1102: the tests of exports only deleted code used (the strips, the notebook, the controls rows) went with those exports.
 
 test('morphEditCount: the cells with a hit in exactly one bar, over the union of the channels', () => {
   const a = bar({ kick: [0, 2, 3, 6, 8], snare: [4, 6, 12] });
@@ -113,17 +101,6 @@ test('morphEditCount: the cells with a hit in exactly one bar, over the union of
 });
 
 // ---- the sentence --------------------------------------------------------------------------------------------------------
-
-test('the sentence names the bars, the bar count, the number of single-hit changes and the order', () => {
-  assert.equal(morphSentence(MORPH, 4), 'Morph from bar_005 to bar_006 in 5 bars: 4 single-hit changes (musical order).');
-  assert.equal(morphSentence(MORPH, 1), 'Morph from bar_005 to bar_006 in 5 bars: 1 single-hit change (musical order).');
-  assert.equal(morphSentence(MORPH, 0), 'Morph from bar_005 to bar_006 in 5 bars: 0 single-hit changes (musical order).');
-  assert.equal(morphSentence({ ...MORPH, order: 'seeded', seed: 3 }, 4), 'Morph from bar_005 to bar_006 in 5 bars: 4 single-hit changes (seeded order, seed 3).');
-  assert.equal(morphSentence({ ...MORPH, order: 'by_channel' }, 4), 'Morph from bar_005 to bar_006 in 5 bars: 4 single-hit changes (by-channel order).');
-  assert.equal(morphSentence(MORPH, null), 'Morph from bar_005 to bar_006 in 5 bars (musical order).', 'before the number of changes is known it leaves it out');
-  assert.equal(morphSentence({ ...MORPH, bars: 1, position: 2 }, 4), 'Morph from bar_005 to bar_006: one bar, after 2 of 4 single-hit changes (musical order).');
-  assert.equal(morphSentence({ ...MORPH, bars: 1, position: 2 }, null), 'Morph from bar_005 to bar_006: one bar, at step 2 (musical order).');
-});
 
 // ---- New morph from this bar ---------------------------------------------------------------------------------------------
 

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { arrangementChips, barParent, barsContributedBy, chipsFor, litBarIds, stripText, stripTokens, usedByChips, litEvidence } from './structure-strip-core.ts';
+import { barParent, barsContributedBy, litBarIds, stripText, stripTokens, usedByChips, litEvidence } from './structure-strip-core.ts';
 import { pinnedNoteFor } from './linked-panes-core.ts';
 import type { PhraseParams } from './phrase-core.ts';
 
@@ -13,20 +13,7 @@ const MORPH: PhraseParams = { kind: 'morph', a: 'bar_007', b: 'bar_008', bars: 1
 const VOTE: PhraseParams = { kind: 'mix', a: 'bar_005', b: 'bar_001', weight: 0.6, threshold: 0.65, ghost: true };
 const PATH: PhraseParams = { ...VOTE, mode: 'path', order: 'musical', seed: 0, weight: 1 } as PhraseParams;
 
-test('chips per kind, golden (the lineage order): extend, morph, vote mix, path mix, and a fork adds its own chip', () => {
-  assert.equal(stripText(chipsFor('phrase_001', EXTEND)), '[bar_005] -> [phrase_001 extend 8 bars]');
-  assert.equal(stripText(chipsFor('phrase_004', MORPH)), '[bar_007] -> [phrase_004 morph, 17 bars] -> [bar_008]');
-  assert.equal(stripText(chipsFor('phrase_002', PATH)), '[bar_005] [bar_001] -> [phrase_002 mix, path]');
-  assert.equal(stripText(chipsFor('phrase_002', VOTE)), '[bar_005] [bar_001] -> [phrase_002 mix, vote]');
-  const forked = { ...MORPH, overrides: { '9': 'bars/bar_009' } } as PhraseParams;
-  assert.equal(stripText(chipsFor('phrase_004', forked)), '[bar_007] -> [phrase_004 morph, 17 bars] -> [bar_008] [bar_009 fork of bar 9]');
-  assert.equal(stripText(chipsFor('phrase_002', { ...VOTE, b: 'bar_005' })), '[bar_005] -> [phrase_002 mix, vote]', 'the same bar twice is one chip');
-});
-
-test('every chip names the note it opens (a lineage id) and its kind', () => {
-  const c = chipsFor('phrase_004', { ...MORPH, overrides: { '9': 'bars/bar_009' } } as PhraseParams);
-  assert.deepEqual(c.map((x) => [x.kind, x.noteId]), [['bar', 'bars/bar_007'], ['phrase', 'phrases/phrase_004'], ['bar', 'bars/bar_008'], ['fork', 'bars/bar_009']]);
-});
+// 2026-12-04-1102: the tests of exports only deleted code used (the strips, the notebook, the controls rows) went with those exports.
 
 test('which bars a note contributed to: a source bar of an extend = all bars; a morph\'s a = the bars at or before the middle, b = the later ones ("the later bars light"); the phrase = all; a fork = its bar; a stranger = none', () => {
   assert.deepEqual(barsContributedBy(EXTEND, 'bar_005'), [1, 2, 3, 4, 5, 6, 7, 8]);
@@ -82,23 +69,6 @@ test('the evidence line: the note the pane went to and the bars it lights', () =
 });
 
 // 2026-10-29-0830: an ARRANGEMENT tab's strip is a flat row, one chip per phrase and per kit it reads, in the order of the Recipe (each track's phrase, then its kit): no arrows (nothing flows from one to the next) and no "used by:".
-test('arrangementChips: one chip per phrase and per kit, each track\'s phrase then its kit, every note named once; the strip is a flat row with no arrows and no label', () => {
-  const two = { kind: 'arrangement' as const, tracks: [{ kit: 'rock', phrase: 'phrase_003' }, { kit: 'latin', phrase: 'phrase_006' }] };
-  const chips = arrangementChips(two);
-  assert.deepEqual(chips.map((c) => [c.kind, c.noteId, c.text]), [
-    ['phrase', 'phrases/phrase_003', 'phrase_003'], ['kit', 'kits/rock', 'rock kit'],
-    ['phrase', 'phrases/phrase_006', 'phrase_006'], ['kit', 'kits/latin', 'latin kit'],
-  ]);
-  assert.equal(stripText(chips), '[phrase_003] [rock kit] [phrase_006] [latin kit]');
-  assert.deepEqual(stripTokens(chips), chips, 'the tokens ARE the chips: no arrow, no "used by:" even though a phrase chip is among them');
-  // one phrase on two kits (the case the 0820 playground proved works): the phrase is ONE chip
-  assert.equal(stripText(arrangementChips({ kind: 'arrangement', tracks: [{ kit: 'rock', phrase: 'phrase_006' }, { kit: 'latin', phrase: 'phrase_006' }] })), '[phrase_006] [rock kit] [latin kit]');
-});
-
-test('a phrase tab\'s and a bar tab\'s strips are unchanged by the kit kind (no-harm): the golden texts above still hold, and a strip with no kit chip keeps its arrows', () => {
-  assert.equal(stripText(chipsFor('phrase_001', EXTEND)), '[bar_005] -> [phrase_001 extend 8 bars]');
-  assert.equal(stripText(usedByChips('bar_005', { 'phrases/phrase_001.md': { 'bars/bar_005.md': 1 } })), 'used by: [phrase_001]');
-});
 
 // 2026-10-29-0900 item 3 (g): a bar the mix USES must light. A mix is one bar made from a (weight) and b (1 - weight): both contributed whenever their share is above 0.
 test('(g) a mix lights its one bar for BOTH parents while each has a share above 0; at weight 0 only b, at weight 1 only a; a note that took no part lights none', () => {
@@ -121,17 +91,3 @@ test('(g) no harm: extend, morph and transform keep their one-parent rule (barPa
 
 
 // ---- 2026-10-30-1000 (M10 slice 3): an arrangement's strip is one ROW per kit ------------------------------------------------------------------------------------------------------------
-test('arrangementChips: with more than one track each track is a row (its phrase chip, then its kit chip); a phrase played on two kits has one chip, in the first row that plays it; one track has no rows at all', () => {
-  const two = arrangementChips({ kind: 'arrangement', tracks: [{ kit: 'rock', phrase: 'phrase_003' }, { kit: 'latin', phrase: 'phrase_009' }] });
-  assert.deepEqual(two.map((c) => [c.text, c.row]), [['phrase_003', 0], ['rock kit', 0], ['phrase_009', 1], ['latin kit', 1]]);
-  const shared = arrangementChips({ kind: 'arrangement', tracks: [{ kit: 'rock', phrase: 'phrase_003' }, { kit: 'latin', phrase: 'phrase_003' }] });
-  assert.deepEqual(shared.map((c) => [c.text, c.row]), [['phrase_003', 0], ['rock kit', 0], ['latin kit', 1]]);
-  const one = arrangementChips({ kind: 'arrangement', tracks: [{ kit: 'rock', phrase: 'phrase_003' }] });
-  assert.deepEqual(one.map((c) => c.row), [undefined, undefined], 'a flat strip, as before 2026-10-30');
-});
-
-test('no other strip has rows: the chips of a phrase and of a bar\'s "used by" strip carry no row (P3: the shared strip is unchanged for them)', () => {
-  const extend: any = { kind: 'extend', source: 'bar_007', bars: 4, style: 'repeat_with_fills', tempo_change_pct: 0, overrides: { '2': 'bars/bar_009' } };
-  assert.ok(chipsFor('phrase_001', extend).every((c) => c.row === undefined));
-  assert.ok(usedByChips('bar_007', { 'phrases/phrase_001.md': { 'bars/bar_007.md': 1 } }).every((c) => c.row === undefined));
-});

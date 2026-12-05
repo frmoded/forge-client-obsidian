@@ -4,9 +4,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  PHRASE_DEFAULTS, PHRASE_FOLDER, PHRASE_STYLES, applyPhraseWrite, clampPhraseBars, clampPhrasePct, createNewPhrase, formatPhraseJson, isPhrasePath, newPhraseAvailable,
-  nextPhraseName, phraseNoteContent, phrasePath, phraseSourcePath, planNewPhrase, producePhrase, producePhraseNote, readPhraseNote, sourceBarName, validatePhrase,
-} from './phrase-core.ts';
+  PHRASE_DEFAULTS, PHRASE_FOLDER, PHRASE_STYLES, applyPhraseWrite, createNewPhrase, formatPhraseJson, isPhrasePath, newPhraseAvailable,
+  nextPhraseName, phraseNoteContent, phrasePath, phraseSourcePath, planNewPhrase, producePhrase, producePhraseNote, readPhraseNote, sourceBarName, validatePhrase,} from './phrase-core.ts';
 
 const note = (json: string, fm = 'type: data\ncontent_type: json') => `---\n${fm}\n---\n\n\`\`\`json\n${json}\n\`\`\`\n`;
 const FULL = { kind: 'extend', source: 'bar_005', bars: 8, style: 'repeat_with_fills', tempo_change_pct: -20 };
@@ -63,18 +62,7 @@ test('the range edges are accepted: bars 1 and 64, -90 and +100', () => {
   for (const style of PHRASE_STYLES) assert.equal(validatePhrase({ ...FULL, style }).ok, true, style);
 });
 
-test('clamps (the control strip): bars to a whole number in 1..64, the percentage to -90..100; junk falls back to the default', () => {
-  assert.equal(clampPhraseBars(0), 1);
-  assert.equal(clampPhraseBars(-3), 1);
-  assert.equal(clampPhraseBars(65), 64);
-  assert.equal(clampPhraseBars(8.6), 9);
-  assert.equal(clampPhraseBars(Number.NaN), PHRASE_DEFAULTS.bars);
-  assert.equal(clampPhraseBars(Infinity), 64);
-  assert.equal(clampPhrasePct(-500), -90);
-  assert.equal(clampPhrasePct(500), 100);
-  assert.equal(clampPhrasePct(-20), -20);
-  assert.equal(clampPhrasePct(Number.NaN), 0);
-});
+// 2026-12-04-1102: the tests of exports only deleted code used (the strips, the notebook, the controls rows) went with those exports.
 
 test('readPhraseNote: a data/json note with one json block; refuses anything else with the reason', () => {
   assert.deepEqual(readPhraseNote(note(JSON.stringify(FULL))), { ok: true, value: FULL });

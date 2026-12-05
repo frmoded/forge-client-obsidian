@@ -310,18 +310,9 @@ test('every kit muted is ONE plain sentence, not an empty Score and not the engi
 
 // ---- 2026-10-29-0910: what the controls do to the note, and the bpm the tab header shows ------------------------------------------------------------------------------------------------
 
-import { applySettingsPatches, tempoRangeOf } from './arrangement-core.ts';
+import { tempoRangeOf } from './arrangement-core.ts';
 
-test('a batch of control changes is applied to the CURRENT text of the note (one atomic read-modify-write in the view); the second change to the same track wins; an unreadable note changes nothing', () => {
-  const fresh = newArrangementNote('arr_001', ARR);
-  const w = applySettingsPatches(fresh, 'arr_001', [[1, { mute: true }], [0, { volume: 70 }], [0, { volume: 60 }]]);
-  assert.equal(w.ok && w.text, newArrangementNote('arr_001', { kind: 'arrangement', tracks: [{ kit: 'rock', phrase: 'phrase_003', volume: 60 }, { kit: 'latin', phrase: 'phrase_009', mute: true }] }));
-  const undone = applySettingsPatches(w.ok ? w.text : '', 'arr_001', [[1, { mute: false }], [0, { volume: 100 }]]);
-  assert.equal(undone.ok && undone.text, fresh, 'every change undone = the note as it was, byte for byte');
-  const same = applySettingsPatches(fresh, 'arr_001', [[0, { mute: false }]]);
-  assert.equal(same.ok && same.changed, false, 'a change that changes nothing writes nothing');
-  assert.equal(applySettingsPatches('nope', 'arr_001', [[0, { mute: true }]]).ok, false);
-});
+// 2026-12-04-1102: the tests of exports only deleted code used (the strips, the notebook, the controls rows) went with those exports.
 
 test('tempoRangeOf: the first bar\'s bpm to the last bar\'s (a ritardando reads 100 to 80), null when there are no bars or no tempo', () => {
   const bar = (tempo_bpm?: number) => ({ time_signature: '4/4', steps: 16, group_size: 4, channels: {}, ...(tempo_bpm === undefined ? {} : { tempo_bpm }) }) as never;

@@ -253,8 +253,6 @@ export function sectionPositionOf(expanded: ReadonlyArray<{ index: number; copy:
 }
 /** "section 2 of 2", and ", pass 2 of 2" only for a section that is played more than once. */
 export const sectionPositionText = (pos: SectionPosition): string => `section ${pos.section} of ${pos.sections}${pos.passes > 1 ? `, pass ${pos.pass} of ${pos.passes}` : ''}`;
-/** "2 passes" / "1 pass": a section played `n` times in all (its repeat + 1). */
-export const passesWord = (n: number): string => `${n} ${n === 1 ? 'pass' : 'passes'}`;
 
 /** The tab header: "3 sections, 22 bars, 1.4 min" - the sections as the json has them (a repeat is the same section), the bars the Score has, the minutes it plays at each bar's own tempo. `null` = nothing to say yet. */
 export function compositionHeader(p: CompositionParams, bars: readonly RhythmData[] | null): string {

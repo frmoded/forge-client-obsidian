@@ -1,11 +1,8 @@
 // score_first M13 / design 4.12 phase C (drain 2026-10-26-1270, DEMO profile) — the structure strip (under the Score since 2026-11-03-1155-93). Pure: chips naming the notes behind what is drawn (lineage order), the bars each note contributed to, the
 // chips of a bar's tab (the phrases that use it). The "which note made bar n" rule is the SAME rule a pin sends the notes pane by (linked-panes-core.ts pinnedNoteFor): structure-strip-core.test.ts cross-checks them for every
 // kind, so the two cannot drift apart. Runtime imports from phrase-core.ts are types only.
-import { callsInPython, noteKindOfName } from './custom-note-core.ts';
 import { isPhrasePath, type PhraseParams } from './phrase-core.ts';
-import type { ArrangementParams } from './arrangement-core.ts';
 import { phraseBarId, PHRASE_BAR_SCOPE } from './phrase-lineage-core.ts';
-import { transformOpShort } from './phrase-words-core.ts';
 
 export interface Chip {
   /** What the chip says (without the brackets of `stripText`). */
@@ -19,10 +16,6 @@ export interface Chip {
 }
 
 const baseName = (noteId: string): string => noteId.split('/').pop() ?? noteId;
-const forks = (p: PhraseParams): Array<{ bar: number; note: string }> => {
-  const o = p.kind === 'extend' || p.kind === 'morph' || p.kind === 'transform' ? p.overrides : undefined;
-  return Object.keys(o ?? {}).sort((x, y) => Number(x) - Number(y)).map((k) => ({ bar: Number(k), note: baseName(o![k]) }));
-};
 
 /** How many bars the Score of this phrase has: an extend's or a morph's Bars; a mix is one bar; a transform keeps the count of its source, which the params do not hold, so the caller passes what the Score on screen has
  *  (`known`); without it, the last bar any op names. */
@@ -61,51 +54,6 @@ export function litBarIds(bars: readonly number[]): string[] {
 }
 
 /** The chips of a phrase tab, left to right in lineage order. */
-/**
- * 2026-11-02-1155 (M16b): the chips of a CUSTOM note: the note itself, then every note its Python calls by name (`phrase_003()`, `bar_005()`, `arr_001()`) and every [[link]] its Recipe has, once each. The json cache is not asked: what the
- * grammar last understood is not what the Python does any more.
- */
-export function customChips(name: string, python: string, recipe: string): Chip[] {
-  const names = [...callsInPython(python), ...[...recipe.matchAll(/\[\[([A-Za-z0-9_-]+)(?:\|[^\]]*)?\]\]/g)].map((m) => m[1])];
-  const chips: Chip[] = [{ text: `${name} custom`, noteId: `phrases/${name}`, kind: 'custom' }];
-  const seen = new Set<string>([name]);
-  for (const n of names) {
-    if (seen.has(n)) continue;
-    seen.add(n);
-    const kind = noteKindOfName(n);
-    if (kind === 'bar') chips.push({ text: n, noteId: `bars/${n}`, kind: 'bar' });
-    else if (kind === 'phrase') chips.push({ text: n, noteId: `phrases/${n}`, kind: 'phrase' });
-    else if (kind === 'arrangement') chips.push({ text: n, noteId: `arrangements/${n}`, kind: 'phrase' });
-  }
-  return chips;
-}
-
-export function chipsFor(name: string, p: PhraseParams): Chip[] {
-  const bar = (b: string): Chip => ({ text: b, noteId: `bars/${b}`, kind: 'bar' });
-  const phrase = (what: string): Chip => ({ text: `${name} ${what}`, noteId: `phrases/${name}`, kind: 'phrase' });
-  let chips: Chip[];
-  if (p.kind === 'extend') chips = [bar(p.source), phrase(`extend ${p.bars} bars`)];
-  else if (p.kind === 'transform') chips = [{ text: baseName(p.source), noteId: p.source, kind: 'source' }, phrase(`transform, ${p.ops.length === 1 ? transformOpShort(p.ops[0]) : `${p.ops.length} ops`}`)];
-  else if (p.kind === 'morph') chips = [bar(p.a), phrase(`morph, ${p.bars} bars`), ...(p.b === p.a ? [] : [bar(p.b)])];
-  else chips = [bar(p.a), ...(p.b === p.a ? [] : [bar(p.b)]), phrase(`mix, ${p.mode === 'path' ? 'path' : 'vote'}`)];
-  return [...chips, ...forks(p).map((f): Chip => ({ text: `${f.note} fork of bar ${f.bar}`, noteId: `bars/${f.note}`, kind: 'fork' }))];
-}
-
-/**
- * 2026-10-29-0830: the chips of an ARRANGEMENT tab, left to right in the order of its Recipe: each track's phrase, then its kit, every note once (one phrase on two kits is one phrase chip). A flat row: nothing flows from one
- * chip to the next, so the strip draws no arrows (stripTokens). 2026-10-30-1000: with more than one track each track is a ROW (`row` = its number): its phrase chip (a phrase played on two kits has one chip, in the first row that plays it), then its kit.
- */
-export function arrangementChips(p: ArrangementParams): Chip[] {
-  const seen = new Set<string>();
-  const chips: Chip[] = [];
-  const rows = p.tracks.length > 1;
-  const add = (c: Chip, row: number): void => { if (!seen.has(c.noteId)) { seen.add(c.noteId); chips.push(rows ? { ...c, row } : c); } };
-  p.tracks.forEach((t, row) => {
-    add({ text: t.phrase, noteId: `phrases/${t.phrase}`, kind: 'phrase' }, row);
-    add({ text: `${t.kit} kit`, noteId: `kits/${t.kit}`, kind: 'kit' }, row);
-  });
-  return chips;
-}
 
 export type StripToken = Chip | '->' | 'used by:';
 

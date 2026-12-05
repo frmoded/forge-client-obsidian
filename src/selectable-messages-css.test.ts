@@ -1,6 +1,6 @@
 // 2026-11-03-1160-copy (driver, walk of 1155-9 step 4: "Ctrl C works. Please remove the copy button.") - what stays of 1155-9 after the Copy button goes: EVERY message the plugin draws is selectable TEXT (Obsidian's leaf chrome is
-// `user-select: none`, so the messages opt in in styles.css), a triple-click selects the sentence and Cmd+C copies it; buttons, chips and the engraving stay unselectable. This pins the PROPERTY in the stylesheet (the real-Chrome measure,
-// scripts/dev/measure-selectable-messages.ts, pins it in a browser). The surfaces that set message text are pinned in logged-notice-core.test.ts.
+// `user-select: none`, so the messages opt in in styles.css), a triple-click selects the sentence and Cmd+C copies it; buttons, chips and the engraving stay unselectable. This pins the PROPERTY in the stylesheet (a real-Chrome measure
+// pinned it in a browser until 2026-12-04-1102 retired it with the notebook and strips it probed). The surfaces that set message text are pinned in logged-notice-core.test.ts.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +11,8 @@ const rules = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selectors
 const selectable = new Set(rules.filter((r) => /(?<![-\w])user-select:\s*text/.test(r.body)).flatMap((r) => r.selectors));
 
 /** The classes of the surfaces that draw a message: the bar's sentence, the three strips' status, the Score's status and message line, the notebook's message, the arrangement and composition sentences. */
-const MESSAGES = ['.forge-description-message', '.forge-phrase-status', '.forge-rhythm-edit-score-status', '.forge-rhythm-score-message', '.forge-notebook-message', '.forge-arrangement-pin', '.forge-arrangement-header', '.forge-composition-header', '.forge-player-message'];
+// 2026-12-04-1102: `.forge-notebook-message` left this list with the notebook's CSS (1099 deleted the notebook; its rules went in 1102).
+const MESSAGES = ['.forge-description-message', '.forge-phrase-status', '.forge-rhythm-edit-score-status', '.forge-rhythm-score-message', '.forge-arrangement-pin', '.forge-arrangement-header', '.forge-composition-header', '.forge-player-message'];
 
 test('every message the plugin draws is opted in to selection (a triple-click selects the sentence, Cmd+C copies it)', () => {
   assert.ok(selectable.size >= 35, `non-vacuity: ${selectable.size} selectors opt in`);

@@ -8,7 +8,7 @@ import { listOfNote, writeListNote } from './sentence-list-note-core.ts';
 import { replayGrammar, render, linesOfParams } from './sentence-list-core.ts';
 import { applyDescriptionText, descriptionState, writeFromParams } from './description-apply-core.ts';
 import { emptyArrangementNote, emptyCompositionNote, emptyPhraseNote } from './empty-note-core.ts';
-import { newArrangementNote, refreshArrangementNoteText, readArrangementNote, applySettingsPatches, type ArrangementParams } from './arrangement-core.ts';
+import { newArrangementNote, refreshArrangementNoteText, readArrangementNote, type ArrangementParams } from './arrangement-core.ts';
 import { newCompositionNote, readCompositionNote, refreshCompositionNoteText, type CompositionParams } from './composition-core.ts';
 import { descriptionEditedByHand, pythonEditedByHand, recipeEditedByHand, sourceChainStamps } from './phrase-notes-core.ts';
 import { newPhraseNote } from './phrase-notes-core.ts';
@@ -179,13 +179,7 @@ test('Refresh note links keeps a list Description as it is (it does not flatten 
   assert.equal(extractDescription((para as { text: string }).text), extractDescription(ARR_001), 'a paragraph note keeps its paragraph until its first recompute');
 });
 
-test('a control that changes a kit\'s mute rewrites the Description as the paragraph the grammar says (a legacy paragraph: still readable, split again on the next recompute)', () => {
-  const note = writeArr(emptyArrangementNote('arr_001'), C5_LINES);
-  const w = applySettingsPatches(note, 'arr_001', [[0, { mute: true }]]); assert.ok(w.ok);
-  const text = (w as { text: string }).text;
-  assert.equal(listOfNote(text, 'arrangement', VAULT).shape, 'paragraph');
-  assert.deepEqual(listOfNote(text, 'arrangement', VAULT).list, [...C5_LINES, 'Mute the [[rock]] kit.']);
-});
+// 2026-12-04-1102: the tests of exports only deleted code used (the strips, the notebook, the controls rows) went with those exports.
 
 // ---- P3: phrases, bars and notes that are not music are untouched ----------------------------------------------------------------------------------------------------------------------------
 test('2026-11-19-0980 (stage 2, deliberate; it was "P3: a PHRASE is written exactly as before (a paragraph Description, no list)"): a PHRASE is written as a LIST by every writer of its Description; a synced phrase has nothing to apply; the empty phrase is synced', () => {

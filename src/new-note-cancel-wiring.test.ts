@@ -13,7 +13,9 @@ import { bundleRealPlugin, type RealPlugin } from './test-support/bundle-real-pl
 import { installHostClock, iterateAllLeavesLikeObsidian } from './test-support/host-workspace.ts';
 import { loadRealOnload } from './test-support/real-onload.ts';
 import { PHRASE_DEFAULTS, PHRASE_VIEW_TYPE, noteContentFor, type PhraseParams } from './phrase-core.ts';
-import { planAction, selectionOf, type SelectionAction } from './bar-selection-core.ts';
+import { planAction, type BarSelection, type SelectionAction } from './bar-selection-core.ts';
+// 2026-12-04-1102: `selectionOf` (the notebook's producer of a selection) went with the notebook; a test builds the selection itself.
+const selectionOf = (bars: number[]): BarSelection => { const b = [...new Set(bars)].sort((x, y) => x - y); return { bars: b, anchor: b[0] ?? null, last: b[b.length - 1] ?? null }; };
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SCORE_FIRST_TOML = fs.readFileSync(path.join(ROOT, 'test/fixtures/score-first/music-playground.forge.toml'), 'utf8');

@@ -15,7 +15,7 @@ import {
   MORPH_ORDERS, PHRASE_STYLES, TRANSFORM_KEEPS, applyPhraseWrite, formatPhraseJson, mixNoteContent, morphNoteContent, noteContentFor, phraseNoteContent, readPhraseNote, refreshPhraseNoteText, transformNoteContent, validatePhrase,
   type PhraseParams, type TransformOp,
 } from './phrase-core.ts';
-import { applyArrangementWrite, applySettingsPatches, formatArrangementJson, newArrangementNote, readArrangementNote, refreshArrangementNoteText, validateArrangement, type ArrangementParams } from './arrangement-core.ts';
+import { applyArrangementWrite, formatArrangementJson, newArrangementNote, readArrangementNote, refreshArrangementNoteText, validateArrangement, type ArrangementParams } from './arrangement-core.ts';
 import { descriptionEditedByHand, extractPhraseJsonBlock, sourceChainStamps, SOURCE_CHAIN_KEYS } from './phrase-notes-core.ts';
 import { canonical, describe, parse, type GrammarParams, type GrammarVault } from './phrase-grammar-core.ts';
 import { sourceLayerStatusOf } from './source-layer-status-of-body-core.ts';
@@ -133,7 +133,7 @@ test('the STRIP\'s control write (Weight, Bars, Order, Seed, Position, Threshold
   }
 });
 
-test('ARRANGEMENTS: New arrangement, the controls row (Mute, Solo, Volume) and the full write all give a note whose Description parses back to the tracks, with the stamps and nothing stale', async () => {
+test('ARRANGEMENTS: New arrangement and the full write give a note whose Description parses back to the tracks, with the stamps and nothing stale', async () => {
   const r = rng(4242);
   for (let i = 0; i < CASES; i++) {
     const before = genArrangement(r), after = genArrangement(r);
@@ -145,13 +145,6 @@ test('ARRANGEMENTS: New arrangement, the controls row (Mute, Solo, Volume) and t
     if (!w.ok) continue;
     assert.equal(w.text, newArrangementNote('arr_001', after), `arrangement #${i}: written == made new`);
     await assertChain(w.text, after, `arrangement #${i} write`);
-    const patched = applySettingsPatches(made, 'arr_001', [[0, { mute: true }], [0, { volume: 70 }], [0, { solo: true }], [0, { mute: false }]]);
-    assert.ok(patched.ok);
-    if (patched.ok) {
-      const read = readArrangementNote(patched.text);
-      assert.ok(read.ok);
-      if (read.ok) await assertChain(patched.text, read.value, `arrangement #${i} patched`);
-    }
   }
 });
 
@@ -212,16 +205,15 @@ test('a control write on a note whose Description was edited by hand is REFUSED 
   assert.ok(bare.ok && bare.text.includes('"weight": 0.3'));
 });
 
-test('the same for an arrangement: the controls row and the full write are refused, in the "Not saved:" sentence the tab\'s status line shows (2026-10-31-1120, deliberate: it was the bare sentence a Notice led with); Refresh note links keeps the bare sentence', () => {
+test('the same for an arrangement: the full write is refused, in the "Not saved:" sentence the tab\'s status line shows (2026-10-31-1120, deliberate: it was the bare sentence a Notice led with); Refresh note links keeps the bare sentence', () => {
   const p: ArrangementParams = { kind: 'arrangement', tracks: [{ kit: 'rock', phrase: 'phrase_001' }, { kit: 'latin', phrase: 'phrase_002' }] };
   const note = newArrangementNote('arr_001', p);
   const edited = note.replace('Together.', 'Together, loudly.');
   const sentence = 'The Description was edited by hand; press Update from Description first or revert it.';
   const written = 'Not saved: the Description was edited by hand; press Update from Description first or revert it.';
-  assert.deepEqual(applySettingsPatches(edited, 'arr_001', [[0, { mute: true }]]), { ok: false, message: written });
   assert.deepEqual(applyArrangementWrite(edited, 'arr_001', p), { ok: false, message: written });
   assert.deepEqual(refreshArrangementNoteText(edited, 'arr_001'), { ok: false, message: sentence });
-  const ok = applySettingsPatches(edited.replace('Together, loudly.', 'Together.'), 'arr_001', [[0, { mute: true }]]);
+  const ok = applyArrangementWrite(edited.replace('Together, loudly.', 'Together.'), 'arr_001', { ...p, tracks: [{ ...p.tracks[0], mute: true }, p.tracks[1]] });   // 2026-12-04-1102: the controls row's batch write (applySettingsPatches) went; the full write is what is left
   assert.ok(ok.ok && ok.changed);
 });
 

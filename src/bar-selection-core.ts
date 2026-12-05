@@ -31,8 +31,6 @@ export function toggleSelection(s: BarSelection, n: number): BarSelection {
   if (bars.length === 0) return NO_SELECTION;
   return { bars, anchor: has ? (s.anchor !== null && bars.includes(s.anchor) ? s.anchor : bars[bars.length - 1]) : n, last: has ? bars[bars.length - 1] : n };       // a bar toggled OUT leaves the anchor where it was (if that bar is still in)
 }
-/** The notebook (or any other producer) chose these bars. */
-export const selectionOf = (bars: Iterable<number>): BarSelection => { const b = norm(bars); return { bars: b, anchor: b.length > 0 ? b[0] : null, last: b.length > 0 ? b[b.length - 1] : null }; };
 /** After a redraw: a bar the Score no longer has is not selected. */
 export function limitTo(s: BarSelection, count: number): BarSelection {
   const bars = s.bars.filter((b) => b <= count);

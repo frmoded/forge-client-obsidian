@@ -4,8 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  ARRANGEMENT_INSPECTOR_HINT, ARRANGEMENT_ROW_ROLE, FORGE_PHRASES_KEY, annotateArrangementPayload, arrangementLineageOf, barsPlayedBy, chipsOfRow, pinStatusLine, readLineage, rowId, rowIdsPlayedBy, rowSource, type LineageBar,
-} from './arrangement-nav-core.ts';
+  ARRANGEMENT_INSPECTOR_HINT, ARRANGEMENT_ROW_ROLE, FORGE_PHRASES_KEY, annotateArrangementPayload, arrangementLineageOf, barsPlayedBy, pinStatusLine, readLineage, rowId, rowIdsPlayedBy, rowSource, type LineageBar,} from './arrangement-nav-core.ts';
 import type { PhraseParams } from './phrase-core.ts';
 import { morphXml } from './test-support/morph-xml.ts';
 
@@ -212,12 +211,7 @@ test('barsPlayedBy and rowIdsPlayedBy: a kit or a phrase lights its rows in the 
   assert.deepEqual(barsPlayedBy(l, 'kits/brush'), [], 'a kit that is not in the arrangement');
 });
 
-test('chipsOfRow: the phrase chip and the kit chip a pinned row came from; a track with no phrase has the kit only; not a row = none', () => {
-  assert.deepEqual(chipsOfRow(row(2, 'bell')), ['phrases/phrase_009', 'kits/latin']);
-  const p = row(1, 'kick'); p.params = { ...p.params, phrase: null };
-  assert.deepEqual(chipsOfRow(p), ['kits/rock']);
-  assert.deepEqual(chipsOfRow({ noteId: 'bars/bar_001', role: 'hit', params: { kit: 'x' } }), []);
-});
+// 2026-12-04-1102: the tests of exports only deleted code used (the strips, the notebook, the controls rows) went with those exports.
 
 
 // ---- gaps the mutation pass found (2026-10-30-1000) ---------------------------------------------------------------------------------------------------------------------------------------

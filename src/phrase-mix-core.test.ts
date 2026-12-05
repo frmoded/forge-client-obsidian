@@ -6,9 +6,8 @@ import { test } from 'node:test';
 import { chainStampLines } from './test-support/source-chain-golden.ts';
 
 import {
-  MIX_DEFAULTS, MIX_KEYS, PHRASE_KEYS, applyPhraseWrite, clampMixUnit, createNewMix, formatPhraseJson, mixNoteContent, mixSentence, newMixAvailable, newPhraseAvailable, phraseNoteContent,
-  planNewMix, producePhrase, producePhraseNote, readPhraseNote, validatePhrase, type MixPhrase,
-} from './phrase-core.ts';
+  MIX_DEFAULTS, MIX_KEYS, PHRASE_KEYS, applyPhraseWrite, createNewMix, formatPhraseJson, mixNoteContent, newMixAvailable, newPhraseAvailable, phraseNoteContent,
+  planNewMix, producePhrase, producePhraseNote, readPhraseNote, validatePhrase, type MixPhrase,} from './phrase-core.ts';
 
 const note = (json: string, fm = 'type: data\ncontent_type: json') => `---\n${fm}\n---\n\n\`\`\`json\n${json}\n\`\`\`\n`;
 const MIX: MixPhrase = { kind: 'mix', a: 'bar_005', b: 'bar_006', weight: 0.5, threshold: 0.5, ghost: false };
@@ -143,25 +142,7 @@ test('mixNoteContent: a data/json note whose block is a PATH mix of the two bars
 
 // ---- what the sliders write, and the sentence ------------------------------------------------------------------------------------------------------------------------------------------
 
-test('clampMixUnit (the sliders): into 0..1, to two decimals (no 0.30000000000000004 in the note), junk is the default', () => {
-  assert.equal(clampMixUnit(-1), 0);
-  assert.equal(clampMixUnit(2), 1);
-  assert.equal(clampMixUnit(0.35), 0.35);
-  assert.equal(clampMixUnit(0.1 + 0.2), 0.3);
-  assert.equal(clampMixUnit(0.123456), 0.12);
-  assert.equal(clampMixUnit(Number.NaN), 0.5);
-  assert.equal(clampMixUnit(Infinity), 1);
-  assert.equal(clampMixUnit('0.2' as unknown as number), 0.5);
-});
-
-test('mixSentence: says in plain words what the settings do, with the numbers on screen', () => {
-  assert.equal(mixSentence(MIX), 'Mix of bar_005 and bar_006: 50 % bar_005; a hit appears where the weights say it should (threshold 0.50).');
-  assert.equal(mixSentence({ ...MIX, weight: 1 }), 'Mix of bar_005 and bar_006: 100 % bar_005; a hit appears where the weights say it should (threshold 0.50).');
-  assert.equal(mixSentence({ ...MIX, weight: 0.35, threshold: 0.7 }), 'Mix of bar_005 and bar_006: 35 % bar_005; a hit appears where the weights say it should (threshold 0.70).');
-  assert.match(mixSentence({ ...MIX, ghost: true }), /Ghost notes: .*quiet/);
-  assert.doesNotMatch(mixSentence(MIX), /[Gg]host/);
-  assert.match(mixSentence({ ...MIX, b: 'bar_005' }), /bar_005 and itself|the same bar/);
-});
+// 2026-12-04-1102: the tests of exports only deleted code used (the strips, the notebook, the controls rows) went with those exports.
 
 // ---- New mix from this bar ------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -369,11 +350,6 @@ test('planNewMix picks the first other bar by NUMBER, not as text (bar_9 comes b
 });
 
 // ---- gaps found by the mutants (client pass) ----------------------------------------------------------------------------------------------------------------------------------------
-
-test('mixSentence rounds the percentage, it does not cut it off: 0.29 is 29 %, not 28 % (0.29 * 100 is 28.999999999999996 in floats)', () => {
-  assert.match(mixSentence({ ...MIX, weight: 0.29 }), /: 29 % bar_005;/);
-  assert.match(mixSentence({ ...MIX, weight: 0.57 }), /: 57 % bar_005;/);
-});
 
 test('producePhrase of a mix with the same bar twice reads that note ONCE', async () => {
   const reads: string[] = [];

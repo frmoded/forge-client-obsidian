@@ -156,15 +156,6 @@ export function applyArrangementWrite(text: string, name: string, p: Arrangement
   return { ok: true, text: next, changed: next !== text };
 }
 
-/** The control changes `patches` (track number, change), in order, applied to the CURRENT text of the note; a change that changes nothing writes nothing (`changed` false). */
-export function applySettingsPatches(text: string, name: string, patches: ReadonlyArray<readonly [number, { mute?: boolean; solo?: boolean; volume?: number }]>): { ok: true; text: string; changed: boolean } | { ok: false; message: string } {
-  const read = readArrangementNote(text);
-  if (read.ok === false) return { ok: false, message: read.message };
-  let next = read.value;
-  for (const [index, patch] of patches) next = setTrackSetting(next, index, patch);
-  return applyArrangementWrite(text, name, next);
-}
-
 /** The bpm the Score plays at, first bar to last, for the tab header (the engine's number: the stored Description cannot hold it). `null` = no bars or no tempo. */
 export function tempoRangeOf(bars: readonly RhythmData[]): { from: number; to: number } | null {
   const first = bars[0]?.tempo_bpm, last = bars[bars.length - 1]?.tempo_bpm;

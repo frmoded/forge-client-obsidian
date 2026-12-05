@@ -12,7 +12,7 @@ import { CUSTOM_BANNER, asCustom, handEditRefusalOf, isCustomNote, pythonTextOf,
 import { handEditStatusSettled, isHandEditRefusal } from './hand-edit-refusal-core.ts';
 import { refreshPhraseNoteText } from './phrase-core.ts';
 import { writePhraseStrip } from './sentence-list-note-core.ts';
-import { applySettingsPatches, newArrangementNote, refreshArrangementNoteText } from './arrangement-core.ts';
+import { newArrangementNote, refreshArrangementNoteText } from './arrangement-core.ts';
 import { applyCompositionWrite, newCompositionNote, refreshCompositionNoteText } from './composition-core.ts';
 import { copyListNote } from './duplicate-note-core.ts';
 import { oldRecipeSourced } from './test-support/old-source-notes.ts';
@@ -169,7 +169,6 @@ test('1047: a control never overwrites a hand-edited Recipe or Python: the strip
     assert.equal(handEditStatusSettled(LINE, phrase), true);
   }
   const arr = newArrangementNote('arr_001', { kind: 'arrangement', tracks: [{ kit: 'rock', phrase: 'phrase_001' }] });
-  assert.deepEqual(applySettingsPatches(editPython(arr, 'def compute', 'def  compute'), 'arr_001', [[0, { mute: true }]]), { ok: false, message: LINE });
   assert.deepEqual(refreshArrangementNoteText(editRecipe(arr, 'Play', 'play'), 'arr_001'), { ok: false, message: LINE });
   const comp = newCompositionNote('comp_001', { kind: 'composition', sections: [{ source: 'phrases/phrase_001' }] });
   assert.deepEqual(applyCompositionWrite(editRecipe(comp, 'Play', 'play'), 'comp_001', { kind: 'composition', sections: [{ source: 'phrases/phrase_001' }] }), { ok: false, message: LINE });

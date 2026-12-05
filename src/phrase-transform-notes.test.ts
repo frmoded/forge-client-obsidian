@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { formatPhraseJson, noteContentFor, readPhraseNote, refreshPhraseNoteText, type PhraseParams, type TransformOp } from './phrase-core.ts';
 import { CACHE_NOTE, phraseDescription, phraseLinks, phraseParts, phrasePython, phraseRecipeSteps, sourceChainSections } from './phrase-notes-core.ts';
 import { chainStampLines } from './test-support/source-chain-golden.ts';
-import { chipsFor, barParent, barsContributedBy, stripText } from './structure-strip-core.ts';
+import { barParent, barsContributedBy, stripText } from './structure-strip-core.ts';
 
 const THIN: TransformOp = { op: 'thin_out', first: 3, last: 5, row: 'kick', amount: 0.5 };
 const DOUBLE: TransformOp = { op: 'double_up', first: 7, last: 9, grid: 16 };
@@ -74,11 +74,7 @@ test('the whole note, golden: frontmatter with whole-value links, the comment, #
   assert.ok(sourceChainSections(phraseParts('p', T2)).includes('  bars[3] = bar_009()'));
 });
 
-test('the structure strip of a transform: the source phrase chip, an arrow, the transform chip, then the forks; the strip text is the golden', () => {
-  assert.equal(stripText(chipsFor('phrase_007', T)), '[phrase_006] -> [phrase_007 transform, thin out bars 3 to 5, kick row]');
-  assert.equal(stripText(chipsFor('phrase_007', T2)), '[phrase_006] -> [phrase_007 transform, 3 ops] [bar_009 fork of bar 4]');
-  assert.deepEqual(chipsFor('phrase_007', T)[0], { text: 'phrase_006', noteId: 'phrases/phrase_006', kind: 'source' });
-});
+// 2026-12-04-1102: the tests of exports only deleted code used (the strips, the notebook, the controls rows) went with those exports.
 
 test('which bars a note contributed to, for the two-way highlight: the source phrase made every bar (a fork replaces one), the transform phrase itself made them all', () => {
   assert.equal(barParent(T, 2), 'phrase_006');

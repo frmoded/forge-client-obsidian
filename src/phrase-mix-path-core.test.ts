@@ -5,9 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  MIX_KEYS, MIX_DEFAULTS, formatPhraseJson, mixNoteContent, mixSentence, mixTraceEngine, mixTraceRead, mixTraceWritten, normalizeMix, pathStopOf, pathWeightFor, readPhraseNote, validatePhrase,
-  type MixPhrase,
-} from './phrase-core.ts';
+  MIX_KEYS, MIX_DEFAULTS, formatPhraseJson, mixNoteContent, mixTraceEngine, mixTraceRead, mixTraceWritten, pathStopOf, pathWeightFor, readPhraseNote, validatePhrase,
+  type MixPhrase,} from './phrase-core.ts';
 
 const VOTE: MixPhrase = { kind: 'mix', a: 'bar_005', b: 'bar_001', weight: 0.5, threshold: 0.5, ghost: false };
 const PATH: MixPhrase = { ...VOTE, mode: 'path', order: 'musical', seed: 0 };
@@ -133,16 +132,7 @@ test('pathWeightFor writes the weight of a stop so that it lands back on that st
 
 // ---- words and evidence -----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-test('mixSentence: a vote mix reads exactly as before; a path mix says which stop of the path it shows, in which order', () => {
-  assert.equal(mixSentence(VOTE), 'Mix of bar_005 and bar_001: 50 % bar_005; a hit appears where the weights say it should (threshold 0.50).');
-  assert.equal(mixSentence({ ...PATH, weight: 0.5 }, 4), 'Mix of bar_005 and bar_001, path: 2 of 4 single-hit changes (musical order).');
-  assert.equal(mixSentence({ ...PATH, weight: 1 }, 4), 'Mix of bar_005 and bar_001, path: 0 of 4 single-hit changes (musical order).');
-  assert.equal(mixSentence({ ...PATH, weight: 0.5 }, 1), 'Mix of bar_005 and bar_001, path: 1 of 1 single-hit change (musical order).');
-  assert.equal(mixSentence({ ...PATH, order: 'seeded', seed: 3, weight: 0 }, 4), 'Mix of bar_005 and bar_001, path: 4 of 4 single-hit changes (seeded order, seed 3).');
-  assert.equal(mixSentence({ ...PATH, order: 'by_channel' }, 4), 'Mix of bar_005 and bar_001, path: 2 of 4 single-hit changes (by-channel order).');
-  assert.equal(mixSentence({ ...PATH }, null), 'Mix of bar_005 and bar_001, path (musical order).', 'd not known yet: the sentence leaves the count out');
-  assert.equal(mixSentence({ ...PATH, weight: 0.5, a: 'bar_005', b: 'bar_005' }, 0), 'Mix of bar_005 and itself, path: 0 of 0 single-hit changes (musical order); the two bars are the same, so there is nothing to walk.');
-});
+// 2026-12-04-1102: the tests of exports only deleted code used (the strips, the notebook, the controls rows) went with those exports.
 
 test('evidence lines: a vote mix\'s are byte-identical; a path mix\'s add the mode, order and seed', () => {
   assert.equal(mixTraceWritten(VOTE), '[forge-mix] wrote a=bar_005 b=bar_001 weight=0.5 threshold=0.5 ghost=false');
@@ -155,11 +145,3 @@ test('evidence lines: a vote mix\'s are byte-identical; a path mix\'s add the mo
 });
 
 // ---- what the strip writes --------------------------------------------------------------------------------------------------------------------------------------------------------
-
-test('normalizeMix: switching to path fills order and seed (the morph\'s defaults); switching to vote drops them and says "vote"; weight, threshold and ghost are kept either way', () => {
-  assert.deepEqual(normalizeMix({ ...VOTE, weight: 0.25, mode: 'path' }), { ...VOTE, weight: 0.25, mode: 'path', order: 'musical', seed: 0 });
-  assert.deepEqual(normalizeMix({ ...PATH, order: 'seeded', seed: 4, mode: 'vote' }), { ...VOTE, mode: 'vote' });
-  assert.deepEqual(normalizeMix({ ...PATH, order: 'seeded', seed: 4 }), { ...PATH, order: 'seeded', seed: 4 });
-  assert.deepEqual(normalizeMix(VOTE), VOTE, 'a mix that has no mode stays as it is (no mode written)');
-  assert.deepEqual(normalizeMix({ ...VOTE, order: 'seeded', seed: 4 }), VOTE, 'order and seed never ride on a vote mix');
-});

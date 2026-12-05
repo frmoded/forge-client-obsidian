@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  NO_SELECTION, SELECTION_MENU, actionStep, disabledReason, extendSelection, limitTo, menuRun, planAction, sameSelection, selectionOf, selectRange, selectionText, toggleSelection, type BarSelection, type SelectionAction,
-} from './bar-selection-core.ts';
+  NO_SELECTION, SELECTION_MENU, actionStep, disabledReason, extendSelection, limitTo, menuRun, planAction, sameSelection, selectRange, selectionText, toggleSelection, type BarSelection, type SelectionAction,} from './bar-selection-core.ts';
 import { parse } from './phrase-grammar-core.ts';
 import type { ExtendPhrase, PhraseParams, TransformPhrase } from './phrase-core.ts';
 
+// 2026-12-04-1102: `selectionOf` (the notebook's producer of a selection) went with the notebook; a test builds the selection itself.
+const selectionOf = (bars: number[]): BarSelection => { const b = [...new Set(bars)].sort((x, y) => x - y); return { bars: b, anchor: b[0] ?? null, last: b[b.length - 1] ?? null }; };
 const sel = (...bars: number[]): BarSelection => selectionOf(bars);
 const VAULT = { bars: ['bar_005', 'bar_007'], phrases: ['phrase_006', 'phrase_007'] };
 
@@ -32,9 +33,7 @@ test('SELECTION MODEL: a drag is a range; shift extends from the anchor; ctrl/cm
   assert.deepEqual(extendSelection(toggleSelection(sel(2), 6), 8), { bars: [6, 7, 8], anchor: 6, last: 8 });   // shift after a ctrl-click extends from the bar that was ctrl-clicked
 });
 
-test('selectionOf and limitTo: junk is dropped; a redraw with fewer bars keeps what is still there', () => {
-  assert.deepEqual(selectionOf([5, 3, 3, 0, -2, 1.5, 4]), { bars: [3, 4, 5], anchor: 3, last: 5 });
-  assert.deepEqual(selectionOf([]), NO_SELECTION);
+test('limitTo: a redraw with fewer bars keeps what is still there', () => {
   const same = sel(1, 2);
   assert.equal(limitTo(same, 5), same);                                                      // nothing to drop: the same object
   assert.deepEqual(limitTo(sel(2, 4, 8), 5), { bars: [2, 4], anchor: 2, last: 4 });
@@ -186,8 +185,7 @@ test('toggling a bar OUT keeps the anchor if that bar is still in, else the last
   assert.deepEqual(toggleSelection(B([3, 4], 3, 4), 8), B([3, 4, 8], 8, 8));
 });
 
-test('selectionOf of one bar: that bar is the anchor and the last; limitTo keeps a bar AT the edge and drops the one past it, and falls back for the anchor and the last', () => {
-  assert.deepEqual(selectionOf([4]), B([4], 4, 4));
+test('limitTo keeps a bar AT the edge and drops the one past it, and falls back for the anchor and the last', () => {
   const edge = B([3, 5], 3, 5);
   assert.equal(limitTo(edge, 5), edge, 'a bar at the edge stays');
   assert.deepEqual(limitTo(B([3, 6], 3, 6), 5), B([3], 3, 3));

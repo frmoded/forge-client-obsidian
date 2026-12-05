@@ -6,7 +6,6 @@ import { test } from 'node:test';
 import {
   CUSTOM_CHAIN_DEPTH, CUSTOM_RUN_LIMIT_S, barsShapeSentence, plainBarError, callsInPython, customChainGuard, customRunSentence, produceCustomScore, type CustomDeps, type CustomRun,
 } from './custom-note-core.ts';
-import { customChips } from './structure-strip-core.ts';
 import { asCustom } from './phrase-notes-core.ts';
 import { noteContentFor, type PhraseParams } from './phrase-core.ts';
 
@@ -102,12 +101,7 @@ test('the chain guard runs BEFORE the run: a custom note that calls itself is re
   assert.deepEqual(log, [], 'nothing was run, nothing was drawn');
 });
 
-test('the structure strip of a custom note: the note, then the notes its Python calls and its Recipe links, once each (the cache is not asked)', () => {
-  const chips = customChips('phrase_003', "def compute(context):\n  a = bar_005()\n  b = phrase_001()\n  c = arr_002()\n  d = bar_005()\n  return [a]", 'Take [[bar_005]] and [[bar_009]] then [[phrase_001]].');
-  assert.deepEqual(chips.map((c) => [c.text, c.noteId, c.kind]), [
-    ['phrase_003 custom', 'phrases/phrase_003', 'custom'], ['bar_005', 'bars/bar_005', 'bar'], ['phrase_001', 'phrases/phrase_001', 'phrase'], ['arr_002', 'arrangements/arr_002', 'phrase'], ['bar_009', 'bars/bar_009', 'bar'],
-  ]);
-});
+// 2026-12-04-1102: the tests of exports only deleted code used (the strips, the notebook, the controls rows) went with those exports.
 
 // ---- added by the 1155 mutation pass: the gaps it found in this file's own tests ----------------------------------------------------------------------------------------------------------------------------------------------------
 

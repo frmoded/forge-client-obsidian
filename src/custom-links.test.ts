@@ -6,7 +6,6 @@ import { test } from 'node:test';
 
 import { customNoteText, descriptionState } from './description-apply-core.ts';
 import { customCallNotes } from './custom-note-core.ts';
-import { customChips } from './structure-strip-core.ts';
 import { isCustomNote, pythonTextOf, withDerivedFront, withLinks } from './phrase-notes-core.ts';
 import { noteContentFor, type PhraseParams } from './phrase-core.ts';
 import { newArrangementNote } from './arrangement-core.ts';
@@ -57,9 +56,7 @@ test('a note with no calls gets NO links block, exactly as a generated note that
 
 test('only the notes the chips name are linked: a bar, a phrase, an arrangement; not a kit, an engine chip, a composition, a name the note could not be, or the note itself; once each', () => {
   assert.deepEqual(customCallNotes('phrase_003', "phrase_003()\nrock()\nthin_out_bars()\ncomp_001()\nbar_005()\nbar_005()\narr_001()\nglobals()['phrase_001']()\nnot_a_note()"), ['bar_005', 'arr_001', 'phrase_001']);
-  // the same calls make the chips (the chips add the Recipe's own links besides)
-  const py = "bar_005()\nphrase_001()\nrock()";
-  assert.deepEqual(customChips('phrase_003', py, '').slice(1).map((c) => c.text), customCallNotes('phrase_003', py));
+  // 2026-12-04-1102: the cross-check with the custom note's chips went with `customChips` (the strip that drew them went in 1099).
 });
 
 test('an ARRANGEMENT takes over the same way: its links follow the Python (the phrases it plays, and a bar it now calls)', () => {

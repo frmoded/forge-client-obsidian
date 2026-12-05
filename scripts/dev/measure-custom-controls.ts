@@ -1,7 +1,7 @@
 // 2026-11-03-1160 (c): the controls of a CUSTOM note are drawn DISABLED with the tooltip `Custom Python: the controls are off for this note.`, in real headless Chrome under Obsidian's own app.css at 640 and 300 px: the real ArrangementView
 // (kit rows: Mute, Solo, volume) over a custom arrangement and a plain one (the CONTROL), and the real phrase tab (mountPhrase) over a custom phrase and a plain one, with the real engine behind /phrase. REAL mouse clicks: a click on a
 // custom note's Mute changes nothing and writes nothing; the same click on a plain note's Mute presses it and writes the note (so "nothing happened" can fail). The verdicts also read the computed look (opacity, cursor), the tooltip
-// and that nothing overflows the pane at 300 px. Build the harness as measure-score-order.ts does (ENTRY=entry-score-order.ts into <dir>/harness-order.js, app.css and this build's styles.css as plugin-styles.css in <dir>) and run:
+// and that nothing overflows the pane at 300 px. Build the harness (OUT=<dir>/harness-order.js EDITION=music ENTRY=entry-score-order.ts node scripts/dev/browser/build.mjs, app.css and this build's styles.css as plugin-styles.css in <dir>) and run:
 //   node scripts/dev/measure-custom-controls.ts <dir>     (writes <dir>/custom-controls-measurements.json and <dir>/shots/custom-controls-*.png; exits 1 when a verdict is false)
 import fs from 'node:fs';
 import path from 'node:path';

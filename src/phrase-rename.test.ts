@@ -11,7 +11,9 @@ import { barsOfPayload, isPhrasePath, noteContentFor, producePhrase, validatePhr
 import { familyOfPath } from './note-family-core.ts';
 import { describe, canonical } from './phrase-describe-core.ts';
 import { parse } from './phrase-grammar-core.ts';
-import { planAction, selectionOf } from './bar-selection-core.ts';
+import { planAction, type BarSelection } from './bar-selection-core.ts';
+// 2026-12-04-1102: `selectionOf` (the notebook's producer of a selection) went with the notebook; a test builds the selection itself.
+const selectionOf = (bars: number[]): BarSelection => { const b = [...new Set(bars)].sort((x, y) => x - y); return { bars: b, anchor: b[0] ?? null, last: b[b.length - 1] ?? null }; };
 import { applyStructureOps } from './bar-structure-core.ts';
 import { callNote } from './phrase-notes-core.ts';
 import { validateComposition } from './composition-core.ts';

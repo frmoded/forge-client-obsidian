@@ -162,11 +162,4 @@ export function rowIdsPlayedBy(lineage: readonly LineageBar[], noteId: string): 
   return lineage.flatMap((l) => Object.entries(l.channels).filter(([, c]) => c.bar !== null && (kit !== null ? c.kit === kit : c.phrase === phrase)).map(([channel]) => rowId(l.bar, channel)));
 }
 
-/** The two chips (phrase, kit) a pinned row came from: what the strip emphasises. */
-export function chipsOfRow(prov: Provenance): string[] {
-  if (prov.role !== ARRANGEMENT_ROW_ROLE) return [];
-  const phrase = prov.params.phrase, kit = prov.params.kit;
-  return [...(typeof phrase === 'string' ? [`phrases/${phrase}`] : []), ...(typeof kit === 'string' ? [`kits/${kit}`] : [])];
-}
-
 export const ARRANGEMENT_INSPECTOR_HINT = 'Click a row of a bar to see which kit and which phrase played it. Arrow keys move between rows; Esc lets go.';

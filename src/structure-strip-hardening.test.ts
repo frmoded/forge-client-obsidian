@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { Window } from 'happy-dom';
 
 import type { PhraseParams } from './phrase-core.ts';
-import { barParent, barsContributedBy, chipsFor, type Chip } from './structure-strip-core.ts';
+import { barParent, barsContributedBy, type Chip } from './structure-strip-core.ts';
 import { accessibleName, shownChildren, visibleText } from './test-support/accessible-name.ts';
 
 const win: any = new Window({ url: 'http://localhost/' });
@@ -37,12 +37,7 @@ test('barsContributedBy: the phrase\'s own name is every bar only when a phrase 
   assert.deepEqual(barsContributedBy(MIX, 'bar_005'), [1]);
 });
 
-test('chipsFor: the fork chips of an extend and of a morph, in bar order, after the rest', () => {
-  const texts = (c: Chip[]) => c.map((x) => `${x.kind}:${x.text}>${x.noteId}`);
-  assert.deepEqual(texts(chipsFor('phrase_001', EXTEND)), ['bar:bar_005>bars/bar_005', 'phrase:phrase_001 extend 4 bars>phrases/phrase_001', 'fork:bar_009 fork of bar 2>bars/bar_009']);
-  assert.deepEqual(texts(chipsFor('phrase_002', MORPH)), ['bar:bar_007>bars/bar_007', 'phrase:phrase_002 morph, 5 bars>phrases/phrase_002', 'bar:bar_008>bars/bar_008', 'fork:bar_012 fork of bar 4>bars/bar_012']);
-  assert.deepEqual(texts(chipsFor('phrase_003', MIX)), ['bar:bar_005>bars/bar_005', 'bar:bar_006>bars/bar_006', 'phrase:phrase_003 mix, vote>phrases/phrase_003']);
-});
+// 2026-12-04-1102: the tests of exports only deleted code used (the strips, the notebook, the controls rows) went with those exports.
 
 // ---- the DOM -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 

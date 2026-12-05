@@ -2378,15 +2378,6 @@
 .forge-rhythm-score-message:empty { display: none; }
 .forge-rhythm-score-message.is-error { color: var(--text-error); }
 
-/* score_first M5 — the phrase tab: a control strip (bars, style, tempo change) under the live Score (2026-11-03-1155-93). Only a score-first vault ever opens it. */
-.forge-phrase-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 18px;
-  padding: 8px 4px 10px;
-  border-bottom: 1px solid var(--background-modifier-border);
-}
 .forge-phrase-field {
   display: inline-flex;
   align-items: center;
@@ -2425,57 +2416,7 @@ button.forge-phrase-source { cursor: pointer; background: none; border: none; bo
 }
 .forge-phrase-status { order: 10; }
 
-/* score_first M7 Phase A — the mix strip: two bar dropdowns, Weight and Threshold sliders that show their number, Ghost notes, and the plain-words sentence on its own line. Only a score-first vault ever opens it. */
-.forge-mix-controls .forge-mix-weight,
-.forge-mix-controls .forge-mix-threshold {
-  width: 9em;
-}
-.forge-mix-weight-value,
-.forge-mix-threshold-value {
-  min-width: 2.6em;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.forge-mix-sentence {
-  order: 9;
-  flex: 1 0 100%;
-  color: var(--text-muted);
-  font-size: var(--font-ui-smaller);
-}
-/* 2026-10-26-0900 — path mode: the stop the Weight shows (`k of d changes`), Order and Seed, and the one-line note under the greyed Threshold and Ghost notes */
-.forge-mix-weight-changes {
-  min-width: 6.5em;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
-}
-.forge-mix-controls .forge-mix-seed {
-  width: 5em;
-}
-.forge-mix-path-note {
-  order: 8;
-  flex: 1 0 100%;
-  color: var(--text-faint);
-  font-size: var(--font-ui-smaller);
-}
 
-/* score_first M7c Phase A — the morph strip: two bar dropdowns, Bars with its Atomic button, Order, Seed (only for the seeded order), a Position slider (only while Bars is 1) and the sentence on its own line. */
-.forge-morph-controls .forge-morph-bars,
-.forge-morph-controls .forge-morph-seed {
-  width: 5em;
-}
-.forge-morph-controls .forge-morph-position {
-  width: 9em;
-}
-.forge-morph-position-value {
-  min-width: 6.5em;
-  font-variant-numeric: tabular-nums;
-}
-.forge-morph-sentence {
-  order: 9;
-  flex: 1 0 100%;
-  color: var(--text-muted);
-  font-size: var(--font-ui-smaller);
-}
 
 /* score_first M9 — the Edit this bar / Revert to generated button in a phrase's Inspector */
 .forge-inspector-action button.forge-inspector-action-button {
@@ -2485,103 +2426,11 @@ button.forge-phrase-source { cursor: pointer; background: none; border: none; bo
   cursor: pointer;
 }
 
-/* 2026-10-30-1020 — the notebook's numbered bar buttons and row buttons look like buttons (a border, a hover and a pressed state), and the selected range is FILLED with the accent: the driver could not tell the bare
-   numbers from text, and could not see which bars were selected. The rules name the aria-pressed state the notebook already sets, so nothing in the DOM changed. */
-.forge-notebook-bars,
-.forge-notebook-rows {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 6px 0;
-}
-.forge-notebook-bar,
-.forge-notebook-row {
-  min-width: 2.2em;
-  padding: 2px 8px;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 4px;
-  background: var(--background-secondary);
-  color: var(--text-normal);
-  font-size: var(--font-ui-small);
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  user-select: none;
-}
-.forge-notebook-bar:active,
-.forge-notebook-row:active {
-  transform: translateY(1px);
-  background: var(--background-modifier-active-hover, var(--background-modifier-hover));
-}
-.forge-notebook-bar[aria-pressed="true"],
-.forge-notebook-row[aria-pressed="true"] {
-  background: var(--interactive-accent);
-  border-color: var(--interactive-accent);
-  color: var(--text-on-accent);
-  font-weight: 600;
-}
-.forge-notebook-bar:focus-visible,
-.forge-notebook-row:focus-visible {
-  outline: 2px solid var(--interactive-accent);
-  outline-offset: 1px;
-}
-.forge-notebook-chips .forge-notebook-chip {
-  padding: 1px 8px;
-  border-radius: 10px;
-  background: var(--interactive-accent);
-  color: var(--text-on-accent);
-  font-size: var(--font-ui-small);
-}
 /* a drag across the engraving selects bars: it must not also select the text of the Score */
 .forge-rhythm-score-host svg {
   user-select: none;
 }
 
-/* 2026-10-30-1040 — the row of controls above an arrangement's Score: Mute, Solo and a volume slider per kit. Until now NOTHING here was styled: Obsidian does not style aria-pressed, so a pressed Mute and a pressed
-   Solo looked exactly like unpressed buttons and exactly like each other, and the person could not see which kit was muted or solo (driver walk, step 10: "when I mute both, both appear as solo"). A muted kit is RED
-   and a solo kit is the accent colour, so the two can never be taken for each other; the unpressed buttons are plain. The note and the Score were always right (arrangement-controls-walk.test.ts). */
-.forge-arr-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 8px 0;
-}
-.forge-arr-control {
-  display: flex;
-  flex-wrap: wrap;                       /* 2026-11-03-1155-93 (R6): at 300 px the volume slider and its number wrapped nowhere and ran 62 px past the pane; they go to the next line instead */
-  align-items: center;
-  gap: 4px 8px;
-}
-.forge-arr-control-kit {
-  min-width: 5em;
-  font-weight: 600;
-}
-.forge-arr-mute,
-.forge-arr-solo {
-  min-width: 3.6em;
-  padding: 2px 10px;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 4px;
-  background: var(--background-secondary);
-  color: var(--text-normal);
-  font-size: var(--font-ui-small);
-  cursor: pointer;
-}
-.forge-arr-mute[aria-pressed="true"] {
-  background: var(--background-modifier-error, #d04255);
-  border-color: var(--background-modifier-error, #d04255);
-  color: var(--text-on-accent, #ffffff);
-  font-weight: 600;
-}
-.forge-arr-solo[aria-pressed="true"] {
-  background: var(--interactive-accent);
-  border-color: var(--interactive-accent);
-  color: var(--text-on-accent, #ffffff);
-  font-weight: 600;
-}
-.forge-arr-volume-value {
-  min-width: 3em;
-  font-variant-numeric: tabular-nums;
-}
 
 /* 2026-10-31-1110: the engraving on screen is not the latest (a change is waiting to be drawn): dimmed until the new one replaces it (live-score-dom.ts, markPending) */
 .forge-rhythm-score-host-stale {
@@ -2836,10 +2685,6 @@ button.forge-prompts-pop:not(.clickable-icon):disabled { color: var(--text-faint
 .forge-description-preview pre,
 .forge-phrase-status,
 .forge-phrase-style-note,
-.forge-mix-path-note,
-.forge-mix-sentence,
-.forge-morph-sentence,
-.forge-transform-label,
 .forge-rhythm-edit-score-status,
 .forge-rhythm-edit-score-quiet,
 .forge-rhythm-score-message,
@@ -2856,13 +2701,6 @@ button.forge-prompts-pop:not(.clickable-icon):disabled { color: var(--text-faint
 .forge-inspector-preview,
 .forge-inspector-quiet,
 .forge-inspector-lineage > li > span,
-.forge-notebook-message,
-.forge-notebook-hint,
-.forge-notebook-problem,
-.forge-notebook-said,
-.forge-notebook-result,
-.forge-notebook-summary,
-.forge-notebook-recipe,
 .forge-html-embed-error,
 .forge-html-embed-error-title,
 .forge-html-embed-error-detail,

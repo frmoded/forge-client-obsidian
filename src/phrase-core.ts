@@ -46,14 +46,6 @@ export type PhraseStyle = typeof PHRASE_STYLES[number];
 /** 2026-11-24-1031 (pitch in bars, Stage 1b): the style of a MELODY phrase, the PLAIN REPEAT ("Repeat [[bar_101]] for 10 bars."): the bar N times, nothing added. It is not in PHRASE_STYLES on purpose (the strip's choices, the words `styleFromWords` reads and an Extend's style stay the rhythm ones). */
 export const REPEAT_STYLE = 'repeat';
 
-/** What each style does, in plain words, for the strip next to the style's name (drain 2026-10-22-2100: the driver noticed bar 4 differs and nothing said why). Each is what `extend_rhythm` really does
- *  (forge/music/lib.py docstring; a real-engine test in phrase-engine.test.ts pins the fill rule), not a paraphrase of what its name suggests. */
-export const PHRASE_STYLE_NOTES: Record<PhraseStyle, string> = {
-  repeat_with_fills: '(every bar repeats the bar, with a fill in the last beat of every 4th bar; the last bar gets one too unless the bar before it already has one)',
-  building: '(the hi-hat gets busier: quarters in bar 1, eighths in bar 2, sixteenths from bar 3)',
-  ghost_notes: '(every bar repeats the bar, with quiet snare notes added between the beats, never where the bar already hits)',
-};
-
 export const PHRASE_BARS_MIN = 1;
 export const PHRASE_BARS_MAX = 64;
 export const PHRASE_PCT_MIN = -90;
@@ -491,22 +483,6 @@ function validateMorph(raw: Record<string, unknown>): Validation<PhraseParams> {
   return { ok: true, value: { kind: 'morph', a: raw.a as string, b: raw.b as string, bars, order: order as MorphOrder, seed, ...(bars === 1 ? { position: position as number } : {}), ...(overrides ? { overrides } : {}), ...(steps ? { ops: steps } : {}) } };
 }
 
-/** What the morph strip writes: the position only while bars = 1 (0 when it was not there), never otherwise. Pure; the strip and the write both go through it, so a note never holds a position it ignores. */
-export function normalizeMorph(p: MorphPhrase): MorphPhrase {
-  const { position, ...rest } = p;
-  return p.bars === 1 ? { ...rest, position: position ?? 0 } : rest;
-}
-/** The seed the strip writes: a whole number, 0 or more. Anything that is not a number is 0. */
-export function clampMorphSeed(n: number): number {
-  if (typeof n !== 'number' || Number.isNaN(n)) return MORPH_DEFAULTS.seed;
-  return Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.round(n)));
-}
-/** The position the strip writes: a whole number from 0 to the number of changes (`d`). */
-export function clampMorphPosition(n: number, d: number): number {
-  if (typeof n !== 'number' || Number.isNaN(n)) return 0;
-  return Math.min(Math.max(0, Math.round(d)), Math.max(0, Math.round(n)));
-}
-
 /** How many single-hit edits turn bar `a` into bar `b`: the cells (channel, step) that have a hit in exactly one of them. The ENGINE decides the order and applies them (`morph_rhythm_info`); this count is
  *  the one rule mirrored here (so "Atomic" and the Position slider need no engine call), and a real-engine sweep (phrase-morph-engine.test.ts) pins it to the engine's own `d`. */
 export function morphEditCount(a: RhythmData, b: RhythmData): number {
@@ -518,16 +494,6 @@ export function morphEditCount(a: RhythmData, b: RhythmData): number {
     for (let i = 0; i < a.steps; i++) if (hit(ra?.[i]) !== hit(rb?.[i])) d++;
   }
   return d;
-}
-
-/** What the control strip writes: bars as a whole number in range, the percentage in range. Anything that is not a number is the default. */
-export function clampPhraseBars(n: number): number {
-  if (typeof n !== 'number' || Number.isNaN(n)) return PHRASE_DEFAULTS.bars;
-  return Math.min(PHRASE_BARS_MAX, Math.max(PHRASE_BARS_MIN, Math.round(n)));
-}
-export function clampPhrasePct(n: number): number {
-  if (typeof n !== 'number' || Number.isNaN(n)) return PHRASE_DEFAULTS.tempo_change_pct;
-  return Math.min(PHRASE_PCT_MAX, Math.max(PHRASE_PCT_MIN, n));
 }
 
 /** The `kind` a phrase note says it is, even when the rest of it is wrong (a mix with weight 3 is still a mix, and its strip should say what is wrong with it). `null` = it does not say. */
@@ -544,12 +510,6 @@ export function readPhraseKind(text: string): PhraseParams['kind'] | null {
   }
 }
 
-/** What the mix sliders write: into 0..1 and to two decimals (so a note never holds 0.30000000000000004). Anything that is not a number is the default. */
-export function clampMixUnit(n: number): number {
-  if (typeof n !== 'number' || Number.isNaN(n)) return MIX_DEFAULTS.weight;
-  return Math.round(Math.min(1, Math.max(0, n)) * 100) / 100;
-}
-
 /** The stop of the path a weight shows (2026-10-26-0900): k = round-half-up((1 - weight) * d) single-hit changes applied, weight 1 = bar a (k = 0), weight 0 = bar b (k = d). Integer arithmetic on the weight in millionths, so a
  *  weight like 0.45 is exact (1 - 0.45 is 0.5499999999999999 in floats). The plugin's engine glue (`_forge_mix_path` in pyodide-host.ts) computes the SAME rule; a real-engine sweep pins the two together. */
 export function pathStopOf(weight: number, d: number): number {
@@ -563,42 +523,11 @@ export function pathWeightFor(stop: number, d: number): number {
   const j = Math.min(Math.round(d), Math.max(0, Math.round(stop)));
   return Number((1 - j / Math.round(d)).toFixed(4));
 }
-/** What the mix strip writes when the mode changes: path mode carries its order and seed (the morph's defaults when it had none), vote mode carries neither; a mix with no mode stays one with no mode. */
-export function normalizeMix(p: MixPhrase): MixPhrase {
-  const { order, seed, ...rest } = p;
-  return p.mode === 'path' ? { ...rest, mode: 'path', order: order ?? MORPH_DEFAULTS.order, seed: seed ?? MORPH_DEFAULTS.seed } : rest;
-}
-
-/** The one line under the mix strip: what the current settings do, in plain words, with the numbers that are on the sliders. In path mode `d` (the number of single-hit changes between the two bars, `null`/absent while it
- *  is not known yet) names the stop the Weight shows. */
-export function mixSentence(p: MixPhrase, d?: number | null): string {
-  const bars = p.a === p.b ? `${p.a} and itself` : `${p.a} and ${p.b}`;
-  if (p.mode === 'path') {
-    const order = morphOrderWords({ order: p.order ?? MORPH_DEFAULTS.order, seed: p.seed ?? MORPH_DEFAULTS.seed });
-    if (d === undefined || d === null) return `Mix of ${bars}, path (${order}).`;
-    const base = `Mix of ${bars}, path: ${pathStopOf(p.weight, d)} of ${d} single-hit change${d === 1 ? '' : 's'} (${order}).`;
-    return d === 0 ? `${base.slice(0, -1)}; the two bars are the same, so there is nothing to walk.` : base;
-  }
-  const base = `Mix of ${bars}: ${Math.round(p.weight * 100)} % ${p.a}; a hit appears where the weights say it should (threshold ${p.threshold.toFixed(2)}).`;
-  return p.ghost ? `${base} Ghost notes: quiet extra hits where the weights come close.` : base;
-}
 
 const ORDER_WORDS: Record<MorphOrder, string> = { musical: 'musical order', seeded: 'seeded order', by_channel: 'by-channel order' };
 /** The order in plain words, as the sentence and the Inspector both say it: "musical order", "seeded order, seed 3", "by-channel order". */
 export function morphOrderWords(p: Pick<MorphPhrase, 'order' | 'seed'>): string {
   return p.order === 'seeded' ? `${ORDER_WORDS.seeded}, seed ${p.seed}` : ORDER_WORDS[p.order];
-}
-/** The one line under the morph strip, with the numbers that are on the controls. `d` = the number of single-hit changes between the two bars, `null` while it is not known yet (then the line leaves it out). */
-export function morphSentence(p: MorphPhrase, d: number | null): string {
-  const order = morphOrderWords(p);
-  const changes = (n: number): string => `${n} single-hit change${n === 1 ? '' : 's'}`;
-  const from = `Morph from ${p.a} to ${p.b}`;
-  if (p.bars === 1) {
-    const at = p.position ?? 0;
-    return d === null ? `${from}: one bar, at step ${at} (${order}).` : `${from}: one bar, after ${at} of ${changes(d)} (${order}).`;
-  }
-  const bars = `${p.bars} bars`;
-  return d === null ? `${from} in ${bars} (${order}).` : `${from} in ${bars}: ${changes(d)} (${order}).`;
 }
 
 /** A phrase note's text -> its parameters. The note must be an editable (not read_only) `type: data`, `content_type: json` note holding exactly one json block. */

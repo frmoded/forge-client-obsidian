@@ -3,7 +3,7 @@
 // panel (the lean edition's one line in its place) is the first child, the parts that used to be above it (the controls, the chips, the header, the tree, the notebook) come after it; the description banner is the one thing that may
 // stand above it, and stays above it when it comes and goes and when a phrase rebuilds itself for a new kind; a comparator that said "first" for the old order would fail its CONTROL. It pins the MECHANISM (every attachScoreArea call asks for `first`;
 // the Score slot is found by the banner's class); if the design moves this SHOULD go red - reassess, do not just rewrite. The Beat Box tab is built by RhythmEditView (not buildable under happy-dom: a blob-URL iframe); its order is pinned at the
-// slot (live-score-dom.test.ts: a parent that already holds the iframe gets the Score before it) and measured in real Chrome (scripts/dev/measure-score-order.ts).
+// slot (live-score-dom.test.ts: a parent that already holds the iframe gets the Score before it) and was measured in real Chrome in 1155-93 (that harness was retired in 2026-12-04-1102: it probed the strips 1099 deleted).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';

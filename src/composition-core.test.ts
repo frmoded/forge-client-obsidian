@@ -376,11 +376,8 @@ test('the grammar of a composition says exactly what is wrong, and where: a word
 });
 
 // Added by the 1135 mutation pass: the wording of a count of passes is the one function every place uses (card 20), so its words are pinned.
-test('passesWord and sectionPositionText: "1 pass" / "2 passes"; "section 2 of 3" and the pass only for a section played more than once', async () => {
-  const { passesWord, sectionPositionText } = await import('./composition-core.ts');
-  assert.equal(passesWord(1), '1 pass');
-  assert.equal(passesWord(2), '2 passes');
-  assert.equal(passesWord(0), '0 passes');
+test('sectionPositionText: "section 2 of 3" and the pass only for a section played more than once', async () => {
+  const { sectionPositionText } = await import('./composition-core.ts');          // 2026-12-04-1102: passesWord went (only the deleted composition strip used it)
   assert.equal(sectionPositionText({ section: 2, sections: 3, pass: 1, passes: 1 }), 'section 2 of 3');
   assert.equal(sectionPositionText({ section: 2, sections: 2, pass: 2, passes: 2 }), 'section 2 of 2, pass 2 of 2');
 });
