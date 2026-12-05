@@ -58,7 +58,6 @@ export interface StepPorts {
   canStep(path: string, which: 'undo' | 'redo'): boolean;
   step(path: string, which: 'undo' | 'redo'): Promise<{ ok: boolean; message: string }>;
   say(path: string, kind: 'notice' | 'refused', message: string): void;
-  note(path: string, message: string | null): void;
   pb(line: string): void;
   /** 2026-11-27-1050: the prompt stack's pop (group-controller.ts): the first Enter's answer, and the apply. */
   pop: {
@@ -66,7 +65,7 @@ export interface StepPorts {
     apply(path: string, to: number | null): Promise<{ ok: boolean; disk?: string; message?: string }>;
   };
 }
-const refused = (path: string, message: string, p: StepPorts): { ok: false; message: string } => { p.pb(`step refused: ${message}`); p.say(path, 'refused', message); p.note(path, `Refused: ${message}`); return { ok: false, message: `Refused: ${message}` }; };
+const refused = (path: string, message: string, p: StepPorts): { ok: false; message: string } => { p.pb(`step refused: ${message}`); p.say(path, 'refused', message); return { ok: false, message: `Refused: ${message}` }; };
 
 /** The first Enter on a text: null = not a step sentence (the caller goes on as ever); a refusal in words (never sent to the grammar or the service); or the proposal, applied at once whatever the setting says (a typed Undo IS the take-back, and Redo undoes it). */
 export function previewTyped(path: string, text: string, p: StepPorts): { ok: false; message: string } | { ok: true; proposal: { description: string; via: 'grammar'; now: true } } | Preview | Promise<Preview> | null {
@@ -86,11 +85,11 @@ async function runTyped(path: string, text: string, said: boolean, st: Exclude<S
   const which = st.kind; let done = 0;
   while (done < st.count && p.canStep(path, which)) {
     const r = await p.step(path, which);
-    if (!r.ok) { p.note(path, r.message); return { ok: false, message: r.message }; }
+    if (!r.ok) { return { ok: false, message: r.message }; }
     done++;
   }
   p.pb(`typed ${which}: ${done} of ${st.count}`);
-  if (done === 0) { const m = `There is nothing to ${which}.`; p.say(path, 'notice', m); p.note(path, m); return { ok: true, disk: '' }; }
+  if (done === 0) { const m = `There is nothing to ${which}.`; p.say(path, 'notice', m); return { ok: true, disk: '' }; }
   if (st.count > 1) p.say(path, 'notice', `${which === 'undo' ? 'Undid' : 'Redid'} ${done} sentence${done === 1 ? '' : 's'}${done < st.count ? `: there was nothing more to ${which}` : ''}.`);
   return { ok: true, disk: '' };
 }

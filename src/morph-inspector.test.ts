@@ -204,12 +204,11 @@ test('the pinned bar\'s noteheads are painted by where the hit came from (inline
   r.done();
 });
 
-test('the pin survives a redraw: moving a control draws the Score again and the same bar is still pinned with its stack', async () => {
+test('the pin survives a redraw: a hand edit of the note draws the Score again and the same bar is still pinned with its stack (2026-12-04-1099: the redraw came from a strip control; the strip is gone)', async () => {
   const r = rig();
   await r.handle.load(); await r.settle();
   pinBar(r, 3);
-  const select = r.q('.forge-morph-order');
-  select.value = 'by_channel'; select.dispatchEvent(new r.win.Event('change', { bubbles: true }));
+  r.files.set(PATH, morphText({ order: 'by_channel' })); r.handle.noteModified(PATH);
   await r.settle();
   assert.deepEqual(r.pinned(), ['ph_bar_3']);
   assert.equal(r.stack()[0], 'bar 3 of 5');
@@ -329,49 +328,30 @@ test('the bar a fork was made from is read FRESH: editing the fork note redraws 
 const change = (r: ReturnType<typeof rig>, sel: string, value: string) => { const el = r.q(sel); el.value = value; el.dispatchEvent(new r.win.Event('change', { bubbles: true })); };
 const status = (r: ReturnType<typeof rig>) => r.q('.forge-rhythm-edit-score-status').textContent as string;
 
-test('THE TRAP: with a fork on bar 3, lowering Bars to 2 is a refusal that names the way out, the Bars field (and the strip) stays enabled, the stale Inspector with its live Revert is cleared, and raising Bars brings the Score back with the fork kept', async () => {
+test('THE TRAP: with a fork on bar 3, a hand edit lowering Bars to 2 is a refusal that names the way out, the stale Inspector with its live Revert is cleared, and raising Bars again brings the Score back with the fork kept (2026-12-04-1099: moved from the strip\'s Bars field to a hand edit of the note; the strip is gone)', async () => {
   const fork = barNote({ ...DATA_A, tempo_bpm: 140, channels: rows({ kick: [0, 1], snare: [4] }) });
   const r = rig({ phrase: morphText({ overrides: { '3': 'bars/bar_009' } }), files: { 'bars/bar_009.md': fork } });
   await r.handle.load(); await r.settle();
   pinBar(r, 3);
   assert.ok(r.stack().includes('Revert to generated'), 'precondition: the pinned fork bar offers Revert');
-  change(r, '.forge-morph-bars', '2'); await r.settle();
+  r.files.set(PATH, morphText({ bars: 2, overrides: { '3': 'bars/bar_009' } })); r.handle.noteModified(PATH); await r.settle();
   assert.match(status(r), /^Phrase: overrides: "3" is not a bar of this phrase \(bars 1 to 2\); raise Bars, or remove the override with Revert to generated\./);
-  for (const sel of ['.forge-morph-bars', '.forge-morph-a', '.forge-morph-b', '.forge-morph-order', '.forge-morph-atomic']) assert.equal(r.q(sel).disabled, false, `${sel} stays enabled: it can fix the cause or is harmless`);
-  assert.equal(r.q('.forge-morph-bars').value, '2', 'the strip shows what the note says');
   assert.equal(r.qa('.forge-inspector-lineage').length, 0, 'no stale stack under a refusal');
   assert.equal(r.qa('.forge-inspector-action-button').length, 0, 'no live "Revert to generated" under a refusal');
   assert.match(r.q('.forge-inspector-body').textContent, /^Click a bar or a note/, 'the Inspector is back at its hint');
   assert.equal(r.qa('.forge-inspector-notes li').length, 0, 'and its "Notes in this score" list is gone');
   assert.equal(r.pinned().length, 0);
   // the way out: raise Bars
-  change(r, '.forge-morph-bars', '5'); await r.settle();
+  r.files.set(PATH, morphText({ bars: 5, overrides: { '3': 'bars/bar_009' } })); r.handle.noteModified(PATH); await r.settle();
   assert.equal(status(r), '', 'the refusal is gone');
-  assert.match(r.files.get(PATH)!, /"3": "bars\/bar_009"/, 'raising Bars lost no fork');
   assert.ok(r.q('#ph_bar_3'), 'the Score is drawn again');
   pinBar(r, 3);
   assert.ok(r.stack().includes('Revert to generated'), 'and the fork bar offers Revert again');
   r.done();
 });
 
-test('the trap is only for what the strip can fix: a morph with a Bars the strip cannot make valid keeps every control disabled as before', async () => {
-  const r = rig({ phrase: morphText({ bars: 99 }) });
-  await r.handle.load(); await r.settle();
-  assert.match(status(r), /bars must be a whole number from 1 to 64/);
-  assert.equal(r.q('.forge-morph-bars').disabled, true);
-  r.done();
-});
+// 2026-12-04-1099: two tests of the morph strip in the trap (its controls disabled or live) went with the strip (a code-only switch put it on the page); THE TRAP above is the person's way in.
 
-test('the other controls stay live in the trap and write through the kept phrase: changing Order while the fork refusal stands keeps the override in the note', async () => {
-  const r = rig({ phrase: morphText({ bars: 2, overrides: { '3': 'bars/bar_009' } }) });
-  await r.handle.load(); await r.settle();
-  assert.match(status(r), /raise Bars/);
-  change(r, '.forge-morph-order', 'by_channel'); await r.settle();
-  assert.match(r.files.get(PATH)!, /"order": "by_channel"/);
-  assert.match(r.files.get(PATH)!, /"3": "bars\/bar_009"/);
-  assert.match(status(r), /raise Bars/, 'still the same refusal');
-  r.done();
-});
 
 test('(3) every stack carries the legend line that says steps count from 1, once', async () => {
   const r = rig();

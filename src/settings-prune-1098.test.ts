@@ -3,7 +3,7 @@
 // (forgeDescriptionAtOnce). KEPT: `Preview before applying` (the driver's safety net) and `Ask the service in script mode` (until every deployed service speaks it). As in 1093 (settings-prune-1093.test.ts): an old data.json that
 // still carries a removed key loads, the key is kept untouched (nothing rewrites or deletes it), nothing reads it, and a person on defaults sees no change. The driver's choice (2026-12-04, in chat: "Keep as code-only test
 // switches"): the four stay in ui-flags-core.ts, off, as switches only a test can turn on (overrideUiFlagsForTests), so the 95 whole-view tests of the strips, chips, inspector box and at-once replay keep running until a
-// follow-up prompt deletes that code with its tests.
+// follow-up prompt deletes that code with its tests. 2026-12-04-1099: that follow-up deleted them (CC's own recommendation, superseding the choice).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +11,7 @@ import { test } from 'node:test';
 import { Window } from 'happy-dom';
 
 import { settingsRows, defaultSettings } from './test-support/settings-tab-rig.ts';
-import { DEFAULT_UI_FLAGS, overrideUiFlagsForTests, readUiFlags, registerUiFlagsSource, uiFlags } from './ui-flags-core.ts';
+import { DEFAULT_UI_FLAGS, readUiFlags, registerUiFlagsSource, uiFlags } from './ui-flags-core.ts';
 import { bundleRealPlugin } from './test-support/bundle-real-plugin.ts';
 
 const win: any = new Window({ url: 'http://localhost/' });
@@ -37,19 +37,20 @@ test('1098 the settings tab: music keeps Ask the service in script mode (and its
   assert.deepEqual(names(await settingsRows('music', {})), [...LEAN.slice(0, 7), ...MUSIC_ONLY, ...LEAN.slice(7)]);
 });
 
-test('1098 the removed keys are gone from the stored defaults; the flags keep them as code-only switches, all off', async () => {
+test('1098 the removed keys are gone from the stored defaults; 2026-12-04-1099: and from the flags (no code-only switch is left)', async () => {
   const d = await defaultSettings();
   for (const k of REMOVED) assert.ok(!(k in d), `${k} is still a stored default`);
   assert.ok('previewBeforeApplying' in d && 'askServiceInScriptMode' in d, 'the two kept settings');
-  for (const k of REMOVED) assert.equal(DEFAULT_UI_FLAGS[k], false, k);
+  for (const k of REMOVED) assert.ok(!(k in DEFAULT_UI_FLAGS), k);
+  assert.deepEqual(Object.keys(DEFAULT_UI_FLAGS), ['previewBeforeApplying']);
 });
 
-test('1098 no source file outside the tests reads a removed key from the settings (settings.<key>, getSettings().<key>), none calls the test switch, and no text a person sees names a removed setting', () => {
+test('1098 no source file outside the tests reads a removed key from the settings (settings.<key>, getSettings().<key>), no code names the test switch (2026-12-04-1099: it is gone), and no text a person sees names a removed setting', () => {
   const files = sources();
   assert.ok(files.length > 300, `non-vacuity: ${files.length} files`);
   const reads = files.flatMap(({ file, code }) => REMOVED.filter((k) => new RegExp(`(settings|getSettings\\(\\))\\??\\.${k}\\b`).test(code)).map((k) => `${file}: ${k}`));
   assert.deepEqual(reads, []);
-  assert.deepEqual(files.filter(({ file, code }) => file !== 'ui-flags-core.ts' && /overrideUiFlagsForTests/.test(code)).map((f) => f.file), [], 'the test switch has no caller in the plugin');
+  assert.deepEqual(files.filter(({ code }) => /overrideUiFlagsForTests/.test(code)).map((f) => f.file), [], 'the test switch is gone (2026-12-04-1099)');
   const said = files.flatMap(({ file, code }) => NAMES.filter((n) => code.includes(n)).map((n) => `${file}: ${n}`));
   assert.deepEqual(said, []);
   for (const doc of ['README.md', 'INSTALL.md', 'RELEASE-NOTES.md']) {
@@ -58,13 +59,11 @@ test('1098 no source file outside the tests reads a removed key from the setting
   }
 });
 
-test('1098 the code-only switch: a test turns one on, a plugin load takes it away; the settings never can', () => {
+test('1099 the code-only switches are gone: a stored ON value of a removed key changes nothing, and there is no way left to turn one on', () => {
   registerUiFlagsSource(() => readUiFlags({ showLegacyControllers: true, showInspector: true, showSourceChips: true, forgeDescriptionAtOnce: true } as never));
   assert.deepEqual(uiFlags(), DEFAULT_UI_FLAGS, 'stored ON values are ignored');
-  overrideUiFlagsForTests({ showLegacyControllers: true });
-  assert.equal(uiFlags().showLegacyControllers, true);
   registerUiFlagsSource(null);
-  assert.equal(uiFlags().showLegacyControllers, false, 'a load (a new source) takes the override away');
+  assert.deepEqual(uiFlags(), { previewBeforeApplying: false });
 });
 
 test('1098 an old data.json that still carries every removed key (each ON, the old way) loads: nothing throws, the keys are kept as they were (never rewritten or deleted), and the flags are the defaults', async () => {
@@ -76,5 +75,5 @@ test('1098 an old data.json that still carries every removed key (each ON, the o
   await p.loadSettings();
   for (const [k, v] of Object.entries(old)) assert.equal(p.settings[k], v, `${k} is kept as it was`);
   assert.deepEqual(saves, [], 'loading writes nothing back');
-  assert.deepEqual(readUiFlags(p.settings), DEFAULT_UI_FLAGS, 'no flag carries a stored removed key: all four are off');
+  assert.deepEqual(readUiFlags(p.settings), DEFAULT_UI_FLAGS, 'no flag carries a stored removed key');
 });

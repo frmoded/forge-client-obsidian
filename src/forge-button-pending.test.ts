@@ -9,6 +9,7 @@ import { DESCRIPTION_DEBOUNCE_MS } from './description-apply-core.ts';
 import { PHRASE_DEFAULTS, noteContentFor, readPhraseNote, type PhraseParams } from './phrase-core.ts';
 import { extractDescription, extractRecipeSection } from './v2-note-core.ts';
 import { asListNote } from './test-support/phrase-list-fixtures.ts';
+import { listModel } from './list-model-selected.ts';
 
 const win: any = new Window({ url: 'http://localhost/' });
 const PATH = 'phrases/phrase_001.md';
@@ -18,7 +19,7 @@ const editDesc = (text: string, from: string, to: string): string => { const d =
 const editRecipe = (text: string, from: string, to: string): string => { const x = extractRecipeSection(text) ?? ''; assert.ok(x.includes(from), from); return text.replace(x, x.replace(from, to)); };
 const PENDING = 'The Description was edited. Click Forge to apply it.';
 
-function rig(opts: { atOnce?: boolean | 'absent'; start?: string } = {}) {
+function rig(opts: { start?: string } = {}) {
   const store = new Map<string, string>([[PATH, opts.start ?? START()]]);
   let now = 0; const timers: Array<{ id: number; at: number; fn: () => void }> = []; let ids = 0;
   const lines: string[] = [], writes: string[] = [], asked: unknown[] = [];
@@ -32,7 +33,6 @@ function rig(opts: { atOnce?: boolean | 'absent'; start?: string } = {}) {
     clearTimer: (h) => { const i = timers.findIndex((t) => t.id === h); if (i >= 0) timers.splice(i, 1); },
     trace: (l) => lines.push(l), panes: () => panes,
     askPlan: async (payload: unknown) => { asked.push(payload); return { status: 500, json: {} }; }, configured: () => true,
-    ...(opts.atOnce === 'absent' ? {} : { descriptionAtOnce: () => opts.atOnce === true }),
   };
   const ctl = createDescriptionController(ports);
   const advance = async (ms: number) => { now += ms; for (;;) { const due = timers.filter((t) => t.at <= now).sort((a, b) => a.at - b.at)[0]; if (!due) break; timers.splice(timers.indexOf(due), 1); due.fn(); } for (let i = 0; i < 60; i++) await Promise.resolve(); };
@@ -76,13 +76,14 @@ test('B3 the pending mark is in the NOTE, not in memory: a new controller on the
   assert.equal(msg(b), PENDING); assert.deepEqual(second.writes, []);
 });
 
-test('B4 the setting `Forge Description edits at once` ON restores the automatic replay; with no setting port (the unit rigs, lean) the replay is automatic too', async () => {
-  for (const atOnce of [true, 'absent'] as const) {
-    const r = rig({ atOnce }); r.pane();
+test('B4 the lean edition (no Forge button: listModel.script.on is false) replays a Description edit by itself (2026-12-04-1099: the code-only switch `forgeDescriptionAtOnce` that did it in music is gone, and with it the port; this is the half a person has)', async () => {
+  const script = listModel.script as { on: boolean }; const was = script.on; script.on = false;
+  try {
+    const r = rig(); r.pane();
     r.store.set(PATH, editDesc(r.store.get(PATH)!, '8 bars', '6 bars')); await r.touch();
-    assert.deepEqual(r.writes, [PATH], String(atOnce));
+    assert.deepEqual(r.writes, [PATH]);
     assert.equal(barsOf(r.store.get(PATH)!), 6);
-  }
+  } finally { script.on = was; }
 });
 
 test('B5 when the Recipe holds edits too, nothing is asked: the strip offers Forge for the Description, and Forge makes the Recipe again from it (one undo gives both edits back)', async () => {          // 2026-11-26-1047 (deliberate): was the ask-once of 1016

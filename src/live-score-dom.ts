@@ -214,7 +214,8 @@ export interface ScoreAreaPorts extends ScorePanelDeps {
   produce?: LiveScoreDeps['produce'];
   /** score_first M3: present = the Score gets its provenance map and the inspector (hover, pin, lineage, hover-link). Absent = the Score is exactly the M1 Score. */
   inspector?: ScoreInspectorPorts;
-  /** 2026-11-15-1217 (SHOW_INSPECTOR): `false` = the inspector runs exactly as ever (the map, hover, pin, the highlight, the arrow keys) but its box is never put on the page and it says nothing under the Score. Absent or `true` = as before. */
+  /** 2026-11-15-1217: `false` = the inspector runs exactly as ever (the map, hover, pin, the highlight, the arrow keys) but its box is never put on the page and it says nothing under the Score: the phrase, arrangement and
+   *  composition tabs pass false (2026-12-04-1099: always; the code-only switch is gone). Absent or `true` = the box is on the page: the Beat Box's Score. */
   showInspector?: boolean;
   /** Optional: report how long the provenance map took to build (ms). */
   onProvenanceMs?(ms: number): void;

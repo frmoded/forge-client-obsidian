@@ -70,8 +70,6 @@ export interface DescriptionPorts {
   ownKey?(): string | undefined;
   /** 2026-11-12-1206: the service's /health version, or null. Asked only when an answer to an arrangement or composition sentence carried no version and was a refusal (a service before 0.2.42): to tell an old service from a sentence it cannot plan. */
   serviceVersion?(): Promise<string | null>;
-  /** 2026-11-15-1217: is the one status line under the box (2026-11-13-1211) shown? The dialog says every outcome in words, so the default view drops the duplicate; `false` = never drawn (the busy state and the dialog are untouched). Absent = shown, as before. Asked at every outcome (the setting is read live). */
-  showBoxStatus?(): boolean;
   /** 2026-11-13-1214: where the dialog's history is kept per note (the plugin's data.json); absent = the session's own memory. */
   dialogStore?: DialogStore;
   /** 2026-11-21-1011: the creation time of the note at this path, or undefined when it cannot be told: the history is kept with it, and a list kept for another creation time (a note re-created at the path) is not shown. */
@@ -84,8 +82,6 @@ export interface DescriptionPorts {
   askInScriptMode?(): boolean;
   /** 2026-11-17-2001: MUSIC_COMPOSER_AUTO_APPLY (default off): a sentence the grammar reads exactly skips the preview. */
   composerAutoApply?(): boolean;
-  /** 2026-11-23-1018: the setting `Forge Description edits at once`. `false` = a hand-edited Description of a music list note WAITS for the Forge button (the strip says so); `true`, or no port (the unit rigs, lean): applied by itself after the debounce, as before. */
-  descriptionAtOnce?(): boolean;
   /** 2026-11-23-1023: draw the Score of this note again (the Forge button redraws even when it writes nothing). Absent = nothing to redraw. */
   redraw?(path: string): void;
   /** 2026-11-19-0980: the seed a random line of a phrase draws, ONCE, when the sentence is typed (a whole number; absent = a random one from 0 to 999). Tests give it a fixed one. */
@@ -211,7 +207,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
   const pb = (line: string): void => { ports.trace(`[forge-promptbox] ${line}`); };
   const pbWarn = (line: string): void => { ports.trace(`[forge-promptbox] ${line}`); (ports.warn ?? (() => {}))(`[forge-promptbox] ${line}`); };
 
-  const waitsForForge = (): boolean => listModel.script.on && ports.descriptionAtOnce?.() === false;          // 2026-11-23-1018: a hand edit of the Description is applied by the Forge button, not by itself
+  const waitsForForge = (): boolean => listModel.script.on;          // 2026-11-23-1018: a hand edit of a music list note's Description is applied by the Forge button, not by itself (lean: at once). 2026-12-04-1099: the code-only switch that applied it at once in music is gone
   const viewOf = (path: string, u: Ui): BarView => {
     const family = familyOfPath(path);
     const st = u.state;
@@ -305,7 +301,6 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
   };
   const boxText = (path: string): string | undefined => { for (const b of boxes.values()) if (b.path === path) return b.handle.state().text; return undefined; };
   const setBoxBusy = (path: string, message: string | null): void => { for (const b of boxes.values()) if (b.path === path) b.handle.setBusy(message); };
-  const setBoxNote = (path: string, message: string | null): void => { if (message !== null && ports.showBoxStatus && !ports.showBoxStatus()) return; for (const b of boxes.values()) if (b.path === path) b.handle.setNote(message); };        // 2026-11-15-1217: the status line is the legacy view; a clear (null) always goes through
   // 2026-11-28-1055: SCRIPT MODE. The session's memory of an old service; a sentence the person has left (Esc, Detach) sends nothing more.
   const scriptMemo = { old: false };
   const gone = (path: string): boolean => disposed || cancelledAsk.has(path) || ui.get(path)?.state.kind === 'custom-note';
@@ -316,7 +311,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     askPlan: ports.askPlan, configured: ports.configured, barNames: () => ports.barNames(), ownKey: () => ports.ownKey?.(), sentence, list, check, previous: asked.get(path),
     remember: (q) => { if (q === null) asked.delete(path); else asked.set(path, q); }, asking: () => { cancelledAsk.delete(path); say(path, { type: 'asking' }); ports.trace(askingServiceLine(basename(path))); }, trace: (o) => ports.trace(askedServiceLine(basename(path), o)), script: scriptWay(path),
   });
-  const bar = listModel.createBarList({ review: fp, cancelled: (path) => cancelledAsk.has(path), askLines: (path, sentence, list, check) => askBarLines(path, sentence, list, check), proc: (path, fn) => proc(path, fn), say: (path, ev) => say(path, ev), pb: (line) => pb(line), pbWarn: (line) => pbWarn(line), trace: (line) => ports.trace(line), setBoxNote: (path, m) => setBoxNote(path, m), endSuggestion: (path, state) => endSuggestion(path, state), basename });
+  const bar = listModel.createBarList({ review: fp, cancelled: (path) => cancelledAsk.has(path), askLines: (path, sentence, list, check) => askBarLines(path, sentence, list, check), proc: (path, fn) => proc(path, fn), say: (path, ev) => say(path, ev), pb: (line) => pb(line), pbWarn: (line) => pbWarn(line), trace: (line) => ports.trace(line), endSuggestion: (path, state) => endSuggestion(path, state), basename });
   /** The Description on disk, again, into every box of this note (a control wrote it, a hand edit, an apply): unapplied typing is never overwritten (the box offers the choice). */
   const refreshBoxes = async (path: string): Promise<void> => {
     if (disposed) return;
@@ -355,7 +350,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     catch (e) {                                                                                           // 2026-11-13-1211: the box used to swallow a throw here (the text stayed "edited, not applied", the console empty): it is said now, in the console and under the box
       const why = (e as Error)?.message ?? String(e);
       pbWarn(`apply failed: ${why}`); console.error('[forge-promptbox] apply failed', e);
-      setBoxNote(path, `Apply failed: ${why}`); say(path, { type: 'failed', message: why });
+      say(path, { type: 'failed', message: why });
       return { ok: false };
     }
   }
@@ -484,7 +479,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     else if (a === 'revert') await revert(path);
     else if (a === 'ask') await saidNotKept(path, () => ask(path));
     else if (a === 'apply-preview') await applyPreview(path);
-    else if (a === 'cancel-preview') { const u = ui.get(path); if (u) { set(path, { state: u.state, ...(u.fromBox ? { fromBox: true, base: u.base } : {}) }); if (u.fromBox) { endSuggestion(path, 'cancelled'); setBoxNote(path, 'Cancelled.'); } } }
+    else if (a === 'cancel-preview') { const u = ui.get(path); if (u) { set(path, { state: u.state, ...(u.fromBox ? { fromBox: true, base: u.base } : {}) }); if (u.fromBox) { endSuggestion(path, 'cancelled'); } } }
   }
 
   async function update(path: string): Promise<void> {
@@ -568,7 +563,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
   // 2026-11-27-1050 (the prompt stack, behind the list-model seam): what a push says of itself, and the pop / Prompts block / bar-order line.
   const pushed = (words: string, who: 'typed' | 'service' | 'menu', by?: Provenance): GroupOp => ({ push: { words, who, ts: nowMs(), ...by } });
   const groups = listModel.groups.create({
-    read: (p) => ports.read(p), vault: () => ports.vault(), list: listOf, pane: paneOf, say, note: setBoxNote,
+    read: (p) => ports.read(p), vault: () => ports.vault(), list: listOf, pane: paneOf, say,
     commit: (p, family, next, base, record, op) => commitList(p, family, next, base, record, true, op),
     clear: (p, expire) => { previewed.delete(p); asked.delete(p); if (expire) endSuggestion(p, 'expired'); if (ui.get(p)?.fromBox) set(p, null); },          // (what the composer has pending; the strip of a hand edit is the note's own and is read again)
     log: pb,
@@ -582,7 +577,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     set(path, { state, message: state.message, fromBox: true, base: extractDescription(cur) });
     pb('grammar verdict: rejected');
     const said = `The grammar did not accept this sentence (line ${error.line}, column ${error.column}: ${error.message}).`;
-    setBoxNote(path, said); say(path, { type: 'rejected', line: error.line, column: error.column, message: error.message });
+    say(path, { type: 'rejected', line: error.line, column: error.column, message: error.message });
     return said;
   }
 
@@ -594,7 +589,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
   /** The first Enter on an action text: the proposal ("Copy [[bar_007]] to a new bar."), or why it cannot be done, in plain words (and never to the service). */
   async function previewAction(path: string, act: Extract<ActionRead, { kind: 'duplicate' | 'refused' }>, instant = false): Promise<PreviewResult> {
     previewed.delete(path);
-    const refuse = (message: string): PreviewResult => { pb(`action refused: ${message}`); say(path, { type: 'refused', message, by: 'plugin' }); setBoxNote(path, `Refused: ${message}`); return { ok: false, message: `Refused: ${message}` }; };
+    const refuse = (message: string): PreviewResult => { pb(`action refused: ${message}`); say(path, { type: 'refused', message, by: 'plugin' }); return { ok: false, message: `Refused: ${message}` }; };
     if (act.kind === 'refused') return refuse(act.message);
     if (ports.duplicate === undefined) return refuse('Duplicate is not available in this build: it cannot copy notes here.');
     const of = listModel.duplicate.resolveDuplicateTarget(act.target, ports.vault());
@@ -609,15 +604,14 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
   }
   /** The second Enter on an action text: make the copy and say so, with links; nothing else is written. */
   async function applyAction(path: string, act: Extract<ActionRead, { kind: 'duplicate' | 'refused' }>): Promise<{ ok: boolean; disk?: string; message?: string }> {
-    const fail = (message: string): { ok: boolean; message: string } => { pb(`action failed: ${message}`); setBoxNote(path, message); say(path, { type: 'failed', message }); return { ok: false, message }; };
-    if (act.kind === 'refused') { say(path, { type: 'refused', message: act.message, by: 'plugin' }); setBoxNote(path, `Refused: ${act.message}`); return { ok: false, message: `Refused: ${act.message}` }; }
+    const fail = (message: string): { ok: boolean; message: string } => { pb(`action failed: ${message}`); say(path, { type: 'failed', message }); return { ok: false, message }; };
+    if (act.kind === 'refused') { say(path, { type: 'refused', message: act.message, by: 'plugin' }); return { ok: false, message: `Refused: ${act.message}` }; }
     if (ports.duplicate === undefined) return fail('Duplicate is not available in this build: it cannot copy notes here.');
     const of = listModel.duplicate.resolveDuplicateTarget(act.target, ports.vault());
     if (of.ok === false) return fail(of.message);
     const done = await ports.duplicate(of);
     if (done.ok === false) return fail(done.message);
     pb(`action done: ${done.id} is a copy of ${done.sourceId}`);
-    setBoxNote(path, 'Copied.');
     say(path, { type: 'created', text: listModel.duplicate.createdLine(done), links: [{ name: done.name, id: done.id }, { name: done.sourceName, id: done.sourceId }] });
     pb(`action said: ${listModel.duplicate.createdLine(done)} (drawn in ${[...boxes.values()].filter((b) => b.path === path && b.chat.attached()).length} panel(s) of ${basename(path)})`);       // 2026-11-19-0992b: the console says where the line was drawn (the driver saw nothing twice)
     if (ports.undoCopy !== undefined) {                                                                     // 2026-11-19-0992a: the copy is an UNDO ENTRY (it changes no line of the list): Cmd/Ctrl+Z in the empty composer takes it back while its bytes are what was written
@@ -678,7 +672,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     const list = listOf(cur, family), stop = replayGrammar(list, family, ctxFor(path)).stop;
     if (stop === null || stop.waiting !== true) return null;
     const n = stop.index + 1, typed = text.trim(), key = `${n}|${list[stop.index]}|${typed}`, W = listModel.waiting;
-    const fin = (message: string): PreviewResult => { say(path, { type: 'notice', message }); setBoxNote(path, message); return { ok: false, message }; };
+    const fin = (message: string): PreviewResult => { say(path, { type: 'notice', message }); return { ok: false, message }; };
     const dup = listModel.repair.duplicate(typed, barNamesOf(path));          // 2026-11-24-1033: `please duplicate [[bar_007]]` is read HERE (the drawn Score says which bar it is): not added, the service not asked, the dialog says what it WOULD write
     if (dup !== null) return fin(W.blocked(n, typed, W.tail({ kind: 'local', words: dup.message })));
     if (blockedSaid.get(path) === key) { pb(`service not asked: line ${n} is already waiting and this sentence was asked about`); return fin(W.already(n)); }
@@ -724,7 +718,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
   }
   /** 2026-11-21-1015: `Translate line N.` - the service is asked for line N ALONE (its words, in lines mode); the answer is a PLAN (the suggestion in the dialog) that REPLACES the line when the person confirms; a refusal changes nothing; no call on save. */
   async function previewTranslate(path: string, family: ListFamily, n: number, cur: string, typed: string): Promise<PreviewResult> {
-    const refuse = (message: string): PreviewResult => { say(path, { type: 'notice', message }); setBoxNote(path, message); return { ok: false, message }; };
+    const refuse = (message: string): PreviewResult => { say(path, { type: 'notice', message }); return { ok: false, message }; };
     const list = listOf(cur, family), line = list[n - 1];
     if (line === undefined) return refuse(`There is no line ${n}.`);
     const stopped = replayGrammar(list, family, ctxFor(path)).stop;
@@ -747,7 +741,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     const state: DescriptionState = { kind: 'rejected', sentence: words, error: { message: '', line: n, column: 1 }, message: '' };
     set(path, { state, fromBox: true, base: extractDescription(cur), preview: { params: outcome.params, forSentence: typed, said: words, description, recipe: '', lines, replaceAt: n, replaces: line, by: outcome.by } });
     ports.trace(askedServiceLine(basename(path), `translate line ${n}`));
-    setBoxNote(path, 'The service answered: the suggestion is in the dialog.'); say(path, { type: 'suggestion', description, recipe: '', replaces: line, ...groups.bars(path, cur, rp.list, n === list.length ? outcome.served : undefined) });          // (the service saw the lines before line n only)
+    say(path, { type: 'suggestion', description, recipe: '', replaces: line, ...groups.bars(path, cur, rp.list, n === list.length ? outcome.served : undefined) });          // (the service saw the lines before line n only)
     return { ok: true, proposal: { description, via: 'service', replaces: line } };
   }
   /** 2026-11-19-0970 - the composer's FIRST Enter in an arrangement or a composition: the typed sentence(s) APPENDED to the list (or in place of the sentence they replace), nothing written. */
@@ -761,16 +755,15 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
       const description = plan.added.join(' '), replaces = plan.replaced.map((r) => r.sentence).join(' ');
       pb('grammar verdict: accepted (preview, nothing written)');
       if (!instant) say(path, { type: 'suggestion', description, recipe: '', via: 'grammar', ...(replaces !== '' ? { replaces } : {}), ...groups.bars(path, cur, plan.list) });       // 2026-11-20-1002: applied at once, the dialog says it once, after the fact ("Applied. <the line>")
-      if (plan.replay.stop !== null) setBoxNote(path, stopNotice(plan.replay.stop, plan.replay.applied));       // 2026-11-19-0980: a new head left a line it cannot take: said under the card, before the apply
       return { ok: true, proposal: { description, via: 'grammar', ...(replaces !== '' ? { replaces } : {}), ...(instant ? { instant: true } : {}) } };
     }
-    if (plan.reason === 'loop') { pb(`grammar verdict: accepted, then refused: ${plan.message}`); say(path, { type: 'refused', message: plan.message, by: 'plugin' }); setBoxNote(path, `Refused: ${plan.message}`); return { ok: false, message: `Refused: ${plan.message}` }; }
+    if (plan.reason === 'loop') { pb(`grammar verdict: accepted, then refused: ${plan.message}`); say(path, { type: 'refused', message: plan.message, by: 'plugin' }); return { ok: false, message: `Refused: ${plan.message}` }; }
     if (plan.reason === 'blocked') { const held = await blockedByWaiting(path, family, text, cur); if (held !== null) return held; }          // 2026-11-23-1027: a waiting line is in the note: the service is asked once, and the dialog says what it answered
-    if (plan.reason !== 'unreadable') { pb(`service not asked: ${plan.reason === 'blocked' ? 'a line of the note cannot be read' : plan.reason}`); say(path, { type: 'notice', message: plan.message }); setBoxNote(path, plan.message); return { ok: false, message: plan.message }; }       // an unreadable line already in the list, or nothing to add: said in plain words
+    if (plan.reason !== 'unreadable') { pb(`service not asked: ${plan.reason === 'blocked' ? 'a line of the note cannot be read' : plan.reason}`); say(path, { type: 'notice', message: plan.message }); return { ok: false, message: plan.message }; }       // an unreadable line already in the list, or nothing to add: said in plain words
     const serviceUp = ports.askPlan !== undefined && ports.configured?.() !== false;
     const shaped = listModel.repair.placeWords(text, family);                                                // 2026-11-24-1040: the refusals of a move that goes nowhere are the GRAMMAR's now (`Bar 5 is already at the end.`): the sentence never gets here
     const dr = listModel.repair.duplicate(text, barNamesOf(path));                  // 2026-11-24-1033: a copy said by the bar's LINK: its position in the drawn Score decides, never the service
-    if (dr !== null && dr.kind !== 'copy') { pb('service not asked: read locally'); say(path, { type: 'notice', message: dr.message }); setBoxNote(path, dr.message); return { ok: false, message: dr.message }; }          // nothing written, no waiting line
+    if (dr !== null && dr.kind !== 'copy') { pb('service not asked: read locally'); say(path, { type: 'notice', message: dr.message }); return { ok: false, message: dr.message }; }          // nothing written, no waiting line
     const placeWords = serviceUp && shaped;                                                                 // 2026-11-21-1015 (service first, driver "[7]"): place words the grammar cannot read go to the service FIRST; its answer is a plan; the repair below is the fallback
     if (shaped && !serviceUp) pb(`service not asked: ${ports.askPlan === undefined ? 'not available in this build' : 'not set up in this vault'}`);
     if (shaped && !serviceUp) say(path, { type: 'notice', message: listModel.repair.notAsked(ports.askPlan === undefined) });          // 2026-11-23-1027: the repair that follows is not the service's answer: say the service was not asked
@@ -791,19 +784,18 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     // 2026-12-03-1096 (deliberate): the repaired line no longer carries `(you said: ...)` (was 2026-11-21-1015's provenance); the group keeps the words. `original` stays in the signature for the callers.
     const plan = await planAppend(before, family, typedLines, ctxFor(path));
     if (plan.ok === false) {
-      if (plan.reason === 'loop') { pb(`apply refused: ${plan.message}`); say(path, { type: 'refused', message: plan.message, by: 'plugin' }); setBoxNote(path, `Refused: ${plan.message}`); return { ok: false, message: `Refused: ${plan.message}` }; }
-      if (plan.reason !== 'unreadable') { say(path, { type: 'notice', message: plan.message }); setBoxNote(path, plan.message); return { ok: false, message: plan.message }; }
+      if (plan.reason === 'loop') { pb(`apply refused: ${plan.message}`); say(path, { type: 'refused', message: plan.message, by: 'plugin' }); return { ok: false, message: `Refused: ${plan.message}` }; }
+      if (plan.reason !== 'unreadable') { say(path, { type: 'notice', message: plan.message }); return { ok: false, message: plan.message }; }
       const failed = await askTail(path, text, saidRejected(path, text, cur, plan));
       if (failed.ok === false) await keepWaiting(path, family, text, failed.message);          // 2026-11-21-1015 (Part C)
       return { ok: false };
     }
     pb('grammar verdict: accepted');
-    if (plan.unchanged) { told.delete(path); set(path, null); setBoxNote(path, 'Nothing changed: the note already says this.'); say(path, { type: 'applied', change: 'unchanged', description: extractDescription(cur) }); return { ok: true, disk: '' }; }
+    if (plan.unchanged) { told.delete(path); set(path, null); say(path, { type: 'applied', change: 'unchanged', description: extractDescription(cur) }); return { ok: true, disk: '' }; }
     const done = await commitList(path, family, plan.list, extractDescription(cur), { before, added: plan.added, replaced: plan.replaced }, false, pushed(original ?? text, 'typed'));          // 2026-11-27-1050: every push is a group
-    if (done.ok === false) { pb(`apply failed: ${done.message}`); setBoxNote(path, done.message); say(path, { type: 'failed', message: done.message }); return { ok: false, message: done.message }; }
+    if (done.ok === false) { pb(`apply failed: ${done.message}`); say(path, { type: 'failed', message: done.message }); return { ok: false, message: done.message }; }
     previewed.delete(path);
     told.delete(path); ports.trace(appliedLine(basename(path), done.change)); set(path, null);
-    setBoxNote(path, 'Applied.');
     say(path, { type: 'applied', change: done.change, description: instant ? plan.added.join(' ') : (await descriptionOf(path)) ?? plan.list.join(' '), ...(instant ? { instant: { replaces: plan.replaced.map((r) => r.sentence).join(' ') } } : {}) });       // 2026-11-20-1002: applied at once, in the words the preview would have used
     if (done.stop !== null) sayCut(path, { stop: done.stop, applied: done.applied });                       // 2026-11-19-0980: a head that left a line it cannot take: "Line 3 is not a sentence I can read; the note shows lines 1 and 2."
     return { ok: true, disk: '' };
@@ -848,7 +840,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
       if (done.ok === false) return fail(done.message);
       told.delete(path); ports.trace(appliedLine(basename(path), done.change)); set(path, null); endSuggestion(path, 'applied');
       const d = await descriptionOf(path); for (const b of boxes.values()) if (b.path === path) b.handle.reset('');
-      say(path, { type: 'applied', change: done.change, description: d ?? next.join(' ') }); setBoxNote(path, 'Applied.');
+      say(path, { type: 'applied', change: done.change, description: d ?? next.join(' ') }); 
       if (done.stop !== null) sayCut(path, { stop: done.stop, applied: done.applied });
       return { ok: true, disk: '' };
     }
@@ -858,7 +850,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     const done = await commitList(path, family, plan.list, base, { before, added: plan.added, replaced: plan.replaced }, false, u.fromBox ? pushed(pv.forSentence, 'service', pv.by) : undefined);          // (a hand-edited Description answered by the service is not a push)
     if (done.ok === false) return fail(done.message);
     told.delete(path); ports.trace(appliedLine(basename(path), done.change)); set(path, null);
-    if (u.fromBox) { endSuggestion(path, 'applied'); const d = await descriptionOf(path); for (const b of boxes.values()) if (b.path === path) b.handle.reset(''); say(path, { type: 'applied', change: done.change, description: d ?? plan.list.join(' ') }); setBoxNote(path, 'Applied.'); return { ok: true, disk: '' }; }
+    if (u.fromBox) { endSuggestion(path, 'applied'); const d = await descriptionOf(path); for (const b of boxes.values()) if (b.path === path) b.handle.reset(''); say(path, { type: 'applied', change: done.change, description: d ?? plan.list.join(' ') }); return { ok: true, disk: '' }; }
     return { ok: true };
   }
 
@@ -891,7 +883,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     if ('snapshot' in r && r.snapshot !== undefined) return stepSnapshot(path, which, r.snapshot, cur);                      // 2026-11-22-1016: a script action: the whole note is written back
     if ('copy' in r && r.copy !== undefined) return takeCopyBack(path, r.copy);                              // 2026-11-19-0992a: the newest thing was a COPY: the list is untouched, the phrase is not written
     const done = await commitList(path, family, r.list, extractDescription(cur), undefined, r.pop !== undefined, r.groups !== undefined ? { set: r.groups, ...(r.pop !== undefined ? { list: r.list } : {}) } : undefined);
-    if (done.ok === false) { stack.clear(); pb(`${which} failed: ${done.message}`); setBoxNote(path, done.message); say(path, { type: 'failed', message: done.message }); return { ok: false, message: done.message }; }
+    if (done.ok === false) { stack.clear(); pb(`${which} failed: ${done.message}`); say(path, { type: 'failed', message: done.message }); return { ok: false, message: done.message }; }
     const message = r.pop !== undefined ? `${which === 'undo' ? 'Put back' : 'Popped again'}: ${r.pop}` : 'removed' in r ? `Removed: ${r.removed.join(' ')}${r.restored.length > 0 ? ` Put back: ${r.restored.join(' ')}` : ''}` : `Added again: ${r.added.join(' ')}`;
     told.delete(path); ports.trace(appliedLine(basename(path), `${which}: ${done.change}`)); set(path, null);
     say(path, { type: 'notice', message });
@@ -927,7 +919,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     return which === 'undo' ? stackOf(path).canUndo(list) : stackOf(path).canRedo(list);
   };
   /** 2026-11-20-1002 (A TYPED UNDO AND REDO, typed-step-core): what its runner borrows: the note's own undo stack, its dialog and its box. */
-  const stepPorts: StepPorts = { you: (p, text) => say(p, { type: 'you', text }), canStep, step: (p, w) => stepList(p, w, 'typed'), note: setBoxNote, pb, say: (p, kind, message) => say(p, kind === 'refused' ? { type: 'refused', message, by: 'plugin' } : { type: 'notice', message }), pop: groups };
+  const stepPorts: StepPorts = { you: (p, text) => say(p, { type: 'you', text }), canStep, step: (p, w) => stepList(p, w, 'typed'), pb, say: (p, kind, message) => say(p, kind === 'refused' ? { type: 'refused', message, by: 'plugin' } : { type: 'notice', message }), pop: groups };
   /** The composer's "+" menu of a list note: the New actions (as every tab has them), then "Undo last sentence" and "Redo", shown disabled (never hidden) when there is nothing to undo or redo. */
   function withListMenu(path: string, base: ReturnType<NonNullable<DescriptionPorts['composerMenu']>>, contentEl: HTMLElement): NonNullable<PromptBoxPorts['menu']> {
     return {
@@ -968,7 +960,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
       ? buildPlanRequest({ sentence, barNames: ports.barNames(), phraseNames: ports.phraseNames(), ownKey: ports.ownKey?.() })
       : buildFamilyPlanRequest({ family, sentence, kitNames: v.kits, phraseNames: ports.phraseNames(), arrangementNames: v.arrangements, compositionNames: v.compositions, note: path.replace(/\.md$/, ''), ownKey: ports.ownKey?.() });
     const keepBox = (x: Ui): Ui => (x.fromBox ? { ...x, fromBox: true, base: x.base } : x);
-    if (req.ok === false) { fp?.svc(path, 'none', req.message); pbWarn(`request not built: ${req.message}`); set(path, keepBox({ state: u.state, message: req.message, fromBox: u.fromBox, base: u.base })); if (u.fromBox) { setBoxNote(path, req.message); say(path, { type: 'notice', message: req.message }); } return; }
+    if (req.ok === false) { fp?.svc(path, 'none', req.message); pbWarn(`request not built: ${req.message}`); set(path, keepBox({ state: u.state, message: req.message, fromBox: u.fromBox, base: u.base })); if (u.fromBox) { say(path, { type: 'notice', message: req.message }); } return; }
     set(path, { ...u, busy: true });
     if (u.fromBox && !by) { setBoxBusy(path, 'Asking the sentence service...'); say(path, { type: 'asking' }); }
     if (!by) ports.trace(askingServiceLine(basename(path)));                                                         // 2026-11-13-1209 (C): a request LEFT
@@ -995,7 +987,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
       droppedAsk.add(path);
       ports.trace(askedServiceLine(basename(path), `dropped: ${why}`));
       if (disposed) return;
-      askMessage.set(path, message); setBoxNote(path, message); say(path, { type: 'dropped', message: message.replace(/\.$/, '') }); endSuggestion(path, 'expired');
+      askMessage.set(path, message); say(path, { type: 'dropped', message: message.replace(/\.$/, '') }); endSuggestion(path, 'expired');
       if (strip) { set(path, strip); return; }
       let disk = ''; try { disk = await ports.read(path); } catch { /* the note went away: the notice keys on text that no longer exists, so it simply never shows */ }
       notices.set(path, { message, text: disk, fromBox: true }); syncBars();
@@ -1011,14 +1003,14 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
       asked.set(path, { sentence, question }); ports.trace(askedServiceLine(basename(path), 'question'));
       const m = `The service asks: ${question}`;
       set(path, { state: now.state, message: question, ...(now.fromBox ? { fromBox: true, base: now.base } : {}) });
-      if (now.fromBox) { askMessage.set(path, m); setBoxNote(path, question); say(path, { type: 'notice', message: m }); }
+      if (now.fromBox) { askMessage.set(path, m); say(path, { type: 'notice', message: m }); }
       return;
     }
     ports.trace(askedServiceLine(basename(path), outcome.ok === false ? outcome.gap ? 'gap' : `refused: ${outcome.message}` : `${outcome.params.kind}`));          // (a gap is traced by its name only)
     if (outcome.ok === false) {
       const gap = outcome.gap, words = gap || by ? outcome.message : `The service refused: ${outcome.message}`;
       if (gap) { droppedAsk.add(path); fp?.gap(path, sentence, gap, by?.note); } else if (!by) fp?.svc(path, code, outcome.message);          // 2026-11-28-1055: a GAP is never applied and keeps no waiting line (nothing changes by itself); it is kept for review with the proposal
-      set(path, { state: now.state, message: outcome.message, ...(now.fromBox ? { fromBox: true, base: now.base } : {}) }); if (now.fromBox) { askMessage.set(path, words); setBoxNote(path, words); say(path, gap || by ? { type: 'notice', message: words } : { type: 'refused', message: outcome.message }); } return;
+      set(path, { state: now.state, message: outcome.message, ...(now.fromBox ? { fromBox: true, base: now.base } : {}) }); if (now.fromBox) { askMessage.set(path, words); say(path, gap || by ? { type: 'notice', message: words } : { type: 'refused', message: outcome.message }); } return;
     }
     const name = basename(path);
     const recipe = (outcome.params.kind === 'arrangement' || outcome.params.kind === 'composition' ? familyRecipeSteps(outcome.params) : phraseRecipeSteps(outcome.params as PhraseParams)).join('\n');
@@ -1031,7 +1023,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
       if (plan.ok === false || (plan.unchanged && now.fromBox)) {
         const message = plan.ok === false ? (plan.reason === 'loop' ? plan.message : `The suggestion does not fit this note: ${plan.message}`) : 'Nothing changed: the note already says this.';
         set(path, { state: now.state, message, ...(now.fromBox ? { fromBox: true, base: now.base } : {}) });
-        if (now.fromBox) { askMessage.set(path, plan.ok === false ? `Refused: ${message}` : message); setBoxNote(path, message); say(path, plan.ok === false ? { type: 'refused', message, by: 'plugin' } : { type: 'notice', message }); }
+        if (now.fromBox) { askMessage.set(path, plan.ok === false ? `Refused: ${message}` : message); say(path, plan.ok === false ? { type: 'refused', message, by: 'plugin' } : { type: 'notice', message }); }
         return;
       }
       const replaces = plan.replaced.map((r) => r.sentence).join(' ');
@@ -1041,7 +1033,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     set(path, { state: now.state, ...(now.fromBox ? { fromBox: true, base: now.base } : {}), preview: { params: outcome.params, forSentence: sentence, description: shown, recipe, by: outcome.by, ...(listed ? { lines: listed.lines, ...(listed.replaces ? { replaces: listed.replaces } : {}) } : {}) } });
     if (now.fromBox && outcome.droppedNotice !== undefined) say(path, { type: 'notice', message: outcome.droppedNotice });
     if (outcome.kept !== undefined) for (const k of outcome.kept) pb(`simplifier: ${k}`);          // 2026-12-03-1096: why a model's chain of moves stayed long
-    if (now.fromBox) { setBoxNote(path, 'The service answered: the suggestion is in the dialog.'); say(path, { type: 'suggestion', description: shown, recipe, ...(outcome.shortened !== undefined ? { shortened: outcome.shortened.from } : {}), ...(listed?.replaces ? { replaces: listed.replaces } : {}), ...(listed?.bars ? { bars: listed.bars } : {}) }); }
+    if (now.fromBox) { say(path, { type: 'suggestion', description: shown, recipe, ...(outcome.shortened !== undefined ? { shortened: outcome.shortened.from } : {}), ...(listed?.replaces ? { replaces: listed.replaces } : {}), ...(listed?.bars ? { bars: listed.bars } : {}) }); }
     if (family === 'phrase') void phraseDescription(name, outcome.params as PhraseParams);
   }
 

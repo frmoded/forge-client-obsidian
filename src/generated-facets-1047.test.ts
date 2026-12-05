@@ -87,6 +87,7 @@ test('1047 C1: the next write of the list makes the Recipe again from the Descri
 test('1047 C1: a Description edit beside a Recipe edit is applied as it stands (no both-edited choice): the Recipe is made again from the list', async () => {
   const r = rig(); const a = r.pane();
   r.store.set(PATH, editDesc(editRecipe(r.store.get(PATH)!, '8 bars', '6 bars'), '8 bars', '5 bars')); await r.touch();
+  await r.click(a, 'update');          // 2026-12-04-1099: music applies it with the Forge button (the code-only switch that applied it by itself is gone); nothing is asked about the other facet
   assert.equal(r.store.get(PATH), listNote({ ...EXTEND, bars: 5 }));
   assert.equal(a.querySelector('.forge-description-bar'), null);
 });
@@ -152,6 +153,7 @@ test('1047 C3: a custom note shows its banner with no button at all (no way back
 test('1047 C3: a Description edit beside a Python edit is applied as it stands (no both-edited choice)', async () => {
   const r = rig(); const a = r.pane();
   r.store.set(PATH, editDesc(editPython(r.store.get(PATH)!, 'bars=8', 'bars=6'), '8 bars', '5 bars')); await r.touch();
+  await r.click(a, 'update');          // 2026-12-04-1099: music applies it with the Forge button (the code-only switch that applied it by itself is gone); nothing is asked about the other facet
   assert.equal(r.store.get(PATH), listNote({ ...EXTEND, bars: 5 }));
   assert.equal(a.querySelector('.forge-description-bar'), null);
 });

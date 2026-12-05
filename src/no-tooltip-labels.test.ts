@@ -130,16 +130,9 @@ import { mountScoreTransport, type TransportPlayer } from './score-transport-dom
 import { exportItems } from './score-transport-core.ts';
 import { mountSelectionMenu } from './bar-selection-menu-dom.ts';
 import { mountPromptBox } from './prompt-box-dom.ts';
-import { mountArrangementControls } from './arrangement-controls-dom.ts';
-import { mountStructureStrip } from './structure-strip-dom.ts';
-import { chipsFor } from './structure-strip-core.ts';
-import { mountNotebook } from './notebook-dom.ts';
-import { mountTransformStrip } from './phrase-transform-dom.ts';
 import { mountChatPanel } from './chat-panel-dom.ts';
 import { mountKitDialog } from './kit-dom.ts';
 import { mountSentencePlan } from './sentence-plan-dom.ts';
-import { mountCompositionStrip } from './composition-strip-dom.ts';
-import { mountPhraseControls, mountMixControls, mountMorphControls } from './phrase-dom.ts';
 import { setStatusBarLabel, statusBarLabelText } from './build-stamp-core.ts';
 
 const noop = (): void => {};
@@ -175,18 +168,7 @@ test('the composer: plus, send, the field, the region, the menu and the live reg
   check('composer', parent, ['Composer']);
   assert.ok(accessibleName(parent.querySelector('.forge-composer-plus')).length > 2); assert.ok(accessibleName(parent.querySelector('.forge-composer-send')).length > 2);
 });
-test('the arrangement mixer: Mute, Solo and the volume slider of each kit say which kit, by a hidden span', () => {
-  const parent = win.document.createElement('div'); win.document.body.appendChild(parent);
-  const h = mountArrangementControls(parent, { commit: noop, trace: noop, setTimer: () => 1, clearTimer: noop });
-  h.show({ kind: 'arrangement', tracks: [{ kit: 'rock', phrase: 'phrase_003' }, { kit: 'latin', phrase: 'phrase_009' }] } as any);
-  check('arrangement controls', parent, ['Mute rock', 'Solo rock', 'Volume of latin', 'Kits']);
-});
-test('the structure strip and the composition strip: each chip button says what a click opens, by a hidden span', () => {
-  const parent = win.document.createElement('div'); win.document.body.appendChild(parent);
-  const h = mountStructureStrip(parent, { onHover: noop, onClick: noop });
-  h.set(chipsFor('phrase_004', { kind: 'morph', a: 'bar_007', b: 'bar_008', bars: 17, order: 'musical', seed: 0 } as any));
-  check('structure strip', h.el, ['Open bar_007', 'Open phrase_004', 'Open bar_008', 'Structure']);
-});
+// 2026-12-04-1099: the tests of the arrangement mixer and of the structure / composition strips went with them.
 test('the status-bar item: the text stays for a screen reader through aria-labelledby, with no aria-label and no data-tooltip-position', () => {
   const item = win.document.createElement('div'); item.textContent = 'Forge v1'; win.document.body.appendChild(item);
   const text = statusBarLabelText({ version: '1', build: 'b', pluginId: 'forge', minAppVersion: '1.0' });

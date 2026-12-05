@@ -12,7 +12,8 @@ import { bundleRealPlugin, type RealPlugin } from './test-support/bundle-real-pl
 import { installHostClock, iterateAllLeavesLikeObsidian } from './test-support/host-workspace.ts';
 import { loadRealOnload } from './test-support/real-onload.ts';
 import { DESCRIPTION_DEBOUNCE_MS } from './description-apply-core.ts';
-import { PHRASE_DEFAULTS, PHRASE_VIEW_TYPE, noteContentFor, type PhraseParams } from './phrase-core.ts';
+import { PHRASE_DEFAULTS, PHRASE_VIEW_TYPE, noteContentFor, readPhraseNote, type PhraseParams } from './phrase-core.ts';
+const barsIn = (text: string): string | null => { const r = readPhraseNote(text); return r.ok ? String(r.value.bars) : null; };          // 2026-12-04-1099: what the Bars control showed, read from the note
 import { extractDescription, extractRecipeSection } from './v2-note-core.ts';
 import { asCustom, isCustomNote } from './phrase-notes-core.ts';
 import { asListNote } from './test-support/phrase-list-fixtures.ts';
@@ -79,7 +80,6 @@ for (const edition of ['lean', 'music'] as const) {
     const plan = { kind: 'extend', bar: 'bar_007', bars: 12, tempo_change_pct: -10 };
     (globalThis as any).__shimFns = { requestUrl: async (req: any) => (String(req.url).endsWith('/plan') ? { status: 200, json: { ok: true, parsed_ok: true, plan, error: null } } : undefined) };
     const plugin = await loadRealOnload(real, app);
-    real.overrideUiFlagsForTests({ showLegacyControllers: true, showInspector: true });   // 2026-12-03-1098: no longer settings: the code-only switches        // 2026-11-15-1217: the older whole-view tests are about the strips and the inspector: they run with both switches ON (the default is off: src/music-tabs-flags.test.ts)
     await clock.advance(60);
     if (opts.service) { plugin.target.settings.transpileServiceUrl = 'https://svc.example'; plugin.target.settings.transpileServiceToken = 'tok-123'; plugin.target.settings.useOwnAnthropicKey = false; plugin.target.settings.ownAnthropicKey = ''; }
     real.setPyodideHostSingleton({ getInstance: async () => ({ computePhraseScore: () => new Promise(() => {}) }) });
@@ -110,7 +110,7 @@ for (const edition of ['lean', 'music'] as const) {
     const w = await world(SCORE_FIRST_TOML);
     try {
       const tab = await w.openTab();
-      assert.equal(tab.contentEl.querySelector('.forge-phrase-bars').value, '8');
+      assert.equal(barsIn(w.store.get(PATH)!), '8');
       w.type(edit(w.store.get(PATH)!, '8 bars', '6 bars'));
       await w.wait(DESCRIPTION_DEBOUNCE_MS - 100);
       assert.deepEqual(w.writes, [], 'the person is still within the wait: nothing written yet');
@@ -122,7 +122,7 @@ for (const edition of ['lean', 'music'] as const) {
       }
       assert.deepEqual(w.writes, [PATH], 'one write');
       assert.equal(w.store.get(PATH), asListNote(noteContentFor('phrase_001', { ...EXTEND, bars: 6 }), 'phrase_001')); // 2026-11-19-0980 (deliberate): a phrase's Description is a numbered list now: the note a write leaves is the list note
-      assert.equal(tab.contentEl.querySelector('.forge-phrase-bars').value, '6', 'the Bars control reads the new value');
+      assert.equal(barsIn(w.store.get(PATH)!), '6', 'the note\'s cache reads the new value (2026-12-04-1099: read from the note; the Bars control is gone)');
       assert.deepEqual(w.lines, edition === 'music' ? ['[forge-description] held phrase_001: the Description was edited, Forge applies it', '[forge-description] applied phrase_001 (8 -> 6 bars)'] : ['[forge-description] applied phrase_001 (8 -> 6 bars)']);
       await w.wait(3000);
       assert.deepEqual(w.writes, [PATH]);
@@ -144,7 +144,7 @@ for (const edition of ['lean', 'music'] as const) {
         assert.match(bar.querySelector('.forge-description-message').textContent, /^Description, line 1, column \d+: expected "bars", but found "barz"\.$/);
         assert.deepEqual([...bar.querySelectorAll('.forge-description-button')].map((b: any) => b.getAttribute('data-action')), ['revert'], 'no service configured: no Ask button');
       }
-      assert.equal(tab.contentEl.querySelector('.forge-phrase-bars').value, '8', 'the last good cache still draws the tab');
+      assert.equal(barsIn(w.store.get(PATH)!), '8', 'the last good cache is kept (2026-12-04-1099: read from the note; the Bars control is gone)');
       tab.contentEl.querySelector('.forge-description-bar').remove();                       // a pane that redrew itself (a reload of the tab) lost its bar ...
       w.workspaceEvent('layout-change'); await w.wait(50);
       assert.ok(tab.contentEl.querySelector('.forge-description-bar'), '... and the next time the workspace moves it is drawn again');
@@ -169,7 +169,7 @@ for (const edition of ['lean', 'music'] as const) {
       assert.deepEqual([...tab.contentEl.querySelectorAll('.forge-description-bar .forge-description-button')].map((b: any) => b.getAttribute('data-action')), ['update', 'revert']);
       assert.equal(cmd.checkCallback(true), true);
       cmd.checkCallback(false); await w.wait(100);
-      assert.deepEqual(w.writes, [PATH]); assert.equal(tab.contentEl.querySelector('.forge-phrase-bars').value, '5');
+      assert.deepEqual(w.writes, [PATH]); assert.equal(barsIn(w.store.get(PATH)!), '5');
       assert.equal(cmd.checkCallback(true), false);
     } finally { w.done(); }
   });
@@ -185,7 +185,7 @@ for (const edition of ['lean', 'music'] as const) {
       assert.deepEqual(w.writes, [], 'a preview writes nothing');
       assert.match(tab.contentEl.querySelector('.forge-description-preview-description').textContent, /12 bars/);
       (tab.contentEl.querySelector('[data-action="apply-preview"]') as any).click(); await w.wait(100);
-      assert.deepEqual(w.writes, [PATH]); assert.equal(tab.contentEl.querySelector('.forge-phrase-bars').value, '12');
+      assert.deepEqual(w.writes, [PATH]); assert.equal(barsIn(w.store.get(PATH)!), '12');
       assert.match(w.lines.join('\n'), /asked the service about phrase_001 -> extend/);
     } finally { w.done(); }
     const w2 = await world(SCORE_FIRST_TOML);
@@ -210,7 +210,7 @@ for (const edition of ['lean', 'music'] as const) {
         assert.equal(bar.querySelector('.forge-description-message').textContent, 'This Recipe/Python is generated. Edit the Description, or Detach.');
         assert.deepEqual([...bar.querySelectorAll('.forge-description-button')].map((b: any) => [b.getAttribute('data-action'), b.textContent]), [['detach', 'Detach'], ['ok', 'OK']]);
       }
-      assert.equal(tab.contentEl.querySelector('.forge-phrase-bars').value, '8', 'the json cache still draws the tab');
+      assert.equal(barsIn(w.store.get(PATH)!), '8', 'the json cache is kept (2026-12-04-1099: read from the note)');
       (notes.contentEl.querySelector('[data-action="ok"]') as any).click(); await w.wait(100);
       assert.equal(tab.contentEl.querySelector('.forge-description-bar'), null); assert.equal(notes.contentEl.querySelector('.forge-description-bar'), null);
       assert.equal(w.store.get(PATH), typed); assert.deepEqual(w.writes, []); assert.deepEqual(w.lines, []);
@@ -226,7 +226,7 @@ for (const edition of ['lean', 'music'] as const) {
       if (edition === 'music') { (tab.contentEl.querySelector('[data-action="update"]') as HTMLElement).click(); await w.wait(100); }
       assert.deepEqual(w.writes, [PATH]);
       assert.equal(w.store.get(PATH), asListNote(noteContentFor('phrase_001', { ...EXTEND, bars: 5 }), 'phrase_001'));
-      assert.equal(tab.contentEl.querySelector('.forge-phrase-bars').value, '5');
+      assert.equal(barsIn(w.store.get(PATH)!), '5');
       assert.equal(tab.contentEl.querySelector('.forge-description-bar'), null);
     } finally { w.done(); }
   });
@@ -276,49 +276,9 @@ for (const edition of ['lean', 'music'] as const) {
   const statusOf = (tab: any): string => (tab.contentEl.querySelector('.forge-phrase-status')?.textContent ?? '').replace(/Copy$/, '').trim();
   const actionsOf = (tab: any): string[] => [...tab.contentEl.querySelectorAll('.forge-description-bar .forge-description-button')].map((b: any) => b.getAttribute('data-action'));
   const typeInto = (win: any, el: any, v: string) => { el.value = v; el.dispatchEvent(new win.Event('change')); };
-  test(`[${edition}] A: a control used inside the wait of a hand-typed Recipe is refused with the one line AND the bar with Detach / OK is on screen at once; nothing half-typed is written by the control`, async () => {          // 2026-11-26-1047 (deliberate)
-    const w = await world(SCORE_FIRST_TOML);
-    try {
-      const tab = await w.openTab();
-      w.type(editRecipe(w.store.get(PATH)!, '8 bars', '6 bars'));
-      await w.wait(100);
-      assert.equal(tab.contentEl.querySelector('.forge-description-bar'), null, 'inside the wait there is no bar yet (that is the situation)');
-      typeInto(win, barsOf(tab), '9'); await w.wait(50);
-      assert.equal(statusOf(tab), 'This Recipe/Python is generated. Edit the Description, or Detach.');
-      assert.deepEqual(actionsOf(tab), ['detach', 'ok'], 'the buttons the sentence names are there');
-      assert.deepEqual(w.writes, [], 'the control wrote nothing, and nothing was applied before the person stopped typing');
-    } finally { w.done(); }
-  });
+  // 2026-12-04-1099: A and the two B tests (a strip control refused inside the wait of a hand-typed Recipe, and when that refusal line goes) went with the strip (a code-only switch put it on the page).
 
-  test(`[${edition}] B: the refusal line goes when the note settles - after the Description is applied, and after the generated text is put back`, async () => {          // 2026-11-26-1047 (deliberate)
-    for (const how of ['apply', 'restored'] as const) {
-      const w = await world(SCORE_FIRST_TOML);
-      try {
-        const tab = await w.openTab(); const good = w.store.get(PATH)!;
-        w.type(editRecipe(good, '8 bars', '6 bars')); await w.wait(100);
-        typeInto(win, barsOf(tab), '9'); await w.wait(50);
-        assert.equal(statusOf(tab), 'This Recipe/Python is generated. Edit the Description, or Detach.', how);
-        if (how === 'apply') { w.type(edit(w.store.get(PATH)!, '8 bars', '7 bars')); await w.wait(DESCRIPTION_DEBOUNCE_MS + 50); if (edition === 'music') { (tab.contentEl.querySelector('.forge-description-button[data-action="update"]') as HTMLElement).click(); await w.wait(100); } }
-        else { w.type(good); await w.wait(DESCRIPTION_DEBOUNCE_MS + 50); }
-        assert.equal(w.writes.length, how === 'apply' ? 1 : 0, how);
-        assert.equal(statusOf(tab), '', `${how}: the refusal of a state that no longer exists is gone`);
-        assert.equal(tab.contentEl.querySelector('.forge-description-bar'), null, how);
-      } finally { w.done(); }
-    }
-  });
 
-  test(`[${edition}] B: a refusal that still holds is NOT cleared by an unrelated modify (a Recipe that is still hand-edited keeps its sentence)`, async () => {
-    const w = await world(SCORE_FIRST_TOML);
-    try {
-      const tab = await w.openTab();
-      w.type(editRecipe(w.store.get(PATH)!, '8 bars', 'eight bars of my own'));
-      await w.wait(DESCRIPTION_DEBOUNCE_MS + 50);
-      typeInto(win, barsOf(tab), '9'); await w.wait(50);
-      assert.equal(statusOf(tab), 'This Recipe/Python is generated. Edit the Description, or Detach.');
-      w.fire('modify', w.tf(PATH)); await w.wait(100);
-      assert.equal(statusOf(tab), 'This Recipe/Python is generated. Edit the Description, or Detach.', 'the note is still hand-edited: the sentence is still true');
-    } finally { w.done(); }
-  });
 
   // 2026-11-03-1155-8 (D1): a restored tab that has not been opened is a DEFERRED leaf, titled with the view type until it loads.
   test(`[${edition}] RELOAD: a restored phrase tab that is still deferred is titled with its note's name when the layout settles (not "forge-phrase"); a tab of another view type is left alone; P3: nothing in a vault that is not score-first`, async () => {
@@ -390,7 +350,7 @@ for (const edition of ['lean', 'music'] as const) {
         w.fire('modify', w.tf(PATH)); await w.wait(DESCRIPTION_DEBOUNCE_MS + 3000);
         assert.deepEqual(w.writes, [], `${how}: the dropped hand edit was not applied`);
         assert.equal(w.store.get(PATH), original);
-        assert.equal(tab.contentEl.querySelector('.forge-phrase-bars').value, '8', `${how}: the controls re-read the restored note`);
+        assert.equal(barsIn(w.store.get(PATH)!), '8', `${how}: the restored note is the one on disk (2026-12-04-1099: the controls that re-read it are gone)`);
         for (const el of [tab.contentEl, notes.contentEl]) assert.equal(el.querySelector('.forge-description-bar') === null, true, `${how}: no stale bar`);
       } finally { w.done(); }
     }

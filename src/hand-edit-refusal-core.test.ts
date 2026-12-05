@@ -43,9 +43,9 @@ test('handEditRefused tells every listener for a hand-edit sentence, nobody for 
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const src = (f: string): string => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');
-test('MECHANISM pin: the two writers that can refuse a control for a hand edit (the phrase tab, the arrangement tab) report it, and the one subscriber is wired in score-first.ts only', () => {
+test('MECHANISM pin: the one writer that can refuse a write for a hand edit (the phrase tab: Edit this bar, Revert to generated) reports it, and the one subscriber is wired in score-first.ts only (2026-12-04-1099: the arrangement tab\'s writer, its kit controls, is gone)', () => {
   assert.match(src('phrase-view.ts'), /handEditRefused\(file\.path, refusal\)/);
-  assert.match(src('kits-arrangements.ts'), /handEditRefused\(file\.path, refused\)/);
+  assert.doesNotMatch(src('kits-arrangements.ts'), /handEditRefused\(/, 'the arrangement tab writes nothing any more');
   assert.match(src('score-first.ts'), /onHandEditRefusal\(/);
   for (const f of fs.readdirSync(path.join(ROOT, 'src')).filter((n) => n.endsWith('.ts') && !n.endsWith('.test.ts') && n !== 'score-first.ts' && n !== 'hand-edit-refusal-core.ts')) assert.doesNotMatch(src(f), /onHandEditRefusal\(/, `${f} must not subscribe (P3: only a score-first vault listens)`);
 });

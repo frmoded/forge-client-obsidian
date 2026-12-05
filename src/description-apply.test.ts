@@ -11,7 +11,14 @@ import { extractDescription } from './v2-note-core.ts';
 import { CUSTOM_BANNER, asCustom, isCustomNote } from './phrase-notes-core.ts';
 import { newArrangementNote } from './arrangement-core.ts';
 import { asListNote } from './test-support/phrase-list-fixtures.ts';
+import { listModel } from './list-model-selected.ts';
 
+// 2026-12-04-1099: a hand edit of the Description applied BY ITSELF (when the person stops typing) is the lean edition's way: music waits for the Forge button (listModel.script.on), and the code-only switch that
+// made music apply at once is gone. Until 1099 these tests ran with that port absent, which meant "at once" in music; they now run on the lean answer of the same seam (script.on false), the path a person has.
+const leanTest = (name: string, fn: () => Promise<void>) => test(`${name} (lean: applied by itself)`, async () => {
+  const script = listModel.script as { on: boolean }; const was = script.on; script.on = false;
+  try { await fn(); } finally { script.on = was; }
+});
 const win: any = new Window({ url: 'http://localhost/' });
 const PATH = 'phrases/phrase_001.md';
 const EXTEND: PhraseParams = { kind: 'extend', source: 'bar_007', ...PHRASE_DEFAULTS, bars: 8 };
@@ -43,7 +50,7 @@ function rig(opts: { service?: (payload: any) => Promise<{ status: number; json:
 const msg = (el: HTMLElement): string => el.querySelector('.forge-description-message')?.textContent ?? '';
 const buttons = (el: HTMLElement): string[] => [...el.querySelectorAll('.forge-description-button')].map((b) => b.getAttribute('data-action') ?? '');
 
-test('a Description edited to parse is applied once the person STOPS typing (600 ms), by one write, with its evidence line; the note is the one the controls would have made', async () => {
+leanTest('a Description edited to parse is applied once the person STOPS typing (600 ms), by one write, with its evidence line; the note is the one the controls would have made', async () => {
   const r = rig();
   r.store.set(PATH, edit(r.store.get(PATH)!, '8 bars', '6 bars'));
   r.ctl.modified(PATH);
@@ -59,7 +66,7 @@ test('a Description edited to parse is applied once the person STOPS typing (600
   assert.deepEqual(r.writes, [PATH]); assert.equal(r.lines.length, 1);
 });
 
-test('two quick edits: the first is never written, the second wins (one write, one line)', async () => {
+leanTest('two quick edits: the first is never written, the second wins (one write, one line)', async () => {
   const r = rig();
   const base = r.store.get(PATH)!;
   r.store.set(PATH, edit(base, '8 bars', '6 bars')); r.ctl.modified(PATH);
@@ -72,7 +79,7 @@ test('two quick edits: the first is never written, the second wins (one write, o
   assert.equal(readPhraseNote(r.store.get(PATH)!).ok && (readPhraseNote(r.store.get(PATH)!) as any).value.bars, 5);
 });
 
-test('a sentence typed while the write is in flight is not overwritten: the write is decided on the CURRENT text, the stale plan is dropped and the newer sentence is read by its own turn', async () => {
+leanTest('a sentence typed while the write is in flight is not overwritten: the write is decided on the CURRENT text, the stale plan is dropped and the newer sentence is read by its own turn', async () => {
   const r = rig();
   const base = r.store.get(PATH)!;
   r.store.set(PATH, edit(base, '8 bars', '6 bars')); r.ctl.modified(PATH);
@@ -186,7 +193,7 @@ test('the service\'s suggestion is dropped when the Description changes while it
 
 // ---- the survivors of the first mutation pass: failure paths, exact bar sentences, disposal, panes that change, the service's guards -------------------------------------------------------------------------------
 const ARR_PATH = 'arrangements/arr_001.md';
-test('the bar\'s sentences: a Description that parses (before it is applied), a derived edit and the service\'s suggestion each say exactly this, with exactly these buttons', async () => {
+leanTest('the bar\'s sentences: a Description that parses (before it is applied), a derived edit and the service\'s suggestion each say exactly this, with exactly these buttons', async () => {
   const r = rig({ service: PLAN_OK({ kind: 'extend', bar: 'bar_007', bars: 12 }) });
   const a = r.pane();
   r.store.set(PATH, edit(r.store.get(PATH)!, '8 bars', '6 bars')); await r.ctl.inspect(PATH);
@@ -213,7 +220,7 @@ test('a note with nothing to say gets no bar, and a pane that moves to another n
   assert.equal(r.ctl.canUpdate('phrases/phrase_003.md'), false); assert.equal(r.ctl.canUpdate('notes/nothing.md'), false);
 });
 
-test('a write that throws: the bar says "Update from Description: <why>" with Revert, the console has the error, and a later good edit still applies', async () => {
+leanTest('a write that throws: the bar says "Update from Description: <why>" with Revert, the console has the error, and a later good edit still applies', async () => {
   const savedError = console.error; const errors: unknown[][] = []; console.error = (...a: unknown[]) => { errors.push(a); };
   try {
     const r = rig({ processError: 'disk full' });
@@ -227,7 +234,7 @@ test('a write that throws: the bar says "Update from Description: <why>" with Re
   } finally { console.error = savedError; }
 });
 
-test('a note its writer refuses (read-only): the bar says the writer\'s sentence, nothing is written and the line "applied" is never written', async () => {
+leanTest('a note its writer refuses (read-only): the bar says the writer\'s sentence, nothing is written and the line "applied" is never written', async () => {
   const r = rig();
   const a = r.pane();
   r.store.set(PATH, edit(r.store.get(PATH)!, '8 bars', '6 bars').replace('type: data', 'type: data\nread_only: true'));
@@ -235,7 +242,7 @@ test('a note its writer refuses (read-only): the bar says the writer\'s sentence
   assert.match(msg(a), /^Not saved: /); assert.deepEqual(r.writes, []); assert.deepEqual(r.lines, []);
 });
 
-test('Revert on a note whose cache cannot be read says so and keeps the bar; Update on a note edited behind the plugin\'s back applies it (no look first)', async () => {
+leanTest('Revert on a note whose cache cannot be read says so and keeps the bar; Update on a note edited behind the plugin\'s back applies it (no look first)', async () => {
   const r = rig();
   const a = r.pane();
   const broken = edit(r.store.get(PATH)!, '8 bars', '8 barz').replace(/```json[\s\S]*?```/, '```json\nnot json\n```');
@@ -375,7 +382,7 @@ test('a note that is not ours costs nothing: no read and no write for a README, 
   assert.deepEqual(r.calls, []); assert.deepEqual(r.writes, []); assert.deepEqual(r.lines, []);
 });
 
-test('a write that FAILS says so and keeps what it can still do: Update from Description fails -> its sentence with Update and Revert; the failure is logged to the console', async () => {          // 2026-11-26-1047 (deliberate): the Recipe and both-edited cases are gone
+leanTest('a write that FAILS says so and keeps what it can still do: Update from Description fails -> its sentence with Update and Revert; the failure is logged to the console', async () => {          // 2026-11-26-1047 (deliberate): the Recipe and both-edited cases are gone
   const logged: unknown[][] = [];
   const saved = console.error; console.error = (...a: unknown[]) => { logged.push(a); };
   try {
@@ -387,7 +394,7 @@ test('a write that FAILS says so and keeps what it can still do: Update from Des
   } finally { console.error = saved; }
 });
 
-test('a note its WRITER refuses (read_only) is said in the writer\'s own words and the buttons stay: decided by the writer inside the write', async () => {          // 2026-11-26-1047 (deliberate): the Recipe and both-edited cases are gone
+leanTest('a note its WRITER refuses (read_only) is said in the writer\'s own words and the buttons stay: decided by the writer inside the write', async () => {          // 2026-11-26-1047 (deliberate): the Recipe and both-edited cases are gone
   const r = rig(); const a = r.pane();
   r.store.set(PATH, READ_ONLY(edit(r.store.get(PATH)!, '8 bars', '6 bars'))); r.ctl.modified(PATH); await r.advance(DESCRIPTION_DEBOUNCE_MS);
   assert.deepEqual(r.writes, []);
@@ -395,7 +402,7 @@ test('a note its WRITER refuses (read_only) is said in the writer\'s own words a
   assert.deepEqual(r.lines, [], 'a refusal of the writer is not an applied line');
 });
 
-test('a STALE plan is dropped and the note is read afresh, with no failure sentence: the text changes between the plan and the write, so nothing stale is written and the bar offers what the note says NOW', async () => {
+leanTest('a STALE plan is dropped and the note is read afresh, with no failure sentence: the text changes between the plan and the write, so nothing stale is written and the bar offers what the note says NOW', async () => {
   const base = noteContentFor('phrase_001', EXTEND);
   for (const [label, first, second, want] of [          // 2026-11-26-1047 (deliberate): the Recipe case is gone
     ['Description', (t: string) => edit(t, '8 bars', '6 bars'), (t: string) => edit(t, '8 bars', '5 bars'), 'The Description changed (8 -> 5 bars); update the note from it.'],
@@ -523,7 +530,7 @@ test('dispose: a timer that is pending never fires, a disposed controller says a
 });
 
 
-test('a problem is said AGAIN after it was answered by an apply, not only after the note was seen fixed', async () => {          // 2026-11-26-1047 (deliberate): the Recipe and both-edited ways are gone
+leanTest('a problem is said AGAIN after it was answered by an apply, not only after the note was seen fixed', async () => {          // 2026-11-26-1047 (deliberate): the Recipe and both-edited ways are gone
   const good = noteContentFor('phrase_001', EXTEND);
   // a rejected Description, then a Description that parses and is applied by its own turn, then the SAME rejected sentence: said again
   const d = rig(); d.pane();

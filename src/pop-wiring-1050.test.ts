@@ -411,11 +411,7 @@ test('2026-11-27-1050 (mutation pass): a pop whose write is turned away (the Des
   assert.equal(r.text(), edited); assert.equal(r.wrote.length, before);
 });
 
-test('2026-11-27-1050 (mutation pass): the line under the card says what happened after a pop', async () => {
-  const r = await pushed();
-  await r.ctl.popLast(PH);
-  assert.equal(cardLine(r), 'Popped.');
-});
+// 2026-12-04-1099: two tests of the line under the card ("Popped.", and "The service answered" after a translated line) went with that status line: the plugin never let it draw for a person (showBoxStatus answered with the legacy switch, off).
 
 test('2026-11-27-1050 (mutation pass): `Pop to here` over an unsent sentence puts the cursor back in the box', async () => {
   const r = await pushed();
@@ -457,11 +453,6 @@ test('2026-11-27-1050 (mutation pass): an Undo that finds the note changed since
   assert.ok(!r.texts().some((t) => t.startsWith('Undid')), r.texts().join('\n'));
 });
 
-test('2026-11-27-1050 (mutation pass): a translated Waiting line says under the card that the suggestion is in the dialog', async () => {
-  const r = await open(queue(refusal, answer('Delete bar 1.'))); await r.say(EXTEND); await r.say('lose the first');
-  await r.say('Translate line 2.');
-  assert.equal(cardLine(r), 'The service answered: the suggestion is in the dialog.');
-});
 
 test('2026-11-27-1050 (mutation pass): a bar-menu line whose bar vanishes while it is being written empties nothing: refused, no write', async () => {
   const r = await open(queue(refusal)); await r.say(EXTEND);

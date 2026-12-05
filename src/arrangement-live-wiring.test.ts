@@ -105,11 +105,11 @@ for (const edition of ['lean', 'music'] as const) {
     }
   });
 
-  test(`[${edition}] MECHANISM PIN 2026-10-31-1110 (if the design moves this SHOULD go red - reassess, do not just rewrite): the tab paints its header from the note text in the same step as the controls, and asks its Score area to dim a stale score`, () => {
+  test(`[${edition}] MECHANISM PIN 2026-10-31-1110 (if the design moves this SHOULD go red - reassess, do not just rewrite): the tab paints its header from the note text (2026-12-04-1099: the controls it painted in the same step are gone), and asks its Score area to dim a stale score`, () => {
     const ka = fs.readFileSync(path.join(ROOT, 'src/kits-arrangements.ts'), 'utf8');
     assert.match(ka, /markPending: true,/);
     assert.match(ka, /this\.paintPin\(e \? pinStatusLine\(e\.prov\) : null\);/, 'a pinned row says its kit and its note; a released pin clears it');
-    assert.match(ka, /this\.paintHeader\(text\); this\.showControls\(text\); this\.strip\?\.show\(text\);/, 'a note change: header, controls and strip from the same text, in one step');
+    assert.match(ka, /if \(this\.disposed\) return;\s*\n\s*this\.paintHeader\(text\);/, 'a note change: the header from the text it read (2026-12-04-1099: the controls and the strip it also painted are gone)');
     assert.match(ka, /this\.headerEl = this\.contentEl\.createDiv\(\{ cls: 'forge-arrangement-header' \}\);\s*\n\s*this\.paintHeader\(text\);/, 'and on load');
   });
 }

@@ -46,7 +46,7 @@ function rig() {
   return { win, parent, files, ctl, handle, q, timers };
 }
 
-test('on the real phrase tab: moving the Weight slider changes the box text; applying a sentence typed in the box moves the slider and the Score; typing is never overwritten by the controls', async () => {
+test('on the real phrase tab: the box is at the bottom; applying a sentence typed in the box writes the list (2026-12-04-1099: the slider half went with the strip)', async () => {
   const r = rig();
   await r.handle.load(); await flush();
   await r.ctl.inspect(PATH); await flush();
@@ -55,43 +55,23 @@ test('on the real phrase tab: moving the Weight slider changes the box text; app
   assert.equal(r.parent.lastElementChild.lastElementChild, r.q('.forge-composer-error'), 'and the card is the LAST thing in it but the one muted line under it: at the bottom');
   assert.equal(r.q('.forge-prompt-box').nextElementSibling, r.q('.forge-composer-error'));
   assert.equal(r.q('.forge-prompt-box-text').value, '', '2026-11-19-0980 (deliberate): the phrase composer does not show the Description (a list: it is in the note and the dialog; the prompt line is for the next sentence)');
-  // a control change -> the note (the head line of the list)
-  r.q('.forge-mix-weight').value = '0.35'; r.q('.forge-mix-weight').dispatchEvent(new r.win.Event('input', { bubbles: true })); await flush();
-  assert.equal(extractDescription(r.files.get(PATH)!), '1. Mix [[bar_005]] and [[bar_006]], 35 percent [[bar_005]], as a vote.'+'', 'the strip rewrote the head line of the list');
-  assert.equal(r.q('.forge-prompt-box-text').value, '', 'and the composer stays empty');
-  assert.equal(r.q('.forge-prompt-box.is-edited'), null);
-  // the box -> the controls
+  assert.equal(r.q('.forge-mix-weight'), null, 'no strip');
+  // the box -> the note
   const f = r.q('.forge-prompt-box-text');
   f.value = 'Mix [[bar_005]] and [[bar_006]], 80 percent [[bar_005]], as a vote. Threshold 65 percent.'; f.dispatchEvent(new r.win.Event('input', { bubbles: true }));
   for (let n = 0; n < 2; n++) { f.dispatchEvent(new r.win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await flush(); }                  // 2026-11-17-2001: the first Enter previews, the second applies
-  assert.equal(r.q('.forge-mix-weight').value, '0.8', 'the Weight slider shows the new value');
-  assert.equal(r.q('.forge-mix-threshold').value, '0.65', 'and the Threshold');
   assert.equal(extractDescription(r.files.get(PATH)!), '1. Mix [[bar_005]] and [[bar_006]], 80 percent [[bar_005]], as a vote.\n2. Threshold 65 percent.');       // 2026-11-19-0980 (deliberate): the head replaced line 1, the threshold is a line of its own
   assert.equal(r.q('.forge-prompt-box-text').value, '', 'the composer is empty after an apply');
-  // typing in the box, then a control moves: the typing stays
-  f.value = 'half-typed'; f.dispatchEvent(new r.win.Event('input', { bubbles: true }));
-  r.q('.forge-mix-weight').value = '0.2'; r.q('.forge-mix-weight').dispatchEvent(new r.win.Event('input', { bubbles: true })); await flush();
-  assert.equal(r.q('.forge-prompt-box-text').value, 'half-typed');
-  const conflict = r.q('.forge-prompt-box-conflict'); assert.ok(conflict === null || conflict.style.display === 'none', '2026-11-19-0980 (deliberate): the composer shows nothing of the Description, so a control that changes it never conflicts with what is typed');
 });
 
-test('the Path switch of a mix writes the path sentence and the box follows; a vote sentence typed in the box switches the controls back to Vote', async () => {
-  const r = rig();
-  await r.handle.load(); await flush(); await r.ctl.inspect(PATH); await flush();
-  r.q('.forge-mix-mode').value = 'path'; r.q('.forge-mix-mode').dispatchEvent(new r.win.Event('change', { bubbles: true })); await flush();
-  assert.match(extractDescription(r.files.get(PATH)!), /as a path, in musical order/);       // 2026-11-19-0980 (deliberate): the head line of the list says it (the composer shows nothing of the list)
-  const f = r.q('.forge-prompt-box-text');
-  f.value = 'Mix [[bar_005]] and [[bar_006]], 50 percent [[bar_005]], as a vote.'; f.dispatchEvent(new r.win.Event('input', { bubbles: true }));
-  for (let n = 0; n < 2; n++) { f.dispatchEvent(new r.win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await flush(); }                  // 2026-11-17-2001: the first Enter previews, the second applies
-  assert.equal(r.q('.forge-mix-mode').value, 'vote', 'the Mode select shows Vote again');
-});
+// 2026-12-04-1099: the test of the mix strip's Path switch went with the strip (a code-only switch put it on the page); a sentence typed in the box is applied in the test above.
 
-test('a tab that rebuilds itself for a new kind of note (a mix hand-edited into a morph) puts its new strip AFTER the box and the box goes back to being last', async () => {
+test('a tab that rebuilds itself for a new kind of note (a mix hand-edited into a morph) keeps ONE box, and the box is still last (2026-12-04-1099: no strip is built any more)', async () => {
   const r = rig();
   await r.handle.load(); await flush(); await r.ctl.inspect(PATH); await flush();
   r.files.set(PATH, noteContentFor('phrase_002', { kind: 'morph', a: 'bar_005', b: 'bar_006', bars: 5, order: 'musical', seed: 0 }));
   r.handle.noteModified(PATH); r.ctl.modified(PATH); await flush(); await flush();
-  assert.ok(r.q('.forge-morph-controls'), 'the premise: the tab now shows a morph strip');
+  assert.equal(r.handle.kind(), 'morph', 'the premise: the tab now shows a morph');
   assert.equal(r.parent.querySelectorAll('.forge-prompt-box').length, 1, 'one box');
   assert.equal(r.q('.forge-prompt-box').nextElementSibling, r.q('.forge-composer-error'), 'and it is still the last thing in the panel (2026-11-13-1214)');
   assert.equal(r.parent.lastElementChild.lastElementChild, r.q('.forge-composer-error'));

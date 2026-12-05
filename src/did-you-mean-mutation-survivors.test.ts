@@ -30,7 +30,7 @@ function rigPorts(avail: number, fail = 0) {
     canStep: (path, which) => { log.push(`can ${path} ${which}`); return left > 0; },
     step: async (path, which) => { n++; log.push(`step ${path} ${which}`); if (n === fail) return { ok: false, message: `step ${n} failed` }; left--; return { ok: true, message: 'ok' }; },
     say: (path, kind, message) => { log.push(`say ${path} ${kind} ${JSON.stringify(message)}`); },
-    note: (path, message) => { log.push(`note ${path} ${JSON.stringify(message)}`); },
+    // 2026-12-04-1099: the `note` port (the line under the card) is gone: the plugin never let it draw for a person (showBoxStatus answered with the legacy switch, off)
     pb: (line) => { log.push(`pb ${JSON.stringify(line)}`); },
   };
   return { p, log, steps: () => log.filter((l) => l.startsWith('step ')).length };
@@ -52,15 +52,15 @@ test('previewTyped: Undo and Redo (any form that reads) are a proposal applied a
   assert.deepEqual(previewTyped('phrases/p.md', 'redo two', r.p), { ok: true, proposal: { description: 'Redo', via: 'grammar', now: true } });
   assert.deepEqual(r.log, [], 'the preview writes and says nothing');
 });
-test('previewTyped: a refusal returns the words and says them in the console, the dialog and under the card, exactly', () => {
+test('previewTyped: a refusal returns the words and says them in the console and the dialog, exactly (2026-12-04-1099: no longer under the card)', () => {
   // 2026-11-20-1002 mutation survivor: src/typed-step-core.ts:48 (refused: pb, say, note, return) and :53 eq-flip#2/empty-string#2 ('refused')
   const r = rigPorts(1);
   const res = previewTyped('bars/b.md', 'Undo the delete', r.p);
   assert.deepEqual(res, { ok: false, message: `Refused: ${REFUSAL_UNDO}` });
-  assert.deepEqual(r.log, [`pb ${JSON.stringify(`step refused: ${REFUSAL_UNDO}`)}`, `say bars/b.md refused ${JSON.stringify(REFUSAL_UNDO)}`, `note bars/b.md ${JSON.stringify(`Refused: ${REFUSAL_UNDO}`)}`]);
+  assert.deepEqual(r.log, [`pb ${JSON.stringify(`step refused: ${REFUSAL_UNDO}`)}`, `say bars/b.md refused ${JSON.stringify(REFUSAL_UNDO)}`]);
   const r2 = rigPorts(1);
   assert.deepEqual(previewTyped('p', 'Undo. Undo.', r2.p), { ok: false, message: 'Refused: Undo and Redo have to be on their own: empty the box, then write Undo (or Redo) by itself.' });
-  assert.equal(r2.log.length, 3);
+  assert.equal(r2.log.length, 2, 'the console and the dialog (2026-12-04-1099: the line under the card went with its port)');
   const r3 = rigPorts(1);
   assert.deepEqual(previewTyped('p', 'Redo please', r3.p), { ok: false, message: `Refused: Redo takes only a number: write ${FORMS_REDO}.` });
 });
@@ -85,7 +85,7 @@ test('applyTyped: a refusal is returned, said (console, dialog, card) once, and 
   const r = rigPorts(5);
   const res = await applyTyped('p.md', 'Undo 101', true, r.p)!;
   assert.deepEqual(res, { ok: false, message: 'Refused: Undo takes up to 100 at a time.' });
-  assert.deepEqual(r.log, [`pb ${JSON.stringify('step refused: Undo takes up to 100 at a time.')}`, `say p.md refused ${JSON.stringify('Undo takes up to 100 at a time.')}`, `note p.md ${JSON.stringify('Refused: Undo takes up to 100 at a time.')}`]);
+  assert.deepEqual(r.log, [`pb ${JSON.stringify('step refused: Undo takes up to 100 at a time.')}`, `say p.md refused ${JSON.stringify('Undo takes up to 100 at a time.')}`]);
   assert.equal(MAX_STEPS, 100);
 });
 
@@ -123,16 +123,16 @@ test('applyTyped: nothing to undo or redo is said in words, in the dialog and un
   for (const [text, which, count] of [['Undo', 'undo', 1], ['Redo', 'redo', 1], ['Undo 3', 'undo', 3], ['Redo two', 'redo', 2]] as const) {
     const r = rigPorts(0); const res = await applyTyped('p.md', text, true, r.p)!;
     assert.deepEqual(res, { ok: true, disk: '' }, text);
-    assert.deepEqual(r.log, [`can p.md ${which}`, `pb ${JSON.stringify(`typed ${which}: 0 of ${count}`)}`, `say p.md notice ${JSON.stringify(`There is nothing to ${which}.`)}`, `note p.md ${JSON.stringify(`There is nothing to ${which}.`)}`], text);
+    assert.deepEqual(r.log, [`can p.md ${which}`, `pb ${JSON.stringify(`typed ${which}: 0 of ${count}`)}`, `say p.md notice ${JSON.stringify(`There is nothing to ${which}.`)}`], text);
   }
 });
 test('applyTyped: a step that fails ends it: its words go under the card, the result is not ok, nothing is summed up', async () => {
   // 2026-11-20-1002 mutation survivor: src/typed-step-core.ts:67 if-false#1, if-true#1, drop-not#1, drop-statement#1, early-return#1, bool-flip#1
   const r = rigPorts(5, 2); const res = await applyTyped('p.md', 'Undo 3', true, r.p)!;
   assert.deepEqual(res, { ok: false, message: 'step 2 failed' });
-  assert.deepEqual(r.log, ['can p.md undo', 'step p.md undo', 'can p.md undo', 'step p.md undo', `note p.md ${JSON.stringify('step 2 failed')}`]);
+  assert.deepEqual(r.log, ['can p.md undo', 'step p.md undo', 'can p.md undo', 'step p.md undo']);
   const f1 = rigPorts(5, 1); assert.deepEqual(await applyTyped('p.md', 'Redo', true, f1.p)!, { ok: false, message: 'step 1 failed' });
-  assert.deepEqual(f1.log, ['can p.md redo', 'step p.md redo', `note p.md ${JSON.stringify('step 1 failed')}`]);
+  assert.deepEqual(f1.log, ['can p.md redo', 'step p.md redo']);
 });
 
 test('readStepText: the refusals and counts, exact (Undo 0/1/100/101, the number words one..ten and eleven, the lone-sentence rule)', () => {
@@ -306,7 +306,7 @@ test('applyFromBox of a typed Undo (no preview before it): the typed word is sai
   const r = rig(); await r.ready();
   assert.deepEqual(await r.ctl.applyFromBox(PH, 'Undo'), { ok: true, disk: '' });
   assert.deepEqual(r.texts(), ['you: Undo', 'notice: There is nothing to undo.']);
-  assert.equal((r.el.querySelector('.forge-composer-error') as HTMLElement).textContent, 'There is nothing to undo.');
+  assert.equal((r.el.querySelector('.forge-composer-error') as HTMLElement).textContent, '', '2026-12-04-1099: the dialog says it, not the line under the card');
   await r.ctl.applyFromBox(PH, 'Redo 2'); assert.equal(r.texts().at(-1), 'notice: There is nothing to redo.');
   await r.ctl.applyFromBox(PH, EXTEND); await r.ctl.applyFromBox(PH, 'Keep bars 1 to 3.'); await r.ctl.applyFromBox(PH, 'Delete bar 2.');
   const w = r.writes.length;
@@ -428,9 +428,9 @@ export class Setting { constructor() { const rec = { name: '', desc: '', toggle:
 // E. the bar's list controller (bar-list-controller.ts), on its own ports: the dialog events it says, exactly (the runner's map names no test for it: these are its direct tests)
 // ================================================================================================================================================================================================
 function barRig(start: string = PLAYGROUND_BARS['bar_001']) {
-  let note = start; const said: unknown[] = []; const boxNotes: Array<string | null> = []; const pbs: string[] = [];
-  const bar = createBarList({ proc: async (_p, fn) => { note = fn(note); }, say: (_p, ev) => { said.push(ev); }, pb: (l) => { pbs.push(l); }, pbWarn() {}, trace() {}, setBoxNote: (_p, m) => { boxNotes.push(m); }, endSuggestion() {}, basename: (p) => p });
-  return { bar, said, boxNotes, pbs, note: () => note };
+  let note = start; const said: unknown[] = []; const pbs: string[] = [];
+  const bar = createBarList({ proc: async (_p, fn) => { note = fn(note); }, say: (_p, ev) => { said.push(ev); }, pb: (l) => { pbs.push(l); }, pbWarn() {}, trace() {}, endSuggestion() {}, basename: (p) => p });
+  return { bar, said, pbs, note: () => note };
 }
 test('bar appendBar: a loud line says "applied" with its count of lines; instant adds what it replaces; a take-back says what it takes back; a quiet gesture says nothing', async () => {
   // 2026-11-20-1002 mutation survivor: src/bar-list-controller.ts:127-130 (the instant words, uncovered by the runner's pool)
@@ -467,17 +467,16 @@ test('bar previewBar: a sentence the grammar cannot read gets "Did you mean" whe
   // 2026-11-20-1002 mutation survivor: src/bar-list-controller.ts:146-149 (offerRepair in the bar, the rejected line and the box note)
   const r = barRig(); const res = await r.bar.previewBar('b.md', 'Clera kick.', r.note());
   assert.deepEqual(res, { ok: true, proposal: { description: 'Clear kick.', via: 'grammar', instead: 'Clear kick.' } });
-  assert.deepEqual(r.said, [{ type: 'suggestion', description: 'Clear kick.', recipe: '', via: 'repair', question: 'Did you mean: Clear kick?' }]); assert.deepEqual(r.boxNotes, []);
+  assert.deepEqual(r.said, [{ type: 'suggestion', description: 'Clear kick.', recipe: '', via: 'repair', question: 'Did you mean: Clear kick?' }]);
   const n = barRig(); const bad = await n.bar.previewBar('b.md', 'Banana split.', n.note());
   assert.equal(bad.ok, false); assert.equal(n.said.length, 1); assert.equal((n.said[0] as { type: string }).type, 'rejected'); assert.match((bad as { message: string }).message, /^The grammar did not accept this sentence \(line 1, column \d+: /);
-  assert.deepEqual(n.boxNotes, [(bad as { message: string }).message]);
   const nb = barRig('---\ntype: note\n---\nno fence here'); const none = await nb.bar.previewBar('b.md', 'Set the tempo to 96.', nb.note());
   assert.deepEqual(none, { ok: false, message: 'This note is not a bar the Beat Box can read.' }); assert.deepEqual(nb.said, [{ type: 'notice', message: 'This note is not a bar the Beat Box can read.' }]);
 });
 test('bar applyBar: the words of an apply that is not instant are the two-Enter ones; instant says "applied" with its `instant` mark; the box says "Applied."', async () => {
   // 2026-11-20-1002 mutation survivor: src/bar-list-controller.ts:162-163 (applyBar's instant default and its pass-through)
   const a = barRig(); assert.deepEqual(await a.bar.applyBar('b.md', 'Set the tempo to 96.'), { ok: true, disk: '' });
-  assert.deepEqual(a.said, [{ type: 'applied', change: '1 line', description: 'Set the tempo to 96.' }]); assert.equal(a.boxNotes.at(-1), 'Applied.');
+  assert.deepEqual(a.said, [{ type: 'applied', change: '1 line', description: 'Set the tempo to 96.' }]);
   const b = barRig(); await b.bar.applyBar('b.md', 'Set the tempo to 96.', true);
   assert.deepEqual(b.said, [{ type: 'applied', change: '1 line', description: 'Set the tempo to 96.', instant: { replaces: '' } }]);
 });
@@ -494,5 +493,5 @@ test('bar: several lines replaced or taken back are told joined with one space; 
   const p = barRig(); await p.bar.appendBar('b.md', 'Set the tempo to 96. Set the swing to 20 percent.', { loud: true });
   assert.deepEqual(p.said, [{ type: 'applied', change: '2 lines', description: 'Set the tempo to 96. Set the swing to 20 percent.' }]);
   const e = barRig(); const none = await e.bar.previewBar('b.md', '   ', e.note());
-  assert.deepEqual(none, { ok: false, message: 'There is no sentence to add.' }); assert.deepEqual(e.said, [{ type: 'notice', message: 'There is no sentence to add.' }]); assert.deepEqual(e.boxNotes, ['There is no sentence to add.']);
+  assert.deepEqual(none, { ok: false, message: 'There is no sentence to add.' }); assert.deepEqual(e.said, [{ type: 'notice', message: 'There is no sentence to add.' }]);
 });

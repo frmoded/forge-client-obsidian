@@ -372,11 +372,11 @@ test('Redo 2 puts back up to that many; a bare Redo one', async () => {
   r.type('Redo 2'); await r.enter(); assert.equal(r.list().length, 2); assert.equal(r.last(), 'Redid 2 sentences.');
   r.type('Redo'); await r.enter(); assert.equal(r.list().length, 3);
 });
-test('nothing to undo or redo is said in words (the dialog and the line under the card); nothing is written; the composer is empty', async () => {
+test('nothing to undo or redo is said in words in the dialog; nothing is written; the composer is empty (2026-12-04-1099: the line under the card that also said it was the status line a person never had: the plugin answered showBoxStatus with the legacy switch, off; it is gone)', async () => {
   const r = rig(); await r.ready();
   r.type('Undo'); await r.enter(); assert.equal(r.last(), 'There is nothing to undo.'); assert.deepEqual(r.writes, []); assert.ok(empty(r));
   r.type('Redo'); await r.enter(); assert.equal(r.last(), 'There is nothing to redo.'); assert.deepEqual(r.writes, []);
-  assert.equal((el(r).querySelector('.forge-composer-error') as HTMLElement).textContent, 'There is nothing to redo.');
+  assert.equal((el(r).querySelector('.forge-composer-error') as HTMLElement).textContent, '', 'the dialog says it; the line under the card does not');
 });
 const el = (r: Rig): HTMLElement => r.el;
 test('a fresh duplicate is taken back to the trash by a typed Undo (0992a), and the next Undo reaches the list', async () => {

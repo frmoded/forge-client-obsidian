@@ -29,7 +29,7 @@ const FOLLOWED = '[forge-custom] phrase_001: the links and the stamp follow its 
 const HELD = '[forge-description] held phrase_001: the Description was edited, Forge applies it';
 const UNREADABLE = 'make it longer please and slower';
 
-function rig(opts: { start?: string; tab?: boolean; forgeWaits?: boolean; answers?: unknown[] } = {}) {
+function rig(opts: { start?: string; tab?: boolean; answers?: unknown[] } = {}) {
   const store = new Map<string, string>([[PATH, opts.start ?? START()]]);
   let now = 0; const timers: Array<{ id: number; at: number; fn: () => void }> = []; let ids = 0;
   const writes: string[] = [], lines: string[] = [], sent: any[] = [];
@@ -47,7 +47,6 @@ function rig(opts: { start?: string; tab?: boolean; forgeWaits?: boolean; answer
     trace: (l) => lines.push(l), panes: () => [{ path: PATH, contentEl: el, ...(opts.tab ? { tab: true } : {}) }], dialogStore: dialog,
     askPlan: async (payload: unknown) => { sent.push(JSON.parse(JSON.stringify(payload))); return answers.shift() as { status: number; json: unknown }; }, configured: () => true,
     confirm: async () => true,
-    ...(opts.forgeWaits ? { descriptionAtOnce: () => false } : {}),
   };
   const ctl = createDescriptionController(ports);
   const settle = async () => { for (let i = 0; i < 80; i++) await Promise.resolve(); await new Promise((r) => setTimeout(r, 0)); for (let i = 0; i < 80; i++) await Promise.resolve(); };
@@ -176,7 +175,7 @@ test('1047 Forge over a hand-edited Recipe says `Forged.` in the dialog; its und
 });
 
 test('1047 after the undo of a Forge the pending Description edit it brings back is said to be held again (even when the editor had been there and back meanwhile)', async () => {
-  const r = rig({ forgeWaits: true });
+  const r = rig()          /* 2026-12-04-1099: music always waits for Forge now (the descriptionAtOnce port is gone) */;
   const pending = editDesc(r.store.get(PATH)!, '8 bars', '6 bars');
   r.store.set(PATH, pending); await r.touch();
   assert.equal((await r.ctl.forge(PATH)).ok, true); await r.settle();
@@ -222,7 +221,7 @@ test('1047 after a Restore (reset) the undo of the Forge before it is gone: undo
 });
 
 test('1047 after a Restore (reset) what is on disk is said afresh: a held Description edit and a sentence the grammar rejects are each traced again', async () => {
-  const held = rig({ forgeWaits: true });
+  const held = rig()          /* 2026-12-04-1099: music always waits for Forge now (the descriptionAtOnce port is gone) */;
   held.store.set(PATH, editDesc(held.store.get(PATH)!, '8 bars', '6 bars')); await held.touch();
   assert.equal(held.lines.filter((l) => l === HELD).length, 1);
   await held.ctl.reset(PATH); await held.touch();

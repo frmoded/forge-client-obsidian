@@ -380,31 +380,25 @@ for (const edition of ['lean', 'music'] as const) {
     } finally { w.done(); }
   });
 
-  test(`[${edition}] the strip's hooks on the REAL PhraseView: a chip click sends the pair's notes pane to that note (a missing note is ONE Notice, handled); without a pair the answer is false; the person navigating the notes pane is heard once, the Score's own show is not echoed`, async () => {
+  test(`[${edition}] the notes-pane hook on the REAL PhraseView: the person navigating the notes pane is heard once, nothing is heard while the pane stays put (2026-12-04-1099: the strip's chip click, \`goto\`, went with the strip; this half a person still has: the pane's note lights the bars it made)`, async () => {
     const w = await world(SCORE_FIRST_TOML);
-    const savedConstructed = (globalThis as any).__shimConstructed; (globalThis as any).__shimConstructed = [];
     try {
       const score = w.makeLeaf(); const view = w.phraseTab(score); w.setActive({ phrase: view });
-      assert.equal(typeof view.structure?.goto, 'function', 'the view was given the strip hooks');
-      assert.equal(await view.structure.goto(score, 'bars/bar_008'), false, 'no pair yet: the tab opens the note itself');
+      assert.equal(typeof view.structure?.onNotesNavigated, 'function', 'the view was given the notes-pane hook');
+      assert.equal(view.structure.goto, undefined, 'and no chip hook (the strip is gone)');
       await w.run();
       const notes = [...w.leaves].find((l) => l !== score)!;
-      assert.equal(await view.structure.goto(score, 'bars/bar_008'), true);
-      assert.equal(notes.states.at(-1).state.file, 'bars/bar_008.md');
-      assert.equal(await view.structure.goto(score, 'notes/missing'), true, 'a note that is not there is handled with a Notice');
-      const notices = ((globalThis as any).__shimConstructed as Array<[string, unknown[]]>).filter(([n]) => n === 'Notice').map(([, a]) => String(a[0]));
-      assert.deepEqual(notices, ['Could not open notes/missing: that note is not in this vault.']);
-      assert.equal(notes.states.at(-1).state.file, 'bars/bar_008.md', 'the pane stayed where it was');
       const heard: string[] = [];
       view.structure.onNotesNavigated(score, (p: string) => heard.push(p));
       await w.fire('file-open', 'active-leaf-change', 'layout-change');
-      assert.deepEqual(heard, [], 'the Score moved the pane: no echo');
+      assert.deepEqual(heard, [], 'the pane did not move: nothing heard');
       notes.view = { getViewType: () => 'markdown', file: Object.assign(new real.TFile(), { path: 'bars/bar_007.md', extension: 'md', basename: 'bar_007' }) };   // the person clicked [[bar_007]] in the Recipe
       await w.fire('file-open'); await w.fire('layout-change');
       assert.deepEqual(heard, ['bars/bar_007.md'], 'heard once');
       assert.deepEqual(w.log.errors, []);
-    } finally { (globalThis as any).__shimConstructed = savedConstructed; w.done(); }
+    } finally { w.done(); }
   });
+
 
   test(`[${edition}] 2026-11-05-1189: a bar's tab (Beat Box AND Score) has NO "used by" strip, however many phrases use the bar and however often the workspace moves; the strip is still on the phrase tab (it is mounted by the phrase view, not from here)`, async () => {
     // (this was the 2026-10-26-1270 test "a bar's tab shows the phrases that use it as chips above it"; the driver asked for the strip to go off the bar's tabs - R1 of 1189. The chips of a PHRASE tab are pinned in phrase-lineage-dom.test.ts.)
@@ -504,19 +498,7 @@ for (const edition of ['lean', 'music'] as const) {
     } finally { w.done(); }
   });
 
-  test(`[${edition}] the arrangement tab's strip hooks: a chip click sends the pair's notes pane to that note (false without a pair: the tab opens the note itself)`, async () => {
-    const w = await world(SCORE_FIRST_TOML);
-    try {
-      const score = w.makeLeaf(); const view = w.arrangementTab(score); w.setActive({ arrangement: view });
-      assert.equal(typeof view.structure?.goto, 'function', 'the view was given the strip hooks');
-      assert.equal(await view.structure.goto(score, 'kits/rock'), false, 'no pair yet');
-      await w.run();
-      const notes = [...w.leaves].find((l) => l !== score)!;
-      assert.equal(await view.structure.goto(score, 'phrases/phrase_003'), true);
-      assert.equal(notes.states.at(-1).state.file, 'phrases/phrase_003.md');
-      assert.deepEqual(w.log.errors, []);
-    } finally { w.done(); }
-  });
+  // 2026-12-04-1099: the arrangement tab's chip-click test (`goto`) went with its strip (a code-only switch put it on the page).
 
   // ---- 2026-10-30-1010 (0900 item (d)): "New phrase from a sentence" while a pair is open --------------------------------------------------------------------------------------------------------
   /** The sentence dialog on the pair world: a vault with a bar and a phrase that records what is created, the dialog's Modal stand-in, and /plan answered with an extend of bar_005 to 8 bars. */
@@ -691,11 +673,11 @@ for (const edition of ['lean', 'music'] as const) {
     assert.match(code('main.ts'), /markRhythmText: \(leaf, path\) => \{ this\.rhythmEdit\?\.markAsText\(leaf, path\); \}/);
   });
 
-  test(`[${edition}] MECHANISM PIN 2026-10-29-0830 (if the design moves this SHOULD go red — reassess, do not just rewrite): the arrangement tab draws its strip from its own note and sends a chip to the pair through the SAME hooks as a phrase tab; the command finds the tab from the active view`, () => {
+  test(`[${edition}] MECHANISM PIN 2026-10-29-0830 (if the design moves this SHOULD go red — reassess, do not just rewrite): the arrangement tab hears the pair's notes pane through the SAME hooks as a phrase tab (2026-12-04-1099: its strip and chips are gone); the command finds the tab from the active view`, () => {
     const ka = code('kits-arrangements.ts');
-    assert.match(ka, /this\.strip = mountArrangementStrip\(uiFlags\(\)\.showSourceChips \? this\.contentEl : this\.contentEl\.ownerDocument\.createElement\('div'\), \{ goto: \(noteId\) => structure\.goto\(leaf, noteId\), openNote, onHover: [^\n]*\}\);\s*\n\s*this\.strip\.show\(text\);/);       // 2026-10-30-1000, deliberate: + the hover that lights the rows of a kit or phrase
-    // 2026-10-31-1110 (reassessed, deliberate): the chips are redrawn with the sentence and the controls, and the Score follows: at once when nothing plays, else after the debounce
-    assert.match(ka, /this\.strip\?\.show\(text\);\s*\n[^\n]*\n[^\n]*this\.area\?\.update\(text\);/, 'a change to the note redraws the chips with the Score');
+    assert.doesNotMatch(ka, /mountArrangementStrip|this\.strip\b/, '2026-12-04-1099: the arrangement tab has no strip (it was behind a code-only switch); the notes pane still lights its rows');
+    assert.match(ka, /structure\.onNotesNavigated\(leaf, \(notesPath\) => \{/);
+    assert.match(ka, /this\.paintHeader\(text\);[\s\S]{0,400}?this\.area\?\.update\(text\);/, 'a change to the note redraws the sentence with the Score');
     assert.match(ka, /new ArrangementView\(leaf, opts\.plan, opts\.structure, opts\.openNote, opts\.onPin, opts\.onJson, opts\.prepare\)/);       // 2026-10-30-1000, deliberate: + the pin hook of a phrase tab; 2026-11-19-0990 (deliberate): + the "Open as Forge note" mark of the default-view router and the prepare hook (a note with no cache gets it before it is drawn): the pin hook is still the view's fifth argument
     const sf = code('score-first.ts');
     assert.match(sf, /registerKitsAndArrangements\(plugin, \{ plan, scoreFirst: \(\) => scoreFirst, structure: structureHooks, openNote, onPin: \(l, pin\) => \{ void linker\.pinned\(l, pin\); \}, onJson: \(l, path\) => router\.setMark\(l, path, 'markdown'\), prepare: prepareScoreNote \}\);/);       // 2026-11-19-0990 (deliberate): + onJson and prepare

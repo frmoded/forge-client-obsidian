@@ -59,7 +59,7 @@ test('the phrase_001 shape (a derived Recipe and Python cache, the Description e
   assert.equal(st.kind, 'rejected');
 });
 
-test('URL and token set: Apply logs every decision in order, says "Asking..." under the box, sends ONE request, and ends on the service answered line with a preview', async () => {
+test('URL and token set: Apply logs every decision in order, says "Asking..." under the box, sends ONE request, and ends on a preview in the dialog', async () => {
   const r = plugin({ url: 'https://example.test', token: 'x'.repeat(10) });
   const b = await open(r);
   type(b, SENTENCE);
@@ -77,13 +77,13 @@ test('URL and token set: Apply logs every decision in order, says "Asking..." un
   assert.deepEqual(mounted(r.info), ['[forge-promptbox] box mounted: phrase_001 family=phrase askPlan=present configured=true'], 'the first line on opening the tab: this build is live and the gate says what Apply will do');
   assert.ok(r.info.some((l) => l === '[forge-description] asking the service about phrase_001'));
   assert.ok(r.info.some((l) => l.startsWith('[forge-description] asked the service about phrase_001 -> extend')));
-  assert.equal(b.state(), 'The service answered: the suggestion is in the dialog.');
+  assert.equal(b.state(), '', 'no line under the box (2026-12-04-1099: the status line that said "The service answered" was never on a person\'s page and is gone): the dialog says it');
   assert.equal(r.el.querySelector('.forge-chat-msg[data-kind="suggestion"] .forge-chat-chosen')!.textContent, 'Press Enter to apply, Esc to discard', 'the preview is in the dialog (2026-11-13-1214: no longer the strip)');
   assert.equal(r.store.get(PATH), noteContentFor('phrase_001', EXTEND), 'nothing written: the second Enter applies');
   for (const l of [...r.info, ...r.warn]) assert.ok(!/x{10}|example\.test/.test(l), 'no token and no URL in any line');
 });
 
-test('while the request is out the status line says "Asking the sentence service...", and when it answers, the answer', async () => {
+test('while the request is out the status line says "Asking the sentence service...", and when it answers, the answer is in the dialog', async () => {
   let release!: () => void; const hold = new Promise<void>((ok) => { release = ok; });
   const r = plugin({ url: 'https://example.test', token: 'tok-tok-tok', hold });
   const b = await open(r);
@@ -92,7 +92,7 @@ test('while the request is out the status line says "Asking the sentence service
   assert.equal(b.working(), 'Asking the sentence service...');
   assert.equal(r.sent.length, 1);
   release(); await settle();
-  assert.equal(b.state(), 'The service answered: the suggestion is in the dialog.');
+  assert.ok(r.el.querySelector('.forge-chat-msg[data-kind="suggestion"]'), 'when it answers, the answer is in the dialog (2026-12-04-1099: the status line that said so is gone)');
 });
 
 test('the service REFUSES: the status line says so, with its message', async () => {

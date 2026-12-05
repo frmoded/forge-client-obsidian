@@ -20,7 +20,6 @@ function rig(phrase: object) {
   let handle: ReturnType<typeof mountPhrase>;
   const ports: PhraseMountPorts = {
     path: PATH, title: 'phrase_001', plan: 'score', initial: files.get(PATH),
-    listBars: () => ['bar_005', 'bar_009'],
     inspector: { openNote: () => {} },
     readNote: async (p) => { const t = files.get(p); if (t === undefined) throw new Error('File not found'); return t; },
     writePhrase: async (params) => {
@@ -39,28 +38,28 @@ function rig(phrase: object) {
   handle = mountPhrase(parent, ports);
   const q = (sel: string) => parent.querySelector(sel) as any;
   const change = async (sel: string, value: string) => { const el = q(sel); el.value = value; el.dispatchEvent(new win.Event('change', { bubbles: true })); await flush(); await new Promise((r) => setTimeout(r, 400)); await flush(); };
-  return { handle, files, computes, q, change };
+  const handEdit = async (json: object) => { files.set(PATH, note(json)); handle.noteModified(PATH); await flush(); await new Promise((r) => setTimeout(r, 400)); await flush(); };
+  return { handle, files, computes, q, change, handEdit };
 }
 const status = (r: ReturnType<typeof rig>) => r.q('.forge-rhythm-edit-score-status').textContent as string;
 const load = async (r: ReturnType<typeof rig>) => { await r.handle.load(); await flush(); await new Promise((x) => setTimeout(x, 400)); await flush(); };
 
-test('an extend phrase with a fork past Bars: the refusal names the way out, the strip stays enabled showing the note\'s Bars, nothing is drawn, and raising Bars brings the Score back with the fork kept', async () => {
-  const r = rig({ kind: 'extend', source: 'bar_005', bars: 4, style: 'repeat_with_fills', tempo_change_pct: 0, overrides: { '9': 'bars/bar_009' } });
+// 2026-12-04-1099: the strip (its Bars field, enabled or disabled) is gone, so the way out is a hand edit of the note, as it is for a person; the refusal and its words are the same.
+test('an extend phrase with a fork past Bars: the refusal names the way out, nothing is drawn, and a hand edit raising Bars brings the Score back with the fork kept', async () => {
+  const fork = { kind: 'extend', source: 'bar_005', style: 'repeat_with_fills', tempo_change_pct: 0, overrides: { '9': 'bars/bar_009' } };
+  const r = rig({ ...fork, bars: 4 });
   await load(r);
   assert.match(status(r), /^Phrase: overrides: "9" is not a bar of this phrase \(bars 1 to 4\); raise Bars, or remove the override with Revert to generated\./);
   assert.equal(r.computes.length, 0, 'the engine was not asked for a phrase that is refused');
-  for (const sel of ['.forge-phrase-bars', '.forge-phrase-style', '.forge-phrase-pct']) assert.equal(r.q(sel).disabled, false, `${sel} stays enabled`);
-  assert.equal(r.q('.forge-phrase-bars').value, '4');
-  await r.change('.forge-phrase-bars', '9');
+  await r.handEdit({ ...fork, bars: 9 });
   assert.equal(status(r), '', 'the refusal is gone');
-  assert.match(r.files.get(PATH)!, /"bars": 9/);
-  assert.match(r.files.get(PATH)!, /"9": "bars\/bar_009"/, 'the fork was carried through the write');
   assert.equal(r.computes.length, 1, 'the Score is asked for once the phrase is valid');
+  assert.equal(JSON.stringify(r.computes[0]).includes('bar_009'), true, `the fork reaches the engine: ${JSON.stringify(r.computes[0])}`);
 });
 
-test('other refusals of an extend phrase are what they were: every control disabled (a source that is not a bar name is not something the strip can fix)', async () => {
+test('other refusals of an extend phrase are what they were: a source that is not a bar name is refused, nothing is drawn', async () => {
   const r = rig({ kind: 'extend', source: 'not a bar', bars: 4, style: 'repeat_with_fills', tempo_change_pct: 0 });
   await load(r);
   assert.match(status(r), /source must be the name of a bar/);
-  assert.equal(r.q('.forge-phrase-bars').disabled, true);
+  assert.equal(r.computes.length, 0);
 });

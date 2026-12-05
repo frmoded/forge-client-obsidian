@@ -1,13 +1,11 @@
 // score_first M10 slice 1 (drain 2026-10-29-0820, design 4.10) - the Obsidian-coupled half of kits and arrangements: the arrangement tab (a Score drawn by the code that draws every phrase, nothing else on it), the two dialogs' Modal frames, and the commands **New kit**,
 // **New arrangement** and **Open arrangement as Score**. The decisions are in kit-core.ts / arrangement-core.ts / kit-arrangement-flow-core.ts, the dialogs' DOM in kit-dom.ts / arrangement-dom.ts, all unit-tested without Obsidian. Registered ONLY in a score-first vault
-// (score-first.ts calls this after its gate; the commands also ask the live answer when offered), so no other vault gets a command, a view or a byte of this (P3). 2026-10-29-0910: the tab's one write is the row of controls per kit (Mute, Solo, volume), which edits the note through the builders New arrangement uses. An arrangement is otherwise edited as its note.
+// (score-first.ts calls this after its gate; the commands also ask the live answer when offered), so no other vault gets a command, a view or a byte of this (P3). 2026-12-04-1099: the row of controls per kit (Mute, Solo, volume, 2026-10-29-0910) and the chips strip are gone with the code-only switches: an arrangement is edited by its Description.
 import { addQuietAction } from './sr-label-core.ts';
 import { addForgeAction } from './forge-button-core.ts';
 import { linkClickPort } from './bar-selection-bus.ts';
-import { uiFlags } from './ui-flags-core.ts';
 import { ICON_ARRANGEMENT } from './music-ribbon-core.ts';
 import { restoreNoteToLastCommit } from './restore-note-to-git.ts';
-import { handEditRefused, handEditStatusSettled } from './hand-edit-refusal-core.ts';
 import { EditableFileView, MarkdownView, Modal, Notice, TFile, type App, type Plugin, type WorkspaceLeaf } from 'obsidian';
 import { loggedNotice } from './logged-notice.ts';
 import { musicEdition } from './music-edition-selected.ts';
@@ -19,8 +17,8 @@ import { attachScoreArea, type ScoreArea } from './live-score-dom.ts';
 import { messageDelivery } from './score-first-messages-core.ts';
 import { SCORE_ZOOM_LEVELS, createZoomMemory } from './zoom-memory-core.ts';
 import { isFileExistsError, type ScorePanelPlan } from './score-first-core.ts';
-import { ALL_MUTED, ARRANGEMENT_VIEW_TYPE, applySettingsPatches, arrangementDescription, isArrangementPath, nothingPlays, produceArrangement, readArrangementNote, tempoRangeOf } from './arrangement-core.ts';
-import { ARRANGEMENT_INSPECTOR_HINT, ARRANGEMENT_ROW_ROLE, annotateArrangementPayload, arrangementLineageOf, chipsOfRow, pinStatusLine, readLineage, rowIdsPlayedBy, barsPlayedBy, type LineageBar } from './arrangement-nav-core.ts';
+import { ALL_MUTED, ARRANGEMENT_VIEW_TYPE, arrangementDescription, isArrangementPath, nothingPlays, produceArrangement, readArrangementNote, tempoRangeOf } from './arrangement-core.ts';
+import { ARRANGEMENT_INSPECTOR_HINT, ARRANGEMENT_ROW_ROLE, annotateArrangementPayload, arrangementLineageOf, pinStatusLine, readLineage, rowIdsPlayedBy, barsPlayedBy, type LineageBar } from './arrangement-nav-core.ts';
 import { ensureArrangementRows } from './arrangement-rows-dom.ts';
 import { litEvidence } from './structure-strip-core.ts';
 import { phraseNoteId } from './phrase-lineage-core.ts';
@@ -31,23 +29,16 @@ import { isKitPath } from './kit-core.ts';
 import { openNewNoteNameDialog } from './new-note-name-modal.ts';
 import { NEW_ARRANGEMENT_COMMAND_ID, NEW_ARRANGEMENT_COMMAND_NAME, NEW_KIT_COMMAND_ID, NEW_KIT_COMMAND_NAME, OPEN_ARRANGEMENT_COMMAND_ID, OPEN_ARRANGEMENT_COMMAND_NAME, createEmptyArrangement, createKit, newArrangementAvailable, newKitAvailable, openArrangementAvailable, type CreatePorts } from './kit-arrangement-flow-core.ts';
 import { mountKitDialog } from './kit-dom.ts';
-import { mountArrangementStrip, type ArrangementStrip } from './arrangement-strip-dom.ts';
-import { setControlsOff } from './custom-controls-off-dom.ts';
-import { isCustomNote } from './phrase-notes-core.ts';
 import { isEmptyNote } from './empty-note-core.ts';
 import { cacheWords, hasNoCacheFence } from './cache-fence-core.ts';
-import { mountArrangementControls, type ArrangementControls } from './arrangement-controls-dom.ts';
 import type { PhraseStructureHooks } from './phrase-view.ts';
 
 const stripLinks = (s: string): string => s.replace(/\[\[([^\]]+)\]\]/g, '$1');
 
 export class ArrangementView extends EditableFileView {
   private area: ScoreArea | null = null;
-  private strip: ArrangementStrip | null = null;
-  private controls: ArrangementControls | null = null;
   private headerEl: HTMLElement | null = null;
   private pinEl: HTMLElement | null = null;
-  private statusEl: HTMLElement | null = null;
   private readonly zoom = createZoomMemory(SCORE_ZOOM_LEVELS, 1.0);
   private disposed = false;
   /** 2026-10-30-1000 (slice 3): what the Score on screen is made of - the engine's lineage (which kit and phrase played each row of each bar), the rows the inspector can pin, the rows the notes pane's note lit, and the way to stop hearing the pane. */
@@ -56,7 +47,7 @@ export class ArrangementView extends EditableFileView {
   /** The note the pair's notes pane shows (a chip clicked, a link followed), or null: the rows of what it played stay lit until the next navigation, across redraws. */
   private notesNote: string | null = null;
   private stopListening: (() => void) | null = null;
-  /** 2026-10-31-1110: the note text the sentence above the strip was last written from, and the bpm range of the last Score drawn (the engine's, which the note cannot hold). */
+  /** 2026-10-31-1110: the note text the sentence under the Score was last written from, and the bpm range of the last Score drawn (the engine's, which the note cannot hold). */
   private shownText: string | { unreadable: string } | null = null;
   private tempo: { from: number; to: number } | null = null;
 
@@ -102,11 +93,8 @@ export class ArrangementView extends EditableFileView {
     this.pinEl = this.contentEl.createDiv({ cls: 'forge-arrangement-pin' });          // 2026-10-31-1110: which kit's row is pinned and which note the notes pane shows (empty = nothing pinned)
     // 2026-10-31-1135 (CCQA smoke 10, C2): the line is always IN the layout with its one line of height reserved (styles.css), empty or not - it used to be display:none until a row was pinned, and everything below jumped ~10 px when it appeared
     if (this.structure && this.openNote) {
-      const leaf = this.leaf, structure = this.structure, openNote = this.openNote;
-      // 2026-10-30-1000: hovering a chip lights the rows of that kit or phrase in the Score; with nothing hovered, the rows of the note the notes pane shows stay lit (a chip clicked, a link followed)
-      // 2026-11-15-2101: with the source chips off the strip is built and wired in a detached holder (hover and click still run), never put on the page
-      this.strip = mountArrangementStrip(uiFlags().showSourceChips ? this.contentEl : this.contentEl.ownerDocument.createElement('div'), { goto: (noteId) => structure.goto(leaf, noteId), openNote, onHover: (chip) => { this.light(chip ? rowIdsPlayedBy(this.lineage ?? [], chip.noteId) : this.litByNotes()); } });
-      this.strip.show(text);
+      const leaf = this.leaf, structure = this.structure;
+      // 2026-10-30-1000: the rows of the note the notes pane shows stay lit (a link followed, a row pinned) until the next navigation
       this.stopListening = structure.onNotesNavigated(leaf, (notesPath) => {
         const noteId = notesPath.replace(/\.md$/, '');
         this.notesNote = noteId;
@@ -114,13 +102,6 @@ export class ArrangementView extends EditableFileView {
         console.info(litEvidence(notesPath, barsPlayedBy(this.lineage ?? [], noteId)));
       });
     }
-    // the row per kit sits under the strip (2026-11-03-1155-93: all of it under the Score, which is first); a change goes out as one batch after a quiet moment and is written to the note (writeSettings), which redraws everything below
-    const flags = uiFlags();                           // 2026-11-15-1217: the two switches, read when the tab mounts
-    // the row per kit INPUTS (kit, volume, mute, solo): with the legacy controllers off it is built and wired in a detached holder, never put on the page
-    this.controls = mountArrangementControls(flags.showLegacyControllers ? this.contentEl : this.contentEl.ownerDocument.createElement('div'), { commit: (patches) => { void this.writeSettings(patches); }, trace: (line) => { console.info(line); }, setTimer: (fn, ms) => window.setTimeout(fn, ms), clearTimer: (h) => window.clearTimeout(h as number) });
-    this.statusEl = this.contentEl.createDiv({ cls: 'forge-phrase-status' });             // 2026-10-31-1120: a write the note refused says why here, as a phrase tab's strip does
-    this.statusEl.setAttribute('role', 'status');
-    this.showControls(text);
     const readNote = async (p: string): Promise<string> => {
       const f = this.app.vault.getAbstractFileByPath(p);
       if (!(f instanceof TFile)) throw new Error('File not found');
@@ -128,9 +109,9 @@ export class ArrangementView extends EditableFileView {
     };
     const arrangementNote = phraseNoteId(file.path);
     this.area = attachScoreArea(this.contentEl, this.plan, {
-      showInspector: flags.showInspector,
+      showInspector: false,                             // 2026-12-04-1099: the inspector runs (pin, hover, the notes pane, the pin line); its box is never on the page (the Beat Box keeps its box: the port stays)
       title: file.basename,
-      first: true,                                      // 2026-11-03-1155-93 (R6): the Score is the first thing in the tab; the sentence, the pin line, the strip and the controls go under it
+      first: true,                                      // 2026-11-03-1155-93 (R6): the Score is the first thing in the tab; the sentence and the pin line go under it
       markPending: true,                                // 2026-10-31-1110: a render takes seconds; the Score on screen is dimmed from the moment the note changes until the new one replaces it
       // 2026-10-30-1000 (slice 3): a click on a row of a bar pins it (the inspector shared with the phrase tabs, with the opt-in flags a score-first surface sets: P3), and the notes pane follows. Only with the hooks a pair needs.
       inspector: this.openNote ? {
@@ -145,7 +126,7 @@ export class ArrangementView extends EditableFileView {
         trace: (line) => { console.info(line); },
         pinLabel: (id, prov) => (prov.role === ARRANGEMENT_ROW_ROLE ? `bar ${String(prov.params.bar)}, ${String(prov.params.channel)}` : id),
         previewOnHover: true,
-        releaseOnEscapeFrom: this.contentEl,           // Esc from the row of controls or the strip lets go too (score-first surfaces only: P3)
+        releaseOnEscapeFrom: this.contentEl,           // Esc from anywhere in the tab lets go too (score-first surfaces only: P3)
         keepPinOnControls: true,                       // the player and zoom buttons do not release the pin
         copyClick: linkClickPort(() => this.file?.path),          // 2026-11-23-1023 (Part B): the composer holds text: a click on a bar writes the link of the note it comes from
         band: true,
@@ -154,7 +135,6 @@ export class ArrangementView extends EditableFileView {
         onPinned: (e) => {
           const pin = e ? pinnedNoteFor(e.prov) : null;
           this.onPin?.(this.leaf, pin);
-          this.strip?.emphasise(e ? chipsOfRow(e.prov) : null);
           this.paintPin(e ? pinStatusLine(e.prov) : null);
         },
       } : undefined,
@@ -204,7 +184,7 @@ export class ArrangementView extends EditableFileView {
     return read.ok === false ? `${file.basename}: ${cacheWords(read.message)}` : stripLinks(arrangementDescription(file.basename, read.value, tempo));
   }
 
-  /** 2026-10-31-1110 (CCQA smoke 9): THE one place the sentence above the strip is written. It is the CURRENT note's (settings, muted, solo), painted in the same step as the controls, whatever the Score is doing; the bpm range is
+  /** 2026-10-31-1110 (CCQA smoke 9): THE one place the sentence under the Score is written. It is the CURRENT note's (settings, muted, solo), painted whatever the Score is doing; the bpm range is
    *  the engine's, known only once a Score is drawn, so the last one stays until the next arrives. */
   private paintHeader(text: string | { unreadable: string }): void {
     const file = this.file;
@@ -222,19 +202,12 @@ export class ArrangementView extends EditableFileView {
     if (path === mine || isKitPath(path) || isPhrasePath(path) || path.startsWith('bars/')) {
       void this.readText(this.file!).then((text) => {
         if (this.disposed) return;
-        if (typeof text === 'string' && this.statusEl && handEditStatusSettled(this.statusEl.textContent ?? '', text)) this.statusEl.setText('');         // 2026-11-03-1155-8 (B): the refusal on the tab is not true any more
-        this.paintHeader(text); this.showControls(text); this.strip?.show(text);
+        this.paintHeader(text);
         // every kit muted is answered from the note alone: the message now, past the debounce and past a render still in flight
         const read = typeof text === 'string' ? readArrangementNote(text) : null;
         if (read !== null && read.ok && nothingPlays(read.value)) this.area?.refuse(text, ALL_MUTED); else this.area?.update(text);
       });
     }
-  }
-
-  private showControls(text: string | { unreadable: string }): void {
-    const read = typeof text === 'string' ? readArrangementNote(text) : null;
-    this.controls?.show(read !== null && read.ok ? read.value : null);
-    if (this.controls) setControlsOff(this.controls.el, typeof text === 'string' && isCustomNote(text));       // 2026-11-03-1160 (c): a CUSTOM note's controls are off (the writes were refused with the banner sentence; now they are not offered)
   }
 
   private paintPin(text: string | null): void {
@@ -263,44 +236,12 @@ export class ArrangementView extends EditableFileView {
     this.paintHeader(this.shownText);
   }
 
-  /** The controls' write: the changes, applied to the CURRENT text of the note in one atomic read-modify-write (the vault's `modify` then redraws this tab). The file is captured before the await (L59). */
-  async writeSettings(patches: Array<[number, { mute?: boolean; solo?: boolean; volume?: number }]>): Promise<void> {
-    const file = this.file;
-    if (!file || this.disposed || patches.length === 0) return;
-    let refused: string | null = null;
-    try {
-      await this.app.vault.process(file, (current) => {
-        const w = applySettingsPatches(current, file.basename, patches);
-        if (w.ok === false) { refused = w.message; return current; }
-        return w.changed ? w.text : current;
-      });
-    } catch (e) {
-      console.error('ArrangementView.writeSettings failed', e);
-      loggedNotice(`Arrangement: the change could not be written (${(e as Error)?.message ?? e}).`);
-      return;
-    }
-    if (this.disposed) return;
-    if (refused !== null) {
-      // 2026-10-31-1120: nothing was written, so no modify event will bring the buttons back: they go back to what the note says, and the sentence is on the tab
-      console.error('ArrangementView.writeSettings refused', refused);
-      handEditRefused(file.path, refused);                                   // 2026-11-03-1155-8 (A): a refusal for a hand edit makes the bar (Update from X / Revert) appear now
-      this.statusEl?.setText(refused);
-      this.showControls(await this.readText(file));
-      return;
-    }
-    this.statusEl?.setText('');
-  }
-
   private release(): void {
     this.disposed = true;
-    this.controls?.dispose();
-    this.controls = null;
-    this.headerEl = null; this.pinEl = null; this.statusEl = null;
+    this.headerEl = null; this.pinEl = null;
     this.stopAudio();
     this.area?.dispose();
     this.area = null;
-    this.strip?.dispose();
-    this.strip = null;
     this.stopListening?.();
     this.stopListening = null;
     this.lineage = null; this.rows = {}; this.notesNote = null; this.shownText = null; this.tempo = null;
@@ -343,7 +284,7 @@ export interface KitsArrangementsOptions {
   plan: ScorePanelPlan;
   /** The live answer to "is this vault score-first": asked each time a command is offered, so a forge.toml that stops declaring the profile turns the commands off at once. */
   scoreFirst(): boolean;
-  /** 2026-10-29-0830: the strip's hooks (the same as a phrase tab's) and the opener for a chip when the tab has no pair. */
+  /** 2026-10-29-0830: the pair's hooks (the same as a phrase tab's: the notes pane navigated) and the opener for a note when the tab has no pair. */
   structure: PhraseStructureHooks;
   openNote(noteId: string): void;
   /** 2026-10-30-1000: the note that made the row pinned in an arrangement's Score (null = let go), for the notes pane of its pair: the same hook a phrase tab has. */

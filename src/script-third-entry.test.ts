@@ -113,7 +113,7 @@ test('1023 F1 Forge with NOTHING pending replays the Description: if the note co
 });
 
 test('1023 F2 Forge on a PENDING Description edit is the 1018 button: the Description is applied (Recipe and Python follow), ONE undo entry gives the hand edit back', async () => {
-  const r = rig(); const a = r.pane(); r.ports.descriptionAtOnce = () => false; const redraws = withRedraw(r);
+  const r = rig(); const a = r.pane(); const redraws = withRedraw(r);
   const start = r.store.get(PATH)!;
   const edited = editDesc(start, '8 bars', '5 bars'); r.store.set(PATH, edited); await r.touch();
   assert.deepEqual(r.writes, [], 'waiting for Forge'); assert.deepEqual(labels(a), ['Forge', 'Revert']);
@@ -126,7 +126,7 @@ test('1023 F2 Forge on a PENDING Description edit is the 1018 button: the Descri
 });
 
 test('1023 F4 Forge on a Description the grammar cannot read, or on a note that is not a list note, writes nothing and says why; the strip stays as it was', async () => {
-  const r = rig(); const a = r.pane(); r.ports.descriptionAtOnce = () => false;
+  const r = rig(); const a = r.pane();
   const start = r.store.get(PATH)!;
   const bad = editDesc(start, '8 bars', 'eight lovely bars'); r.store.set(PATH, bad); await r.touch();
   const before = msg(a); assert.ok(before.length > 0);

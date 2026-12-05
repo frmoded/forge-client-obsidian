@@ -1,5 +1,6 @@
 // 2026-11-15-1217 - the music tabs after the driver's three requests: (1) the Score is engraved for the width of its pane and re-engraved when the pane's width changes (it wraps, the tab scrolls vertically); (2) the strips that INPUT a value and the notebooks are behind
-// SHOW_LEGACY_CONTROLLERS (off); (3) the "Where did this bar come from?" box is behind SHOW_INSPECTOR (off) while its pin / hover / highlight stay; (4) the status line under the prompt box is the legacy view. The whole-view default-off tests on the REAL wiring are in
+// SHOW_LEGACY_CONTROLLERS (off); (3) the "Where did this bar come from?" box is behind SHOW_INSPECTOR (off) while its pin / hover / highlight stay; (4) the status line under the prompt box is the legacy view. 2026-12-04-1099: (2), (3)
+// and (4) are no longer switches: the strips, the notebooks and the status line are gone, the music tabs pass showInspector: false. The whole-view default-off tests on the REAL wiring are in
 // score-first-order-wiring.test.ts; the strips' own tests mount them with the switch on (phrase-dom.test.ts and the rest, unchanged).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -7,7 +8,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { Window } from 'happy-dom';
 
-import { COMPOSER_AUTO_APPLY, DEFAULT_UI_FLAGS, PREVIEW_BEFORE_APPLYING, SHOW_INSPECTOR, SHOW_LEGACY_CONTROLLERS, SHOW_SOURCE_CHIPS, composerAutoApplyOf, readUiFlags, registerUiFlagsSource, uiFlags } from './ui-flags-core.ts';
+import { COMPOSER_AUTO_APPLY, DEFAULT_UI_FLAGS, PREVIEW_BEFORE_APPLYING, composerAutoApplyOf, readUiFlags, registerUiFlagsSource, uiFlags } from './ui-flags-core.ts';
 import { COMPACT_SCORE_INSET_PX, ENGRAVING_SCALE, FIT_PAGE_FACTOR, MIN_HOST_WIDTH_PX, VEROVIO_MIN_PAGE_WIDTH, pageWidthFor } from './host-width-core.ts';
 import { RELAYOUT_DEBOUNCE_MS, RELAYOUT_MIN_DELTA_PX, SCORE_HOST_CLASS, attachScoreArea, type ScoreAreaPorts } from './live-score-dom.ts';
 import { createDescriptionController, type DescriptionPorts } from './description-apply.ts';
@@ -17,10 +18,9 @@ import { RHYTHM_STARTER } from './new-note-core.ts';
 const ROOT = path.resolve(import.meta.dirname, '..');
 
 // ---- the two switches ---------------------------------------------------------------------------------------------------------------------------------------------------
-test('the three music-tab switches are OFF by default and the bar numbers (2026-11-16-0902) are ON, in the constants, in the defaults and in the settings object a fresh install has', () => {
-  assert.equal(SHOW_LEGACY_CONTROLLERS, false); assert.equal(SHOW_INSPECTOR, false); assert.equal(SHOW_SOURCE_CHIPS, false);
+test('the one music-tab flag left is `Preview before applying`, OFF by default, in the constants, in the defaults and in the settings object a fresh install has (2026-12-04-1099: the four code-only switches are gone)', () => {
   // 2026-11-20-1002 (deliberate): `composerAutoApply: false` (a sentence needs a second Enter) is now `previewBeforeApplying: false` (the sentence applies at once); MUSIC_COMPOSER_AUTO_APPLY is ON, the new setting `Preview before applying` is OFF
-  assert.deepEqual(DEFAULT_UI_FLAGS, { showLegacyControllers: false, showInspector: false, showSourceChips: false, previewBeforeApplying: false, forgeDescriptionAtOnce: false });          // 2026-11-23-1018 (deliberate): + `Forge Description edits at once`, OFF
+  assert.deepEqual(DEFAULT_UI_FLAGS, { previewBeforeApplying: false });          // 2026-12-04-1099 (deliberate): the four code-only switches went with the code they put on the page
   assert.equal(COMPOSER_AUTO_APPLY, true); assert.equal(PREVIEW_BEFORE_APPLYING, false); assert.equal(composerAutoApplyOf(DEFAULT_UI_FLAGS), true); assert.equal(composerAutoApplyOf({ ...DEFAULT_UI_FLAGS, previewBeforeApplying: true }), false);
   assert.deepEqual(uiFlags(), DEFAULT_UI_FLAGS, 'with no source registered a view gets the defaults');
   const settings = fs.readFileSync(path.join(ROOT, 'src/settings.ts'), 'utf8');
@@ -38,19 +38,19 @@ test('readUiFlags takes only a real boolean `previewBeforeApplying` from the set
 });
 test('the source: a registered source is asked at every call (a change takes effect when a tab mounts), a throwing source is the default, and null puts the default back', () => {
   let on = false;
-  registerUiFlagsSource(() => ({ showLegacyControllers: on, showInspector: on, showSourceChips: on, previewBeforeApplying: false, forgeDescriptionAtOnce: false }));
-  assert.equal(uiFlags().showLegacyControllers, false); on = true; assert.equal(uiFlags().showLegacyControllers, true);
+  registerUiFlagsSource(() => ({ previewBeforeApplying: on }));
+  assert.equal(uiFlags().previewBeforeApplying, false); on = true; assert.equal(uiFlags().previewBeforeApplying, true);
   registerUiFlagsSource(() => { throw new Error('boom'); }); assert.deepEqual(uiFlags(), DEFAULT_UI_FLAGS);
   registerUiFlagsSource(null); assert.deepEqual(uiFlags(), DEFAULT_UI_FLAGS);
 });
-test('WIRING: the Forge settings tab has the Preview before applying toggle, saved to the settings object; main.ts registers the source from it; the three views read the flags when they mount', () => {
+test('WIRING: the Forge settings tab has the Preview before applying toggle, saved to the settings object; main.ts registers the source from it; the three music tabs read no switch and keep the inspector\'s box off (2026-12-04-1099)', () => {
   const settings = fs.readFileSync(path.join(ROOT, 'src/settings.ts'), 'utf8');
   // 2026-12-03-1098: the three toggles of the strips, the inspector and the chips are gone (settings-prune-1098.test.ts)
   // 2026-11-20-1002: the setting `Preview before applying` (default OFF) lives in the SAME tab, saved to the settings object; score-first.ts hands the composer `composerAutoApplyOf(uiFlags())`, read at every Enter
   assert.match(settings, /setName\('Preview before applying'\)[\s\S]*?settings\.previewBeforeApplying = value/);
   assert.match(fs.readFileSync(path.join(ROOT, 'src/score-first.ts'), 'utf8'), /composerAutoApply: \(\) => composerAutoApplyOf\(uiFlags\(\)\)/);
   assert.match(fs.readFileSync(path.join(ROOT, 'src/main.ts'), 'utf8'), /registerUiFlagsSource\(\(\) => readUiFlags\(this\.settings\)\)/);
-  for (const f of ['phrase-view.ts', 'kits-arrangements.ts', 'compositions.ts']) assert.match(fs.readFileSync(path.join(ROOT, 'src', f), 'utf8'), /const flags = uiFlags\(\)/, f);
+  for (const f of ['phrase-view.ts', 'kits-arrangements.ts', 'compositions.ts']) { const t = fs.readFileSync(path.join(ROOT, 'src', f), 'utf8'); assert.match(t, /showInspector: false,/, f); assert.doesNotMatch(t, /uiFlags\(\)/, f); }
 });
 
 // ---- the Score engraved for its pane ---------------------------------------------------------------------------------------------------------------------------------------
@@ -160,7 +160,7 @@ function inspectorArea(showInspector?: boolean) {
   });
   return { pg, a, posted };
 }
-test('SHOW_INSPECTOR off: no inspector box in the DOM (no title, body, notes, hint) and nothing said under the Score, but the inspector still RUNS: lighting bars highlights them exactly as with the box; on (or absent) = the box, as before', async () => {
+test('showInspector false (the music tabs, 2026-12-04-1099: always): no inspector box in the DOM (no title, body, notes, hint) and nothing said under the Score, but the inspector still RUNS: lighting bars highlights them exactly as with the box; absent or true (the Beat Box) = the box', async () => {
   const on = inspectorArea(true), off = inspectorArea(false), absent = inspectorArea();
   for (const x of [on, off, absent]) { x.a.showNow(KICK_BAR); await settle(); }
   const box = (x: ReturnType<typeof inspectorArea>) => x.pg.tab.querySelectorAll('.forge-inspector-title, .forge-inspector-body, .forge-inspector-notes').length;
@@ -180,18 +180,17 @@ test('the headless wiring is still pinned: the Beat Box tab keeps its own `headl
   assert.match(t, /ports\.showInspector === false && ports\.inspector\.headless !== true/);
 });
 
-// ---- the status line under the box is the legacy view ------------------------------------------------------------------------------------------------------------------------------
-test('the status line under the prompt box: shown when `showBoxStatus` is absent or true (every older test), never drawn when it is false (the dialog says the outcome); a clear always goes through; the dialog and the busy line are untouched', async () => {
+// ---- the status line under the box: never drawn (2026-12-04-1099: the code-only switch that drew it is gone) ------------------------------------------------------------------------------------------------------------------------------
+test('the status line under the prompt box is never drawn: the dialog says the outcome (the sentence, the preview, Applied)', async () => {
   const win: any = new Window({ url: 'http://localhost/' });
   const EXT: PhraseParams = { kind: 'extend', source: 'bar_007', ...PHRASE_DEFAULTS, bars: 8 };
-  const run = async (showBoxStatus?: () => boolean) => {
+  const run = async () => {
     const store = new Map<string, string>([['phrases/phrase_001.md', noteContentFor('phrase_001', EXT)]]);
     const panes: Array<{ path: string; contentEl: HTMLElement; tab?: boolean }> = [];
     const ports: DescriptionPorts = {
       read: async (p) => store.get(p)!, process: async (p, fn) => { store.set(p, fn(store.get(p)!)); },
       vault: () => ({ bars: ['bar_007'], phrases: ['phrase_001'], arrangements: [], compositions: [], kits: [] }), barNames: () => ['bar_007'], phraseNames: () => ['phrase_001'],
       setTimer: () => 1, clearTimer: () => {}, trace: () => {}, panes: () => panes,
-      ...(showBoxStatus ? { showBoxStatus } : {}),
     };
     const ctl = createDescriptionController(ports);
     const el = win.document.createElement('div'); win.document.body.appendChild(el); panes.push({ path: 'phrases/phrase_001.md', contentEl: el, tab: true });
@@ -201,14 +200,13 @@ test('the status line under the prompt box: shown when `showBoxStatus` is absent
     for (let n = 0; n < 2; n++) { field.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); for (let i = 0; i < 40; i++) await Promise.resolve(); }       // 2026-11-17-2001: the first Enter previews, the second applies
     return { status: (el.querySelector('.forge-composer-error') as HTMLElement).textContent ?? '', said: [...el.querySelectorAll('.forge-chat-msg')].map((m: any) => m.getAttribute('data-kind')) };
   };
-  const shown = await run(), alsoShown = await run(() => true), hidden = await run(() => false);
-  assert.equal(shown.status, 'Applied.'); assert.equal(alsoShown.status, 'Applied.');
-  assert.equal(hidden.status, '', 'off: the line is not drawn');
-  assert.deepEqual(hidden.said, ['you', 'suggestion', 'applied'], 'the dialog says it: the sentence, the preview, the outcome');
-  assert.deepEqual(shown.said, hidden.said);
+  const r = await run();
+  assert.equal(r.status, '', 'no line under the box');
+  assert.deepEqual(r.said, ['you', 'suggestion', 'applied'], 'the dialog says it: the sentence, the preview, the outcome');
 });
-test('WIRING: score-first.ts reads the legacy switch for the status line (the plugin\'s own default for `showBoxStatus`)', () => {
-  assert.match(fs.readFileSync(path.join(ROOT, 'src/score-first.ts'), 'utf8'), /showBoxStatus: hooks\.showBoxStatus \?\? \(\(\) => uiFlags\(\)\.showLegacyControllers\)/);
+test('WIRING: no source file names the status-line port or the at-once port any more (2026-12-04-1099)', () => {
+  const src = path.join(ROOT, 'src');
+  for (const f of fs.readdirSync(src).filter((n) => n.endsWith('.ts') && !n.endsWith('.test.ts'))) assert.doesNotMatch(fs.readFileSync(path.join(src, f), 'utf8'), /showBoxStatus|descriptionAtOnce|setBoxNote/, f);
 });
 
 test('2026-11-20-1002: readUiFlags takes previewBeforeApplying only as a real boolean; a stored OLD `composerAutoApply` (every install saved false) is ignored, so no install stays on the two Enters by accident', () => {

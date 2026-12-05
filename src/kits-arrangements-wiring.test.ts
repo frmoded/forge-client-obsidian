@@ -71,7 +71,6 @@ for (const edition of ['lean', 'music'] as const) {
       metadataCache: { resolvedLinks: {}, on: () => ({}) }, plugins: {},
     };
     const plugin = await loadRealOnload(real, app);
-    real.overrideUiFlagsForTests({ showLegacyControllers: true, showInspector: true, showSourceChips: true });   // 2026-12-03-1098: no longer settings: the code-only switches        // 2026-11-15-1217: these older whole-view tests are about the strips / the inspector: both switches ON (the default is off: music-tabs-flags.test.ts, score-first-order-wiring.test.ts)
     await clock.advance(60);
     // the stand-in Modal: open() builds the content element and calls onOpen, close() calls onClose, as Obsidian does
     const modals: any[] = [];
@@ -190,46 +189,6 @@ for (const edition of ['lean', 'music'] as const) {
   });
 
   // ---- 2026-10-29-0910 (M10 slice 2): the controls' write, on the REAL ArrangementView of the real bundle -------------------------------------------------------------------------------
-  test(`[${edition}] the arrangement tab's controls write the note through the real view: the changes are applied to the CURRENT text in one process() call, the result is the note New arrangement would have made, an undone change restores the note, and a note that is not an arrangement is refused in a sentence and left alone`, async () => {
-    const ARR = { kind: 'arrangement' as const, tracks: [{ kit: 'rock', phrase: 'phrase_003' }, { kit: 'latin', phrase: 'phrase_009' }] };
-    const fresh = newArrangementNote('arr_001', ARR);
-    const w = await world(SCORE_FIRST_TOML, { 'arrangements/arr_001.md': fresh, 'arrangements/arr_002.md': 'just some text' });
-    try {
-      (Object.prototype as any).addAction = function () { return { remove() {} }; };          // the stand-in view base has no addAction (as in linked-panes-wiring.test.ts)
-      const view: any = w.plugin.views.get(ARRANGEMENT_VIEW_TYPE)!(w.leaves[0] ?? {});
-      view.app = w.app; view.disposed = false;
-      const tf = (p: string) => Object.assign(new real.TFile(), { path: p, extension: 'md', basename: path.basename(p, '.md') });
-      view.file = tf('arrangements/arr_001.md');
-      let processed = 0;
-      const realProcess = w.app.vault.process;
-      w.app.vault.process = async (f: any, fn: (t: string) => string) => { processed++; return realProcess(f, fn); };
-      await view.writeSettings([[1, { mute: true }], [0, { volume: 60 }]]);
-      assert.equal(processed, 1, 'ONE atomic read-modify-write for the whole batch');
-      assert.equal(w.store.get('arrangements/arr_001.md'), newArrangementNote('arr_001', { kind: 'arrangement', tracks: [{ kit: 'rock', phrase: 'phrase_003', volume: 60 }, { kit: 'latin', phrase: 'phrase_009', mute: true }] }));
-      const back = readArrangementNote(w.store.get('arrangements/arr_001.md')!);
-      assert.deepEqual(back.ok && back.value.tracks.map((t) => [t.kit, t.mute, t.volume]), [['rock', undefined, 60], ['latin', true, undefined]]);
-      await view.writeSettings([[1, { mute: false }], [0, { volume: 100 }]]);
-      assert.equal(w.store.get('arrangements/arr_001.md'), fresh, 'undone = the note as it was, byte for byte');
-      await view.writeSettings([]);
-      assert.equal(processed, 2, 'an empty batch asks the vault for nothing');
-      view.file = tf('arrangements/arr_002.md');
-      await view.writeSettings([[0, { mute: true }]]);
-      assert.equal(w.store.get('arrangements/arr_002.md'), 'just some text', 'not an arrangement: left alone');
-      view.disposed = true; view.file = tf('arrangements/arr_001.md');
-      await view.writeSettings([[0, { mute: true }]]);
-      assert.equal(w.store.get('arrangements/arr_001.md'), fresh, 'a closed tab writes nothing');
-    } finally { delete (Object.prototype as any).addAction; w.done(); }
-  });
+  // 2026-12-04-1099: the two tests of the arrangement tab's row of controls per kit (writeSettings) went with the row (a code-only switch put it on the page).
 
-  test(`[${edition}] the view mounts the row of controls between the strip and the Score, hands changes to writeSettings, and takes it down with the tab (a mechanism pin of the wiring that cannot run without Obsidian)`, () => {
-    const ka = fs.readFileSync(path.join(ROOT, 'src/kits-arrangements.ts'), 'utf8');
-    const strip = ka.indexOf('mountArrangementStrip(uiFlags().showSourceChips ? this.contentEl'), controls = ka.indexOf('mountArrangementControls(flags.showLegacyControllers ? this.contentEl'), score = ka.indexOf('attachScoreArea(this.contentEl');
-    assert.ok(strip > 0 && controls > strip && score > controls, 'strip, then controls, then the Score');
-    assert.match(ka, /commit: \(patches\) => \{ void this\.writeSettings\(patches\); \}/);
-    assert.match(ka, /const file = this\.file;\n    if \(!file \|\| this\.disposed \|\| patches\.length === 0\) return;/, 'the file is captured before the await (L59)');
-    assert.match(ka, /this\.controls\?\.dispose\(\);\n    this\.controls = null;/);
-    // 2026-10-31-1110 (reassessed, the design moved on purpose): the sentence above the strip is painted in the same step as the controls and the strip, and the Score follows (at once when nothing plays, else after the debounce)
-    assert.match(ka, /this\.paintHeader\(text\); this\.showControls\(text\); this\.strip\?\.show\(text\);/, 'a redraw of the note refreshes the sentence and the rows too (before the Score, which the 0830 pin keeps adjacent)');
-    assert.match(ka, /nothingPlays\(read\.value\)\) this\.area\?\.refuse\(text, ALL_MUTED\); else this\.area\?\.update\(text\);/);
-  });
 }

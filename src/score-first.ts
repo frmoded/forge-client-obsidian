@@ -52,7 +52,6 @@ import { RHYTHM_EDIT_VIEW_TYPE } from './rhythm-edit-core.ts';
 import { RHYTHM_SCORE_VIEW_TYPE } from './rhythm-mode-core.ts';
 import { PLAN_COMMAND_ID, PLAN_COMMAND_NAME, createSentencePlanner, planAvailable, type PlanPayload } from './sentence-plan-core.ts';
 import { SentencePlanModal } from './sentence-plan-modal.ts';
-import { NOTEBOOK_FOLDER, createNotebook, type Selection } from './notebook-core.ts';
 import { ICON_BAR, ICON_PHRASE, MUSIC_RIBBON, NOT_MUSIC_VAULT_REASON, registerMusicIcons, registerMusicRibbon, ribbonNotRegisteredLine, ribbonProbe, ribbonStatus } from './music-ribbon-core.ts';
 import { registerMusicRibbonStatus } from './music-ribbon-status.ts';
 import { NEW_MENU_VIEW_TYPES, createNewMenuSync, newMenuItems, runNewMenuItem, type NewMenuView } from './new-menu-core.ts';
@@ -105,8 +104,6 @@ export interface ScoreFirstHooks {
   dialogStore?: import('./dialog-core.ts').DialogStore;
   /** 2026-11-21-1011: the creation time of the note at this path (undefined = unknown): the dialog's history is kept per note, so a note re-created at the path starts empty. */
   noteCtime?(path: string): number | undefined;
-  /** 2026-11-15-1217: is the status line under the prompt box shown? Absent = the default view (the legacy switch decides). */
-  showBoxStatus?(): boolean;
   /** 2026-11-28-1055: the setting `Ask the service in script mode`. */
   askInScriptMode?(): boolean;
 }
@@ -473,16 +470,12 @@ export function registerScoreFirst(plugin: Plugin, hooks: ScoreFirstHooks): void
       // ourselves is tagged and never echoed back (linked-panes-core.ts).
       const onWorkspaceMoved = (fn: () => void) => { plugin.registerEvent(app.workspace.on('file-open', fn)); plugin.registerEvent(app.workspace.on('active-leaf-change', fn)); plugin.registerEvent(app.workspace.on('layout-change', fn)); };
       onWorkspaceMoved(() => linker.checkNotes());
-      // A chip of the strip was clicked: the pair's notes pane goes there; a note that is not in the vault is ONE Notice naming it (and counts as handled, so the tab does not also try to open it).
+      // 2026-12-04-1099: the Score tabs hear the person navigate the notes pane (the chips that also sent the pane to a note are gone)
       const structureHooks: PhraseStructureHooks = {
-        goto: async (leaf, noteId) => {
-          if (!(app.vault.getAbstractFileByPath(`${noteId}.md`) instanceof TFile)) { loggedNotice(`Could not open ${noteId}: that note is not in this vault.`); return true; }
-          return linker.navigate(leaf, noteId);
-        },
         onNotesNavigated: (leaf, fn) => linker.onNotesNavigated(leaf, fn),
       };
-      // 2026-10-27-1030 (M14 slice 1): the notebook below a phrase's Score. Its vault side lives here; the decisions are in notebook-core.ts. Removing a note closes the tabs that show it FIRST (L12: a trash of an open note can no-op),
-      // then trashes it, then checks it is gone, then falls back to the adapter.
+      // 2026-10-27-1030: removing a note closes the tabs that show it FIRST (L12: a trash of an open note can no-op), then trashes it, then checks it is gone, then falls back to the adapter (the "Note title" dialog's
+      // Cancel of a new phrase made from the Score's bars uses it; 2026-12-04-1099: the notebook, its first user, is gone).
       const removeNote = async (path: string): Promise<void> => {
         const f = app.vault.getAbstractFileByPath(path);
         if (!(f instanceof TFile)) return;
@@ -492,35 +485,6 @@ export function registerScoreFirst(plugin: Plugin, hooks: ScoreFirstHooks): void
         if (app.vault.getAbstractFileByPath(path) !== null) await app.vault.adapter.remove(path);
         if (await app.vault.adapter.exists(path)) throw new Error(`${path} is still there`);
       };
-      // 2026-11-05-1183 (M17c): the SAME notebook ports serve a composition tab: its `sourcePhrase` is the composition (`compositions/intro`; a transform may take one as its source) and `chip` is the composition's own chip text
-      // (it names the section). A phrase tab passes no chip: it is exactly what it was.
-      const notebookFor = (file: TFile, chip?: (selection: Selection) => string | null) => ({
-        notebook: createNotebook<TFile>({
-          sourcePhrase: file.path.replace(/\.md$/, ''),
-          ...(chip ? { chip } : {}),
-          activePath: () => file.path,
-          folderExists: (folder) => app.vault.getAbstractFileByPath(folder) !== null,
-          createFolder: async (folder) => { await app.vault.createFolder(folder); },
-          listPhraseBasenames: () => app.vault.getFiles().filter((f) => f.path.startsWith(`${PHRASE_FOLDER}/`)).map((f) => f.basename),
-          listCellPaths: () => app.vault.getFiles().filter((f) => f.path.startsWith(`${NOTEBOOK_FOLDER}/`)).map((f) => f.path),
-          exists: (p) => app.vault.getAbstractFileByPath(p) !== null,
-          read: async (p) => { const f = app.vault.getAbstractFileByPath(p); if (!(f instanceof TFile)) throw new Error('File not found'); return app.vault.read(f); },
-          create: (p, content) => app.vault.create(p, content),
-          write: async (p, content) => { const f = app.vault.getAbstractFileByPath(p); if (!(f instanceof TFile)) throw new Error('File not found'); await app.vault.process(f, () => content); },
-          remove: removeNote,
-          open: (f) => openPhrase(app, f),
-          notify: (message) => { loggedNotice(message); },
-          isAlreadyExists: isFileExistsError,
-          trace: (line) => { console.info(line); },
-          // the typed request (slice 2): the same service call, token and BYOK key as "New phrase from a sentence"; the bar names ride along as for every /plan call
-          ask: (payload) => (hooks.askPlan ? hooks.askPlan(payload) : Promise.resolve({ status: 0, json: { detail: 'planning is not available in this build' } })),
-          ownKey: () => hooks.ownKey?.(),
-          listBarBasenames: () => app.vault.getFiles().filter((f) => f.path.startsWith(`${BAR_FOLDER_NAME}/`)).map((f) => f.basename),
-          serviceVersion: () => (hooks.serviceVersion ? hooks.serviceVersion() : Promise.resolve(null)),
-        }),
-        trace: (line: string) => { console.info(line); },
-        openPhrase: (path: string) => { const f = app.vault.getAbstractFileByPath(path); if (f instanceof TFile) void openPhrase(app, f); },
-      });
       // 2026-11-19-0990: a note with NO json cache is valid and empty; when its Description already says something its cache is computed before its Score is drawn, by the writers the controls use (note-open-repair-core.ts).
       // Written only when there is something to repair (a note that has its cache is never touched by an open).
       const prepareScoreNote = async (file: TFile): Promise<void> => {
@@ -530,11 +494,11 @@ export function registerScoreFirst(plugin: Plugin, hooks: ScoreFirstHooks): void
         await app.vault.process(file, (current) => repairForOpen(current, file.basename, family, vault));
         console.info(`[forge-open] computed the cache of ${file.path} (it had no json block)`);
       };
-      plugin.registerView(PHRASE_VIEW_TYPE, (leaf) => new PhraseView(leaf, plan, openNote, (l, path) => router.setMark(l, path, 'markdown'), (file) => { void turnMix(file); }, (l, pin) => { void linker.pinned(l, pin); }, structureHooks, notebookFor));
+      plugin.registerView(PHRASE_VIEW_TYPE, (leaf) => new PhraseView(leaf, plan, openNote, (l, path) => router.setMark(l, path, 'markdown'), (l, pin) => { void linker.pinned(l, pin); }, structureHooks));
       // 2026-10-29-0820 (M10 slice 1): kits and arrangements. Registered here, inside the score-first gate, so no other vault gets a view, a command or a byte of it (P3).
       registerKitsAndArrangements(plugin, { plan, scoreFirst: () => scoreFirst, structure: structureHooks, openNote, onPin: (l, pin) => { void linker.pinned(l, pin); }, onJson: (l, path) => router.setMark(l, path, 'markdown'), prepare: prepareScoreNote });
       // 2026-10-31-1100 (M17b): compositions, the root note of a piece. Registered here too, inside the score-first gate (P3). `pair` opens the notes pane beside a composition's Score (the pair machinery is defined below; it is called later).
-      registerCompositions(plugin, { plan, scoreFirst: () => scoreFirst, structure: structureHooks, openNote, newCompositionPair: compositionBridge, notebookFor, onPin: (l, pin) => { void linker.pinned(l, pin); }, pair: (leaf, file) => openPair({ kind: 'composition', leaf, file }), onJson: (l, path) => router.setMark(l, path, 'markdown'), prepare: prepareScoreNote });
+      registerCompositions(plugin, { plan, scoreFirst: () => scoreFirst, structure: structureHooks, openNote, newCompositionPair: compositionBridge, onPin: (l, pin) => { void linker.pinned(l, pin); }, pair: (leaf, file) => openPair({ kind: 'composition', leaf, file }), onJson: (l, path) => router.setMark(l, path, 'markdown'), prepare: prepareScoreNote });
       // 2026-11-05-1189: a bar's tab (its Beat Box or its Score) no longer shows the "used by:" chips above it (they were mounted here from the vault's resolved links, 2026-10-26-1270). The phrase, arrangement and composition tabs keep
       // their own strips: they are mounted by phrase-dom.ts and arrangement-strip-dom.ts, not from this file.
       // 2026-10-31-1120 (M15c, "Update from Description"): the person edits the Description of a phrase, arrangement or composition by hand; once they stop typing the note is updated from it (or the bar says where the sentence is wrong).
@@ -574,10 +538,9 @@ export function registerScoreFirst(plugin: Plugin, hooks: ScoreFirstHooks): void
           if (app.vault.getAbstractFileByPath(p) !== null) throw new Error('Obsidian left it in the vault');
         },
       }, {
-        ...hooks, showBoxStatus: hooks.showBoxStatus ?? (() => uiFlags().showLegacyControllers),
+        ...hooks,
         // 2026-11-17-2001: the composer's switch and its "+" menu: the same four New actions as the header menu and the ribbon (ONE list, newMenuItems), and a note picker for "Insert a link to a note"
         composerAutoApply: () => composerAutoApplyOf(uiFlags()),
-        descriptionAtOnce: () => uiFlags().forgeDescriptionAtOnce,          // 2026-11-23-1018
         openNote,                                                                                          // 2026-11-19-0992: the links of the dialog ("Created [[bar_010]], a copy of [[bar_007]].") open the note the way a lineage link does (a bar in the Beat Box)
         composerMenu: () => ({
           items: [...newMenuItems().map((item) => ({ id: item.commandId, label: item.title })), ...(hooks.failedPrompts?.menuItem?.() ? [hooks.failedPrompts.menuItem()!] : [])],          // 2026-11-20-1004: `Review unprocessed (N)` when N > 0

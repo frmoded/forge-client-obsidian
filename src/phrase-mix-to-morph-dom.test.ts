@@ -39,46 +39,9 @@ function rig(phrase: Record<string, unknown>, withAction: boolean) {
   return { handle, parent, q, asked, writes, win };
 }
 
-test('a mix tab with the action has a "Morph this mix" button in its strip; clicking it asks for the action once and writes nothing', async () => {
-  const r = rig(MIX, true);
-  await r.handle.load(); await flush();
-  const b = r.q('.forge-mix-morph');
-  assert.ok(b, 'the button is there');
-  assert.equal(visibleText(b), 'Morph this mix');
-  assert.equal(b.tagName, 'BUTTON');
-  assert.equal(b.type, 'button');
-  assert.match(b.getAttribute('aria-description'), /morph/i, '2026-11-19-0800: the extra sentence is the aria-description (it was a native title tooltip)');
-  assert.equal(b.hasAttribute('title'), false, 'no native tooltip');
-  assert.equal(b.disabled, false);
-  assert.ok(r.q('.forge-mix-controls').contains(b), 'inside the mix strip');
-  b.click(); await flush();
-  assert.equal(r.asked.length, 1);
-  assert.deepEqual(r.writes, [], 'the strip writes nothing: the action makes the new note, the mix is never modified');
-  b.click(); await flush();
-  assert.equal(r.asked.length, 2, 'each click asks again (two clicks make two morph notes)');
-});
+// 2026-12-04-1099: the three tests of the strip's **Morph this mix** button went with the strip (a code-only switch put it on the page); the command "Turn this mix into a morph" stays (phrase-mix-to-morph-wiring), and it asks the handle below.
 
-test('the button is disabled while the mix is wrong (like the other mix controls) and enabled again when it is right', async () => {
-  const r = rig({ ...MIX, weight: 3 }, true);
-  await r.handle.load(); await flush();
-  assert.equal(r.q('.forge-mix-morph').disabled, true);
-  r.q('.forge-mix-morph').click(); await flush();
-  r.q('.forge-mix-morph').dispatchEvent(new r.win.MouseEvent('click', { bubbles: true })); await flush();   // a synthetic click reaches the listener even on a disabled button: the guard in the handler holds it back
-  assert.equal(r.asked.length, 0, 'a disabled button asks for nothing');
-});
 
-test('a mix strip WITHOUT the action (the strip as it was) has no button; the extend strip and the morph strip never have one', async () => {
-  const without = rig(MIX, false);
-  await without.handle.load(); await flush();
-  assert.equal(without.q('.forge-mix-morph'), null);
-  assert.ok(without.q('.forge-mix-weight') && without.q('.forge-mix-threshold') && without.q('.forge-mix-ghost'), 'the rest of the mix strip is as before');
-  for (const phrase of [MORPH, EXTEND]) {
-    const r = rig(phrase, true);
-    await r.handle.load(); await flush();
-    assert.equal(r.q('.forge-mix-morph'), null, String(phrase.kind));
-    assert.equal(Array.from(r.parent.querySelectorAll('button') as ArrayLike<any>).filter((b: any) => /morph this mix/i.test(b.textContent)).length, 0, `${phrase.kind}: no such button anywhere`);
-  }
-});
 
 test('the handle says what kind of phrase it shows (the command asks it): mix, morph, extend', async () => {
   for (const [phrase, kind] of [[MIX, 'mix'], [MORPH, 'morph'], [EXTEND, 'extend']] as const) {

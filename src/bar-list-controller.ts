@@ -26,7 +26,6 @@ export interface BarListDeps {
   pb(line: string): void;
   pbWarn(line: string): void;
   trace(line: string): void;
-  setBoxNote(path: string, message: string | null): void;
   endSuggestion(path: string, state: 'applied' | 'cancelled' | 'expired'): void;
   basename(path: string): string;
   /** 2026-11-20-1003: a sentence the bar grammar cannot read goes to the sentence service (the description controller owns the request); every line it answers is checked by `check` (the bar grammar) before it is shown. null = the service is not offered. */
@@ -158,11 +157,11 @@ export function createBarList(deps: BarListDeps) {
         const ge = { message: plan.message, column: plan.column };
         if (asked === null) deps.review?.bar(path, text, insp.list, ge, 'unoffered');
         if (asked !== null) {
-          if (asked.kind === 'refused') { deps.review?.bar(path, text, insp.list, ge, { ...(asked.status !== undefined ? { status: asked.status } : {}), text: asked.message }); deps.say(path, { type: 'refused', message: asked.message, by: 'plugin' }); deps.setBoxNote(path, asked.message); return { ok: false, message: asked.message }; }
-          if (asked.kind === 'question') { const m = `The service asks: ${asked.question}`; deps.say(path, { type: 'notice', message: m }); deps.setBoxNote(path, asked.question); return { ok: false, message: m }; }
+          if (asked.kind === 'refused') { deps.review?.bar(path, text, insp.list, ge, { ...(asked.status !== undefined ? { status: asked.status } : {}), text: asked.message }); deps.say(path, { type: 'refused', message: asked.message, by: 'plugin' }); return { ok: false, message: asked.message }; }
+          if (asked.kind === 'question') { const m = `The service asks: ${asked.question}`; deps.say(path, { type: 'notice', message: m }); return { ok: false, message: m }; }
           if (asked.kind === 'gap') {          // 2026-11-28-1055: never applied; said, and kept for review with the proposal (an answer after Esc is a cancel)
             if (deps.cancelled?.(path) === true) { deps.review?.bar(path, text, insp.list, ge, 'cancelled'); return { ok: false, message: 'Cancelled.' }; }
-            deps.review?.bar(path, text, insp.list, ge, { gap: asked.gap }); deps.say(path, { type: 'notice', message: asked.message }); deps.setBoxNote(path, asked.message); return { ok: false, message: asked.message };
+            deps.review?.bar(path, text, insp.list, ge, { gap: asked.gap }); deps.say(path, { type: 'notice', message: asked.message }); return { ok: false, message: asked.message };
           }
           if (asked.kind === 'lines') {
             const sp = planBarAppend(insp.list, asked.lines);
@@ -175,8 +174,8 @@ export function createBarList(deps: BarListDeps) {
             return { ok: true, proposal: { description: sdesc, via: 'grammar', instead: asked.lines.join(' '), ...(srepl !== '' ? { replaces: srepl } : {}) } };
           }
         }
-        deps.say(path, { type: 'rejected', line: plan.line, column: plan.column, message: plan.message }); deps.setBoxNote(path, refusedWords(plan.reason, plan.message, plan.line, plan.column)); return { ok: false, message: refusedWords(plan.reason, plan.message, plan.line, plan.column) }; }
-      deps.say(path, { type: 'notice', message: plan.message }); deps.setBoxNote(path, plan.message);
+        deps.say(path, { type: 'rejected', line: plan.line, column: plan.column, message: plan.message }); return { ok: false, message: refusedWords(plan.reason, plan.message, plan.line, plan.column) }; }
+      deps.say(path, { type: 'notice', message: plan.message }); 
       return { ok: false, message: plan.message };
     }
     if (plan.unchanged) { const m = 'Nothing changed: the bar already says this.'; deps.say(path, { type: 'notice', message: m }); return { ok: false, message: m }; }
@@ -193,11 +192,10 @@ export function createBarList(deps: BarListDeps) {
     const r = await appendBar(path, text, { loud: true, ...(instant ? { instant: true } : {}) });
     if (!r.ok) {
       const m = r.reason === 'unreadable' ? refusedWords('unreadable', r.message, 1, 1) : r.message;
-      deps.pb(`apply failed: ${m}`); deps.setBoxNote(path, m);
+      deps.pb(`apply failed: ${m}`); 
       return { ok: false, message: m };
     }
-    if (r.unchanged === true) { deps.setBoxNote(path, 'Nothing changed: the bar already says this.'); deps.say(path, { type: 'applied', change: 'unchanged', description: 'the bar already says this' }); return { ok: true, disk: '' }; }
-    deps.setBoxNote(path, 'Applied.');
+    if (r.unchanged === true) { deps.say(path, { type: 'applied', change: 'unchanged', description: 'the bar already says this' }); return { ok: true, disk: '' }; }
     return { ok: true, disk: '' };
   }
 

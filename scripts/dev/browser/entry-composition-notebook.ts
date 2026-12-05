@@ -1,8 +1,7 @@
-// 2026-11-05-1183 (M17c): the REAL CompositionView (src/compositions.ts) in a pane carrying Obsidian's own app.css and the plugin's styles.css, with the real live Score (Verovio, the music edition), the real notebook component below
-// it, the real notebook core over an in-memory vault, and the real engine behind /phrase. The ONLY double is the planning service (`__answer`): a proof never calls forge-transpile.
+// 2026-11-05-1183 (M17c): the REAL CompositionView (src/compositions.ts) in a pane carrying Obsidian's own app.css and the plugin's styles.css, with the real live Score (Verovio, the music edition) over an in-memory
+// vault, and the real engine behind /phrase. 2026-12-04-1099: the notebook that sat below the Score is gone (the file keeps its name: measure-stray-press.ts builds it); the selection of bars is the tab's own.
 import { TFile } from 'obsidian';
 import { CompositionView } from '@client/compositions.ts';
-import { createNotebook } from '@client/notebook-core.ts';
 
 const proto: any = HTMLElement.prototype;
 const apply = (el: HTMLElement, o: any) => {
@@ -41,36 +40,9 @@ proto.setText = function (t: string) { this.textContent = t; };
     },
     workspace: {}, metadataCache: {},
   };
-  const notebookFor = (file: TFile, chip: (s: any) => string | null) => ({
-    notebook: createNotebook<TFile>({
-      sourcePhrase: file.path.replace(/\.md$/, ''),
-      chip,
-      activePath: () => file.path,
-      folderExists: (folder) => [...store.keys()].some((p) => p.startsWith(`${folder}/`)),
-      createFolder: async (folder) => { store.set(`${folder}/README.md`, `${folder}\n`); },
-      listPhraseBasenames: () => [...store.keys()].filter((p) => p.startsWith('phrases/')).map((p) => p.replace(/^phrases\//, '').replace(/\.md$/, '')),
-      listCellPaths: () => [...store.keys()].filter((p) => p.startsWith('notebook/')),
-      exists: (p) => store.has(p),
-      read: async (p) => { const t = store.get(p); if (t === undefined) throw new Error('File not found'); return t; },
-      create: (p, content) => app.vault.create(p, content),
-      write: async (p, content) => { store.set(p, content); fire('modify', p); },
-      remove: async (p) => { store.delete(p); fire('delete', p); },
-      open: async (f) => { w.__opened.push(f.path); },
-      notify: (m) => { w.__notices.push(m); },
-      isAlreadyExists: (e) => /already exists/i.test(String((e as Error)?.message ?? e)),
-      trace: (l) => { w.__lines.push(l); },
-      ask: async (payload) => { w.__asked.push(payload); return w.__answer ?? { status: 0, json: { detail: 'no service in this proof' } }; },
-      ownKey: () => undefined,
-      listBarBasenames: () => [...store.keys()].filter((p) => p.startsWith('bars/')).map((p) => p.replace(/^bars\//, '').replace(/\.md$/, '')),
-      serviceVersion: async () => '0.2.45',
-      preflight: async () => null,
-    }),
-    trace: (l: string) => { w.__lines.push(l); },
-    openPhrase: (p: string) => { w.__opened.push(p); },
-  });
   const leaf: any = { app, contentEl: pane };
-  const structure: any = { goto: async () => false, onNotesNavigated: () => () => {}, trace: () => {} };
-  const view: any = new CompositionView(leaf, 'score', structure, (id: string) => { w.__opened.push(`${id}.md`); }, undefined, notebookFor as never);
+  const structure: any = { onNotesNavigated: () => () => {}, trace: () => {} };
+  const view: any = new CompositionView(leaf, 'score', structure, (id: string) => { w.__opened.push(`${id}.md`); });
   const file = tf(opts.path);
   view.file = file;
   w.__view = view;

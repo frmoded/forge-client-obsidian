@@ -286,14 +286,14 @@ test('C1 THE PHRASE TAB OF AN EMPTY NOTE has NO strip (no controls, no source li
   assert.deepEqual([...r.parent.children].map((c: any) => c.className), ['forge-rhythm-edit-score'], 'the only thing on the tab is the Score slot');
 });
 
-test('C2 AFTER THE FIRST APPLIED SENTENCE the tab builds the RIGHT strip for what the sentence made (extend: its controls; then a mix sentence on another note: the mix strip), draws the Score, and the old surface is gone', async () => {
-  for (const [params, strip, gone] of [[EXTEND, '.forge-phrase-bars', '.forge-mix-weight'], [MIX, '.forge-mix-weight', '.forge-phrase-bars']] as const) {
+test('C2 AFTER THE FIRST APPLIED SENTENCE the tab becomes what the sentence made (extend, then a mix sentence on another note: a mix) and draws the Score (2026-12-04-1099: read from the kind; the strips it built are gone, and no strip is ever on the page)', async () => {
+  for (const params of [EXTEND, MIX] as const) {
     const r = phraseRig(emptyPhraseNote('phrase_001'));
     await r.handle.load(); await settle();
-    assert.ok(r.q(strip) === null);
     r.files.set(PATH, noteContentFor('phrase_001', params));          // what the writers make from the first sentence
     r.handle.noteModified(PATH); await settle(); await r.advance(LIVE_SCORE_DEBOUNCE_MS); await r.advance(600);
-    assert.equal(r.handle.kind(), params.kind); assert.ok(r.q(strip), `${params.kind}: its strip is on the tab`); assert.ok(r.q(gone) === null);
+    assert.equal(r.handle.kind(), params.kind);
+    assert.equal(r.q('.forge-phrase-bars') ?? r.q('.forge-mix-weight'), null, `${params.kind}: no strip`);
     assert.ok(r.computes.length >= 1 || r.drawn.length >= 1, `${params.kind}: the Score is asked for now`);
   }
 });

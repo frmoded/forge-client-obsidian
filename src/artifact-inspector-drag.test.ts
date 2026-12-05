@@ -232,11 +232,10 @@ test('dispose takes the listeners with it: a drag after dispose tells nobody', (
 test('MECHANISM PIN 2026-10-30-1020 (if the design moves this SHOULD go red: reassess, do not just rewrite): `selectBars` is opt-in - only the phrase surfaces\' wiring (phrase-dom.ts) turns it on, through score-inspector.ts; the Beat Box tab, the kit and arrangement tabs and every other Score never name it', () => {
   const dir = import.meta.dirname;
   const users = fs.readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && /\bselectBars\b/.test(fs.readFileSync(path.join(dir, f), 'utf8'))).sort();
-  assert.deepEqual(users, ['artifact-inspector-core.ts', 'compositions.ts', 'phrase-dom.ts', 'score-inspector.ts']);     // (M17c: the composition tab has the notebook too, so it turns the gesture on - and, as the phrase tab, only when it HAS one: asserted below)
+  assert.deepEqual(users, ['artifact-inspector-core.ts', 'compositions.ts', 'phrase-dom.ts', 'score-bar-selection.ts', 'score-inspector.ts']);          // 2026-12-04-1099 (deliberate): + score-bar-selection.ts, the composition tab's own selection (it was the notebook's)     // (M17c: the composition tab has the notebook too, so it turns the gesture on - and, as the phrase tab, only when it HAS one: asserted below)
   const dom = fs.readFileSync(path.join(dir, 'phrase-dom.ts'), 'utf8');
   assert.equal((dom.match(/selectBars: selectBarsPort\(\),/g) ?? []).length, 3, 'extend, mix and morph');
   assert.match(dom, /const selectBarsPort = \(\): ScoreInspectorPorts\['selectBars'\] => \(\{/, '2026-11-16-1000 (deliberate): every phrase tab gets the gesture now (the selection and its menu are the tab\'s, the notebook is one more producer of it); it used to be only a tab that HAS a notebook');
   const comp = fs.readFileSync(path.join(dir, 'compositions.ts'), 'utf8');
-  assert.equal((comp.match(/selectBars: \{/g) ?? []).length, 1, 'the composition tab turns it on once');
-  assert.match(comp, /\.\.\.\(this\.notebookFor \? \{[\s\S]*?selectBars: \{[\s\S]*?\} : \{\}\)/, 'and only when the plugin gave it a notebook'); 
+  assert.equal((comp.match(/selectBars: this\.barSelection\.gestures,/g) ?? []).length, 1, 'the composition tab turns it on once, in every tab (2026-12-04-1099: it was only a tab the plugin gave a notebook; the notebook is gone)');
 });

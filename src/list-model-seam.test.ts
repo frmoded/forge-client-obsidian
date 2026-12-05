@@ -69,7 +69,7 @@ test('the lean stubs answer what lean answered before the list model: no action 
   assert.equal(lean.melody.read('---\ntype: data\ncontent_type: json\n---\n'), null); assert.equal(lean.melody.template('bar_001'), '');          // 2026-11-23-1030: lean has no melody bar
   assert.equal(lean.withBarLines('---\ntype: data\n---\nbody', []), '---\ntype: data\n---\nbody');
   let writes = 0;
-  const bar = lean.createBarList({ proc: async () => { writes++; }, say() {}, pb() {}, pbWarn() {}, trace() {}, setBoxNote() {}, endSuggestion() {}, basename: (p: string) => p });
+  const bar = lean.createBarList({ proc: async () => { writes++; }, say() {}, pb() {}, pbWarn() {}, trace() {}, endSuggestion() {}, basename: (p: string) => p });
   assert.equal((await bar.applyBar('bars/bar_001.md', 'Hit kick on step 1.')).ok, false);
   assert.equal((await bar.appendBar('bars/bar_001.md', 'Hit kick on step 1.')).ok, false);
   assert.equal(bar.canStepBar('bars/bar_001.md', 'undo', 'x'), false);

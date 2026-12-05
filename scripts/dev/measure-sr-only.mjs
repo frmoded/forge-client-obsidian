@@ -1,7 +1,7 @@
 // 2026-11-19-0925 - the hidden accessible name (`.forge-sr-only`, src/sr-label-core.ts) in REAL headless Chrome (CDP) with the plugin's real styles.css.
 // The claim: a control's name is a visually hidden span that (1) measures 1 px x 1 px and paints nothing, (2) adds no scrollbar and moves nothing (the parent's box and every sibling's box are the same with and without the
 // spans), (3) is NOT display:none / visibility:hidden (it stays in the accessibility tree: the AX name of every button is its hidden text), and (4) leaves no aria-label anywhere (Obsidian draws its tooltip from it).
-// The plugin's own DOM modules (transport row, composer card, bar-selection menu, notebook, arrangement controls, structure strip; bundled with esbuild) are mounted in a tab-shaped page, plus a scroll-edge fixture
+// The plugin's own DOM modules (transport row, composer card, bar-selection menu; bundled with esbuild; 2026-12-04-1099: the notebook, the arrangement controls and the structure strip are gone from the plugin) are mounted in a tab-shaped page, plus a scroll-edge fixture
 // (a button at the very corner of an overflow:auto box). Obsidian itself is NOT driven here (the driver rests the pointer on each button there).
 //   node scripts/dev/measure-sr-only.mjs        exit 0 = every verdict true
 import fs from 'node:fs';
@@ -12,7 +12,7 @@ import { openPage } from './cdp.mjs';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const bundle = (await build({
   stdin: {
-    contents: "export { mountScoreTransport } from './src/score-transport-dom.ts'; export { mountPromptBox } from './src/prompt-box-dom.ts'; export { mountSelectionMenu } from './src/bar-selection-menu-dom.ts'; export { mountNotebook } from './src/notebook-dom.ts'; export { mountArrangementControls } from './src/arrangement-controls-dom.ts'; export { mountStructureStrip } from './src/structure-strip-dom.ts'; export { chipsFor } from './src/structure-strip-core.ts'; export { exportItems } from './src/score-transport-core.ts';",
+    contents: "export { mountScoreTransport } from './src/score-transport-dom.ts'; export { mountPromptBox } from './src/prompt-box-dom.ts'; export { mountSelectionMenu } from './src/bar-selection-menu-dom.ts'; export { exportItems } from './src/score-transport-core.ts';",
     resolveDir: ROOT, loader: 'ts',
   },
   bundle: true, format: 'iife', globalName: 'cp', write: false, logLevel: 'silent',
@@ -21,7 +21,7 @@ const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
 const VARS = `:root { --background-primary:#ffffff; --background-secondary:#f6f6f6; --text-normal:#222222; --text-muted:#5c5c5c; --text-faint:#8a8a8a; --background-modifier-hover:rgba(0,0,0,.06); --background-modifier-border:#dddddd; --interactive-accent:#7c3aed; --radius-s:4px; --font-ui-small:13px; --font-ui-smaller:12px; }
 *, *::before, *::after { box-sizing: border-box; } body { margin:0; font-family: -apple-system, "Segoe UI", sans-serif; background: var(--background-primary); color: var(--text-normal); font-size: 14px; }`;
 const page = `<!doctype html><meta charset=utf-8><style>${VARS}${css}</style><body>
-<div id="tab" style="width:900px;position:relative"><div id="tb"></div><div id="composer"></div><div id="sel"></div><div id="nb"></div><div id="arr"></div><div id="strip"></div></div>
+<div id="tab" style="width:900px;position:relative"><div id="tb"></div><div id="composer"></div><div id="sel"></div></div>
 <div id="edge" style="width:120px;height:34px;overflow:auto;border:1px solid #ccc"><button id="edgebtn" style="display:block;width:100%;height:100%;margin:0;border:0">X</button></div>
 <script>${bundle}</script><script>
 var noop = function () {}, playing = false, ls = [];
@@ -30,12 +30,6 @@ cp.mountScoreTransport(document.getElementById('tb'), { player: player, exportIt
 cp.mountPromptBox(document.getElementById('composer'), { placeholder: 'Describe it', preview: async function () { return { ok: false, message: 'x' }; }, apply: async function () { return { ok: true, disk: '' }; }, cancel: noop, discard: noop, history: { get: function () { return []; }, set: noop } }, 'A sentence.');
 var sel = cp.mountSelectionMenu(document.getElementById('sel'), { onAction: noop, onClear: noop });
 sel.show({ text: '3 bars selected', disabled: { 'new-phrase': null, copy: null, delete: null, 'move-left': null, 'move-right': null } });
-var nb = cp.mountNotebook(document.getElementById('nb'), { notebook: { run: async function () { return { ok: false, message: 'x' }; }, runRequest: async function () { return { ok: false, message: 'x' }; }, cells: async function () { return { cells: [], problems: [] }; }, rerun: async function () { return { ok: false }; }, deleteCell: async function () { return { ok: true }; } }, trace: noop });
-nb.setScore({ count: 8, rows: ['kick', 'snare'] });
-var arr = cp.mountArrangementControls(document.getElementById('arr'), { commit: noop, trace: noop, setTimer: function () { return 1; }, clearTimer: noop });
-arr.show({ kind: 'arrangement', tracks: [{ kit: 'rock', phrase: 'phrase_003' }, { kit: 'latin', phrase: 'phrase_009' }] });
-var strip = cp.mountStructureStrip(document.getElementById('strip'), { onHover: noop, onClick: noop });
-strip.set(cp.chipsFor('phrase_004', { kind: 'morph', a: 'bar_007', b: 'bar_008', bars: 17, order: 'musical', seed: 0 }));
 // the geometry of everything that is not a hidden name: [tag.class, left, top, width, height]
 window.geometry = function () { return Array.prototype.map.call(document.querySelectorAll('#tab *:not(.forge-sr-only)'), function (e) { var r = e.getBoundingClientRect(); return [e.tagName + '.' + (e.className && e.className.baseVal === undefined ? e.className : ''), r.left, r.top, r.width, r.height].join('|'); }); };
 </script>`;

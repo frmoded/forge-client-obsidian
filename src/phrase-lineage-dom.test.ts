@@ -134,7 +134,7 @@ test('2026-11-19-0950: THERE IS NO PURPLE BRACKET under the Score: an extend phr
     await r.handle.load(); await flush();
     assert.ok(r.q('.forge-phrase-bracket') === null, `${bars} bars: no bracket element`);
     const score = r.q('.forge-rhythm-edit-score');
-    assert.equal(score.nextElementSibling.className, 'forge-phrase-controls', `${bars} bars: the controls strip follows the Score directly`);
+    void score;          // 2026-12-04-1099: the line that checked the controls strip followed the Score went with the strip; no bracket element (above) is the point
     assert.equal(r.qa('button, [role="button"]').filter((b) => /^Open phrase_001: its \d+ bars?$/.test(accessibleName(b) ?? '')).length, 0, 'no control is named "Open phrase_001: its N bars"');
     assert.doesNotMatch(visibleText(r.parent), /phrase_001 · \d+ bars?/, 'the "name · N bars" text is not on the page');
     assert.doesNotMatch(r.parent.textContent ?? '', /Open phrase_001: its/, 'nor in a hidden name');
@@ -144,17 +144,7 @@ test('2026-11-19-0950: THERE IS NO PURPLE BRACKET under the Score: an extend phr
   assert.ok(bad.q('.forge-phrase-bracket') === null, 'a refused phrase has no bracket either');
 });
 
-test('FROM THE PHRASE BACK: the source in the strip is a link to bar_005 with its own accessible name; invalid phrase: the link is disabled', async () => {
-  const r = rig();
-  await r.handle.load(); await flush();
-  const link = r.q('.forge-phrase-source');
-  assert.equal(link.tagName, 'BUTTON'); assert.equal(visibleText(link), 'bar_005'); assert.equal(accessibleName(link), 'Open bar_005');
-  link.click();
-  assert.deepEqual(r.opened, ['bars/bar_005']);
-  const bad = rig({ phrase: phraseText({ bars: 99 }) });
-  await bad.handle.load(); await flush();
-  assert.equal(bad.q('.forge-phrase-source').disabled, true);
-});
+// 2026-12-04-1099: the tests of the strip's source link and of the chips row (M13: its chips, their focus, click, emphasis and text) went with them (a code-only switch put them on the page); the notes pane still lights the bars (below).
 
 test('KEYBOARD: arrow keys walk the bars, Esc lets go (the bar inspector\'s keys, unchanged)', async () => {
   const r = rig();
@@ -190,11 +180,10 @@ test('FRESHNESS: a changed parameter redraws and the stack follows the NEW phras
   assert.deepEqual(r.stack().slice(0, 2), ['bar 2 of 4', 'made by phrase_001 (extend, speeding up 30 %, style repeat_with_fills)']);
 });
 
-test('WITHOUT the inspector port the tab is exactly the M5 tab: no inspector, the source is plain text, bars carry no ids', async () => {
+test('WITHOUT the inspector port the tab is exactly the M5 tab: no inspector, bars carry no ids (2026-12-04-1099: the source line was the strip\'s)', async () => {
   const r = rig({ inspector: false });
   await r.handle.load(); await flush();
   assert.equal(r.q('.forge-inspector'), null);
-  assert.equal(r.q('.forge-phrase-source').tagName, 'SPAN');
   assert.deepEqual(r.qa('g.measure').map((g) => g.id), ['', '', '', '', '', '', '', '']);
 });
 
@@ -305,50 +294,14 @@ test('M12: without the onPin port the tab is exactly what it was (the pin works,
 const hotBars = (r: any) => r.qa('g.measure.forge-artifact-hot').map((g: any) => g.id);
 const chipTexts = (r: any) => r.qa('.forge-structure-strip button').map((b: any) => visibleText(b));
 
-test('M13: with the structure port the phrase tab has a strip (UNDER the Score since 2026-11-03-1155-93) naming bar_005 -> phrase_001 extend 8 bars; without the port there is no strip at all (the tab is what it was)', async () => {
-  const r = rig({ structure: true });
-  await r.handle.load(); await flush();
-  assert.deepEqual(chipTexts(r), ['bar_005', 'phrase_001 extend 8 bars']);
-  const strip = r.q('.forge-structure-strip'), score = r.q('.forge-rhythm-score-host');
-  assert.ok(strip.compareDocumentPosition(score) & 2, 'the strip comes after the Score in the DOM (the Score is the first thing in the tab)');       // pins the MECHANISM (the Score slot is first); if the design moves this SHOULD go red - reassess, don't just rewrite
-  const plain = rig();
-  await plain.handle.load(); await flush();
-  assert.equal(plain.q('.forge-structure-strip'), null);
-});
 
-test('M13 (2026-11-19-0800: focus, not the pointer resting): the pointer resting on the source chip lights nothing; keyboard focus on it lights the bars it contributed to (all eight of an extend), on the phrase chip all; blur clears', async () => {
-  const r = rig({ structure: true });
-  await r.handle.load(); await flush();
-  const [src, phrase] = r.qa('.forge-structure-strip button');
-  r.fire(src, 'mouseenter'); assert.deepEqual(hotBars(r), []);
-  r.fire(src, 'mouseleave'); assert.deepEqual(hotBars(r), []);
-  r.fire(phrase, 'mouseenter'); assert.deepEqual(hotBars(r), []);
-  r.fire(phrase, 'mouseleave'); assert.deepEqual(hotBars(r), []);
-  src.dispatchEvent(new r.win.Event('focus')); assert.equal(hotBars(r).length, 8);
-  src.dispatchEvent(new r.win.Event('blur')); assert.deepEqual(hotBars(r), []);
-  phrase.dispatchEvent(new r.win.Event('focus')); assert.equal(hotBars(r).length, 8);
-  phrase.dispatchEvent(new r.win.Event('blur')); assert.deepEqual(hotBars(r), []);
-});
 
-test('M13: a chip click goes to the notes pane (goto); with no pair (goto answers false) the plugin\'s own opener opens the note', async () => {
-  const r = rig({ structure: true });
-  await r.handle.load(); await flush();
-  r.qa('.forge-structure-strip button')[0].click(); await flush();
-  assert.deepEqual(r.gotos, ['bars/bar_005']); assert.deepEqual(r.opened, []);
-  const none = rig({ structure: true, gotoHandled: false });
-  await none.handle.load(); await flush();
-  none.qa('.forge-structure-strip button')[1].click(); await flush();
-  assert.deepEqual(none.opened, ['phrases/phrase_001']);
-});
 
-test('M13: the notes pane navigated by the person lights the bars that note contributed and KEEPS them lit (the pointer on and off a chip does nothing, 2026-11-19-0800) until the next navigation; a stranger note clears; one evidence line each', async () => {
+test('M13: the notes pane navigated by the person lights the bars that note contributed and KEEPS them lit until the next navigation (2026-12-04-1099: the chips are gone, the pane still lights); a stranger note clears; one evidence line each', async () => {
   const r = rig({ structure: true });
   await r.handle.load(); await flush();
   r.navigate('bars/bar_005.md');
   assert.equal(hotBars(r).length, 8);
-  const [src] = r.qa('.forge-structure-strip button');
-  r.fire(src, 'mouseenter'); r.fire(src, 'mouseleave');
-  assert.equal(hotBars(r).length, 8, 'still lit after the pointer came and went (it does nothing)');
   r.navigate('notes/other.md'); assert.deepEqual(hotBars(r), []);
   r.navigate('phrases/phrase_001.md'); assert.equal(hotBars(r).length, 8, 'this phrase\'s own note lights all of its bars');
   r.navigate('phrases/phrase_009.md'); assert.deepEqual(hotBars(r), [], 'another phrase lights nothing here');
@@ -358,22 +311,7 @@ test('M13: the notes pane navigated by the person lights the bars that note cont
   ]);
 });
 
-test('M13: pinning a bar emphasises the chip of the note that made it; Esc clears it', async () => {
-  const r = rig({ structure: true });
-  await r.handle.load(); await flush();
-  const on = () => r.qa('.forge-structure-chip-on').map((b: any) => b.dataset.note);
-  r.fire(r.q('#ph_bar_3'), 'click'); assert.deepEqual(on(), ['bars/bar_005']);
-  r.q('.forge-rhythm-score-host').dispatchEvent(new r.win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-  assert.deepEqual(on(), []);
-});
 
-test('M13: the strip follows the note: a new Bars count in the json is a new chip text', async () => {
-  const r = rig({ structure: true });
-  await r.handle.load(); await flush();
-  r.files.set(PATH, phraseText({ bars: 4 } as any));
-  await r.handle.noteModified(PATH); await r.advance(1500);
-  assert.deepEqual(chipTexts(r), ['bar_005', 'phrase_001 extend 4 bars']);
-});
 
 // 2026-10-27-1000 (hardening of the 1800 rule, through the REAL surfaces): the phrase Score keeps a pin when the player or a button inside its host is clicked (the notes pane is never told), and the bar inspector - the same
 // inspector code, shared with every vault - lets go of it exactly as it did before 1800 (P3).

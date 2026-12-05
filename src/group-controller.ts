@@ -46,7 +46,6 @@ export interface PopIo {
   /** The controller's ONE list write (over the Description `base`), with the stack operation; it records the undo entry. */
   commit(path: string, family: Family, next: string[], base: string, record: PopRecord, op: GroupOp): Promise<{ ok: true; stop: ListStop | null; applied: number } | { ok: false; message: string }>;
   say(path: string, ev: DialogEvent): void;
-  note(path: string, message: string | null): void;
   /** Forget what the composer has pending for the note (a service suggestion, a request still out, the previewed sentences); `expire` also ends the open card. */
   clear(path: string, expire: boolean): void;
   /** 2026-11-28-1055: one console line (the plugin's order and the service's differ). */
@@ -91,8 +90,8 @@ export function createGroups(io: PopIo): Groups {
     if (res.list.length > 0 && !WAITING_LINE.test(res.list[0]) && replayGrammar(res.list, family, { vault: io.vault() }).params === null) return no(POP_UNREADABLE);          // the write would empty the Score
     return { ok: true, family, text, list, stack, res };
   }
-  const refuse = (path: string, message: string): { ok: false; message: string } => { io.say(path, { type: 'refused', message, by: 'plugin' }); io.note(path, `Refused: ${message}`); return { ok: false, message }; };
-  const tell = (path: string, message: string): void => { io.say(path, { type: 'notice', message }); io.note(path, message); };
+  const refuse = (path: string, message: string): { ok: false; message: string } => { io.say(path, { type: 'refused', message, by: 'plugin' }); return { ok: false, message }; };
+  const tell = (path: string, message: string): void => { io.say(path, { type: 'notice', message }); };
 
   return {
     async preview(path, to) {
@@ -115,10 +114,9 @@ export function createGroups(io: PopIo): Groups {
       }
       const first = p.res.groups.length + 1, words = describePop(p.res.gone, first);
       const done = await io.commit(path, p.family, p.res.list, extractDescription(p.text), { before: p.list, added: [], replaced: [], pop: words }, { set: p.res.groups, expect: JSON.stringify(p.stack), list: p.res.list });
-      if (done.ok === false) { io.say(path, { type: 'failed', message: done.message }); io.note(path, done.message); return { ok: false, message: done.message }; }
+      if (done.ok === false) { io.say(path, { type: 'failed', message: done.message }); return { ok: false, message: done.message }; }
       io.clear(path, to === null);          // (a confirmed `Pop to N` leaves its own card to be marked applied)
       io.say(path, { type: 'notice', message: p.res.gone.length === 1 ? `Popped prompt ${words} Cmd/Ctrl+Z gives it back.` : `Popped prompts ${first} to ${p.stack.length}. Cmd/Ctrl+Z gives them back.` });
-      io.note(path, 'Popped.');
       if (done.stop !== null) io.say(path, { type: 'notice', message: stopNotice(done.stop, done.applied) });
       return { ok: true, disk: '' };
     },

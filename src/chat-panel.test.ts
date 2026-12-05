@@ -201,9 +201,9 @@ test('a CONTROL changing the Description adds a CONTROL message ("Controls: <wha
   const hand = r.files.get(PATH)!.replace(extractDescription(r.files.get(PATH)!), 'Extend [[bar_007]] to 5 bars, repeating with fills.');
   r.files.set(PATH, hand); r.ctl.modified(PATH); await settle();
   assert.equal(kinds(r.el).filter((k) => k === 'control').length, 1, 'a hand edit is not a control');
-  await r.fire();                                                                                           // the debounce applies it by itself: the controller's own write, still no control message
+  await r.fire();                                                                                           // 2026-12-04-1099: music waits for the Forge button (the code-only switch that applied it by itself here is gone): nothing is written, still no control message
   assert.equal(kinds(r.el).filter((k) => k === 'control').length, 1);
-  assert.deepEqual(r.writes, [PATH]);
+  assert.deepEqual(r.writes, [], 'a hand edit waits for Forge');
   // the box's own Apply is not a control either
   r.type('Extend [[bar_007]] to 7 bars, repeating with fills.'); await r.send();
   assert.equal(kinds(r.el).filter((k) => k === 'control').length, 1);

@@ -45,13 +45,10 @@ export interface DescriptionHooks {
   dialogStore?: DescriptionPorts['dialogStore'];
   /** 2026-11-21-1011: see DescriptionPorts.noteCtime. */
   noteCtime?: DescriptionPorts['noteCtime'];
-  /** 2026-11-15-1217: is the status line under the box shown (the legacy view)? */
-  showBoxStatus?: () => boolean;
   /** 2026-11-28-1055: see DescriptionPorts.askInScriptMode. */
   askInScriptMode?: DescriptionPorts['askInScriptMode'];
   /** 2026-11-17-2001: the composer's switch (MUSIC_COMPOSER_AUTO_APPLY, default off) and its "+" menu. */
   composerAutoApply?: DescriptionPorts['composerAutoApply'];
-  descriptionAtOnce?: DescriptionPorts['descriptionAtOnce'];          // 2026-11-23-1018
   composerMenu?: DescriptionPorts['composerMenu'];
   /** 2026-11-19-0992: the plugin's opener of a note by lineage id (a bar opens in the Beat Box): the links of the dialog use it. */
   openNote?: DescriptionPorts['openNote'];
@@ -78,10 +75,8 @@ export function descriptionPortsFor(env: DescriptionEnv, hooks: DescriptionHooks
     serviceVersion: () => (hooks.serviceVersion ? hooks.serviceVersion() : Promise.resolve(null)),      // 2026-11-12-1206: an arrangement or composition sentence answered without a version asks /health once
     ...(hooks.dialogStore ? { dialogStore: hooks.dialogStore } : {}),
     ...(hooks.noteCtime ? { noteCtime: hooks.noteCtime } : {}),
-    ...(hooks.showBoxStatus ? { showBoxStatus: hooks.showBoxStatus } : {}),
     ...(hooks.composerAutoApply ? { composerAutoApply: hooks.composerAutoApply } : {}),
     askInScriptMode: hooks.askInScriptMode,
-    ...(hooks.descriptionAtOnce ? { descriptionAtOnce: hooks.descriptionAtOnce } : {}),
     ...(hooks.composerMenu ? { composerMenu: hooks.composerMenu } : {}),
     ...(env.confirm ? { confirm: env.confirm } : {}),
     ...(create && exists && isAlreadyExists ? { duplicate: (of: Parameters<NonNullable<DescriptionPorts['duplicate']>>[0]) => listModel.duplicate.duplicateNote({ read: (p) => env.read(p), listBasenames: (folder) => env.basenamesIn(folder), exists, create, isAlreadyExists, trace: (line) => env.trace(line) }, of, vault()) } : {}),

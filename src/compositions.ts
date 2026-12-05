@@ -1,11 +1,10 @@
-// 2026-10-31-1100 (score_first M17b, design 4.14) - the Obsidian-coupled half of COMPOSITIONS: the composition tab (a Score drawn by the code that draws every phrase, a header "<N> sections, <B> bars, <t> min", the structure strip as a TREE
-// of the sections, a click on a bar following its lineage to the section and then to the note the section plays), and the four commands: **New composition**, **Open composition as Score**, **Open the piece** (the root composition's
-// Score with its notes pane) and **Make this composition the root of the piece**. The decisions are in composition-core.ts / composition-nav-core.ts / composition-strip-core.ts / composition-flow-core.ts / composition-root-core.ts, the DOM in
-// composition-dialog-dom.ts / composition-strip-dom.ts, all unit-tested without Obsidian (score-first.ts calls this after its gate; the commands also ask the live answer when offered), so no other vault gets a command, a view or a byte of this (P3).
+// 2026-10-31-1100 (score_first M17b, design 4.14) - the Obsidian-coupled half of COMPOSITIONS: the composition tab (a Score drawn by the code that draws every phrase, a header "<N> sections, <B> bars, <t> min", (2026-12-04-1099: the structure strip, a TREE of
+// the sections, is gone with the code-only switches), a click on a bar following its lineage to the section and then to the note the section plays), and the four commands: **New composition**, **Open composition as Score**, **Open the piece** (the root composition's
+// Score with its notes pane) and **Make this composition the root of the piece**. The decisions are in composition-core.ts / composition-nav-core.ts / composition-flow-core.ts / composition-root-core.ts, the DOM in
+// composition-dialog-dom.ts, all unit-tested without Obsidian (score-first.ts calls this after its gate; the commands also ask the live answer when offered), so no other vault gets a command, a view or a byte of this (P3).
 import { addQuietAction } from './sr-label-core.ts';
 import { addForgeAction } from './forge-button-core.ts';
 import { linkClickPort } from './bar-selection-bus.ts';
-import { uiFlags } from './ui-flags-core.ts';
 import { ICON_COMPOSITION } from './music-ribbon-core.ts';
 import { restoreNoteToLastCommit } from './restore-note-to-git.ts';
 import { EditableFileView, MarkdownView, Notice, TFile, type App, type Plugin, type WorkspaceLeaf } from 'obsidian';
@@ -19,15 +18,9 @@ import { SCORE_ZOOM_LEVELS, createZoomMemory } from './zoom-memory-core.ts';
 import { isFileExistsError, type ScorePanelPlan } from './score-first-core.ts';
 import { barsOfPayload, isPhrasePath } from './phrase-core.ts';
 import { isArrangementPath } from './arrangement-core.ts';
-import { COMPOSITION_VIEW_TYPE, compositionHeader, isCompositionPath, phraseDepsWithSources, produceComposition, readCompositionNote, FORGE_COMPOSITION_KEY, type CompositionParams, type CompositionShape } from './composition-core.ts';
+import { COMPOSITION_VIEW_TYPE, compositionHeader, isCompositionPath, phraseDepsWithSources, produceComposition, readCompositionNote, } from './composition-core.ts';
 import { COMPOSITION_INSPECTOR_HINT, COMPOSITION_BAR_ROLE, annotateCompositionPayload, barIdsPlayedFrom, barsPlayedFrom, compositionLineageOf, readCompositionLineage, type CompositionLineageBar } from './composition-nav-core.ts';
-import { treeRows, treeText } from './composition-strip-core.ts';
-import { mountNotebook, type NotebookDomPorts, type NotebookHandle } from './notebook-dom.ts';
-import type { Selection } from './notebook-core.ts';
-import { compositionSelectionChip } from './composition-notebook-core.ts';
-import { paintSelectionTint } from './selection-tint-dom.ts';
-import type { ProvenanceMap } from './provenance-core.ts';
-import { mountCompositionStrip, type CompositionStrip } from './composition-strip-dom.ts';
+import { scoreBarSelection } from './score-bar-selection.ts';
 import { NEW_COMPOSITION_COMMAND_ID, NEW_COMPOSITION_COMMAND_NAME, OPEN_COMPOSITION_COMMAND_ID, OPEN_COMPOSITION_COMMAND_NAME, createEmptyComposition, moveRoot, newCompositionAvailable, openCompositionAvailable } from './composition-flow-core.ts';
 import { openNewNoteNameDialog } from './new-note-name-modal.ts';
 import { MAKE_ROOT_COMMAND_ID, MAKE_ROOT_COMMAND_NAME, OPEN_PIECE_COMMAND_ID, OPEN_PIECE_COMMAND_NAME, makeRootAvailable, manyRootsMessage, noRootMessage, openPieceAvailable, rootOf, withRoot } from './composition-root-core.ts';
@@ -41,25 +34,19 @@ import type { PhraseStructureHooks } from './phrase-view.ts';
 
 export class CompositionView extends EditableFileView {
   private area: ScoreArea | null = null;
-  private strip: CompositionStrip | null = null;
   private headerEl: HTMLElement | null = null;
   private readonly zoom = createZoomMemory(SCORE_ZOOM_LEVELS, 1.0);
   private disposed = false;
   /** What the Score on screen is made of: the engine's lineage (which section and which bar of its note made each bar) and the sections. */
   private lineage: CompositionLineageBar[] | null = null;
-  private params: CompositionParams | null = null;
-  private shape: CompositionShape | null = null;
   /** The note the pair's notes pane shows (a chip clicked, a link followed), or null: the bars it played stay lit until the next navigation, across redraws. */
   private notesNote: string | null = null;
   private stopListening: (() => void) | null = null;
-  /** 2026-11-05-1183 (M17c): the notebook below the Score (the phrase tabs' own component, with the composition's selection source), and the bars it has selected, tinted on the Score. Present only when the plugin hands the view `notebookFor`. */
-  private notebook: NotebookHandle | null = null;
-  private selectedBars: ReadonlySet<number> = new Set();
-  private tintHost: HTMLElement | null = null;
-  private tintMap: ProvenanceMap | null = null;
+  /** 2026-12-04-1099: the bars selected on the Score (a drag, a Shift-click), tinted: the tab's own selection (score-bar-selection.ts). */
+  private readonly barSelection = scoreBarSelection(COMPOSITION_BAR_ROLE);
 
   /** `structure` sends a chip click to the notes pane of this tab's pair (the hooks of a phrase tab), `openNote` opens the note when there is no pair; `onPin` is told the note that made the bar the person pinned (or null: let go). */
-  constructor(leaf: WorkspaceLeaf, private readonly plan: ScorePanelPlan, private readonly structure?: PhraseStructureHooks, private readonly openNote?: (noteId: string) => void, private readonly onPin?: (leaf: WorkspaceLeaf, pin: PinnedNote | null) => void, private readonly notebookFor?: (file: TFile, chip: (selection: Selection) => string | null) => NotebookDomPorts, private readonly onJson?: (leaf: WorkspaceLeaf, path: string) => void, private readonly prepare?: (file: TFile) => Promise<void>) {
+  constructor(leaf: WorkspaceLeaf, private readonly plan: ScorePanelPlan, private readonly structure?: PhraseStructureHooks, private readonly openNote?: (noteId: string) => void, private readonly onPin?: (leaf: WorkspaceLeaf, pin: PinnedNote | null) => void, private readonly onJson?: (leaf: WorkspaceLeaf, path: string) => void, private readonly prepare?: (file: TFile) => Promise<void>) {
     super(leaf);
     addQuietAction(this, 'file-text', 'Open as Forge note', () => { void this.openAsJson(); });        // 2026-11-03-1155-92 (R5): the note's own text, said in the product's words (the id and the marks keep their names)
     addQuietAction(this, 'history', 'Restore to last commit', () => { void restoreNoteToLastCommit(this.app, this.file); });        // 2026-11-03-1155-92 (R4): the same action, icon, title, confirm and hold as the text view and the Beat Box (added after the other: it renders to its left)
@@ -75,11 +62,6 @@ export class CompositionView extends EditableFileView {
     // A composition is made of phrases, arrangements, other compositions and (through them) bars and kits: any of them changing, or the composition's own note, redraws the Score.
     this.registerEvent(this.app.vault.on('modify', (f) => { this.noteChanged(f.path); }));
     this.registerEvent(this.app.vault.on('delete', (f) => { this.noteChanged(f.path); }));
-    // cells are made and unmade in notebook/ (and the transform phrases they own in phrases/): the notebook lists them again, as a phrase tab's does
-    const cellsChanged = (f: { path: string }) => { if (f.path.startsWith('notebook/') || f.path.startsWith('phrases/')) void this.notebook?.refresh(); };
-    this.registerEvent(this.app.vault.on('create', cellsChanged));
-    this.registerEvent(this.app.vault.on('delete', cellsChanged));
-    this.registerEvent(this.app.vault.on('rename', cellsChanged));
     // 2026-11-19-0990: the note of THIS tab was renamed (by hand, in the file list): the Score area, the inspector and the title were made with the name the note had when the tab opened (the title of the engine's request, the id the bars' lineage names),
     // so the tab is mounted again for the new name, as a phrase tab's `renamed` does. It writes nothing.
     this.registerEvent(this.app.vault.on('rename', (f) => { if (this.file && f.path === this.file.path && this.mounted !== null && this.mounted !== f.path) void this.mount(this.file, false); }));
@@ -101,21 +83,14 @@ export class CompositionView extends EditableFileView {
     const text = await this.readText(file);
     this.headerEl = this.contentEl.createDiv({ cls: 'forge-composition-header', text: this.headerText(file, text, null) });
     if (this.structure && this.openNote) {
-      const leaf = this.leaf, structure = this.structure, openNote = this.openNote;
-      // hovering a chip lights the bars that note plays in the Score; with nothing hovered, the bars of the note the notes pane shows stay lit (a chip clicked, a link followed)
-      // 2026-11-15-2101: with the source chips off the strip is built and wired in a detached holder (hover and click still run), never put on the page
-      this.strip = mountCompositionStrip(uiFlags().showSourceChips ? this.contentEl : this.contentEl.ownerDocument.createElement('div'), {
-        onClick: (row) => { void structure.goto(leaf, row.noteId).catch(() => false).then((handled) => { if (!handled) openNote(row.noteId); }); },
-        onHover: (row) => { this.light(row ? barIdsPlayedFrom(this.lineage ?? [], row.noteId) : this.litByNotes()); },
-      });
+      const leaf = this.leaf, structure = this.structure;
+      // the bars of the note the notes pane shows stay lit (a link followed, a bar pinned) until the next navigation
       this.stopListening = structure.onNotesNavigated(leaf, (notesPath) => {
         const noteId = notesPath.replace(/\.md$/, '');
         this.notesNote = noteId;
         this.light(this.litByNotes());
-        this.strip?.emphasise([noteId]);
         console.info(litEvidence(notesPath, barsPlayedFrom(this.lineage ?? [], noteId)));
       });
-      void this.showTree(text);
     }
     const readNote = async (p: string): Promise<string> => {
       const f = this.app.vault.getAbstractFileByPath(p);
@@ -125,9 +100,8 @@ export class CompositionView extends EditableFileView {
     const compositionNote = phraseNoteId(file.path);
     const computeArrangement = (data: Parameters<typeof computeArrangementScoreViaEngine>[0], t: string) => computeArrangementScoreViaEngine(data, t);
     const computeComposition = (data: Parameters<typeof computeCompositionScoreViaEngine>[0], t: string) => computeCompositionScoreViaEngine(data, t);
-    const flags = uiFlags();                           // 2026-11-15-1217: the two switches, read when the tab mounts
     this.area = attachScoreArea(this.contentEl, this.plan, {
-      showInspector: flags.showInspector,
+      showInspector: false,                             // 2026-12-04-1099: the inspector runs (pin, hover, the notes pane); its box is never on the page (the Beat Box keeps its box: the port stays)
       title: file.basename,
       first: true,                                      // 2026-11-03-1155-93 (R6): the Score is the first thing in the tab; the header and the tree go under it
       // a click on a bar pins it (the inspector shared with the phrase tabs, with the opt-in flags a score-first surface sets: P3), and the notes pane follows. Only with the hooks a pair needs.
@@ -148,16 +122,13 @@ export class CompositionView extends EditableFileView {
         copyClick: linkClickPort(() => this.file?.path),          // 2026-11-23-1023 (Part B): the composer holds text: a click on a bar writes the link of the note it comes from
         band: true,
         kitNote: 'Kit view: not mapped for this composition (use the multi-staff view to inspect).',
-        // M17c: the bars the notebook has selected are tinted on the Score (from the moment it is shown), a drag across bars selects them in the notebook and a Shift-click extends: only a tab that has a notebook (P3)
-        ...(this.notebookFor ? {
-          decorate: (host: HTMLElement, map: ProvenanceMap) => { this.tintHost = host; this.tintMap = map; paintSelectionTint(host, this.tintedIds(map)); },
-          attached: (host: HTMLElement, map: ProvenanceMap) => { this.tintHost = host; this.tintMap = map; paintSelectionTint(host, this.tintedIds(map)); },
-          selectBars: { onRange: (a: number, b: number) => { this.notebook?.selectRange(a, b); }, onRangeEnd: () => { this.notebook?.reveal(); }, onShiftClick: (n: number) => { this.notebook?.extendTo(n); } },
-        } : {}),
+        // 2026-12-04-1099: the selected bars are tinted on the Score from the moment it is shown (and on every redraw); a drag across bars selects them, a Shift-click extends: the tab's own selection
+        decorate: (host, map) => { this.barSelection.decorate(host, map); },
+        attached: (host, map) => { this.barSelection.decorate(host, map); },
+        selectBars: this.barSelection.gestures,
         onPinned: (e) => {
           const pin = e ? pinnedNoteFor(e.prov) : null;
           this.onPin?.(this.leaf, pin);
-          this.strip?.emphasise(pin ? [pin.noteId] : null);
         },
       } : undefined,
       onShown: () => { this.light(this.litByNotes()); },
@@ -179,22 +150,7 @@ export class CompositionView extends EditableFileView {
         return out;
       },
     });
-    // 2026-11-05-1183 (M17c): the notebook below the Score and the tree - the same component as a phrase tab's. Its bars are the composition's own, 1..N across the piece, and its chip names the section a bar belongs to.
-    if (this.notebookFor) {
-      const told = this.notebookFor(file, (s) => compositionSelectionChip(s, this.shape?.sections ?? []));
-      this.notebook = mountNotebook(flags.showLegacyControllers ? this.contentEl : this.contentEl.ownerDocument.createElement('div'), {      // the notebook INPUTS (a typed request, the cells): detached with the legacy controllers off
-        ...told,
-        chip: (s) => compositionSelectionChip(s, this.shape?.sections ?? []),
-        onSelection: (sel) => { this.selectedBars = new Set(sel.bars); if (this.tintHost && this.tintHost.isConnected !== false) paintSelectionTint(this.tintHost, this.tintMap ? this.tintedIds(this.tintMap) : []); told.onSelection?.(sel); },
-      });
-      void this.notebook.refresh();
-    }
     this.area?.showNow(text);
-  }
-
-  /** The ids of the Score's bars the notebook has selected (the inspector's own repaint draws the tint, so a redrawn engraving has it again). */
-  private tintedIds(map: ProvenanceMap): string[] {
-    return Object.keys(map).filter((id) => map[id].role === COMPOSITION_BAR_ROLE && typeof map[id].params.bar === 'number' && this.selectedBars.has(map[id].params.bar as number));
   }
 
   async onUnloadFile(file: TFile): Promise<void> {
@@ -229,39 +185,17 @@ export class CompositionView extends EditableFileView {
     const mine = this.file?.path;
     if (!mine || this.disposed || !this.area) return;
     if (path === mine || isCompositionPath(path) || isArrangementPath(path) || isPhrasePath(path) || path.startsWith('bars/') || path.startsWith('kits/')) {
-      void this.readText(this.file!).then((text) => { if (!this.disposed) { void this.showTree(text); this.area?.update(text); } });
+      void this.readText(this.file!).then((text) => { if (!this.disposed) this.area?.update(text); });
     }
   }
 
-  /** The tree of the strip: the sections, and the sections of a composition a section plays (read now: one level). */
-  private async showTree(text: string | { unreadable: string }): Promise<void> {
-    const read = typeof text === 'string' ? readCompositionNote(text) : null;
-    this.params = read !== null && read.ok ? read.value : null;
-    if (this.params === null) { this.strip?.show([]); return; }
-    const inner: Record<string, CompositionParams | undefined> = {};
-    for (const s of this.params.sections) {
-      if (!s.source.startsWith('compositions/') || s.source in inner) continue;
-      const f = this.app.vault.getAbstractFileByPath(`${s.source}.md`);
-      const r = f instanceof TFile ? readCompositionNote(await this.app.vault.read(f).catch(() => '')) : null;
-      inner[s.source] = r !== null && r.ok ? r.value : undefined;
-    }
-    if (this.disposed) return;
-    const rows = treeRows(this.params, this.shape, inner);
-    this.strip?.show(rows);
-    this.strip?.emphasise(this.notesNote === null ? null : [this.notesNote]);
-    console.info(`[forge-composition] tree of ${this.file?.path ?? '?'}\n${treeText(rows)}`);
-  }
-
-  /** The Score is on screen: keep its lineage and shape (the lighting and the tree need them), say "<N> sections, <B> bars, <t> min" in the header, and draw the tree again with the bars each section covers. */
+  /** The Score is on screen: keep its lineage (the lighting needs it) and say "<N> sections, <B> bars, <t> min" in the header. */
   private scoreShown(file: TFile, note: unknown, payload: Record<string, unknown>): void {
     const bars = barsOfPayload(payload);
-    if (bars !== null) this.notebook?.setScore({ count: bars.length, rows: Array.from(new Set(bars.flatMap((b) => Object.keys(b.channels ?? {})))) });     // 2026-11-24-1031: a melody bar has no channel rows. M17c: how many bars the Score has and the rows they have
+    if (bars !== null) this.barSelection.setCount(bars.length);                // 2026-12-04-1099: a bar the Score no longer has is not selected
     const l = bars === null ? null : readCompositionLineage(payload.composition_lineage, bars.length);
     this.lineage = l === null || typeof l === 'string' ? null : l;
-    const s = payload[FORGE_COMPOSITION_KEY];
-    this.shape = typeof s === 'object' && s !== null ? (s as CompositionShape) : null;
     this.headerEl?.setText(this.headerText(file, note as string | { unreadable: string }, bars));
-    if (typeof note === 'string') void this.showTree(note);
   }
 
   /** The bars the note in the notes pane plays (the Score lights them). */
@@ -276,14 +210,10 @@ export class CompositionView extends EditableFileView {
     this.stopAudio();
     this.area?.dispose();
     this.area = null;
-    this.strip?.dispose();
-    this.strip = null;
     this.stopListening?.();
     this.stopListening = null;
-    this.notebook?.dispose();
-    this.notebook = null;
-    this.selectedBars = new Set(); this.tintHost = null; this.tintMap = null;       // the notebook mounts again empty
-    this.lineage = null; this.params = null; this.shape = null; this.notesNote = null;
+    this.barSelection.clear();                       // 2026-12-04-1099: a note loaded again starts with nothing selected
+    this.lineage = null; this.notesNote = null;
     this.contentEl.empty();
   }
 
@@ -311,7 +241,7 @@ export interface CompositionsOptions {
   plan: ScorePanelPlan;
   /** The live answer to "is this vault score-first": asked each time a command is offered, so a forge.toml that stops declaring the profile turns the commands off at once. */
   scoreFirst(): boolean;
-  /** The strip's hooks (the same as a phrase tab's) and the opener for a chip when the tab has no pair. */
+  /** The pair's hooks (the same as a phrase tab's: the notes pane navigated) and the opener for a note when the tab has no pair. */
   structure: PhraseStructureHooks;
   openNote(noteId: string): void;
   /** The note that made the bar pinned in a composition's Score (null = let go), for the notes pane of its pair: the same hook a phrase tab has. */
@@ -321,8 +251,6 @@ export interface CompositionsOptions {
   /** 2026-10-31-1135 (CCQA smoke 10, B1/B4): the seam "New composition" uses, as the sentence dialog's does (1110). `origin` is the SCORE leaf of the pair the person started from (null = no pair); it is read when the dialog opens,
    *  before any await (L59). `openIn` opens the new composition as the Score in that very leaf and moves the pair's notes pane to its note; false = the pair is gone since, and the caller opens the pair the ordinary way. */
   newCompositionPair?: { origin(): WorkspaceLeaf | null; openIn(origin: WorkspaceLeaf, file: TFile): Promise<boolean> };
-  /** 2026-11-05-1183 (M17c): the vault side of the notebook below a composition's Score (the ports of the phrase tabs' notebook, with the composition as the source and the composition's own chip text). Absent = the tab is exactly what it was. */
-  notebookFor?: (file: TFile, chip: (selection: Selection) => string | null) => NotebookDomPorts;
   /** 2026-11-19-0990: "Open as Forge note" was pressed on this tab: the leaf stays on the note's text (a mark the default-view router honours). */
   onJson?: (leaf: WorkspaceLeaf, path: string) => void;
   /** 2026-11-19-0990: called with the note before the tab draws it (a note with no json cache gets its cache computed: note-open-repair-core.ts). */
@@ -337,7 +265,7 @@ export async function openCompositionInLeaf(app: App, leaf: WorkspaceLeaf, file:
 
 export function registerCompositions(plugin: Plugin, opts: CompositionsOptions): void {
   const app = plugin.app;
-  plugin.registerView(COMPOSITION_VIEW_TYPE, (leaf) => new CompositionView(leaf, opts.plan, opts.structure, opts.openNote, opts.onPin, opts.notebookFor, opts.onJson, opts.prepare));
+  plugin.registerView(COMPOSITION_VIEW_TYPE, (leaf) => new CompositionView(leaf, opts.plan, opts.structure, opts.openNote, opts.onPin, opts.onJson, opts.prepare));
 
   const compositionFiles = (): TFile[] => app.vault.getFiles().filter((f) => isCompositionPath(f.path));
   const readAll = async (): Promise<Array<{ path: string; text: string }>> => Promise.all(compositionFiles().map(async (f) => ({ path: f.path, text: await app.vault.read(f) })));

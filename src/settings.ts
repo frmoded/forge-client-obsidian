@@ -9,8 +9,8 @@ export interface ForgeSettings {
   // 2026-12-03-1093: pruned. Gone: the HTTP engine's address (server.ts ENGINE_URL: a dev fallback), the dev-iframe switch (the bundled iframe is the only one), the Beat Box default (a rhythm
   // data note always opens in the Beat Box) and the bar-number switch (a Score always numbers its bars); two older keys went in v0.2.9 and 2026-11-20. An old data.json that still carries one is
   // loaded as it is: loadSettings merges it over DEFAULT_SETTINGS, so the key stays in memory and in the file (nothing rewrites or deletes it) and no code reads it.
-  // 2026-12-03-1098: four more went the same way (the keys showLegacyControllers, showInspector, showSourceChips, forgeDescriptionAtOnce): a person always gets their default (off); they stay as code-only test switches
-  // in ui-flags-core.ts (the driver's choice), and a stored value is never read.
+  // 2026-12-03-1098: four more went the same way (the keys showLegacyControllers, showInspector, showSourceChips, forgeDescriptionAtOnce): a person always gets their default (off), and a stored value is never read
+  // (2026-12-04-1099: the code-only switches 1098 kept in ui-flags-core.ts are gone too).
   // V1 α (v0.2.4): hosted /generate endpoint. The plugin no longer
   // proxies to the local engine for transpilation — it POSTs to a
   // hosted service that holds the Anthropic key server-side. Single

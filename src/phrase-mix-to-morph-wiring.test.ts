@@ -61,7 +61,6 @@ for (const edition of ['lean', 'music'] as const) {
       metadataCache: { on: () => ({}) }, plugins: {},
     };
     const plugin = await loadRealOnload(real, app);
-    real.overrideUiFlagsForTests({ showLegacyControllers: true, showInspector: true });   // 2026-12-03-1098: no longer settings: the code-only switches        // 2026-11-15-1217: these older whole-view tests are about the strips / the inspector: both switches ON (the default is off: music-tabs-flags.test.ts, score-first-order-wiring.test.ts)
     await tick();
     // AFTER onload: onload puts its own (unhydrated) host in the singleton. The fake answers d = 4 for any pair.
     real.setPyodideHostSingleton({ getInstance: async () => ({ morphChanges: async (a: unknown, b: unknown, order: string, seed: number) => { asked.push([a, b, order, seed]); return 4; } }) });
@@ -136,45 +135,8 @@ for (const edition of ['lean', 'music'] as const) {
     } finally { w.done(); }
   });
 
-  test(`[${edition}] the strip's "Morph this mix" button runs the same action on the view's OWN note, whatever tab is active at that moment`, async () => {
-    const w = await world(SCORE_FIRST_TOML);
-    try {
-      const view = w.phraseView('mix');
-      w.setActive({ text: w.textView('phrases/phrase_009.md', EXTEND) });            // another tab is active when the button is clicked
-      assert.equal(typeof view.morphThis, 'function', 'the view was given the action (the mix strip button asks it)');
-      view.morphThis(view.file); await tick();
-      assert.deepEqual(w.created, ['phrases/phrase_003.md']);
-      assert.equal((readPhraseNote(w.files.get('phrases/phrase_003.md')!) as any).value.a, 'bar_005');
-    } finally { w.done(); }
-  });
+  // 2026-12-04-1099: the two tests of the mix strip's **Morph this mix** button went with the strip (a code-only switch put it on the page); the command above stays.
 
-  test(`[${edition}] END TO END on the real view: the phrase tab's own strip (mounted by the real PhraseView.onLoadFile) shows **Morph this mix** on a mix, a click on it makes the morph; an extend's strip has none`, async () => {
-    const w = await world(SCORE_FIRST_TOML);
-    try {
-      Object.getPrototypeOf(real.PhraseView.prototype).onLoadFile = async () => {};      // the stand-in base class has no onLoadFile
-      const open = async (phrase: string) => {
-        w.files.set(MIX_PATH, phrase);
-        const v: any = w.plugin.views.get(PHRASE_VIEW_TYPE)!({});
-        v.app = w.app; v.file = w.files.has(MIX_PATH) ? v.file : null;
-        const host = (globalThis as any).document.createElement('div'); host.addClass = () => {}; host.empty = () => { host.textContent = ''; };
-        v.contentEl = host; v.registerEvent = () => {};
-        const tfile = Object.assign(new real.TFile(), { path: MIX_PATH, extension: 'md', basename: 'phrase_002' }); v.file = tfile;
-        await v.onLoadFile(tfile); await tick(120);
-        return { v, host };
-      };
-      const mix = await open(MIX);
-      const button = mix.host.querySelector('.forge-mix-morph');
-      assert.ok(button, 'the mix strip has the button');
-      assert.equal(visibleText(button), 'Morph this mix');
-      button.click(); await tick();
-      assert.deepEqual(w.created, ['phrases/phrase_003.md']);
-      assert.equal((readPhraseNote(w.files.get('phrases/phrase_003.md')!) as any).value.kind, 'morph');
-      mix.v.release?.();
-      const extend = await open(EXTEND);
-      assert.equal(extend.host.querySelector('.forge-mix-morph'), null, 'an extend phrase has no such button');
-      assert.equal(w.created.length, 1, 'nothing else was made');
-    } finally { w.done(); }
-  });
 
   test(`[${edition}] when the engine cannot be asked the command says why in ONE Notice: nothing is created or opened, no evidence line (never a silent failure)`, async () => {
     const w = await world(SCORE_FIRST_TOML);

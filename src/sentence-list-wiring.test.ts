@@ -18,6 +18,13 @@ import { extractDescription } from './v2-note-core.ts';
 import { ARR_001, C5_LINES, C6_LINES, VAULT } from './test-support/sentence-list-fixtures.ts';
 import { replaceDescriptionSection } from './prompt-box-core.ts';
 import { splitSaid } from './sentence-list-core.ts';
+import { listModel } from './list-model-selected.ts';
+// 2026-12-04-1099: a hand edit of a list applied BY ITSELF on save is the lean edition's way: music waits for the Forge button (listModel.script.on), and the code-only switch that made music apply at once is gone.
+// Until 1099 these tests ran with that port absent, which meant "at once" in music; they now run on the lean answer of the same seam (script.on false), the path a person has.
+const leanTest = (name: string, fn: () => Promise<void>) => test(`${name} (lean: applied by itself)`, async () => {
+  const script = listModel.script as { on: boolean }; const was = script.on; script.on = false;
+  try { await fn(); } finally { script.on = was; }
+});
 // 2026-11-21-1015 (deliberate): a plan the SERVICE made kept the driver's words on its first line (`(you said: ...)`, Part B; 2026-12-03-1096: no longer written, an old note's marker is still read): these tests are about the plan's lines, so they read the list without the marker (`plain`); src/service-first-place-words.test.ts pins the marker.
 const plain = (l: readonly string[]): string[] => l.map((x) => splitSaid(x).line);
 
@@ -204,7 +211,7 @@ test('undo of a REPLACE puts the replaced sentence back where it was, and says s
   assert.equal(r.tracks()![1].volume, 60);
 });
 
-test('undo after a HAND EDIT removes the last item of the list as it is now', async () => {
+leanTest('undo after a HAND EDIT removes the last item of the list as it is now', async () => {
   const r = rig(); await r.ready(); await r.say('Play [[phrase_001]].'); await r.say('Then play [[phrase_002]].');
   await r.hand('1. Play [[phrase_001]].\n2. Then play [[phrase_002]].\n3. Then play [[phrase_003]].');
   assert.equal(r.list().length, 3); assert.deepEqual(r.sections(), ['phrases/phrase_001', 'phrases/phrase_002', 'phrases/phrase_003']);
@@ -237,14 +244,14 @@ test('the two menu items are named by the hidden label helper, never by a toolti
 });
 
 // ---- a hand edit of the list is re-read on save ------------------------------------------------------------------------------------------------------------------------------------------
-test('a deleted MIDDLE line in the note: on save the list is re-read and the note recomputed in one write (the list renumbered, the json and the Recipe shorter)', async () => {
+leanTest('a deleted MIDDLE line in the note: on save the list is re-read and the note recomputed in one write (the list renumbered, the json and the Recipe shorter)', async () => {
   const r = rig(); await r.ready(); for (const s of C6_LINES) await r.say(s); const w = r.writes.length;
   await r.hand('1. Play [[phrase_001]].\n3. Repeat that once more.');
   assert.deepEqual(r.list(), ['Play [[phrase_001]].', 'Repeat that once more.']); assert.equal(extractDescription(r.text()), '1. Play [[phrase_001]].\n2. Repeat that once more.');
   assert.deepEqual(r.sections(), ['phrases/phrase_001+1']); assert.equal(r.writes.length, w + 1);
 });
 
-test('an UNREADABLE line is kept, the replay stops before it, and the dialog names it in plain muted text (no red, no "!" glyph, not a refusal)', async () => {
+leanTest('an UNREADABLE line is kept, the replay stops before it, and the dialog names it in plain muted text (no red, no "!" glyph, not a refusal)', async () => {
   const r = rig(); await r.ready(); for (const s of C6_LINES.slice(0, 2)) await r.say(s);
   await r.hand('1. Play [[phrase_001]].\n2. Then play [[phrase_002]] for 4 bars.\n3. play me something nice');
   assert.equal(extractDescription(r.text()), '1. Play [[phrase_001]].\n2. Then play [[phrase_002]] for 4 bars.\n3. play me something nice', 'the line is kept as written');
@@ -269,7 +276,7 @@ test('adding a sentence to a list that has an unreadable line is refused in plai
   r.type(''); await r.undoKey(); assert.deepEqual(r.list(), ['Play [[phrase_001]].'], 'undo removes the unreadable last line and the list reads again');
 });
 
-test('the loop check runs on a hand-edited list: the lines before the looping line apply, the dialog names both notes, nothing loops', async () => {
+leanTest('the loop check runs on a hand-edited list: the lines before the looping line apply, the dialog names both notes, nothing loops', async () => {
   const extra = { 'compositions/song_2.md': newCompositionNote('song_2', { kind: 'composition', sections: [{ source: 'compositions/song_1' }] }) };
   const r = rig({ extra }); await r.ready(); await r.say('Play [[phrase_003]].');
   await r.hand('1. Play [[phrase_003]].\n2. Then play [[song_2]].');
@@ -337,7 +344,7 @@ test('Esc on a preview discards it: nothing is written, nothing is appended', as
 });
 
 // ---- idempotent: no-op stays no-op, and undo does not need the history of this session ------------------------------------------------------------------------------------------------------------
-test('a `modify` of a list note that did not change (our own write coming back, a save with the same text) is heard and writes NOTHING; a re-saved list with only its numbering or spacing changed is rewritten ONCE, and then it is quiet', async () => {
+leanTest('a `modify` of a list note that did not change (our own write coming back, a save with the same text) is heard and writes NOTHING; a re-saved list with only its numbering or spacing changed is rewritten ONCE, and then it is quiet', async () => {
   const r = rig(); await r.ready(); await r.say('Play [[phrase_001]].'); await r.say('Then play [[phrase_002]].');
   const w = r.writes.length, c = r.calls();
   r.ctl.modified(r.path); await r.runTimers(); r.ctl.modified(r.path); await r.runTimers();

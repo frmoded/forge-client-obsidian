@@ -39,17 +39,14 @@ function rig(text: string, runs: CustomRun[] = [{ ok: true, bars: [BAR, BAR] }])
   return { handle, files, log, q, parent };
 }
 
-test('a custom note: the strip is OFF (every control disabled) and says why; the Score is what its Python makes (run with the 10 s limit, drawn as a custom kind); the chips are the notes it calls', async () => {
+test('a custom note: the Score is what its Python makes (run with the 10 s limit, drawn as a custom kind); nothing is written (2026-12-04-1099: the strip that was drawn OFF and the chips row are gone)', async () => {
   const r = rig(customText());
   await r.handle.load(); await flush();
-  assert.equal(r.q('.forge-phrase-status').textContent, '', 'the banner above the pane says why (the description bar), the strip does not repeat it in red');
-  for (const sel of ['.forge-phrase-bars', '.forge-phrase-style']) assert.equal(r.q(sel).disabled, true, `${sel} is off`);
+  assert.equal(r.parent.querySelectorAll('.forge-phrase-bars, .forge-phrase-style, .forge-structure-chip').length, 0, 'no strip, no chips');
   assert.ok(r.log.includes('run phrase_001 10 true'), r.log.join(' | '));
   assert.ok(r.log.includes('compute {"kind":"custom"} 2'), r.log.join(' | '));
   assert.ok(r.log.includes('draw <score-partwise>custom</score-partwise>'), r.log.join(' | '));
   assert.ok(!r.log.includes('write'), 'nothing was written');
-  const chips = [...r.parent.querySelectorAll('.forge-structure-chip')].map((c: any) => c.textContent as string);
-  assert.ok(chips.some((t) => t.includes('bar_005')) && chips.some((t) => t.includes('phrase_003')), chips.join(' | '));
 });
 
 test('a run that fails keeps the Score that is on screen, dimmed, with the one sentence; the next good run draws it normally', async () => {
@@ -67,11 +64,9 @@ test('a run that fails keeps the Score that is on screen, dimmed, with the one s
   assert.doesNotMatch(r.parent.textContent as string, /time limit/);
 });
 
-test('P3 for the tab: a note that is NOT custom has live controls and is drawn by its json as always (the custom port is never asked)', async () => {
+test('P3 for the tab: a note that is NOT custom is drawn by its json as always (the custom port is never asked; 2026-12-04-1099: its live controls are gone)', async () => {
   const r = rig(noteContentFor('phrase_001', EXTEND));
   await r.handle.load(); await flush();
-  assert.equal(r.q('.forge-phrase-bars').disabled, false);
-  assert.equal(r.q('.forge-phrase-status').textContent, '');
   assert.ok(!r.log.some((l) => l.startsWith('run ')), 'no run');
   assert.ok(r.log.some((l) => l.startsWith('compute {"kind":"extend"')), r.log.join(' | '));
 });

@@ -19,6 +19,13 @@ import { replaceDescriptionSection } from './prompt-box-core.ts';
 import { PHRASE_VAULT, PLAYGROUND_PHRASES } from './test-support/phrase-list-fixtures.ts';
 import { ARR_001 } from './test-support/sentence-list-fixtures.ts';
 import { splitSaid } from './sentence-list-core.ts';
+import { listModel } from './list-model-selected.ts';
+// 2026-12-04-1099: a hand edit of a list applied BY ITSELF on save is the lean edition's way: music waits for the Forge button (listModel.script.on), and the code-only switch that made music apply at once is gone.
+// Until 1099 these tests ran with that port absent, which meant "at once" in music; they now run on the lean answer of the same seam (script.on false), the path a person has.
+const leanTest = (name: string, fn: () => Promise<void>) => test(`${name} (lean: applied by itself)`, async () => {
+  const script = listModel.script as { on: boolean }; const was = script.on; script.on = false;
+  try { await fn(); } finally { script.on = was; }
+});
 // 2026-11-21-1015 (deliberate): a plan the SERVICE made kept the driver's words on its first line (`(you said: ...)`, Part B; 2026-12-03-1096: no longer written, an old note's marker is still read): these tests are about the plan's lines, so they read the list without the marker (`plain`); src/service-first-place-words.test.ts pins the marker.
 const plain = (l: readonly string[]): string[] => l.map((x) => splitSaid(x).line);
 
@@ -209,7 +216,7 @@ test('a legacy paragraph phrase (head + a threshold line) is split into a list o
   assert.equal(r.writes.length, 1); assert.equal(r.calls() >= 1, true); assert.equal(r.params().threshold, 0.4);
 });
 
-test('a hand edit of the list is re-read on save: a deleted middle line recomputes in one write; an unreadable line is kept and named in plain words, the lines after it are kept', async () => {
+leanTest('a hand edit of the list is re-read on save: a deleted middle line recomputes in one write; an unreadable line is kept and named in plain words, the lines after it are kept', async () => {
   const r = rig(); await r.ready(); await r.say('Take [[phrase_003]].'); await r.say('Keep bars 1 to 6.'); await r.say('Bar 2 is replaced by [[bar_005]].'); const w = r.writes.length;
   await r.hand('1. Take [[phrase_003]].\n3. Bar 2 is replaced by [[bar_005]].');
   assert.deepEqual(r.list(), ['Take [[phrase_003]].', 'Bar 2 is replaced by [[bar_005]].']); assert.equal(r.params().ops.length, 0); assert.equal(r.writes.length, w + 1);

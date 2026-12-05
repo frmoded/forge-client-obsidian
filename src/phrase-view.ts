@@ -4,7 +4,6 @@
 // It writes ONE thing: the phrase note's json block, when a person edits a control (`vault.process`, so the rewrite is atomic against the note's current text). It never writes the source bar.
 import { addQuietAction } from './sr-label-core.ts';
 import { addForgeAction } from './forge-button-core.ts';
-import { uiFlags } from './ui-flags-core.ts';
 import { restoreNoteToLastCommit } from './restore-note-to-git.ts';
 import { EditableFileView, MarkdownView, Notice, TFile, type App, type WorkspaceLeaf } from 'obsidian';
 import { loggedNotice } from './logged-notice.ts';
@@ -19,13 +18,11 @@ import { mountPhrase, type PhraseHandle } from './phrase-dom.ts';
 import { phraseTabTitle } from './phrase-tab-title-core.ts';
 import type { PinnedNote } from './linked-panes-core.ts';
 
-/** 2026-10-26-1270 (M13): what the structure strip of a phrase tab asks of the plugin, per Score leaf (score-first.ts): send the pair's notes pane to a note, and hear when the person navigates it. */
+/** 2026-10-26-1270 (M13): what a Score tab asks of the plugin, per Score leaf (score-first.ts): hear when the person navigates the pair's notes pane (its note's bars are lit). 2026-12-04-1099: `goto` (a chip clicked) went with the chips. */
 export interface PhraseStructureHooks {
-  goto(leaf: WorkspaceLeaf, noteId: string): Promise<boolean>;
   onNotesNavigated(leaf: WorkspaceLeaf, fn: (path: string) => void): () => void;
 }
 import { isFileExistsError, type ScorePanelPlan } from './score-first-core.ts';
-import type { NotebookDomPorts } from './notebook-dom.ts';
 import { messageDelivery } from './score-first-messages-core.ts';
 import { vaultListsOf } from './description-wiring.ts';
 import { headerResync } from './header-resync.ts';
@@ -39,10 +36,9 @@ export class PhraseView extends EditableFileView {
   /** 2026-10-26-1100: the zoom the person chose on this tab's Score, kept across its redraws (a Weight step, a Bars change, a fork) instead of starting again at 100%. One per tab. */
   private readonly zoom = createZoomMemory(SCORE_ZOOM_LEVELS, 1.0);
 
-  /** `chooseJson` (2026-10-23-0630): told BEFORE the tab switches to the note's text, so the default-view router leaves that choice alone (score-first.ts). `morphThis` (2026-10-25-1000): the **Morph this mix**
-   *  button of a mix's strip asks for "Turn this mix into a morph" on this view's own note (score-first.ts). `onPin` (2026-10-26-1250, M12): the note that made the bar the person pinned, or null when the pin is
-   *  gone, for the notes pane beside this Score (linked-panes-core.ts). */
-  constructor(leaf: WorkspaceLeaf, private readonly plan: ScorePanelPlan, private readonly openNote: (noteId: string) => void, private readonly chooseJson?: (leaf: WorkspaceLeaf, path: string) => void, private readonly morphThis?: (file: TFile) => void, private readonly onPin?: (leaf: WorkspaceLeaf, pin: PinnedNote | null) => void, private readonly structure?: PhraseStructureHooks, private readonly notebookFor?: (file: TFile) => NotebookDomPorts) {
+  /** `chooseJson` (2026-10-23-0630): told BEFORE the tab switches to the note's text, so the default-view router leaves that choice alone (score-first.ts). `onPin` (2026-10-26-1250, M12): the note that made the bar the
+   *  person pinned, or null when the pin is gone, for the notes pane beside this Score (linked-panes-core.ts). 2026-12-04-1099: `morphThis` (the mix strip's **Morph this mix** button) went with the strip; the command stays. */
+  constructor(leaf: WorkspaceLeaf, private readonly plan: ScorePanelPlan, private readonly openNote: (noteId: string) => void, private readonly chooseJson?: (leaf: WorkspaceLeaf, path: string) => void, private readonly onPin?: (leaf: WorkspaceLeaf, pin: PinnedNote | null) => void, private readonly structure?: PhraseStructureHooks) {
     super(leaf);
     addQuietAction(this, 'file-text', 'Open as Forge note', () => { void this.openAsJson(); });        // 2026-11-03-1155-92 (R5): the note's own text, said in the product's words (the id and the marks keep their names)
     addQuietAction(this, 'history', 'Restore to last commit', () => { void restoreNoteToLastCommit(this.app, this.file); });        // 2026-11-03-1155-92 (R4): the same action, icon, title, confirm and hold as the text view and the Beat Box (added after the other: it renders to its left)
@@ -72,12 +68,8 @@ export class PhraseView extends EditableFileView {
     this.contentEl.addClass('forge-phrase-view');
     // Every vault `modify` goes to the phrase: it reloads when it is this phrase's note and redraws when it is the bar the phrase is made of; anything else costs nothing.
     this.registerEvent(this.app.vault.on('modify', (f) => { this.handle?.noteModified(f.path); }));
-    // 2026-10-27-1030: cells are made and unmade in notebook/ (and the transform phrases they own in phrases/): the notebook lists them again
-    const cellsChanged = (f: { path: string }) => { if (f.path.startsWith('notebook/') || f.path.startsWith('phrases/')) this.handle?.refreshNotebook(); };
-    this.registerEvent(this.app.vault.on('create', cellsChanged));
-    this.registerEvent(this.app.vault.on('delete', cellsChanged));
     // 2026-11-19-0975: the note of THIS tab was renamed (the "Note title" dialog of a new phrase made from the Score's bars): the tab keeps the note, so it learns the new path, or it would not hear any later `modify` of it (the Score stayed as it was)
-    this.registerEvent(this.app.vault.on('rename', (f) => { cellsChanged(f); if (this.file && f.path === this.file.path) void this.handle?.renamed(f.path); }));
+    this.registerEvent(this.app.vault.on('rename', (f) => { if (this.file && f.path === this.file.path) void this.handle?.renamed(f.path); }));
   }
 
   async onLoadFile(file: TFile): Promise<void> {
@@ -85,17 +77,13 @@ export class PhraseView extends EditableFileView {
     this.release();
     // The note's text first, so the surface drawn is the right one for its kind (a mix gets the mix strip at once, not the extend strip for a moment). Unreadable = the default surface; load() says why.
     const initial = await this.app.vault.read(file).catch(() => undefined);
-    const flags = uiFlags();                           // 2026-11-15-1217: the two switches, read when the tab mounts
     this.handle = mountPhrase(this.contentEl, {
-      legacyControllers: flags.showLegacyControllers,
-      sourceChips: flags.showSourceChips,
-      showInspector: flags.showInspector,
+      showInspector: false,                             // 2026-12-04-1099: the inspector runs (pin, hover, the notes pane); its box is never on the page (the Beat Box keeps its box: the port stays)
       path: file.path,
       title: file.basename,
       titleChanged: () => { this.refreshTitle(); },
       plan: this.plan,
       initial,
-      listBars: () => this.app.vault.getFiles().filter((f) => isBarPath(f.path)).map((f) => f.basename),
       // M9 (fork on edit): the vault side of "Edit this bar". The fork note is created here; the phrase's JSON is rewritten by writePhrase below; nothing is ever deleted.
       fork: {
         listBarBasenames: () => this.app.vault.getFiles().filter((f) => isBarPath(f.path)).map((f) => f.basename),
@@ -104,9 +92,7 @@ export class PhraseView extends EditableFileView {
         notify: (message) => { loggedNotice(message); },
         isAlreadyExists: isFileExistsError,
       },
-      notebook: this.notebookFor?.(file),
-      turnIntoMorph: this.morphThis ? () => { this.morphThis!(file); } : undefined,     // 2026-10-25-1000: the strip's **Morph this mix** button (a mix only)
-      structure: this.structure ? { goto: (id) => this.structure!.goto(this.leaf, id), onNotesNavigated: (fn) => this.structure!.onNotesNavigated(this.leaf, fn), trace: (line) => { console.info(line); } } : undefined,       // 2026-10-26-1270: the strip above the Score
+      structure: this.structure ? { onNotesNavigated: (fn) => this.structure!.onNotesNavigated(this.leaf, fn), trace: (line) => { console.info(line); } } : undefined,       // 2026-10-26-1270: the strip above the Score
       inspector: { openNote: this.openNote, onPin: this.onPin ? (pin) => { this.onPin!(this.leaf, pin); } : undefined },          // M6: click a bar for its lineage; the bracket; the source link — each opens a note through the plugin's own openers
       readNote: async (p) => {
         const f = this.app.vault.getAbstractFileByPath(p);

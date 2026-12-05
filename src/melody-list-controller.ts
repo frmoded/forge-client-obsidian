@@ -99,9 +99,9 @@ export function createMelodyList(deps: BarListDeps) {
         const wrong = sentences[plan.line - 1] ?? text;
         const rhythmWord = parseBarSentence(wrong).ok;
         const m = rhythmWord ? rhythmWordInMelody(wrong) : refusedWords(plan.reason, plan.message, plan.line, plan.column);
-        deps.say(path, { type: 'rejected', line: plan.line, column: plan.column, message: rhythmWord ? m : plan.message }); deps.setBoxNote(path, m); return { ok: false, message: m };
+        deps.say(path, { type: 'rejected', line: plan.line, column: plan.column, message: rhythmWord ? m : plan.message }); return { ok: false, message: m };
       }
-      deps.say(path, { type: 'notice', message: plan.message }); deps.setBoxNote(path, plan.message);
+      deps.say(path, { type: 'notice', message: plan.message }); 
       return { ok: false, message: plan.message };
     }
     if (plan.unchanged) { const m = 'Nothing changed: the bar already says this.'; deps.say(path, { type: 'notice', message: m }); return { ok: false, message: m }; }
@@ -117,11 +117,10 @@ export function createMelodyList(deps: BarListDeps) {
     const r = await appendBar(path, text, { loud: true, ...(instant ? { instant: true } : {}) });
     if (!r.ok) {
       const m = r.reason === 'unreadable' ? refusedWords('unreadable', r.message, 1, 1) : r.message;
-      deps.pb(`apply failed: ${m}`); deps.setBoxNote(path, m);
+      deps.pb(`apply failed: ${m}`); 
       return { ok: false, message: m };
     }
-    if (r.unchanged === true) { deps.setBoxNote(path, 'Nothing changed: the bar already says this.'); deps.say(path, { type: 'applied', change: 'unchanged', description: 'the bar already says this' }); return { ok: true, disk: '' }; }
-    deps.setBoxNote(path, 'Applied.');
+    if (r.unchanged === true) { deps.say(path, { type: 'applied', change: 'unchanged', description: 'the bar already says this' }); return { ok: true, disk: '' }; }
     return { ok: true, disk: '' };
   }
 
@@ -213,7 +212,7 @@ export function createBarListWithMelody(deps: BarListDeps): ReturnType<typeof cr
       learn(path, cur);
       if (kinds.get(path) !== true) {
         const first = melodySentencesOf(text)[0];
-        if (first !== undefined && MELODY_ONLY.test(first) && parseMelodySentence(first).ok === true) { const m = melodyWordInRhythm(first); deps.say(path, { type: 'notice', message: m }); deps.setBoxNote(path, m); return Promise.resolve({ ok: false as const, message: m }); }
+        if (first !== undefined && MELODY_ONLY.test(first) && parseMelodySentence(first).ok === true) { const m = melodyWordInRhythm(first); deps.say(path, { type: 'notice', message: m }); return Promise.resolve({ ok: false as const, message: m }); }
       }
       return pick(path).previewBar(path, text, cur, instant);
     },

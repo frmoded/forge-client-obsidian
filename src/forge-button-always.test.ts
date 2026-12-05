@@ -106,12 +106,4 @@ test('A5 a click while the Recipe holds hand edits asks nothing: the strip says 
   } finally { w.done(); }
 });
 
-test('A6 the setting `Forge Description edits at once` ON keeps the button working (nothing pending: Forged. Nothing changed.)', async () => {
-  const w = await musicTabsWorld(real);
-  try {
-    real.overrideUiFlagsForTests({ forgeDescriptionAtOnce: true });   // 2026-12-03-1098: no longer a setting: the code-only switch
-    const tab = await composition(w);
-    const before = w.store.get(COMP)!; forgeAction(tab.view).cb(); await w.settle(800);
-    assert.equal(w.store.get(COMP), before); assert.equal(dialogLast(tab.view.contentEl), 'Forged. Nothing changed.');
-  } finally { w.done(); }
-});
+// 2026-12-04-1099: A6 (the code-only switch `forgeDescriptionAtOnce` ON) went with the switch.

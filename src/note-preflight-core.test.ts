@@ -1,12 +1,11 @@
 // 2026-10-31-1135 (CCQA smoke 10, B5 and B5x) - EVERY note-creating command asks the engine before it writes. One row per command x one invalid source, through the REAL flows (createNewPhrase / Mix / Morph, a sentence's phrase,
-// a transform, the notebook's Run; 2026-11-19-0960: New arrangement and New composition make EMPTY notes now and ask no check, new-notes-start-empty.test.ts) with host-faithful recording ports (card 12) and an engine stand-in that raises the engine's own ValueError as a Python traceback, exactly as Pyodide hands
+// a transform (2026-12-04-1099: the notebook's Run went with the notebook); 2026-11-19-0960: New arrangement and New composition make EMPTY notes now and ask no check, new-notes-start-empty.test.ts) with host-faithful recording ports (card 12) and an engine stand-in that raises the engine's own ValueError as a Python traceback, exactly as Pyodide hands
 // it over (the real engine's texts are proven in note-preflight-engine.test.ts). Each row: the person gets ONE plain sentence, `create` and `createFolder` were never called, no traceback anywhere. The control row: the same
 // command on a VALID source writes (so the rows above are not passing for want of a working write path).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { newArrangementNote, type ArrangementParams } from './arrangement-core.ts';
-import { createNotebook, type NotebookPorts } from './notebook-core.ts';
 import { createNewMix, createNewMorph, createNewPhrase, createNewPhraseFromParams, noteContentFor, type NewMixPorts, type PhraseParams } from './phrase-core.ts';
 import { makeNotePreflight, installNotePreflight, type NotePreflight } from './note-preflight-core.ts';
 import { newKitNote } from './kit-core.ts';
@@ -77,13 +76,7 @@ const ROWS: Row[] = [
     run: async (files, pf) => { const rec = recorder(files); const r = await createNewMorph(phrasePorts(rec, 'bars/bar_001.md', pf)); return { ...r, rec }; } },
   { command: 'New transform', invalid: { transform: REGION_BAD }, expected: REGION_BAD,
     run: async (files, pf) => { const rec = recorder(files); const r = await createNewPhraseFromParams(phrasePorts(rec, 'phrases/phrase_001.md', pf), { kind: 'transform', source: 'phrases/phrase_001', ops: [{ op: 'thin_out', first: 1, last: 2, row: 'tom', amount: 0.5 }] } as PhraseParams); return { ...r, rec }; } },
-  { command: 'the notebook Run', invalid: { transform: REGION_BAD }, expected: REGION_BAD,
-    run: async (files, pf) => {
-      const rec = recorder(files); const cells: string[] = [];
-      const ports: NotebookPorts<string> = { sourcePhrase: 'phrases/phrase_001', activePath: () => 'phrases/phrase_001.md', ...rec.base, listCellPaths: () => cells, read: async (p) => files.get(p) as string, write: async () => {}, remove: async () => {}, preflight: pf,
-        create: async (p, c) => { if (p.startsWith('notebook/')) cells.push(p); return rec.base.create(p, c); } };
-      const r = await createNotebook(ports).run({ bars: [1, 2], row: 'tom' }, 'thin_out', 0.5); return { ...r, rec };
-    } },
+  // 2026-12-04-1099: the notebook's Run row went with the notebook (the transform phrase it made is still checked: the row above)
 ];
 
 for (const row of ROWS) {
@@ -103,7 +96,7 @@ for (const row of ROWS) {
 for (const row of ROWS) {
   test(`${row.command}: CONTROL - on a valid source the same flow writes (the rows above do not pass for want of a working write path)`, async () => {
     const files = vaultFiles();
-    const valid = row.command.includes('notebook') || row.command === 'New transform' ? {} : {};
+    const valid = {};
     const r = await row.run(files, makeNotePreflight(engine(files, valid)));
     // the sources the row names are the invalid ones (a 12-step bar, a waltz); the control uses a stand-in engine that accepts them, so only the pre-write check differs
     assert.equal(r.ok, true, JSON.stringify(r.message));

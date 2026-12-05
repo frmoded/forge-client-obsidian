@@ -1,9 +1,9 @@
-// 2026-11-06-1192: a press that starts where NO bar is (the Score box's margin, the gap between systems) and is released on a bar must not pin that bar. Real headless Chrome under Obsidian's own app.css, the REAL composition tab with its
-// notebook (the surface of the 1190 investigation: selectBars is on there), the real live Score (Verovio), REAL DevTools mouse events (move, press, moves with the button down, release). The verdicts, each of which can fail:
+// 2026-11-06-1192: a press that starts where NO bar is (the Score box's margin, the gap between systems) and is released on a bar must not pin that bar. Real headless Chrome under Obsidian's own app.css, the REAL composition tab (2026-12-04-1099:
+// its selection of bars is its own; the notebook it had is gone), the real live Score (Verovio), REAL DevTools mouse events (move, press, moves with the button down, release). The verdicts, each of which can fail:
 //   * the margin point really is in no bar (its box is in none of the six bars' boxes, it is inside the Score's host) and is farther than 4 px from bar 4 (the control for the point itself);
-//   * press in the margin, release on bar 4: nothing is pinned, no range is chosen (no chip);   [the old build pins bar 4: this verdict is FALSE on it]
+//   * press in the margin, release on bar 4: nothing is pinned, no range is chosen (no tint);   [the old build pins bar 4: this verdict is FALSE on it]
 //   * the same with bar 3 already pinned: the pin is kept;                                          [old build: bar 4]
-//   * a plain click on bar 4 pins bar 4; a drag from bar 3 to bar 4 chooses bars 3-4 (the chip) and pins nothing;  [both builds]
+//   * a plain click on bar 4 pins bar 4; a drag from bar 3 to bar 4 tints bars 3-4 and pins nothing;  [both builds]
 //   * a press that starts on bar 3 and ends in the margin is unchanged (the click in the margin lets the pin go);  [both builds]
 //   * a press in the margin released 3 px from where it started, still in the margin, unpins (the plain margin click).  [both builds]
 // Build and run (from the client repo root; <dir> holds app.css and plugin-styles.css - see measure-kit-picker.ts for the asar line; "before" = CLIENT=<git archive of the start commit>):
@@ -51,7 +51,6 @@ async function study(W: number) {
   const mouse = (type: string, x: number, y: number, extra: object = {}) => p.send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1, ...extra });
   const state = () => p.ev(`(() => ({
     pinned: [...document.querySelectorAll('.forge-artifact-pinned')].map((e) => e.id).sort(),
-    chips: [...document.querySelectorAll('.forge-notebook-chips .forge-notebook-chip')].map((c) => c.textContent),
     tinted: [...document.querySelectorAll('.forge-selected-bar')].map((r) => r.parentNode.id).sort(),
   }))()`);
   const box = (n: number) => p.ev(`(() => { const e = document.querySelector('#ph_bar_${n}'); if (!e) return null; const r = e.getBoundingClientRect(); const pr = document.getElementById('pane').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, l: r.left, r: r.right, t: r.top, b: r.bottom, inView: r.left >= pr.left - 1 && r.right <= pr.right + 1 && r.width > 0 }; })()`);
@@ -63,7 +62,7 @@ async function study(W: number) {
   };
   try {
     await p.ev(`window.__mountComposition(document.getElementById('pane'), { files: ${JSON.stringify(FILES)}, path: 'compositions/intro.md' })`);
-    for (let w = 0; w < 40000; w += 100) { if (await p.ev(`!!document.querySelector('.forge-rhythm-score-host svg') && document.querySelectorAll('.forge-notebook-bar').length === 6`)) break; await sleep(100); }
+    for (let w = 0; w < 40000; w += 100) { if (await p.ev(`!!document.querySelector('.forge-rhythm-score-host svg') && document.querySelectorAll('[id^="ph_bar_"]').length >= 6`)) break; await sleep(100); }
     await sleep(800);
     if (W < 700) { for (let i = 0; i < 2; i++) { await p.ev(`(() => { const b = document.querySelector('.forge-zoom-bar button'); if (b) b.click(); })()`); await sleep(500); } }
     await p.ev(`document.querySelector('#ph_bar_3')?.scrollIntoView({ inline: 'start', block: 'nearest' })`);
@@ -130,8 +129,7 @@ async function study(W: number) {
   return out;
 }
 
-const SECTION_CHIP = 'bars 3-4 of section 2 ([[arr_001]])';
-const none = (s: any) => !!s && s.pinned.length === 0 && s.chips.length === 0;
+const none = (s: any) => !!s && s.pinned.length === 0 && s.tinted.length === 0;
 const results: any[] = [];
 for (const W of [640, 300]) {
   const o = await study(W);
@@ -141,8 +139,8 @@ for (const W of [640, 300]) {
     'nothing is pinned and no range chosen at the start': none(o.start),
     'a REAL press in the margin, released on bar 4: NOTHING is pinned and no range is chosen': none(o.A_marginToBar4),
     'the same with bar 3 pinned first: the pin stays on bar 3': !!o.B_marginToBar4_withPin && JSON.stringify(o.B_pinBefore?.pinned) === '["ph_bar_3"]' && JSON.stringify(o.B_marginToBar4_withPin.pinned) === '["ph_bar_3"]',
-    'a plain click on bar 4 pins bar 4': !!o.C_plainClick && JSON.stringify(o.C_plainClick.pinned) === '["ph_bar_4"]' && o.C_plainClick.chips.length === 0,
-    [`a drag from bar 3 to bar 4 chooses the chip "${SECTION_CHIP}", tints both bars and pins nothing`]: !!o.D_barToBar && JSON.stringify(o.D_barToBar.chips) === JSON.stringify([SECTION_CHIP]) && JSON.stringify(o.D_barToBar.tinted) === '["ph_bar_3","ph_bar_4"]' && o.D_barToBar.pinned.length === 0,
+    'a plain click on bar 4 pins bar 4': !!o.C_plainClick && JSON.stringify(o.C_plainClick.pinned) === '["ph_bar_4"]' && o.C_plainClick.tinted.length === 0,
+    'a drag from bar 3 to bar 4 tints both bars and pins nothing': !!o.D_barToBar && JSON.stringify(o.D_barToBar.tinted) === '["ph_bar_3","ph_bar_4"]' && o.D_barToBar.pinned.length === 0,
     'a press that starts on bar 3 and ends in the margin is unchanged: the pin on bar 4 is let go, no range': !!o.E_barToMargin && JSON.stringify(o.E_pinBefore?.pinned) === '["ph_bar_4"]' && none(o.E_barToMargin),
     'a margin press released 3 px away (still the margin) is a plain margin click: it lets the pin go': !!o.F_marginClick && JSON.stringify(o.F_pinBefore?.pinned) === '["ph_bar_4"]' && none(o.F_marginClick),
     'no console errors in the page': (o.errors ?? []).length === 0,

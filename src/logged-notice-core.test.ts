@@ -28,9 +28,8 @@ test('MECHANISM PIN 2026-11-03-1155-9 (if the design moves this SHOULD go red: r
 
 test('MECHANISM PIN 2026-11-03-1160-copy (if the design moves this SHOULD go red - reassess, do not just rewrite): the message surfaces set their text as plain text (selectable: styles.css), and no Copy button or helper is left', () => {
   assert.match(code('description-bar-dom.ts'), /message\.textContent = view\.message/);
-  assert.equal((code('phrase-dom.ts').match(/setStatus\(text\) \{ statusEl\.textContent = text; \}/g) ?? []).length, 3);
+  assert.doesNotMatch(code('phrase-dom.ts'), /statusEl/, '2026-12-04-1099: the strips\' own status line is gone; a phrase tab says its refusals in the Score area\'s status line (below)');
   assert.match(code('live-score-dom.ts'), /status\(text\) \{ statusEl\.textContent = text; \}/);
-  assert.match(code('notebook-dom.ts'), /message\.textContent = text; message\.setAttribute\('role', kind\)/);
   for (const f of production) assert.ok(!/copyableMessage|copy-message-dom|forge-copy-button/.test(code(f)), `${f}: the Copy button is gone`);
   assert.ok(!/forge-copy-button/.test(fs.readFileSync(path.join(SRC, '..', 'styles.css'), 'utf8')), 'and its CSS');
   assert.equal(fs.existsSync(path.join(SRC, 'copy-message-dom.ts')), false, 'and the helper file');

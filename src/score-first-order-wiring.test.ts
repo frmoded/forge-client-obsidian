@@ -99,7 +99,6 @@ for (const edition of ['lean', 'music'] as const) {
     (Object.prototype as any).addAction = function () { return { remove() {} }; };
     const g: any = globalThis; const savedRaf = g.requestAnimationFrame; g.requestAnimationFrame = (fn: () => void) => setImmediate(fn);
     const plugin = await loadRealOnload(real, app);
-    if (flagsOn) real.overrideUiFlagsForTests({ showLegacyControllers: true, showInspector: true, showSourceChips: chips ?? true });   // 2026-12-03-1098: no longer settings: the code-only switches        // 2026-11-15-1217: the older whole-view tests are about the strips and the inspector: they run with both switches ON (the default is off: src/music-tabs-flags.test.ts)
     await clock.advance(60);
     real.setPyodideHostSingleton({ getInstance: async () => ({ computePhraseScore: () => new Promise(() => {}) }) });         // the engine never answers: no Score is ever drawn, the tab is as it was built
     const open = async (type: string, file: string) => {
@@ -122,22 +121,22 @@ for (const edition of ['lean', 'music'] as const) {
     };
   }
 
-  test(`[${edition}] the phrase tab: the Score is the first child, then the controls and the rest (no bracket since 2026-11-19-0950; nothing the tab had above the Score is above it any more)`, async () => {
+  test(`[${edition}] the phrase tab: the Score is the first child (no bracket since 2026-11-19-0950; nothing the tab had above the Score is above it any more; 2026-12-04-1099: the controls strip that came next is gone)`, async () => {
     const w = await world();
     try {
       const { el } = await w.open(PHRASE_VIEW_TYPE, PHRASE);
       const roles = rolesOf(el);
       assert.ok(scoreFirst(roles), roles.join(' > '));
       assert.equal(roles[0], 'score');
-      assert.equal(roles[1], 'controls', 'the controls strip sits directly under the Score (2026-11-19-0950: no purple bracket between them)');
+      assert.equal(roles.includes('controls'), false, 'no controls strip (2026-12-04-1099): ' + roles.join(' > '));
       assert.ok(el.querySelector('.forge-phrase-bracket') === null, 'no bracket element');
-      assert.ok(roles.length >= 2, 'non-vacuity: the tab has parts besides the Score, so "first" says something: ' + roles.join(' > '));
+      // 2026-12-04-1099: the tab may now be the Score alone, so "first" is checked with a banner on top in the banner test below, and the comparator's CONTROL above shows it can say no
       assert.deepEqual(roles.filter((r) => r.startsWith('other:')), [], 'every part of the tab is a known role');
       if (edition === 'lean') assert.ok(el.children[0].classList.contains('forge-rhythm-edit-score-lean'), 'the lean edition\'s one line is what stands first');
     } finally { w.done(); }
   });
 
-  test(`[${edition}] the arrangement tab: the Score is the first child; the sentence, the pin line, the strip, the controls and the status line keep their order under it`, async () => {
+  test(`[${edition}] the arrangement tab: the Score is the first child; the sentence and the pin line keep their order under it (2026-12-04-1099: the strip, the kit controls and their status line are gone)`, async () => {
     const w = await world();
     try {
       const { el } = await w.open(ARRANGEMENT_VIEW_TYPE, ARR);
@@ -145,8 +144,8 @@ for (const edition of ['lean', 'music'] as const) {
       assert.ok(scoreFirst(roles), roles.join(' > '));
       assert.equal(roles[0], 'score');
       assert.deepEqual(roles.filter((r) => r !== 'score' && !r.startsWith('other:')).slice(0, 2), ['arrangement-header', 'pin'], 'the parts under the Score keep the order they had: ' + roles.join(' > '));
-      assert.ok(roles.indexOf('arrangement-controls') > roles.indexOf('pin'), 'the kit controls are still under the pin line');
-      assert.ok(roles.length >= 5, 'non-vacuity: ' + roles.join(' > '));
+      assert.equal(roles.includes('arrangement-controls'), false, 'no kit controls (2026-12-04-1099)');
+      assert.ok(roles.length >= 3, 'non-vacuity: ' + roles.join(' > '));
     } finally { w.done(); }
   });
 
@@ -162,7 +161,7 @@ for (const edition of ['lean', 'music'] as const) {
     } finally { w.done(); }
   });
 
-  test(`[${edition}] the description banner is the one thing above the Score: it is put above it when it comes, a phrase that rebuilds itself for a new kind (extend -> mix) keeps the Score under the banner and ahead of its new strip, and a mix tab is Score, strip too`, async () => {
+  test(`[${edition}] the description banner is the one thing above the Score: it is put above it when it comes, a phrase that rebuilds itself for a new kind (extend -> mix) keeps the Score under the banner (2026-12-04-1099: no strip follows it any more)`, async () => {
     const w = await world();
     try {
       const { el } = await w.open(PHRASE_VIEW_TYPE, PHRASE);
@@ -177,7 +176,7 @@ for (const edition of ['lean', 'music'] as const) {
       roles = rolesOf(el);
       assert.equal(roles[0], 'banner', 'the banner is still on top after the rebuild: ' + roles.join(' > '));
       assert.equal(roles[1], 'score', 'and the Score is first under it, not last: ' + roles.join(' > '));
-      assert.equal(roles[2], 'controls', 'then the mix strip');
+      assert.equal(roles.includes('controls'), false, 'and no mix strip (2026-12-04-1099)');
       bar.dispose();
       roles = rolesOf(el);
       assert.equal(roles[0], 'score', 'the banner goes: the Score is first: ' + roles.join(' > '));
@@ -216,80 +215,24 @@ for (const edition of ['lean', 'music'] as const) {
       assert.equal(a.el.querySelectorAll(INSPECTOR_BOX).length + c.el.querySelectorAll(INSPECTOR_BOX).length, 0, 'no inspector box');
     } finally { w.done(); }
   });
-  test(`[${edition}] with the switches ON the same tabs have everything back (the controls, the kit row), and the lean/none plans are untouched by them`, async () => {
-    const w = await world(true);
-    try {
-      const p = await w.open(PHRASE_VIEW_TYPE, PHRASE);
-      const a = await w.open(ARRANGEMENT_VIEW_TYPE, ARR);
-      if (edition === 'music') {
-        assert.ok(p.el.querySelector('.forge-phrase-controls'), 'the Bars / Style / Tempo strip is back');
-        assert.ok(a.el.querySelector('.forge-arr-controls'), 'the kit rows are back');
-      }
-    } finally { w.done(); }
-  });
+  // 2026-12-04-1099: four tests went with the code-only switches: everything back with the switches ON, a CUSTOM arrangement's kit controls and a CUSTOM phrase's strip drawn disabled (no strip or kit row is on the page any more), and the composition tab's only buttons being the tree's chips and the notebook (both gone).
 
   // ---- 2026-11-03-1160 (c): the controls of a CUSTOM note are off, on the arrangement tab (kits) and the phrase tab (strip), with the banner's sentence as `aria-description` (2026-11-19-0800: it was a native `title` tooltip; nothing appears because the pointer rests any more) ----
   const TIP = 'Custom Python: the controls are off for this note.';
-  test(`[${edition}] a CUSTOM arrangement: the kit controls are drawn DISABLED with the sentence as aria-description; a plain arrangement's are enabled (the CONTROL: the check can fail)`, async () => {
-    const w = await world();
-    try {
-      const { el } = await w.open(ARRANGEMENT_VIEW_TYPE, ARR_CUSTOM);
-      const controls = [...el.querySelectorAll('.forge-arr-controls button, .forge-arr-controls input')];
-      assert.ok(controls.length >= 6, `non-vacuity: two kits x (Mute, Solo, volume) = ${controls.length} controls`);
-      assert.ok(controls.every((c: any) => c.disabled === true && c.getAttribute('aria-description') === TIP && !c.hasAttribute('title')), 'every control is disabled and says why');
-      assert.equal(el.querySelector('.forge-arr-controls').getAttribute('aria-disabled'), 'true');
-      const plain = await w.open(ARRANGEMENT_VIEW_TYPE, ARR);
-      const on = [...plain.el.querySelectorAll('.forge-arr-controls button, .forge-arr-controls input')];
-      assert.ok(on.length >= 6 && on.every((c: any) => c.disabled === false && !c.hasAttribute('aria-description') && !c.hasAttribute('title')), 'CONTROL: a note that is not custom has its controls on');
-    } finally { w.done(); }
-  });
 
-  test(`[${edition}] a CUSTOM phrase: the strip is off with the same aria-description (one helper), a plain phrase's strip is on`, async () => {
-    const w = await world();
-    try {
-      const { el } = await w.open(PHRASE_VIEW_TYPE, PHRASE_CUSTOM);
-      const strip = el.querySelector('.forge-phrase-controls');
-      const fields = [...strip.querySelectorAll('input, select, button')];
-      assert.ok(fields.length >= 3, 'non-vacuity');
-      assert.ok(fields.every((c: any) => c.disabled === true && c.getAttribute('aria-description') === TIP && !c.hasAttribute('title')), 'disabled, with the sentence');
-      const plain = await w.open(PHRASE_VIEW_TYPE, PHRASE);
-      const on = [...plain.el.querySelectorAll('.forge-phrase-controls input, .forge-phrase-controls select')];
-      assert.ok(on.length >= 3 && on.every((c: any) => c.disabled === false && !c.hasAttribute('aria-description') && !c.hasAttribute('title')), 'CONTROL: not custom, on');
-    } finally { w.done(); }
-  });
 
-  test(`[${edition}] SOURCE CHIPS (2026-11-15-2101): off = no chip, no chips row and no tree in ANY of the three music tabs (the controllers and the inspector stay on in both runs, so only the chips differ); on = the chips are there as before`, async () => {
+  test(`[${edition}] SOURCE CHIPS (2026-11-15-2101; 2026-12-04-1099: only the off half is left, it is what a person has): no chip, no chips row and no tree in ANY of the three music tabs`, async () => {
     const CHIPS = '.forge-structure-chip, .forge-structure-strip, .forge-composition-tree, .forge-composition-row, .forge-arrangement-strip';
     for (const [type, file] of [[PHRASE_VIEW_TYPE, PHRASE], [ARRANGEMENT_VIEW_TYPE, ARR], [COMPOSITION_VIEW_TYPE, COMP]] as const) {
-      const wOn = await world(true, true);
+      const w = await world();
       try {
-        const on = await wOn.open(type, file);
-        assert.ok(on.el.querySelectorAll('.forge-structure-chip').length > 0, `non-vacuity: with the chips on, the ${type} tab has chips`);
-        const onParts = rolesOf(on.el);
-        const wOff = await world(true, false);
-        try {
-          const off = await wOff.open(type, file);
-          assert.equal(off.el.querySelectorAll(CHIPS).length, 0, `off: nothing of the chips row is on the page of the ${type} tab`);
-          assert.ok(off.el.querySelectorAll('.forge-structure-chip').length === 0);
-          const offParts = rolesOf(off.el);
-          assert.deepEqual(offParts, onParts.filter((r) => !/chips|strip|tree/.test(r)), `every other part of the ${type} tab is still there, in the same order: ${onParts.join(' > ')} / ${offParts.join(' > ')}`);
-        } finally { wOff.done(); }
-      } finally { wOn.done(); }
+        const { el } = await w.open(type, file);
+        assert.ok(el.querySelector('.forge-rhythm-edit-score, .forge-rhythm-edit-score-lean'), `non-vacuity: the ${type} tab is drawn`);
+        assert.equal(el.querySelectorAll(CHIPS).length, 0, `nothing of the chips row is on the page of the ${type} tab: ${rolesOf(el).join(' > ')}`);
+      } finally { w.done(); }
     }
   });
-  test(`[${edition}] the composition tab has NO write control to switch off: its only buttons are the chips of the tree, which open notes`, async () => {
-    const w = await world();
-    try {
-      const { el } = await w.open(COMPOSITION_VIEW_TYPE, COMP);
-      // (M17c, 2026-11-05-1183: the composition tab now has the NOTEBOOK below its Score, the phrase tabs' own component. Its controls make NEW notes (a transform phrase in phrases/, a cell in notebook/) and never write the composition
-      // - proved in composition-notebook.test.ts and measured in real Chrome - so the property here is: outside the notebook every control is still a chip of the tree, which opens notes; and the notebook is the only other control area.)
-      const buttons = [...el.querySelectorAll('button, input, select, textarea')];
-      const outside = buttons.filter((b: any) => !b.closest('.forge-notebook'));
-      assert.ok(outside.length > 0, 'non-vacuity: the tree has chips');
-      assert.ok(outside.every((b: any) => b.classList.contains('forge-structure-chip')), 'every control outside the notebook is a chip: ' + outside.map((b: any) => b.className).join(' | '));
-      assert.ok(buttons.some((b: any) => b.closest('.forge-notebook')), 'non-vacuity: the notebook is there, and it is the only other control area');
-    } finally { w.done(); }
-  });
+
 }
 
 test('MECHANISM PIN 2026-11-03-1155-93 (if the design moves this SHOULD go red - reassess, do not just rewrite): every production call of attachScoreArea asks for `first`, and the Score slot is found by the banner\'s class (never by position)', () => {

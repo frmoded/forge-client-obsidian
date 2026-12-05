@@ -57,78 +57,27 @@ function rig(opts: { plan?: 'score' | 'lean-note'; phrase?: string; bar?: string
   return { handle, parent, files, computes, drawn, stopped, writes, q, status, set, advance, setWrite: (r: typeof writeResult) => { writeResult = r; }, timers };
 }
 
-test('load: the controls show the phrase\'s own values and the Score is drawn for them at once', async () => {
+test('load: the Score is drawn at once for the phrase\'s own values (2026-12-04-1099: read from what the engine is asked; the strip that showed them is gone)', async () => {
   const r = rig();
   await r.handle.load(); await flush();
-  assert.equal(r.q('.forge-phrase-bars').value, '8');
-  assert.equal(r.q('.forge-phrase-style').value, 'repeat_with_fills');
-  assert.equal(r.q('.forge-phrase-pct').value, '-20');
-  assert.match(r.q('.forge-phrase-source').textContent, /bar_005/);
+  assert.equal(r.parent.querySelector('.forge-phrase-bars'), null, 'no strip');
   assert.equal(r.computes.length, 1);
   assert.equal(r.computes[0].data.tempo_bpm, 100, 'the SOURCE bar\'s data went to the engine');
   assert.equal(r.computes[0].params.bars, 8);
   assert.deepEqual(r.drawn, ['<score-partwise>8x-20</score-partwise>']);
   assert.equal(r.status(), '');
-  assert.equal(r.q('.forge-phrase-bars').disabled, false);
 });
 
-test('the controls offer exactly the three styles, bars 1-64 and -90..+100 %, each with an accessible name', async () => {
-  const r = rig();
-  await r.handle.load();
-  const opts = [...r.q('.forge-phrase-style').querySelectorAll('option')].map((o: any) => o.value);
-  assert.deepEqual(opts, ['repeat_with_fills', 'building', 'ghost_notes']);
-  assert.equal(r.q('.forge-phrase-bars').min, '1'); assert.equal(r.q('.forge-phrase-bars').max, '64');
-  assert.equal(r.q('.forge-phrase-pct').min, '-90'); assert.equal(r.q('.forge-phrase-pct').max, '100');
-  for (const sel of ['.forge-phrase-bars', '.forge-phrase-style', '.forge-phrase-pct']) assert.ok(accessibleName(r.q(sel)), `${sel} has an aria-label`);
-  assert.equal(r.q('.forge-phrase-controls').getAttribute('role'), 'group');
-});
+// 2026-12-04-1099: the tests of the extend strip (its three controls, their writes, refusals and plain-words style) went with the strip (a code-only switch put it on the page).
 
-test('editing a control WRITES the phrase JSON (clamped) and the Score follows the note\'s modify event, once, after the debounce', async () => {
-  const r = rig();
-  await r.handle.load(); await flush();
-  await r.set('.forge-phrase-bars', '12');
-  assert.deepEqual(r.writes.map((w) => w.bars), [12]);
-  assert.deepEqual(readPhraseNote(r.files.get(PHRASE_PATH)!), { ok: true, value: { kind: 'extend', source: 'bar_005', bars: 12, style: 'repeat_with_fills', tempo_change_pct: -20 } });
-  assert.equal(r.computes.length, 1, 'not drawn before the debounce');
-  await r.advance(LIVE_SCORE_DEBOUNCE_MS);
-  assert.equal(r.computes.length, 2);
-  assert.equal(r.computes[1].params.bars, 12);
-  await r.set('.forge-phrase-style', 'building');
-  await r.set('.forge-phrase-pct', '-500');
-  assert.equal(r.writes.at(-1)!.tempo_change_pct, -90, 'a percentage out of range is clamped before it is written');
-  assert.equal(r.q('.forge-phrase-pct').value, '-90', 'and the field shows what was written');
-  await r.set('.forge-phrase-bars', '999');
-  assert.equal(r.writes.at(-1)!.bars, 64);
-  assert.equal(r.writes.at(-1)!.style, 'building', 'a change keeps the other fields');
-  const writtenSoFar = r.writes.length;
-  await r.set('.forge-phrase-bars', 'abc');
-  assert.equal(r.writes.length, writtenSoFar, 'junk writes nothing (never NaN in a note)');
-  assert.equal(r.q('.forge-phrase-bars').value, '64', 'and the field goes back to what the note says');
-  await r.advance(LIVE_SCORE_DEBOUNCE_MS);
-  assert.equal(r.computes.at(-1)!.params.style, 'building');
-});
 
-test('a write the note refuses (read_only, not a data note) says so next to the controls and changes nothing on screen', async () => {
-  const r = rig();
-  await r.handle.load(); await flush();
-  r.setWrite({ ok: false, message: 'Not saved: This note is marked read_only: true, so it will not be edited (constitution D7). Remove that line to edit it.' });
-  await r.set('.forge-phrase-bars', '6');
-  assert.match(r.q('.forge-phrase-status').textContent, /read_only/);
-  assert.equal(r.computes.length, 1);
-  assert.equal(r.q('.forge-phrase-bars').value, '8', 'the field goes back to what the note says');
-  r.setWrite({ ok: true });
-  await r.set('.forge-phrase-bars', '6');
-  assert.equal(r.q('.forge-phrase-status').textContent, '', 'the line clears with the next good write');
-});
 
-test('freshness: a modify of the phrase note reloads the controls and redraws; a modify of the SOURCE bar redraws; any other note does nothing', async () => {
+test('freshness: a modify of the phrase note redraws (2026-12-04-1099: no controls to reload); a modify of the SOURCE bar redraws; any other note does nothing', async () => {
   const r = rig();
   await r.handle.load(); await flush();
   r.files.set(PHRASE_PATH, phraseText({ bars: 5, tempo_change_pct: 10 }));
   r.handle.noteModified(PHRASE_PATH);
   await flush();
-  assert.equal(r.q('.forge-phrase-bars').value, '5', 'a hand edit of the JSON shows in the controls');
-  assert.equal(r.q('.forge-phrase-pct').value, '10');
   await r.advance(LIVE_SCORE_DEBOUNCE_MS);
   assert.equal(r.computes.length, 2);
   assert.equal(r.computes[1].params.bars, 5);
@@ -176,20 +125,16 @@ test('a missing source bar is a refusal LINE on the phrase\'s Score (no engine c
   assert.equal(messageDelivery.backlogSize(), backlog);
 });
 
-test('an invalid phrase (hand-edited): the controls are disabled, the refusal names the field, nothing is computed; fixing the JSON brings it all back', async () => {
+test('an invalid phrase (hand-edited): the refusal names the field (2026-12-04-1099: no controls to disable), nothing is computed; fixing the JSON brings it all back', async () => {
   const r = rig({ phrase: phraseText({ bars: 99 }) });
   await r.handle.load(); await flush();
   assert.match(r.status(), /^Phrase: .*bars/);
-  assert.equal(r.q('.forge-phrase-bars').disabled, true);
-  assert.equal(r.q('.forge-phrase-style').disabled, true);
-  assert.equal(r.q('.forge-phrase-pct').disabled, true);
   assert.equal(r.computes.length, 0);
   r.files.set(PHRASE_PATH, phraseText({ bars: 6 }));
   r.handle.noteModified(PHRASE_PATH); await flush(); await r.advance(LIVE_SCORE_DEBOUNCE_MS);
   assert.equal(r.status(), '');
-  assert.equal(r.q('.forge-phrase-bars').disabled, false);
-  assert.equal(r.q('.forge-phrase-bars').value, '6');
   assert.equal(r.computes.length, 1);
+  assert.equal(r.computes[0].params.bars, 6);
 });
 
 test('a phrase note that cannot be read is a refusal line too', async () => {
@@ -197,15 +142,14 @@ test('a phrase note that cannot be read is a refusal line too', async () => {
   r.files.delete(PHRASE_PATH);
   await r.handle.load(); await flush();
   assert.match(r.status(), /^Phrase: the phrase note could not be read/);
-  assert.equal(r.q('.forge-phrase-bars').disabled, true);
 });
 
-test('lean edition: the controls and one line saying the score needs the music edition; the engine is never asked', async () => {
+test('lean edition: one line saying the score needs the music edition; the engine is never asked', async () => {
   const r = rig({ plan: 'lean-note' });
   await r.handle.load(); await flush(); await r.advance(LIVE_SCORE_DEBOUNCE_MS);
   assert.equal(r.parent.querySelector('.forge-rhythm-edit-score-lean')?.textContent, LEAN_SCORE_NOTE);
   assert.equal(r.computes.length, 0);
-  assert.equal(r.q('.forge-phrase-bars').value, '8');
+  assert.equal(r.parent.querySelector('.forge-phrase-bars'), null, 'no strip (2026-12-04-1099)');
 });
 
 test('dispose: the Score and the controls go, any player is silenced, and a late render draws nothing', async () => {
@@ -221,32 +165,6 @@ test('dispose: the Score and the controls go, any player is silenced, and a late
   r.handle.noteModified('bars/bar_005.md');           // after dispose: ignored, never throws
 });
 
-test('the style is said in plain words next to its name: the note follows the phrase on load, the select at once, and goes back to the note\'s own style when a write is refused', async () => {
-  const { PHRASE_STYLE_NOTES } = await import('./phrase-core.ts');
-  const r = rig();
-  await r.handle.load(); await flush();
-  assert.equal(r.q('.forge-phrase-style-note').textContent, PHRASE_STYLE_NOTES.repeat_with_fills);
-  assert.match(r.q('.forge-phrase-style-note').textContent, /fill in the last beat of every 4th bar/);
-  await r.set('.forge-phrase-style', 'building');
-  assert.equal(r.q('.forge-phrase-style-note').textContent, PHRASE_STYLE_NOTES.building);
-  r.setWrite({ ok: false, message: 'Not saved: read_only' });
-  await r.set('.forge-phrase-style', 'ghost_notes');
-  assert.equal(r.q('.forge-phrase-style').value, 'building', 'the refused change goes back to the style the note has');
-  assert.equal(r.q('.forge-phrase-style-note').textContent, PHRASE_STYLE_NOTES.building, 'and so does the note');
-  const bad = rig({ phrase: phraseText({ bars: 99 }) });
-  await bad.handle.load(); await flush();
-  assert.equal(bad.q('.forge-phrase-style-note').textContent, '', 'an invalid phrase says nothing');
-  // AT ONCE: read synchronously, before any write or reload could have run
-  const quick = rig();
-  await quick.handle.load(); await flush();
-  const sel = quick.q('.forge-phrase-style'); sel.value = 'ghost_notes';
-  sel.dispatchEvent(new (quick.parent.ownerDocument.defaultView.Event)('change', { bubbles: true }));
-  assert.equal(quick.q('.forge-phrase-style-note').textContent, PHRASE_STYLE_NOTES.ghost_notes, 'follows the select in the same tick');
-  // a valid phrase that becomes invalid by a hand edit stops saying anything
-  quick.files.set(PHRASE_PATH, phraseText({ bars: 99 }));
-  quick.handle.noteModified(PHRASE_PATH); await flush();
-  assert.equal(quick.q('.forge-phrase-style-note').textContent, '');
-});
 
 // ---- 2026-11-19-0975: the note this tab shows is RENAMED (Obsidian keeps the tab and moves the file) -------------------------------------------------------------------------------------------------------------------------------------------
 test('renamed(): the tab follows its note to the new path: the Score is drawn again from it, a later modify of the NEW path redraws, one of the old path is nobody\'s', async () => {

@@ -1,4 +1,4 @@
-// 2026-10-31-1100 (score_first M17b) - the pure cores and plain-DOM pieces around the composition tab, without Obsidian: the root mark (composition-root-core), where the root mark moves (composition-flow-core; what "New composition" does is in new-notes-start-empty.test.ts, 2026-11-19-0960: it makes an EMPTY note), how a bar of the Score is tied to its section and its note (composition-nav-core, on a MusicXML made for the purpose and on the real pin rule), the tree of the strip (composition-strip-core + the DOM a happy-dom test mounts). The connection to the real plugin is proven in compositions-wiring.test.ts, the engine in composition-engine.test.ts.
+// 2026-10-31-1100 (score_first M17b) - the pure cores and plain-DOM pieces around the composition tab, without Obsidian: the root mark (composition-root-core), where the root mark moves (composition-flow-core; what "New composition" does is in new-notes-start-empty.test.ts, 2026-11-19-0960: it makes an EMPTY note), how a bar of the Score is tied to its section and its note (composition-nav-core, on a MusicXML made for the purpose and on the real pin rule), the tree of the strip (2026-12-04-1099: gone with the strip). The connection to the real plugin is proven in compositions-wiring.test.ts, the engine in composition-engine.test.ts.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Window } from 'happy-dom';
@@ -7,8 +7,6 @@ import { isRootNote, makeRootAvailable, manyRootsMessage, noRootMessage, openPie
 import { moveRoot, newCompositionAvailable, openCompositionAvailable } from './composition-flow-core.ts';
 import { FORGE_COMPOSITION_KEY, compositionHeader, expandSections, newCompositionNote, readCompositionNote, type CompositionParams, type CompositionShape } from './composition-core.ts';
 import { COMPOSITION_BAR_ROLE, annotateCompositionPayload, barIdsPlayedFrom, barsPlayedFrom, compositionLineageOf, compositionPinnedNote, readCompositionLineage } from './composition-nav-core.ts';
-import { treeRows, treeText } from './composition-strip-core.ts';
-import { COMPOSITION_INDENT_PX, mountCompositionStrip } from './composition-strip-dom.ts';
 import { pinnedNoteFor } from './linked-panes-core.ts';
 
 const P = (...sections: CompositionParams['sections']): CompositionParams => ({ kind: 'composition', sections });
@@ -124,49 +122,8 @@ test('the pin rule: a bar of a composition sends the notes pane to the note its 
 
 // ---- the tree -----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-test('the tree: one row per section of the json with its note, bars and plays; the bars each covers once the Score is drawn; a nested composition shows its sections one level below; a repeat is one row', () => {
-  const p = P({ source: 'phrases/phrase_003', length: 2 }, { source: 'arrangements/arr_001', repeat: 1 }, { source: 'compositions/intro' });
-  const inner = { 'compositions/intro': P({ source: 'phrases/phrase_004', length: 4 }, { source: 'compositions/deeper' }) };
-  const rows = treeRows(p, SHAPE, inner);
-  assert.deepEqual(rows.map((r) => [r.depth, r.section, r.label, r.kind]), [[0, 1, 'phrase_003', 'phrase'], [0, 2, 'arr_001', 'arrangement'], [0, 3, 'intro', 'composition'], [1, null, 'phrase_004', 'phrase'], [1, null, 'deeper', 'composition']]);
-  assert.deepEqual(rows.map((r) => r.detail), ['2 bars · bars 1-2', 'all its bars · 2 passes · bars 3-6', 'all its bars', '4 bars', 'all its bars']);
-  assert.equal(treeText(treeRows(P({ source: 'phrases/phrase_003', length: 1 }), null, {})), '1 phrase_003 (phrase) · 1 bar');
-  assert.equal(treeText(rows).split('\n')[3], '  - phrase_004 (phrase) · 4 bars');
-  assert.deepEqual(treeRows(P({ source: 'compositions/gone' }), null, { 'compositions/gone': undefined }).map((r) => r.depth), [0], 'a composition that cannot be read has no children');
-});
+// 2026-12-04-1099: the tests of the composition's tree strip (its rows and its DOM) went with the strip.
 
-test('the strip DOM: a row per section with its chip, indented one level for a nested one; focusing and clicking a chip tell the owner and the pointer resting tells nobody (2026-11-19-0800); the note a pin came from is emphasised; none hides it', () => {
-  const doc = win.document;
-  const parent = doc.createElement('div'); doc.body.appendChild(parent);
-  const told: string[] = [];
-  const strip = mountCompositionStrip(parent, { onHover: (r) => told.push(`hover ${r ? r.noteId : 'none'}`), onClick: (r) => told.push(`click ${r.noteId}`) });
-  assert.equal(strip.el.style.display, 'none', 'no rows: hidden');
-  strip.show(treeRows(P({ source: 'phrases/phrase_003', length: 2 }, { source: 'compositions/intro' }), SHAPE, { 'compositions/intro': P({ source: 'phrases/phrase_004' }) }));
-  assert.equal(strip.el.style.display, '');
-  const rows = [...strip.el.querySelectorAll('.forge-composition-row')] as any[];
-  assert.equal(rows.length, 3);
-  assert.deepEqual(rows.map((r) => r.dataset.depth), ['0', '0', '1']);
-  assert.equal(rows[2].style.paddingLeft, `${COMPOSITION_INDENT_PX}px`);
-  assert.equal(rows[0].style.paddingLeft, '0px');
-  assert.deepEqual(rows.map((r) => r.querySelector('.forge-composition-index').textContent), ['1', '2', '↳']);
-  assert.deepEqual(rows.map((r) => r.querySelector('.forge-composition-index').style.width), ['20px', '20px', '20px'], 'the same width for every number, so the chips line up (found in real Chrome: the arrow was wider than the 1)');
-  const chip = rows[0].querySelector('button');
-  assert.equal(visibleText(chip), 'phrase_003'); assert.equal(chip.dataset.note, 'phrases/phrase_003'); assert.equal(accessibleName(chip), 'Open phrase_003'); assert.equal(chip.hasAttribute('aria-label'), false);
-  assert.equal(rows[0].querySelector('.forge-composition-detail').textContent, '2 bars · bars 1-2');
-  chip.dispatchEvent(new win.Event('mouseenter')); chip.dispatchEvent(new win.Event('mouseover')); chip.dispatchEvent(new win.Event('mouseleave'));
-  assert.deepEqual(told, [], '2026-11-19-0800: the pointer resting on a chip (or leaving it) tells the owner nothing');
-  chip.dispatchEvent(new win.Event('focus')); chip.dispatchEvent(new win.Event('blur')); chip.dispatchEvent(new win.Event('click', { bubbles: true }));
-  assert.deepEqual(told, ['hover phrases/phrase_003', 'hover none', 'click phrases/phrase_003']);
-  strip.emphasise(['phrases/phrase_003']);
-  assert.equal(chip.style.fontWeight, '700'); assert.ok(chip.classList.contains('forge-structure-chip-on'));
-  assert.equal(rows[1].querySelector('button').style.fontWeight, '');
-  strip.emphasise(null);
-  assert.equal(chip.style.fontWeight, '');
-  strip.show([]);
-  assert.equal(strip.el.style.display, 'none'); assert.equal(strip.el.querySelectorAll('.forge-composition-row').length, 0, 'no row left'); assert.equal(auditLabels(strip.el).length, 0, 'the strip\'s own hidden name is still there and still points at itself');
-  strip.dispose();
-  assert.equal(parent.children.length, 0);
-});
 
 // ---- the dialog ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -204,12 +161,6 @@ test('the command ids and names are the ones the palette and the tests of the re
   assert.equal(COMPOSITION_INSPECTOR_HINT, 'Click a bar to see which section and which note it came from. Arrow keys move between bars; Esc lets go.');
 });
 
-test('the tree: a one-bar section says "bar N"; only a composition note is opened for children', () => {
-  const one: CompositionShape = { sections: [{ index: 0, copy: 0, source: 'phrases/phrase_003', length: 1, bars: 1, first: 3 }] };
-  assert.equal(treeRows(P({ source: 'phrases/phrase_003', length: 1 }), one, {})[0].detail, '1 bar · bar 3');
-  const rows = treeRows(P({ source: 'phrases/phrase_003' }), null, { 'phrases/phrase_003': P({ source: 'phrases/phrase_004' }) });
-  assert.deepEqual(rows.map((r) => r.depth), [0], 'a phrase never shows children, whatever the map holds');
-});
 
 test('annotateCompositionPayload: the Kit view is tied when there is one and absent when there is not; a throw inside is one sentence and one console line; a tempo that is not a number is left out', () => {
   const withKit = annotateCompositionPayload('compositions/c', payload({ kit_content: xml(6) }));
@@ -287,13 +238,11 @@ const SET: Array<[string, CompositionParams]> = [
   ['every section repeated, differently', P({ source: 'phrases/phrase_003', repeat: 1 }, { source: 'arrangements/arr_001', repeat: 3 }, { source: 'compositions/intro', repeat: 2 })],
 ];
 
-test('ONE COUNT over a set of compositions: the header says N sections, the strip has N section rows, and EVERY bar\'s Inspector line says "section k of N" (k, N the lines of the composition) with "pass j of m" only for a repeated section', () => {
+test('ONE COUNT over a set of compositions: the header says N sections (2026-12-04-1099: the tree strip that also counted them is gone), and EVERY bar\'s Inspector line says "section k of N" (k, N the lines of the composition) with "pass j of m" only for a repeated section', () => {
   for (const [label, p] of SET) {
     const n = p.sections.length;
     const { payload, shape } = payloadFor(p);
     assert.equal(compositionHeader(p, null), `${n} ${n === 1 ? 'section' : 'sections'}`, label);
-    const rows = treeRows(p, shape, {}).filter((r) => r.depth === 0);
-    assert.equal(rows.length, n, label);
     const r = annotateCompositionPayload('compositions/comp_001', payload);
     assert.deepEqual(r.problems, [], label);
     let bar = 0;
@@ -308,8 +257,6 @@ test('ONE COUNT over a set of compositions: the header says N sections, the stri
         assert.equal(compositionPinnedNote(r.map[`ph_bar_${bar}`])?.reason, `section ${e.index + 1}`, `${label}: the notes pane is sent for the SECTION the person counts`);
       }
     });
-    // the strip says the same number of passes the Inspector counts
-    p.sections.forEach((s, i) => { const detail = rows[i].detail; if (s.repeat !== undefined) assert.match(detail, new RegExp(`${s.repeat + 1} passes`), label); else assert.doesNotMatch(detail, /pass/, label); });
   }
 });
 
