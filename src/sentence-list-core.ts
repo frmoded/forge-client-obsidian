@@ -425,16 +425,18 @@ export function listAfterParams(list: SentenceList, params: GrammarParams, kind:
 /** `snapshot` (2026-11-22-1016): the entry of a Forge write: the whole note before and after, because the Recipe and the Python are not in the list; undo and redo write these texts back (ONE write). */
 export interface NoteSnapshot { before: string; after: string }
 /** 2026-11-27-1050: `groups` = the prompt stack before and after the entry's write (undo and redo put it back with the lines); `pop` = the entry of a POP: the prompts that went, in words. */
-export interface UndoEntry { before: string[]; after: string[]; added: string[]; replaced: Replaced[]; copy?: CopyMark; snapshot?: NoteSnapshot; groups?: { before: Group[]; after: Group[] }; pop?: string }
-export interface Stacked { groups?: Group[]; pop?: string }
+/** `whole` (2026-12-04-1107): the entry takes a whole GROUP back (its lines and its words), made from the note's `groups:` when memory has no entry for it (after a restart): its lists are written exactly as they are, never reworded. */
+export interface UndoEntry { before: string[]; after: string[]; added: string[]; replaced: Replaced[]; copy?: CopyMark; snapshot?: NoteSnapshot; groups?: { before: Group[]; after: Group[] }; pop?: string; whole?: true }
+export interface Stacked { groups?: Group[]; pop?: string; whole?: true }
 /** `held` (2026-11-27-1050): the newest entry is a pop and the list is not what it left: nothing is taken back (never the "last item" of the list). */
 export interface Undone extends Stacked { list: string[]; removed: string[]; restored: string[]; copy?: CopyMark; snapshot?: NoteSnapshot; held?: true }
 export interface Redone extends Stacked { list: string[]; added: string[]; snapshot?: NoteSnapshot }
 export interface UndoStack {
   /** An apply made `after` out of `before` (a new sentence: redo is gone). */
   push(entry: UndoEntry): void;
-  /** The list one step back: what the last apply did is taken back (a replaced sentence is put back where it was); when the list is no longer what that apply left (a hand edit), the LAST item of the list as it is now is removed. Null: nothing to undo. */
-  undo(current: SentenceList): Undone | null;
+  /** The list one step back: what the last apply did is taken back (a replaced sentence is put back where it was); when the list is no longer what that apply left (a hand edit, or nothing in memory after a restart), `whole()` is asked first: a
+   *  whole group the note's `groups:` vouch for (2026-12-04-1107), kept for redo; when it has none, the LAST item of the list as it is now is removed. Null: nothing to undo. */
+  undo(current: SentenceList, whole?: () => UndoEntry | null): Undone | null;
   /** The list one step forward again; null when the list is not what the undo left. */
   redo(current: SentenceList): Redone | null;
   canUndo(current: SentenceList): boolean;
@@ -449,13 +451,13 @@ export const UNDO_CAP = 100;
 export function createUndoStack(opts: { protects?: (line: string) => boolean } = {}): UndoStack {
   let undos: UndoEntry[] = [], redos: UndoEntry[] = [];
   const takes = (current: SentenceList): boolean => current.length > 0 && !(opts.protects?.(current[current.length - 1]) ?? false);
-  const stacked = (e: UndoEntry, side: 'before' | 'after'): Stacked => ({ ...(e.groups !== undefined ? { groups: e.groups[side] } : {}), ...(e.pop !== undefined ? { pop: e.pop } : {}) });
+  const stacked = (e: UndoEntry, side: 'before' | 'after'): Stacked => ({ ...(e.groups !== undefined ? { groups: e.groups[side] } : {}), ...(e.pop !== undefined ? { pop: e.pop } : {}), ...(e.whole === true ? { whole: true as const } : {}) });
   return {
     push(entry) { undos = [...undos, { ...entry }].slice(-UNDO_CAP); redos = []; },
     replaceTop(entry) { undos = undos.length === 0 ? [{ ...entry }] : [...undos.slice(0, -1), { ...entry }]; redos = []; },
     canUndo: (current) => (undos.length > 0 && same(undos[undos.length - 1].after, current) && (current.length > 0 || (undos[undos.length - 1].copy ?? undos[undos.length - 1].pop) !== undefined)) || (current.length > 0 && takes(current)),     // 2026-11-19-0992a: a copy entry can be undone with no line at all (a fresh phrase); 2026-11-27-1050: so can a pop that emptied the list
     canRedo: (current) => redos.length > 0 && same(redos[redos.length - 1].before, current),
-    undo(current) {
+    undo(current, whole) {
       const top = undos[undos.length - 1];
       if (top !== undefined && top.copy !== undefined && same(top.after, current)) { undos = undos.slice(0, -1); return { list: [...top.before], removed: [], restored: [], copy: top.copy }; }      // 2026-11-19-0992a: a copy is spent, never redone
       if (top?.pop !== undefined && !same(top.after, current)) return { list: [...current], removed: [], restored: [], held: true };          // 2026-11-27-1050
@@ -464,6 +466,8 @@ export function createUndoStack(opts: { protects?: (line: string) => boolean } =
         undos = undos.slice(0, -1); redos = [...redos, top];
         return { list: [...top.before], removed: [...top.added], restored: top.replaced.map((r) => r.sentence), ...(top.snapshot !== undefined ? { snapshot: top.snapshot } : {}), ...stacked(top, 'before') };
       }
+      const g = current.length > 0 ? whole?.() ?? null : null;          // 2026-12-04-1107: the whole last group, from the note's own `groups:`
+      if (g !== null) { redos = [...redos, g]; return { list: [...g.before], removed: [...g.added], restored: [], ...stacked(g, 'before') }; }
       if (!takes(current)) return null;
       const last = current[current.length - 1], rest = current.slice(0, -1);
       redos = [...redos, { before: rest, after: [...current], added: [last], replaced: [] }];

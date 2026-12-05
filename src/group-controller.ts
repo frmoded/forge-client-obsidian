@@ -3,14 +3,14 @@
 //
 // A pop is ONE write (the controller's list write, with the stack as its condition) and ONE undo entry. It writes the list exactly as the stack says it was; a stack that no longer matches the note is shorter (group-core), and what it does not
 // describe stays. `Pop to N` is applied only after its card was shown, and only while the note is what the card was made of.
-import { describePop, popTo, reconcile, type Group } from './group-core.ts';
+import { describePop, lineGroups, popTo, reconcile, type Group } from './group-core.ts';
 import { readGroups, type GroupOp } from './group-note-core.ts';
 import { drawPrompts } from './group-prompts-dom.ts';
 import { drawDescription } from './description-list-dom.ts';
 import { descriptionRows } from './description-list-core.ts';
 import { barOrderLine, drawnBarCount, localOrder, orderUnchanged, scoreFits, servedOrderLine } from './bar-order-core.ts';
 import type { ServedOrder } from './service-lines-core.ts';
-import { WAITING_LINE, parseList, render, replayGrammar, stopNotice, type ListStop, type ReplayCtx } from './sentence-list-core.ts';
+import { WAITING_LINE, parseList, render, replayGrammar, stopNotice, type ListStop, type ReplayCtx, type UndoEntry } from './sentence-list-core.ts';
 import { CUSTOM_BANNER, descriptionEditedByHand, isCustomNote } from './phrase-notes-core.ts';
 import { familyOfPath, type Family } from './note-family-core.ts';
 import { extractDescription } from './v2-note-core.ts';
@@ -63,6 +63,9 @@ export interface Groups {
   bars(path: string, text: string, next: readonly string[], served?: ServedOrder): { bars?: string };
   /** Draw the Description block (2026-11-30-1067zzzz) and the Prompts block of one composer panel from the note's text (reconciled in memory: looking writes nothing). Never throws. */
   draw(path: string, text: string | undefined, panel: HTMLElement, box: Card): void;
+  /** 2026-12-04-1107: Undo with nothing in memory for the note (after a restart): the WHOLE last group as an undo entry (its lines, its words, the stack before and after), when the list's last line is that group's and the lines before it can be
+   *  written back as they were (Pop's own checks); null otherwise (the old rule stands: the last line goes). Reads only; writes nothing. */
+  whole(text: string, family: Family): UndoEntry | null;
 }
 
 type Held = { ok: true; family: Family; text: string; list: string[]; stack: Group[]; res: NonNullable<ReturnType<typeof popTo>> } | { ok: false; nothing?: boolean; message: string };
@@ -121,6 +124,20 @@ export function createGroups(io: PopIo): Groups {
       return { ok: true, disk: '' };
     },
     discard(path) { pending.delete(path); },
+    whole(text, family) {
+      if (isCustomNote(text)) return null;
+      const stored = readGroups(text);
+      if (stored.state === 'foreign') return null;
+      const list = io.list(text, family), stack = reconcile(stored.groups, list), n = stack.length;
+      if (n === 0 || list.length === 0) return null;
+      const owner = lineGroups(stack, list);
+      if (owner[owner.length - 1] !== n) return null;          // the last line is not the last group's (a hand edit after it): never more than that line
+      const res = popTo(stack, list, n - 1);
+      if (res === null) return null;
+      if (JSON.stringify(parseList(render(res.list), family, io.vault()).list) !== JSON.stringify(res.list)) return null;
+      if (res.list.length > 0 && !WAITING_LINE.test(res.list[0]) && replayGrammar(res.list, family, { vault: io.vault() }).params === null) return null;
+      return { before: res.list, after: [...list], added: list.filter((_, i) => owner[i] === n), replaced: [], groups: { before: res.groups, after: stack }, whole: true };
+    },
     bars(path, text, next, served) {
       if (familyOfPath(path) !== 'phrase' || descriptionEditedByHand(text)) return {};          // (a hand edit waiting for Forge: the Score is not the list's)
       const ctx = { vault: io.vault() }, after = replayGrammar(next, 'phrase', ctx);

@@ -521,7 +521,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
   // 2026-11-19-0970 - THE LIST MODEL (stage 1: arrangements and compositions). The Description is an ordered list of canonical sentences; the note is a pure function of it (sentence-list-core.ts replays it through the existing grammar, locally).
   // Every write of the list goes through `commitList`: ONE `process`, the Description, derived frontmatter, Recipe, Python, json cache and stamps made again together (sentence-list-note-core.ts), idempotent (the same list writes nothing).
   // ================================================================================================================================================================================================
-  const stacks = new Map<string, UndoStack>();                    // path -> the undo / redo of the open note (in memory only: it is gone when Obsidian closes; undo then still removes the last item of the list as it is)
+  const stacks = new Map<string, UndoStack>();                    // path -> the undo / redo of the open note (in memory only: it is gone when Obsidian closes; undo then takes the whole last group the note's `groups:` vouch for, else the last item of the list as it is: 2026-12-04-1107)
   const stackOf = (path: string): UndoStack => { let st = stacks.get(path); if (!st) { st = createUndoStack(); stacks.set(path, st); } return st; };
   const previewed = new Map<string, { text: string; lines: string[] }>();      // 2026-11-19-0980: path -> the typed text and its sentences as the PREVIEW canonicalized them (a random line's seed drawn once): the second Enter writes these, never a second draw
   const sentencesFor = (path: string, family: ListFamily, text: string): string[] => {
@@ -878,12 +878,13 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     let cur = ''; try { cur = await ports.read(path); } catch (e) { console.error('[forge-promptbox] stepList: could not read the note', e); const message = `Could not read the note: ${(e as Error)?.message ?? e}`; say(path, { type: 'failed', message }); return { ok: false, message }; }
     if (isCustomNote(cur)) return { ok: false, message: CUSTOM_BANNER };
     const before = listOf(cur, family), stack = stackOf(path);
-    const r = which === 'undo' ? stack.undo(before) : stack.redo(before);
+    const r = which === 'undo' ? stack.undo(before, () => groups.whole(cur, family)) : stack.redo(before);          // 2026-12-04-1107: with nothing in memory, the whole last group
     if (r === null) return { ok: false, message: which === 'undo' ? 'There is no sentence to take back.' : 'There is no sentence to put back.' };
     if ('held' in r) { const message = 'The note changed since the pop; there is nothing to take back here.'; say(path, { type: 'notice', message }); return { ok: false, message }; }          // 2026-11-27-1050
     if ('snapshot' in r && r.snapshot !== undefined) return stepSnapshot(path, which, r.snapshot, cur);                      // 2026-11-22-1016: a script action: the whole note is written back
     if ('copy' in r && r.copy !== undefined) return takeCopyBack(path, r.copy);                              // 2026-11-19-0992a: the newest thing was a COPY: the list is untouched, the phrase is not written
-    const done = await commitList(path, family, r.list, extractDescription(cur), undefined, r.pop !== undefined, r.groups !== undefined ? { set: r.groups, ...(r.pop !== undefined ? { list: r.list } : {}) } : undefined);
+    const exact = r.pop !== undefined || r.whole === true;          // (a pop and a whole group write the list exactly as it was, never reworded)
+    const done = await commitList(path, family, r.list, extractDescription(cur), undefined, exact, r.groups !== undefined ? { set: r.groups, ...(exact ? { list: r.list } : {}) } : undefined);
     if (done.ok === false) { stack.clear(); pb(`${which} failed: ${done.message}`); say(path, { type: 'failed', message: done.message }); return { ok: false, message: done.message }; }
     const message = r.pop !== undefined ? `${which === 'undo' ? 'Put back' : 'Popped again'}: ${r.pop}` : 'removed' in r ? `Removed: ${r.removed.join(' ')}${r.restored.length > 0 ? ` Put back: ${r.restored.join(' ')}` : ''}` : `Added again: ${r.added.join(' ')}`;
     told.delete(path); ports.trace(appliedLine(basename(path), `${which}: ${done.change}`)); set(path, null);
