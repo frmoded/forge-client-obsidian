@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { parse, type GrammarParams } from './phrase-grammar-core.ts';
 import * as L from './sentence-list-core.ts';
 import { phraseDescription, phrasePython, phraseRecipeSteps } from './phrase-notes-core.ts';
-import { barCount } from './structure-strip-core.ts';
+import { barCount } from './bar-lineage-core.ts';
 import type { PhraseParams } from './phrase-core.ts';
 import { PHRASE_VAULT } from './test-support/phrase-list-fixtures.ts';
 

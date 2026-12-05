@@ -17,11 +17,10 @@ import {
 } from './description-apply-core.ts';
 import { CUSTOM_BANNER, GENERATED_EDITED, isCustomNote, pythonEditedByHand } from './phrase-notes-core.ts';
 import type { GrammarParams, GrammarVault } from './phrase-grammar-core.ts';
-import { buildPlanRequest, interpretPlanResponse, type PlanPayload } from './sentence-plan-core.ts';
+import { buildPlanRequest, interpretPlanResponse, versionAtLeast, type PlanPayload } from './sentence-plan-core.ts';
 import type { FailedPromptsPort } from './failed-prompt-setup-core.ts';
 import type { UndoVia } from './undo-trace-core.ts';
 import { FAMILY_SERVICE_VERSION, OLD_FAMILY_SERVICE, buildFamilyPlanRequest, compositionLoopRefusal, familyRecipeSteps, interpretFamilyResponse } from './sentence-plan-families-core.ts';
-import { versionAtLeast } from './notebook-request-core.ts';
 import { readCompositionNote } from './composition-core.ts';
 import { phraseDescription, phraseRecipeSteps } from './phrase-notes-core.ts';
 import { describe } from './phrase-describe-core.ts';

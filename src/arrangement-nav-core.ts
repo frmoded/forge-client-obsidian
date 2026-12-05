@@ -5,7 +5,7 @@
 import type { LineageEntry } from './artifact-inspector-core.ts';
 import { CANONICAL_CHANNELS, scanParts, type Provenance, type ProvenanceMap, type ProvenanceResult } from './provenance-core.ts';
 import { annotatePhraseXml, phraseBarId, PHRASE_BAR_SCOPE } from './phrase-lineage-core.ts';
-import { barParent } from './structure-strip-core.ts';
+import { barParent } from './bar-lineage-core.ts';
 import type { PhraseParams } from './phrase-core.ts';
 
 export const ARRANGEMENT_ROW_ROLE = 'arrangement-row';

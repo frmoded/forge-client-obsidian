@@ -25,7 +25,7 @@ import { NEW_COMPOSITION_COMMAND_ID, NEW_COMPOSITION_COMMAND_NAME, OPEN_COMPOSIT
 import { openNewNoteNameDialog } from './new-note-name-modal.ts';
 import { MAKE_ROOT_COMMAND_ID, MAKE_ROOT_COMMAND_NAME, OPEN_PIECE_COMMAND_ID, OPEN_PIECE_COMMAND_NAME, makeRootAvailable, manyRootsMessage, noRootMessage, openPieceAvailable, rootOf, withRoot } from './composition-root-core.ts';
 import type { CreatePorts } from './kit-arrangement-flow-core.ts';
-import { litEvidence } from './structure-strip-core.ts';
+import { litEvidence } from './bar-lineage-core.ts';
 import { isEmptyNote } from './empty-note-core.ts';
 import { cacheWords, hasNoCacheFence } from './cache-fence-core.ts';
 import { phraseNoteId } from './phrase-lineage-core.ts';

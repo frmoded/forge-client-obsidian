@@ -3,8 +3,7 @@
 // carries, never guessed from its message) and the loop check for a composition (the draw-time rule of composition-core.ts, asked of the vault BEFORE anything is written). No `obsidian` import: the vault and the service are ports.
 import { validateArrangement, arrangementRecipeSteps, type ArrangementParams } from './arrangement-core.ts';
 import { COMPOSITION_DEPTH_MAX, compositionRecipeSteps, validateComposition, type CompositionParams, type CompositionSection } from './composition-core.ts';
-import { answerVersion, versionAtLeast } from './notebook-request-core.ts';
-import { SENTENCE_MAX, planRefusalText, planTransportRefusal, type PlanPayload } from './sentence-plan-core.ts';
+import { SENTENCE_MAX, answerVersion, planRefusalText, planTransportRefusal, versionAtLeast, type PlanPayload } from './sentence-plan-core.ts';
 
 /** The forge-transpile version whose /plan understands `family` "arrangement" and "composition". */
 export const FAMILY_SERVICE_VERSION = '0.2.48';

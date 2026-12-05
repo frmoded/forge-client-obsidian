@@ -8,7 +8,7 @@ import { extendRhythmRefusal, formatTransformOp, mixRhythmRefusal, morphRhythmRe
 import { canonical, describe, type GrammarParams } from './phrase-grammar-core.ts';
 import { STYLE_WORDS, orderWords } from './step-words-core.ts';
 import { STYLE_WORDS as STYLE_WORDS_DESCRIBE, orderWords as orderWordsDescribe } from './phrase-describe-core.ts';
-import { barCount } from './structure-strip-core.ts';
+import { barCount } from './bar-lineage-core.ts';
 
 const MX = (o: Partial<MixBarsOp> = {}): MixBarsOp => ({ op: 'mix_bars', a: 2, b: 3, weight: 0.5, threshold: 0.5, ghost: false, mode: 'vote', after: 2, ...o });
 const EX = (o: Partial<ExtendBarOp> = {}): ExtendBarOp => ({ op: 'extend_bar', bar: 2, bars: 4, style: 'repeat_with_fills', tempo_change_pct: 0, ...o });

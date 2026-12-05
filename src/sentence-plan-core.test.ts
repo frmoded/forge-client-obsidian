@@ -6,7 +6,7 @@ import { test } from 'node:test';
 
 import { mixNoteContent, morphNoteContent, phraseNoteContent, validatePhrase } from './phrase-core.ts';
 import {
-  PLAN_COMMAND_ID, PLAN_COMMAND_NAME, SENTENCE_MAX, askedLine, buildPlanRequest, createSentencePlanner, createdLine, interpretPlanResponse, paramsFromPlan, planAvailable,
+  PLAN_COMMAND_ID, PLAN_COMMAND_NAME, SENTENCE_MAX, askedLine, buildPlanRequest, createSentencePlanner, createdLine, interpretPlanResponse, paramsFromPlan, planAvailable, versionAtLeast,
   type SentencePlannerPorts,
 } from './sentence-plan-core.ts';
 
@@ -297,4 +297,21 @@ test('a refused Plan after a good one withdraws the good one (Create has nothing
   const view = await full.planner.plan('x');
   assert.deepEqual(view, { ok: false, message: 'Could not find a free phrase name in phrases/ — try again.' });
   assert.deepEqual(await full.planner.create(), { ok: false, message: 'Plan the sentence first.' });
+});
+
+// 2026-12-04-1104: moved here with versionAtLeast from notebook-request-core.test.ts (the module went with the notebook).
+test('a version is compared by its numbers, not its text; what is not a version is unknown (null), never old', () => {
+  assert.equal(versionAtLeast('0.2.41', '0.2.41'), true);
+  assert.equal(versionAtLeast('0.2.40', '0.2.41'), false);
+  assert.equal(versionAtLeast('0.2.9', '0.2.41'), false, 'by number: 9 is less than 41');
+  assert.equal(versionAtLeast('0.2.100', '0.2.41'), true, 'by number: 100 is more than 41');
+  assert.equal(versionAtLeast('0.10.0', '0.2.41'), true);
+  assert.equal(versionAtLeast('1.0.0', '0.2.41'), true);
+  assert.equal(versionAtLeast('0.1.99', '0.2.41'), false);
+  assert.equal(versionAtLeast('0.9.9', '1.0.0'), false, 'the major decides first');
+  assert.equal(versionAtLeast('1.0.0', '1.0.0'), true);
+  assert.equal(versionAtLeast('1.2.3', '1.2.4'), false);
+  assert.equal(versionAtLeast(' 0.2.41-dev', '0.2.41'), true, 'what follows the third number is ignored');
+  for (const v of [null, undefined, '', 'unknown', '0.2', 'v0.2.41', 5 as unknown as string]) assert.equal(versionAtLeast(v, '0.2.41'), null, String(v));
+  assert.equal(versionAtLeast('0.2.41', 'garbage'), null);
 });

@@ -11,7 +11,7 @@ import { writeListNote } from './sentence-list-note-core.ts';
 import { barsOfPayload, noteContentFor, producePhraseNote, validatePhrase } from './phrase-core.ts';
 import { planNewBar } from './score-first-core.ts';
 import { canonical, type GrammarParams } from './phrase-grammar-core.ts';
-import { barCount } from './structure-strip-core.ts';
+import { barCount } from './bar-lineage-core.ts';
 import { extractDescription } from './v2-note-core.ts';
 import { EXTRA_PARAGRAPHS, PHRASE_VAULT, PLAYGROUND_PHRASES } from './test-support/phrase-list-fixtures.ts';
 

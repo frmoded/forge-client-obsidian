@@ -20,7 +20,7 @@ import { isFileExistsError, type ScorePanelPlan } from './score-first-core.ts';
 import { ALL_MUTED, ARRANGEMENT_VIEW_TYPE, arrangementDescription, isArrangementPath, nothingPlays, produceArrangement, readArrangementNote, tempoRangeOf } from './arrangement-core.ts';
 import { ARRANGEMENT_INSPECTOR_HINT, ARRANGEMENT_ROW_ROLE, annotateArrangementPayload, arrangementLineageOf, pinStatusLine, readLineage, rowIdsPlayedBy, barsPlayedBy, type LineageBar } from './arrangement-nav-core.ts';
 import { ensureArrangementRows } from './arrangement-rows-dom.ts';
-import { litEvidence } from './structure-strip-core.ts';
+import { litEvidence } from './bar-lineage-core.ts';
 import { phraseNoteId } from './phrase-lineage-core.ts';
 import { pinnedNoteFor, type PinnedNote } from './linked-panes-core.ts';
 import type { ProvenanceMap } from './provenance-core.ts';

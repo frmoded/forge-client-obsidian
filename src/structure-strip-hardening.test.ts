@@ -2,13 +2,9 @@
 // inline emphasis (this plugin has no stylesheet rule for it), so they are pinned as the browser would read them, not just the text.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Window } from 'happy-dom';
 
 import type { PhraseParams } from './phrase-core.ts';
-import { barParent, barsContributedBy, type Chip } from './structure-strip-core.ts';
-import { accessibleName, shownChildren, visibleText } from './test-support/accessible-name.ts';
-
-const win: any = new Window({ url: 'http://localhost/' });
+import { barParent, barsContributedBy } from './bar-lineage-core.ts';
 
 // ---- the rule: which note made bar n ----------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -39,13 +35,6 @@ test('barsContributedBy: the phrase\'s own name is every bar only when a phrase 
 
 // 2026-12-04-1102: the tests of exports only deleted code used (the strips, the notebook, the controls rows) went with those exports.
 
-// ---- the DOM -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-function parentWith(n = 2) {
-  const parent = win.document.createElement('div'); win.document.body.appendChild(parent);
-  const kids = Array.from({ length: n }, (_, i) => { const k = win.document.createElement('p'); k.id = `k${i}`; parent.appendChild(k); return k; });
-  return { parent, kids };
-}
-const ports = () => { const events: string[] = []; return { events, p: { onHover: (c: Chip | null) => events.push(`hover ${c ? c.noteId : 'none'}`), onClick: (c: Chip) => events.push(`click ${c.noteId}`) } }; };
+// 2026-12-04-1104: the DOM helpers of the strip's tests (a parent with children, the chip ports) went with the Chip type; nothing used them since 1099.
 
 // 2026-12-04-1099: the tests of the strip's DOM (structure-strip-dom.ts) went with it; the pure rules above stay while chipsFor / barParent / barsContributedBy are still in the plugin.

@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { formatPhraseJson, noteContentFor, readPhraseNote, refreshPhraseNoteText, type PhraseParams, type TransformOp } from './phrase-core.ts';
 import { CACHE_NOTE, phraseDescription, phraseLinks, phraseParts, phrasePython, phraseRecipeSteps, sourceChainSections } from './phrase-notes-core.ts';
 import { chainStampLines } from './test-support/source-chain-golden.ts';
-import { barParent, barsContributedBy, stripText } from './structure-strip-core.ts';
+import { barParent, barsContributedBy } from './bar-lineage-core.ts';
 
 const THIN: TransformOp = { op: 'thin_out', first: 3, last: 5, row: 'kick', amount: 0.5 };
 const DOUBLE: TransformOp = { op: 'double_up', first: 7, last: 9, grid: 16 };

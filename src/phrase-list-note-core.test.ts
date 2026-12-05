@@ -8,7 +8,7 @@ import { emptyPhraseNote } from './empty-note-core.ts';
 import * as N from './sentence-list-note-core.ts';
 import { replay, replayGrammar } from './sentence-list-core.ts';
 import { applyPhraseWrite, readPhraseNote, refreshPhraseNoteText, formatPhraseJson, type PhraseParams } from './phrase-core.ts';
-import { barCount } from './structure-strip-core.ts';
+import { barCount } from './bar-lineage-core.ts';
 import { descriptionState } from './description-apply-core.ts';
 import { extractDescription, extractPythonSection, extractRecipeSection } from './v2-note-core.ts';
 import { phrasePython, phraseRecipeSteps, descriptionEditedByHand, sourceChainStamps } from './phrase-notes-core.ts';

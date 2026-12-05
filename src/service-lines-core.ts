@@ -6,11 +6,10 @@
 export const LIST_MODEL_SENTINEL_SERVICE_LINES_CORE = 'forge-list-model-core:service-lines-core';
 import { VERBS } from './phrase-grammar-core.ts';
 import { BAR_FORMS } from './bar-grammar-core.ts';
-import { buildPlanRequest, planTransportRefusal } from './sentence-plan-core.ts';
+import { answerVersion, buildPlanRequest, planTransportRefusal, versionAtLeast } from './sentence-plan-core.ts';
 import { drawSeeds, planAppend, type ReplayCtx } from './sentence-list-core.ts';
 import { listOfNote } from './sentence-list-note-core.ts';
 import { drawnBarNames } from './did-you-mean-core.ts';
-import { answerVersion, versionAtLeast } from './notebook-request-core.ts';
 import { shortenChains } from './move-chain-simplify-core.ts';
 import type { GrammarParams, GrammarVault } from './phrase-grammar-core.ts';
 

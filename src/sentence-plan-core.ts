@@ -174,3 +174,20 @@ export function createSentencePlanner<F>(ports: SentencePlannerPorts<F>): Senten
     },
   };
 }
+
+// ---- the service's version (2026-12-04-1104: moved here from notebook-request-core.ts, which went with the notebook; the sentence dialog and the service lines are what ask) ----
+
+/** The version an answer carries (forge-transpile 0.2.42+ puts `version` on every /plan answer): non-empty text, else null. A number, an empty string or a missing field is "no version": the caller falls back to /health. */
+export function answerVersion(json: Record<string, unknown>): string | null {
+  const v = json.version;
+  return typeof v === 'string' && v.trim() !== '' ? v : null;
+}
+
+/** Is `version` (x.y.z, anything after the third number ignored) at least `min`? null when `version` is not a version: unknown is not "old". */
+export function versionAtLeast(version: string | null | undefined, min: string): boolean | null {
+  const parse = (v: string): number[] | null => { const m = /^(\d+)\.(\d+)\.(\d+)/.exec(v.trim()); return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null; };
+  const a = typeof version === 'string' ? parse(version) : null;
+  const b = parse(min);
+  if (a === null || b === null) return null;
+  return (a[0] - b[0] || a[1] - b[1] || a[2] - b[2]) >= 0;                // the first number that differs decides; all equal is "at least"
+}

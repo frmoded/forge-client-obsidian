@@ -9,7 +9,7 @@ import { attachScoreArea, type ScoreArea, type ScoreAreaPorts } from './live-sco
 import type { ScoreInspectorPorts } from './score-inspector.ts';
 import { phraseTabTitle } from './phrase-tab-title-core.ts';
 import { pinnedNoteFor, type PinnedNote } from './linked-panes-core.ts';
-import { barsContributedBy, litBarIds, litEvidence } from './structure-strip-core.ts';
+import { barsContributedBy, litBarIds, litEvidence } from './bar-lineage-core.ts';
 import type { Provenance, ProvenanceMap, ProvenanceResult } from './provenance-core.ts';
 import type { LineageEntry } from './artifact-inspector-core.ts';
 import { PHRASE_BAR_ROLE, PHRASE_BAR_SCOPE, annotatePhraseXml, phraseLineageOf, phraseNoteId, phraseProvenance, transformProvenance } from './phrase-lineage-core.ts';

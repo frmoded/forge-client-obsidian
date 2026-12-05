@@ -17,9 +17,9 @@ const GONE: Record<string, string[]> = {
   'src/arrangement-nav-core.ts': ['chipsOfRow'],
   'src/bar-selection-core.ts': ['selectionOf'],
   'src/composition-core.ts': ['passesWord'],
-  'src/notebook-request-core.ts': ['OLD_SERVICE', 'buildTransformRequest', 'interpretTransformResponse'],
+  'src/sentence-plan-core.ts': ['OLD_SERVICE', 'buildTransformRequest', 'interpretTransformResponse'],   // 2026-12-04-1104: notebook-request-core.ts went; what was left of it moved here
   'src/phrase-core.ts': ['PHRASE_STYLE_NOTES', 'clampMixUnit', 'clampMorphPosition', 'clampMorphSeed', 'clampPhraseBars', 'clampPhrasePct', 'mixSentence', 'morphSentence', 'normalizeMix', 'normalizeMorph'],
-  'src/structure-strip-core.ts': ['arrangementChips', 'chipsFor', 'customChips'],
+  'src/bar-lineage-core.ts': ['arrangementChips', 'chipsFor', 'customChips'],   // 2026-12-04-1104: structure-strip-core.ts, renamed
 };
 test('1102 (1): the 20 exports only deleted code used are gone; morphEditCount and pathWeightFor stay (engine-parity tests and make-demo-bars use them)', () => {
   const still = Object.entries(GONE).flatMap(([f, names]) => { const src = fs.existsSync(path.join(ROOT, f)) ? read(f) : ''; return names.filter((n) => exported(src, n)).map((n) => `${f}: ${n}`); });

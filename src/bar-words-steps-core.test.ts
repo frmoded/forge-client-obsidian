@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 import { STRUCTURE_WORDS, applyStepsAsync, applyStructureOps, isRunsOp, isStructureOp, placeWords, structurePython, structureSentence, structureWords } from './bar-structure-core.ts';
 import type { MorphBetweenOp, PhraseParams, StructureOp } from './phrase-core.ts';
-import { barCount } from './structure-strip-core.ts';
+import { barCount } from './bar-lineage-core.ts';
 
 const MB = (o: Partial<MorphBetweenOp> = {}): MorphBetweenOp => ({ op: 'morph_between', a: 2, b: 3, bars: 5, order: 'musical', seed: 0, after: 2, ...o });
 const bars = (n: number): string[] => Array.from({ length: n }, (_, i) => `b${i + 1}`);

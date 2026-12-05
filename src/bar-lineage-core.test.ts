@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { barParent, barsContributedBy, litBarIds, stripText, stripTokens, usedByChips, litEvidence } from './structure-strip-core.ts';
+import { barParent, barsContributedBy, litBarIds, litEvidence } from './bar-lineage-core.ts';
 import { pinnedNoteFor } from './linked-panes-core.ts';
 import type { PhraseParams } from './phrase-core.ts';
 
@@ -54,14 +54,7 @@ test('CROSS-CHECK with the rule the pin uses (pinnedNoteFor): for every bar of e
   }
 });
 
-test('a bar tab shows the phrases that use it, from the vault\'s resolved links (only phrases/, only links to THIS bar), in name order; none = no chips', () => {
-  const resolved = { 'phrases/phrase_003.md': { 'bars/bar_005.md': 1, 'bars/bar_001.md': 1 }, 'phrases/phrase_001.md': { 'bars/bar_005.md': 2 }, 'phrases/phrase_002.md': { 'bars/bar_006.md': 1 }, 'notes/other.md': { 'bars/bar_005.md': 1 }, 'phrases/README.md': { 'bars/bar_005.md': 1 } };
-  const c = usedByChips('bar_005', resolved);
-  assert.deepEqual(c.map((x) => [x.text, x.noteId, x.kind]), [['phrase_001', 'phrases/phrase_001', 'phrase'], ['phrase_003', 'phrases/phrase_003', 'phrase']]);
-  assert.equal(stripText(c), 'used by: [phrase_001] [phrase_003]');
-  assert.deepEqual(usedByChips('bar_099', resolved), []);
-  assert.equal(stripText([]), '');
-});
+// 2026-12-04-1104: the test of usedByChips (the strip's 'used by' chips) went with it; the strip went in 1099.
 
 test('the evidence line: the note the pane went to and the bars it lights', () => {
   assert.equal(litEvidence('bars/bar_008.md', [10, 11, 12]), '[forge-strip] note pane -> bars/bar_008.md lights bars 10, 11, 12');
