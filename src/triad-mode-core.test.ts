@@ -86,11 +86,12 @@ test('the readout sentence: "D minor: degrees 2, 4 and 6 of C major, the ii chor
   assert.equal(triadReadout(triadOfDegree('A', 'natural minor', 1), 'A', 'natural minor'), 'A minor: degrees 1, 3 and 5 of A minor, the i chord');
 });
 
-// 2026-12-04-1101: a decision reversed ON PURPOSE. Until now this pin held the driver's earlier words verbatim
-// ("Roman numeral = the degree of the root. Capital = major triad, small = minor, ° = diminished, + = augmented.").
-// The driver has now accepted the shorter words (1097's question 1, "[1] accept recommendation"), so they fit one 12 px caption line at 328 px.
-test('the legend wording is the driver\'s accepted shorter words, verbatim (1101)', () => {
-  assert.equal(TRIAD_LEGEND, 'Numeral = the root\'s degree: capital major, small minor, ° diminished, + augmented.');
+// 2026-12-04-1103: a decision replaced ON PURPOSE, twice over. The driver's original words ("Roman numeral = the degree of the root. Capital = major triad,
+// small = minor, ° = diminished, + = augmented.") took 3 lines at 328 px; 1101's accepted words ("Numeral = the root's degree: capital major, small minor,
+// ° diminished, + augmented.") still took 2 (471.5 px on a 286 px line). The driver then chose option 1 of CC's 1101 message ("[1] accept recommendation"):
+// the words below, measured at 247.1 px, one 12 px line at 328 px with 38.9 px to spare. They replace both earlier texts.
+test('the legend wording is the driver\'s choice of the measured words, verbatim (1103)', () => {
+  assert.equal(TRIAD_LEGEND, 'I major, i minor, i° diminished, I+ augmented');
 });
 
 test('which noteheads of the 8-note scale staff carry 1, 3, 5: the root\'s, then every other note up; what runs past the top wraps to the same note\'s first place; a click on the octave note picks degree 1', () => {

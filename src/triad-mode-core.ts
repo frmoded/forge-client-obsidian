@@ -7,8 +7,8 @@ import { diatonicChords, keyName } from './diatonic-chords-core.ts';
 import { type ScaleNote, type ScaleType } from './scale-explorer-core.ts';
 
 /** The legend under the readout, always visible (and the aria-description of the Roman numerals; no tooltip). */
-// 2026-12-04-1101 (the driver accepted the shorter words; reverses the earlier verbatim legend on purpose): one 12 px caption line at 328 px.
-export const TRIAD_LEGEND = 'Numeral = the root\'s degree: capital major, small minor, ° diminished, + augmented.';
+// 2026-12-04-1103 (the driver chose the measured words, option 1 of CC's 1101 message; replaces the original legend and 1101's words on purpose): 247.1 px, one 12 px caption line at 328 px.
+export const TRIAD_LEGEND = 'I major, i minor, i° diminished, I+ augmented';
 
 /** What 1, 3 and 5 are called where they are shown: the notes of a triad. */
 export const TRIAD_ROLES = ['root', 'third', 'fifth'] as const;
