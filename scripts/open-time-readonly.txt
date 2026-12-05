@@ -75,7 +75,7 @@ music-theory/exercises/rhythmic_line_demo.md
 music-theory/exercises/scale_construction_a_minor_piano.md
 music-theory/exercises/scale_construction_f_major_piano.md
 music-theory/exercises/scale_construction_g_major_piano.md
-music-theory/exercises/scale_quality_quiz.md
+music-theory/exercises/name the scale quality.md
 music-theory/percussion/loom.md
 music-theory/percussion/murmuration.md
 music-theory/rhythm_data/rhythm_accented.md

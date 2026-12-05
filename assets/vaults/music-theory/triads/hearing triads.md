@@ -16,9 +16,16 @@ tonic: C
 show: piano, staff
 ```
 
-Now the listening task. Three rounds, no peeking until you've said your answer out loud.
+Now play it by ear. The widget plays a triad on the yellow root; you name it: major, minor, diminished or augmented. Three levels, a score for each.
 
-1. Press Run on [[build_triad]] with `tonic="C4"` and `quality="major"`, then `"minor"`. Go back and forth until you can hear the third drop. Then do `"diminished"` and `"augmented"` and hear the frame go wrong in two different directions.
+```html-embed
+triads/resources/html/triad_ear_name_the_triad.html
+320
+```
+
+Then the listening task. Three rounds, no peeking until you've said your answer out loud.
+
+1. Press Run on [[build_triad]] with `tonic="C4"` and `quality="major"`, then `"minor"`. Go back and forth until you can hear the third drop.
 2. Press Run on [[chord_progression]] with `key_name="C"`, `mode_name="major"` and `progression=["I", "vi", "IV", "V"]`. For each of the four chords, say major or minor.
 3. Run it again with `progression=["ii", "V", "I"]`. Three chords, same question.
 

@@ -12,7 +12,7 @@ practice or hear.
 - [[scale_construction_a_minor_piano]] — build A natural minor on the piano widget.
 - [[scale_construction_f_major_piano]] — build F major on the piano widget (one flat).
 - [[scale_construction_g_major_piano]] — build G major on the piano widget (one sharp).
-- [[scale_quality_quiz]] — multiple-choice: name the scale quality from its interval pattern.
+- [[name the scale quality]] — multiple-choice: name the scale quality from its interval pattern.
 
 ## Chord construction
 

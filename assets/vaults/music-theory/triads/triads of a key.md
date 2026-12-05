@@ -30,6 +30,10 @@ Now hear all seven in a row. Press Run on [[chord_progression]] with `key_name="
 
 Those Roman numerals in the progression are the next page. They're just this list, written in shorthand. [[diatonic_chord]] has the same seven chords in reference form.
 
+Your turn: build the triads of a key yourself, no list to lean on.
+
+![[triads/resources/html/triad_build_the_triads_of_a_key.html|426]]
+
 <div style="
   display:flex;
   justify-content:space-between;

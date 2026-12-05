@@ -17,7 +17,7 @@ Try it: tap C on the wheel and find its two neighbours. Those are its IV and V.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_of_fifths.html
-674
+746
 ```
 
 Then hear the primary chords do their job. Press Run on [[chord_progression]] with `key_name="C"`, `mode_name="major"` and `progression=["I", "IV", "V", "I"]`. Now change `key_name` to `"G"` and run it again. Same numerals, new notes, same pull back home.

@@ -141,5 +141,5 @@ test('WIRING (mechanism pin) — the gate runs in prebuild and in release.sh\'s 
   const release = fs.readFileSync(path.join(ROOT, 'scripts/release.sh'), 'utf8');
   assert.match(release, /node scripts\/check-open-time-writes\.mjs/);
   const required = fs.readFileSync(path.join(ROOT, 'scripts/open-time-readonly.txt'), 'utf8');
-  assert.match(required, /^music-theory\/exercises\/scale_quality_quiz\.md$/m);
+  assert.match(required, /^music-theory\/exercises\/name the scale quality\.md$/m);   // 2026-12-04-1099: the wizard renamed scale_quality_quiz (8990459, content unchanged)
 });

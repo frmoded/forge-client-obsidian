@@ -25,6 +25,10 @@ A spelling rule, because sloppy spelling is how people get lost. A triad always 
 
 Why the names? Major and minor come from the size of the third. Diminished and augmented come from the fifth: it's been shrunk or stretched from perfect. The short reference version is [[chord_quality]].
 
+Your turn: build a triad, one third at a time.
+
+![[triads/resources/html/triad_build_a_triad.html|467]]
+
 <div style="
   display:flex;
   justify-content:space-between;

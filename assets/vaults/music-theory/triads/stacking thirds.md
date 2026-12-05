@@ -15,7 +15,10 @@ Try it: click any note of the scale on the staff. The triad built on that note s
 mode: triad
 tonic: C
 scale: major
-show: piano, staff
+show: piano, staff, guitar, mandolin, lute
+controls: no
+title: Pick a note, get a triad
+caption: Click any note of C major on the staff; its triad lands on every instrument.
 ```
 
 Choose C major and its 1st note, and you get C, E, G.
@@ -25,7 +28,10 @@ mode: triad
 tonic: C
 scale: major
 degree: 1
-show: piano, staff
+show: piano, staff, guitar, mandolin, lute
+controls: no
+title: C major, 1st note: C E G
+caption: Take C, skip D, take E, skip F, take G. The C major triad.
 ```
 
 Choose C major and its 2nd note, and you get D, F, A.
@@ -35,7 +41,10 @@ mode: triad
 tonic: C
 scale: major
 degree: 2
-show: piano, staff
+show: piano, staff, guitar, mandolin, lute
+controls: no
+title: C major, 2nd note: D F A
+caption: Same skips from D: D, F, A. A minor triad, straight out of C major.
 ```
 
 The skip trick works from any note. Start on G: G, B, D. Start on B: B, D, F. Same recipe every time. They won't all sound alike, though, and the next note is about why.
