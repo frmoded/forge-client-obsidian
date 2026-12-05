@@ -86,8 +86,11 @@ test('the readout sentence: "D minor: degrees 2, 4 and 6 of C major, the ii chor
   assert.equal(triadReadout(triadOfDegree('A', 'natural minor', 1), 'A', 'natural minor'), 'A minor: degrees 1, 3 and 5 of A minor, the i chord');
 });
 
-test('the legend wording is the driver\'s, verbatim', () => {
-  assert.equal(TRIAD_LEGEND, 'Roman numeral = the degree of the root. Capital = major triad, small = minor, ° = diminished, + = augmented.');
+// 2026-12-04-1101: a decision reversed ON PURPOSE. Until now this pin held the driver's earlier words verbatim
+// ("Roman numeral = the degree of the root. Capital = major triad, small = minor, ° = diminished, + = augmented.").
+// The driver has now accepted the shorter words (1097's question 1, "[1] accept recommendation"), so they fit one 12 px caption line at 328 px.
+test('the legend wording is the driver\'s accepted shorter words, verbatim (1101)', () => {
+  assert.equal(TRIAD_LEGEND, 'Numeral = the root\'s degree: capital major, small minor, ° diminished, + augmented.');
 });
 
 test('which noteheads of the 8-note scale staff carry 1, 3, 5: the root\'s, then every other note up; what runs past the top wraps to the same note\'s first place; a click on the octave note picks degree 1', () => {
