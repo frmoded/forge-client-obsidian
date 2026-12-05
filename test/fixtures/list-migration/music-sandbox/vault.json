@@ -1,0 +1,45 @@
+{
+ "bars": [
+  "bar_001",
+  "bar_002",
+  "bar_003",
+  "bar_004",
+  "bar_005",
+  "bar_006",
+  "bar_007",
+  "bar_008",
+  "bar_009"
+ ],
+ "phrases": [
+  "phrase_001",
+  "phrase_002",
+  "phrase_003",
+  "phrase_004",
+  "phrase_005",
+  "phrase_006",
+  "phrase_007",
+  "phrase_008",
+  "phrase_009",
+  "phrase_010",
+  "phrase_011",
+  "phrase_012",
+  "phrase_013",
+  "phrase_014",
+  "phrase_015"
+ ],
+ "arrangements": [
+  "arr_001"
+ ],
+ "compositions": [
+  "comp_001",
+  "comp_002"
+ ],
+ "kits": [
+  "latin",
+  "rock"
+ ],
+ "melody": [
+  "bar_009"
+ ],
+ "melodyPhrases": []
+}

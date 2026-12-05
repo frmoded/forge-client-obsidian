@@ -145,6 +145,8 @@ export interface ListModel {
     differ: typeof import('./simplify-line-core.ts').renderDifference;
     guard: typeof import('./simplify-line-core.ts').structuralGuard;
   };
+  /** 2026-12-05-1111 (stage B, the migration, list-migration-core.ts): the stack a migrated note keeps. Lean answers null (it has no prompt stack): the migration then gives a note without `groups:` one group per line and refuses one with them. */
+  migration: { stack: (...a: Parameters<import('./list-migration-core.ts').StackPort>) => ReturnType<import('./list-migration-core.ts').StackPort> | null };
   dialogs: {
     renamed: typeof import('./dialog-follow-core.ts').dialogRenamed; deleted: typeof import('./dialog-follow-core.ts').dialogDeleted; ctime: typeof import('./dialog-follow-core.ts').noteCtimeOf;
     fresh: typeof import('./dialog-follow-core.ts').dialogFresh; stamp: typeof import('./dialog-follow-core.ts').dialogStamp; prune: typeof import('./dialog-follow-core.ts').dialogPrune;

@@ -5,7 +5,8 @@
 //
 // Pure: text in, text out (no `obsidian`, no vault). Only that block is ever changed; every other byte of the note stays. A `groups:` key that Forge did not write (anything but a list whose every item is a string that opens with `{"p":`) is FOREIGN:
 // it is never read and never changed. A broken entry of Forge's own ends the stack there. An old plugin ignores the key and keeps its lines (its writers keep every front matter line they do not own).
-import { isGroup, pushGroup, reconcile, translateGroups, type Group, type PushMeta } from './group-core.ts';
+import { isGroup, migrationStack, pushGroup, reconcile, translateGroups, type Group, type PushMeta } from './group-core.ts';
+import type { StackPort } from './list-migration-core.ts';
 import { parseList, type ListKind } from './sentence-list-core.ts';
 import { extractDescription } from './v2-note-core.ts';
 import { asListView, throughListView, unknownListFormat } from './list-format-core.ts';
@@ -102,3 +103,11 @@ export function writeNoteGroups(cur: string, written: string, before: readonly s
   const next = op.push !== undefined ? pushGroup(was, before, after, op.push) : op.translate !== undefined ? translateGroups(was, before, after, op.translate.at, op.translate.count, op.translate.by) : reconcile(op.set ?? was, after);
   return { text: writeGroups(written, next), undo: { before: was, after: next } };
 }
+
+/** 2026-12-05-1111 (stage B, the migration): the music edition's stack for a migrated note: the note's own groups carried (re-stamped without the markers) and a typed group for every line no prompt wrote (group-core.ts migrationStack). */
+export const noteMigrationStack: StackPort = (original, list, cleanOf, wordsOf, ts) => {
+  const stored = readGroups(original);
+  if (stored.state === 'foreign') return { ok: false, message: 'its `groups:` key is not one Forge wrote, so its lines cannot be given their words' };
+  const groups = migrationStack(stored.groups, list, cleanOf, wordsOf, ts);
+  return groups === null ? { ok: false, message: 'its prompts could not be carried to the new layout (the stack does not agree with every line)' } : { ok: true, groups };
+};

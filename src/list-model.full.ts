@@ -37,7 +37,7 @@ import { LIST_MODEL_SENTINEL_SERVICE_LINES_CORE, LINES_SERVICE_VERSION, askLines
 import { LIST_MODEL_SENTINEL_GROUP_CORE } from './group-core.ts';
 import { LIST_MODEL_SENTINEL_MOVE_CHAIN_SIMPLIFY_CORE } from './move-chain-simplify-core.ts';
 import { LIST_MODEL_SENTINEL_SIMPLIFY_LINE_CORE, planSimplify, renderDifference, structuralGuard } from './simplify-line-core.ts';
-import { LIST_MODEL_SENTINEL_GROUP_NOTE_CORE, carryGroups, dropGroups, writeNoteGroups } from './group-note-core.ts';
+import { LIST_MODEL_SENTINEL_GROUP_NOTE_CORE, carryGroups, dropGroups, writeNoteGroups, noteMigrationStack } from './group-note-core.ts';
 import { LIST_MODEL_SENTINEL_GROUP_CONTROLLER, createGroups, popCommand } from './group-controller.ts';
 import { LIST_MODEL_SENTINEL_GROUP_PROMPTS_DOM } from './group-prompts-dom.ts';
 import { LIST_MODEL_SENTINEL_DESCRIPTION_LIST_CORE } from './description-list-core.ts';
@@ -78,6 +78,7 @@ export const listModel: ListModel = {
   script: { on: true, forge: forgeText },          // 2026-11-23-1023: the Forge button
   groups: { carry: carryGroups, drop: dropGroups, write: writeNoteGroups, create: createGroups, command: popCommand },          // 2026-11-27-1050 (the prompt stack)
   simplify: { plan: planSimplify, differ: renderDifference, guard: structuralGuard },          // 2026-12-04-1108
+  migration: { stack: noteMigrationStack },          // 2026-12-05-1111
   dialogs: { renamed: dialogRenamed, deleted: dialogDeleted, ctime: noteCtimeOf, fresh: dialogFresh, stamp: dialogStamp, prune: dialogPrune },          // 2026-11-21-1011
   review: { create: createReview, track: createTracker },          // 2026-11-20-1004
   agent: { register: registerAgentHandoff, setting: agentSettingRow },          // 2026-11-30-1071 (your own agent suggests lines)

@@ -9,8 +9,8 @@
 //
 // WHAT A GROUP PROVES. `h` is the fingerprint of the first `len` lines as the push left them, together with the positions it wrote and the lines it replaced. A group is believed only while those lines are exactly there and the entry itself is as it was
 // written; popping it then gives back exactly the list it was pushed on. Lines after `len` that no group describes (typed by hand at the end) are carried along untouched. So a pop can never delete or overwrite a line that a group does not prove.
-import { contentFingerprint } from './rhythm-edit-core.ts';
 import { saidText } from './sentence-list-core.ts';
+import { groupStamp, oneLineGroup } from './group-stamp-core.ts';
 
 /** 2026-11-19-0997: this core is the LIST MODEL's (music-composer code, reached only through src/list-model-selected.ts); list-model.full.ts lists this string in `cores`, scripts/build-main.test.mjs greps the lean bundle for it. */
 export const LIST_MODEL_SENTINEL_GROUP_CORE = 'forge-list-model-core:group-core';
@@ -38,7 +38,7 @@ export interface PushMeta { words: string; who: Who; ts: number; /** 2026-11-28-
 export const promptWords = (raw: string): string => saidText(raw, PROMPT_MAX);
 
 const written = (g: Pick<Group, 'n' | 'at' | 'w'>): number[] => g.w ?? Array.from({ length: g.n }, (_, k) => g.at + k);
-const stamp = (after: readonly string[], at: readonly number[], rep: readonly Old[]): string => contentFingerprint(JSON.stringify([after, at, rep.map((r) => [r.i, r.t])]));
+const stamp = groupStamp;          // 2026-12-05-1111: moved to group-stamp-core.ts unchanged (the migration stamps with it too)
 const whole = (v: unknown, min = 0): boolean => typeof v === 'number' && Number.isInteger(v) && v >= min;
 
 /** Is this a well-formed entry? (Whether it is TRUE of a list is `reconcile`'s question.) */
@@ -97,6 +97,26 @@ export function lineGroups(groups: readonly Group[], list: readonly string[]): n
   const owner = new Map<Line, number>();
   held.groups.forEach((g, j) => { const after = j + 1 < held.groups.length ? held.befores[j + 1] : now; for (const at of written(g)) { const line = after[at - 1]; if (line !== undefined) owner.set(line, j + 1); } });
   return now.map((x) => owner.get(x) ?? 0);
+}
+
+/**
+ * 2026-12-05-1111 (stage B, the migration): the stack a migrated note keeps, where EVERY line of the list has its group (a format-2 note's Description line k is group k's words). `list` is the list as stored (`(you said: ...)` markers and all);
+ * `cleanOf` gives a line without its marker, `wordsOf` the words a line no prompt wrote gets (the marker's words, else the line). The groups the list agrees with stay, each with its words, who, model, card and ts, its lines and the lines it replaced
+ * without their markers, and its fingerprint made again over the clean lines; a line that was there before the first of them gets a typed group of its own BELOW the stack, in order, and a line after the last one's lines (typed at the end) one
+ * ABOVE it. A note without groups gets one group per line. Null: the result is not a stack the clean list agrees with to the last group, every line owned (refused, never half written).
+ */
+export function migrationStack(groups: readonly Group[], list: readonly string[], cleanOf: (raw: string) => string, wordsOf: (raw: string) => string, ts: number): Group[] | null {
+  const held = ofStrings(groups, list), kept = held.groups;
+  const base = kept.length === 0 ? list : held.befores[0];
+  const out: Group[] = base.map((raw, i) => oneLineGroup(wordsOf(raw), base.slice(0, i + 1).map(cleanOf), ts));
+  kept.forEach((g, j) => {
+    const after = j + 1 < kept.length ? held.befores[j + 1] : list;
+    const rep = g.rep.map((r) => ({ i: r.i, t: cleanOf(r.t) }));
+    out.push({ ...g, rep, h: stamp(after.slice(0, g.len).map(cleanOf), written(g), rep) });
+  });
+  for (let i = kept.length === 0 ? list.length : kept[kept.length - 1].len; i < list.length; i++) out.push(oneLineGroup(wordsOf(list[i]), list.slice(0, i + 1).map(cleanOf), ts));
+  const clean = list.map(cleanOf);
+  return out.every(isGroup) && reconcile(out, clean).length === out.length && lineGroups(out, clean).every((k) => k > 0) ? out : null;
 }
 
 /** 2026-11-30-1067zzzz: the indexes of the lines of `next` that `prev` does not have, in order (what the latest change added). */

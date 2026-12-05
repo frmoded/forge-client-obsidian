@@ -37,6 +37,8 @@ import { openNewNoteNameDialog } from './new-note-name-modal.ts';
 import { onTitleClosed, type WrittenNote } from './new-note-cancel-core.ts';
 import { familyOfPath } from './description-apply-core.ts';
 import { SCORE_VIEW_TYPES, isScoreNotePath, scoreViewTypeOf } from './note-score-core.ts';
+import { MIGRATE_COMMAND_NAME, RESTORE_COMMAND_NAME } from './list-migration-core.ts';
+import { openMigration, restoreFromMigration } from './list-migration-modal.ts';
 import { listModel } from './list-model-selected.ts';          // 2026-11-23-1030: "New melody bar" is registered only where the list model is (the music edition)
 import { hasNoCacheFence } from './cache-fence-core.ts';
 import { repairForOpen } from './note-open-repair-core.ts';
@@ -779,6 +781,25 @@ export function registerScoreFirst(plugin: Plugin, hooks: ScoreFirstHooks): void
         checkCallback: (checking: boolean) => {
           if (!scoreFirst) return false;
           if (!checking) void refreshLinks();
+          return true;
+        },
+      });
+      // 2026-12-05-1111 (stage B): the one-time migration to list_format 2 and its way back. Only in a score-first vault (P3), never at load: the dry run first, then the button "Migrate N notes".
+      plugin.addCommand({
+        id: 'migrate-notes-to-description-and-recipe',
+        name: MIGRATE_COMMAND_NAME,
+        checkCallback: (checking: boolean) => {
+          if (!scoreFirst) return false;
+          if (!checking) void openMigration(app);
+          return true;
+        },
+      });
+      plugin.addCommand({
+        id: 'restore-notes-from-migration',
+        name: RESTORE_COMMAND_NAME,
+        checkCallback: (checking: boolean) => {
+          if (!scoreFirst) return false;
+          if (!checking) void restoreFromMigration(app);
           return true;
         },
       });

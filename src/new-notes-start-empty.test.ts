@@ -179,7 +179,10 @@ test('A6 P3: NOTHING THAT EXISTS IS EMPTY - no note of the bundled vaults and no
   const walk = (d: string): void => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) { if (!['node_modules', '.git'].includes(e.name)) walk(f); } else if (/\.md$/.test(e.name)) { n++; if (isEmptyNote(fs.readFileSync(f, 'utf8'))) hit.push(path.relative(ROOT, f)); } } };
   walk(path.join(ROOT, 'assets/vaults')); walk(path.join(ROOT, 'test/fixtures'));
   assert.ok(n > 200, `non-vacuity: read ${n} notes`);
-  assert.deepEqual(hit, []);
+  // 2026-12-05-1111: test/fixtures/list-migration holds COPIES of real vault notes (the migration's input); four of them are real notes whose json cache is `{}` (never drawn). They are what the migration must leave alone, so they stay as the vaults have them, and they are the ONLY ones.
+  const copies = hit.filter((f) => f.startsWith('test/fixtures/list-migration/'));
+  assert.deepEqual(copies, ['test/fixtures/list-migration/bwv1007-mock/compositions/comp_002.md', 'test/fixtures/list-migration/music-playground/phrases/phrase_007.md', 'test/fixtures/list-migration/music-playground/phrases/phrase_015.md', 'test/fixtures/list-migration/music-sandbox/compositions/comp_002.md']);
+  assert.deepEqual(hit.filter((f) => !f.startsWith('test/fixtures/list-migration/')), []);
   // and the rule is exactly the empty object: these json caches are NOT empty
   for (const json of ['{"kind":"extend"}', '{"a":null}', '[]', '""', '0', 'null', '']) assert.equal(isEmptyNote(emptyPhraseNote('p').replace('{}', json)), false, JSON.stringify(json));
 });
