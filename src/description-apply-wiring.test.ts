@@ -17,6 +17,9 @@ const barsIn = (text: string): string | null => { const r = readPhraseNote(text)
 import { extractDescription, extractRecipeSection } from './v2-note-core.ts';
 import { asCustom, isCustomNote } from './phrase-notes-core.ts';
 import { asListNote } from './test-support/phrase-list-fixtures.ts';
+import { toV2ByHand } from './test-support/list-format-paths.ts';
+import { facetHashSync } from './facet-sync-hash-core.ts';
+import { unknownListFormatRefusal } from './list-format-core.ts';
 const THIN = "  bars[1] = thin_out_bars(bars=[bars[1]], first=1, last=1, amount=0.5)[0]\n  return bars";
 const withPython = (text: string, edit: (py: string) => string): string => { const py = (text.match(/```python\n([\s\S]*?)\n```/) as RegExpMatchArray)[1]; return text.replace(py, edit(py)); };
 
@@ -127,6 +130,39 @@ for (const edition of ['lean', 'music'] as const) {
       await w.wait(3000);
       assert.deepEqual(w.writes, [PATH]);
       assert.equal(tab.contentEl.querySelector('.forge-description-bar'), null, 'and no bar is left');
+    } finally { w.done(); }
+  });
+
+  // ---- 2026-12-04-1106 (stage A): the same hand edit on a list_format 2 note (its list is its Recipe), and on a note of a format this Forge does not know; through the real wiring, both editions ----
+  test(`[${edition}] 1106: a list_format 2 note: the same hand edit of its LIST (its Recipe) is applied as on a v1 note, and the note it leaves is list_format 2: the v1 note's result converted by hand, byte for byte`, async () => {
+    const v2 = toV2ByHand(noteContentFor('phrase_001', EXTEND), facetHashSync);
+    const w = await world(SCORE_FIRST_TOML, { start: v2 });
+    try {
+      const tab = await w.openTab();
+      assert.equal(barsIn(v2), '8');
+      w.type(editRecipe(v2, '8 bars', '6 bars'));
+      await w.wait(DESCRIPTION_DEBOUNCE_MS + 50);
+      if (edition === 'music') { assert.deepEqual(w.writes, []); (tab.contentEl.querySelector('[data-action="update"]') as HTMLElement).click(); await w.wait(100); }
+      assert.deepEqual(w.writes, [PATH], 'one write');
+      assert.equal(w.store.get(PATH), toV2ByHand(asListNote(noteContentFor('phrase_001', { ...EXTEND, bars: 6 }), 'phrase_001'), facetHashSync));
+      assert.match(w.store.get(PATH)!, /^list_format: 2$/m);
+      assert.equal(barsIn(w.store.get(PATH)!), '6');
+      await w.wait(3000);
+      assert.deepEqual(w.writes, [PATH], 'and its own modify finds nothing more to do');
+    } finally { w.done(); }
+  });
+
+  test(`[${edition}] 1106: a note that says list_format: 3: the same hand edit writes NOTHING, and the bar of the tab says why in one sentence (CONTROL: opened untouched, it says nothing)`, async () => {
+    const v3 = toV2ByHand(noteContentFor('phrase_001', EXTEND), facetHashSync).replace(/^list_format: 2$/m, 'list_format: 3');
+    const w = await world(SCORE_FIRST_TOML, { start: v3 });
+    try {
+      const tab = await w.openTab();
+      assert.equal(tab.contentEl.querySelector('.forge-description-bar'), null, 'untouched: no bar');
+      w.type(editRecipe(v3, '8 bars', '6 bars'));
+      await w.wait(DESCRIPTION_DEBOUNCE_MS + 50); await w.wait(3000);
+      assert.deepEqual(w.writes, [], 'nothing written');
+      assert.equal(tab.contentEl.querySelector('.forge-description-message').textContent, unknownListFormatRefusal('3'));
+      assert.deepEqual([...tab.contentEl.querySelectorAll('.forge-description-button')], [], 'no button: there is nothing to apply, revert or detach');
     } finally { w.done(); }
   });
 

@@ -7,6 +7,7 @@
 //   melodyUndoStack()              the shared undo stack of the other lists, that never takes a head off.
 //   writeMelodyNote / inspectMelodyNote   the NOTE side: the list is the front matter key `lines:` (the same one the rhythm bar's list uses: bar-list-note-core.ts reads and writes it), the body stays exactly one json fence (the Score reads it);
 //                                  the fence is written from the replay in one go. A melody bar has no provenance sections (no `channels`, nothing to map).
+import { listFormatRefusal } from './list-format-core.ts';
 import { applyMelodyLine, headSentence, melodySentencesOf, parseMelodySentence, renderMelodyLine, type MelodyLine } from './melody-grammar-core.ts';
 import { MELODY_BASE, formatMelodyJson, readMelodyNote, type MelodyData } from './melody-bar-core.ts';
 import { readBarLines, withBarLines } from './bar-list-note-core.ts';
@@ -107,6 +108,8 @@ export type MelodyWrite = { ok: true; text: string; data: MelodyData; replay: Me
 /** The whole bar made again from its list in one go: the json fence = the replay (`formatMelodyJson`), `lines:` = the list (every line kept, readable or not). A list of which NO line can be read writes nothing (a typo in line 1 never empties the Score);
  *  a note that is not an editable melody bar is refused in words. */
 export function writeMelodyNote(note: string, list: readonly string[]): MelodyWrite {
+  const format = listFormatRefusal(note);  // 2026-12-04-1106: a list_format this Forge does not know is never written
+  if (format !== null) return { ok: false, message: format };
   const read = readMelodyNote(note);
   if (read.ok === false) return { ok: false, message: read.message };
   const block = extractJsonBlock(note);

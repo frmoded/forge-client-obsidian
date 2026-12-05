@@ -8,6 +8,7 @@
 import { isGroup, pushGroup, reconcile, translateGroups, type Group, type PushMeta } from './group-core.ts';
 import { parseList, type ListKind } from './sentence-list-core.ts';
 import { extractDescription } from './v2-note-core.ts';
+import { asListView, throughListView, unknownListFormat } from './list-format-core.ts';
 
 /** 2026-11-19-0997: this core is the LIST MODEL's (reached only through src/list-model-selected.ts); list-model.full.ts lists this string in `cores`, scripts/build-main.test.mjs greps the lean bundle for it. */
 export const LIST_MODEL_SENTINEL_GROUP_NOTE_CORE = 'forge-list-model-core:group-note-core';
@@ -47,7 +48,8 @@ function block(text: string): Block | null {
   return { ...base, state: 'ours', groups, start, end };
 }
 
-export function readGroups(text: string): Stored { const b = block(text); return b === null ? { state: 'none', groups: [] } : { state: b.state, groups: b.groups }; }
+export function readGroups(text: string): Stored { const b = block(asListView(text));          // 2026-12-04-1106: a list_format 2 note's words come back from its Description
+ return b === null ? { state: 'none', groups: [] } : { state: b.state, groups: b.groups }; }
 
 /** The characters JSON leaves as they are and YAML does not allow in a line (or reads as a line break). */
 const YAML_UNSAFE = /[\u007f-\u009f\u2028\u2029\ufeff\ufffe\uffff]/g;
@@ -57,7 +59,8 @@ const item = (g: Group): string => {
 };
 
 /** The note with this stack (an empty one takes the key away). A note without front matter, or with a foreign `groups:`, is returned as it is; so is a note whose block already says this. */
-export function writeGroups(text: string, groups: readonly Group[]): string {
+export function writeGroups(text: string, groups: readonly Group[]): string { return throughListView(text, (view) => writeGroupsOf(view, groups)); }          // 2026-12-04-1106: through the seam
+function writeGroupsOf(text: string, groups: readonly Group[]): string {
   const b = block(text);
   if (b === null || b.state === 'foreign' || (b.state === 'none' && groups.length === 0)) return text;
   const next = [...b.lines.slice(0, b.start), ...(groups.length === 0 ? [] : ['groups:', ...groups.map(item)]), ...b.lines.slice(b.end)];
@@ -90,6 +93,7 @@ export interface GroupOp {
  * `undo` is what the undo entry keeps (the stack before and after). Null: a condition of the operation does not hold, so nothing is to be written. A foreign key records nothing.
  */
 export function writeNoteGroups(cur: string, written: string, before: readonly string[], kind: ListKind, op: GroupOp = {}): { text: string; undo?: { before: Group[]; after: Group[] } } | null {
+  if (unknownListFormat(cur) !== null || unknownListFormat(written) !== null) return null;          // 2026-12-04-1106: a format this Forge does not know is never written
   const stored = readGroups(cur);
   if (stored.state === 'foreign') return op.expect === undefined ? { text: written } : null;
   const was = reconcile(stored.groups, before), after = listIn(written, kind);

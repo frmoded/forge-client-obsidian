@@ -11,6 +11,7 @@ import { isStructureOp, structurePython } from './bar-structure-core.ts';
 import { parseFrontmatter, readRhythmNote, type RhythmData } from './rhythm-edit-core.ts';
 import { barOriginOf, withBarProvenance } from './bar-provenance-core.ts';
 import { extractDescription, extractPythonSection, extractRecipeSection } from './v2-note-core.ts';
+import { asListView, fromListView, isListFormat2, listFormatRefusal, unknownListFormat } from './list-format-core.ts';
 
 export const DERIVED_NOTE = '<!-- derived from the json below; edit the controls, not this text -->';
 
@@ -257,6 +258,12 @@ export function withSourceChainStamps(lines: string[], stamps: Record<(typeof SO
 /** A data note with its source chain written: the frontmatter keeps every line it has except `description`, `links` and ours (set from the arguments), the sections replace everything between the frontmatter and the json fence,
  *  and `text.slice(fenceStart)` (the opening fence line to the end) is kept byte for byte. The ONE renderer of a phrase and an arrangement note. */
 export function renderSourceChainNote(text: string, parts: SourceChainParts, fenceStart: number): string {
+  if (unknownListFormat(text) !== null) return text;          // 2026-12-04-1106: a format this Forge does not know is never written
+  if (!isListFormat2(text)) return renderSourceChainNoteOf(text, parts, fenceStart);
+  const view = asListView(text);                                                       // a list_format 2 note: written as its view, turned back (the view only changes what is before `# Python`, so the fence moves by the length difference)
+  return fromListView(renderSourceChainNoteOf(view, parts, fenceStart + view.length - text.length), text);
+}
+function renderSourceChainNoteOf(text: string, parts: SourceChainParts, fenceStart: number): string {
   const front = splitFront(text);
   if (!front) return text;
   const eol = front.eol;
@@ -267,13 +274,15 @@ export function renderSourceChainNote(text: string, parts: SourceChainParts, fen
 }
 
 /** Was the Description of this note changed by hand since the note was written? Only a note that carries `description_hash` can say so: a note written before the source chain has nothing to disagree with, and is rewritten whole. */
-export function descriptionEditedByHand(text: string): boolean {
+export function descriptionEditedByHand(note: string): boolean {
+  const text = asListView(note);          // 2026-12-04-1106: a list_format 2 note is checked as its view (its stamps moved)
   const stored = parseFrontmatter(text)?.fields.description_hash;
   return typeof stored === 'string' && stored !== '' && stored !== facetHashSync(extractDescription(text));
 }
 
 /** Was the Recipe of this note changed by hand since the note was written? Only a note that carries `recipe_hash` can say so. */
-export function recipeEditedByHand(text: string): boolean {
+export function recipeEditedByHand(note: string): boolean {
+  const text = asListView(note);          // 2026-12-04-1106: a list_format 2 note is checked as its view (its stamps moved)
   const stored = parseFrontmatter(text)?.fields.recipe_hash;
   return typeof stored === 'string' && stored !== '' && stored !== facetHashSync(extractRecipeSection(text) ?? '');
 }
@@ -295,7 +304,8 @@ export function pythonTextOf(text: string): string | null {
 }
 
 /** Was the Python of this note changed by hand since the note was written? Only a note that carries `python_hash` can say so. */
-export function pythonEditedByHand(text: string): boolean {
+export function pythonEditedByHand(note: string): boolean {
+  const text = asListView(note);          // 2026-12-04-1106: a list_format 2 note is checked as its view (its stamps moved)
   const stored = parseFrontmatter(text)?.fields.python_hash;
   return typeof stored === 'string' && stored !== '' && stored !== facetHashSync(pythonTextOf(text) ?? '');
 }
@@ -312,6 +322,8 @@ export const customRefusal = (notSavedLead: boolean): string => (notSavedLead ? 
 
 /** The refusal a CONTROL's write answers with when it would replace something a person typed or a custom note's Python: a custom note's first (the controls are off), then the Description's, then the one line of a hand-edited Recipe or Python. `null` = nothing to protect. */
 export function handEditRefusalOf(text: string, notSavedLead: boolean): string | null {
+  const format = listFormatRefusal(text);          // 2026-12-04-1106: a format this Forge does not know refuses every write first
+  if (format !== null) return format;
   if (isCustomNote(text)) return customRefusal(notSavedLead);
   if (descriptionEditedByHand(text)) return handEditRefusal(notSavedLead);
   if (generatedEditedByHand(text)) return GENERATED_EDITED;

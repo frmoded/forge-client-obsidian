@@ -4,6 +4,7 @@
 //   * Recipe: "Play [[phrase_003]] on the [[rock]] kit." per track, then "Together." - the wikilinks are real (backlinks, the structure strip and the notes pane work), and `links:` in the frontmatter lists them once each;
 //   * Python: `def compute(context):` reading each kit and phrase by calling its name (the way a Forge note reads a data note) and returning combine_tracks(...), the BAR LIST (the contract of a phrase's compute since 2026-10-29-0810).
 // The Score is drawn from the json by the code that draws every phrase (produceArrangement -> the engine glue's `arrangement` branch -> rhythm_bars_to_stream); the Python text is never run to draw it (P4).
+import { listFormatRefusal } from './list-format-core.ts';
 import { barsOfPayload, producePhrase, readPhraseNote, type PhraseScoreDeps } from './phrase-core.ts';
 import { callNote, extractPhraseJsonBlock, handEditRefusalOf, isCustomNote, pyStr, renderSourceChainNote, type SourceChainParts } from './phrase-notes-core.ts';
 import { produceCustomScore, type CustomDeps } from './custom-note-core.ts';
@@ -147,6 +148,8 @@ export function setTrackSetting(p: ArrangementParams, index: number, patch: { mu
 
 /** The controls' write: the note with ITS json replaced by `p` and the derived parts (Description, links, Recipe, Python) made again by the same builders New arrangement uses, so a changed note is the note New arrangement would have made for the changed arrangement. The person's own frontmatter lines stay. Idempotent. */
 export function applyArrangementWrite(text: string, name: string, p: ArrangementParams, applyingDescription = false, sentence?: string): { ok: true; text: string; changed: boolean } | { ok: false; message: string } {
+  const format = listFormatRefusal(text);  // 2026-12-04-1106: a list_format this Forge does not know is never written
+  if (format !== null) return { ok: false, message: format };
   const block = extractPhraseJsonBlock(text);
   if (block.ok === false) return { ok: false, message: block.message };
   const lost = handEditRefusalOf(text, true);

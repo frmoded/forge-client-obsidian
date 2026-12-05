@@ -1,6 +1,7 @@
 // 2026-10-31-1120 (M15c, design 4.14) - "Update from Description": the pure core. A phrase, arrangement or composition note is written by the controls (the Description is then the grammar's sentence and carries a hash); when the PERSON edits
 // the Description by hand, the hash no longer matches, and this decides what that edit means: it parses (apply it: json cache, Recipe, Python, stamps follow) or it does not (write nothing, say where). 2026-11-26-1047: the Description is the ONLY
 // source; the Recipe and the Python are generated and never read back (a hand edit of either is answered by one line), and DETACH makes a note custom Python, one way. No `obsidian` import: the vault, the clock and the UI are the controller's (description-apply.ts).
+import { listFormatRefusal, unknownListFormat } from './list-format-core.ts';
 import { parse, type GrammarError, type GrammarParams, type GrammarVault } from './phrase-grammar-core.ts';
 import { asCustom, descriptionEditedByHand, extractPhraseJsonBlock, generatedEditedByHand, isCustomNote, pythonEditedByHand, pythonTextOf, withLinks } from './phrase-notes-core.ts';
 import { customCallNotes } from './custom-note-core.ts';
@@ -29,7 +30,9 @@ export type DescriptionState =
   | { kind: 'rejected'; sentence: string; error: GrammarError; message: string }
   /** 2026-11-19-0970 (and 2026-11-19-0980 for a phrase): `sentence` is the Description's text (a numbered list, or a legacy paragraph), `params` what its READABLE lines say, `list` the lines (the readable ones canonical, the rest as written) and `stop` where an unreadable line stopped the replay. */
   | { kind: 'apply'; sentence: string; params: GrammarParams; change: string; unchanged: boolean; list?: string[]; stop?: ListStop }
-  | { kind: 'custom-note'; edited: boolean };
+  | { kind: 'custom-note'; edited: boolean }
+  /** 2026-12-04-1106: the note says a list_format this Forge does not know, and something in it was edited: nothing is written, `message` says why. */
+  | { kind: 'unknown-format'; message: string };
 
 /** `Description, line 1, column 28: expected "bars" after the number.` - one sentence, the grammar's own words with a lower-case start. */
 export function rejectionMessage(error: GrammarError): string {
@@ -63,6 +66,8 @@ const sameParams = (a: GrammarParams | null, b: GrammarParams): boolean => a !==
 /** What the note's text says right now. Pure; `vault` is what the grammar checks names against. */
 export function descriptionState(text: string, family: Family, vault: GrammarVault): DescriptionState {
   if (!parseFrontmatter(text) || extractPhraseJsonBlock(text).ok === false) return { kind: 'synced' };           // not a data note of ours: nothing to say
+  const format = listFormatRefusal(text);          // 2026-12-04-1106: a format this Forge does not know is never written; the bar says so once something was edited (an untouched note says nothing)
+  if (format !== null) return descriptionEditedByHand(text) || generatedEditedByHand(text) ? { kind: 'unknown-format', message: format } : { kind: 'synced' };
   if (isCustomNote(text)) return { kind: 'custom-note', edited: pythonEditedByHand(text) };
   if (!descriptionEditedByHand(text)) return generatedEditedByHand(text) ? { kind: 'generated-edited', facets: `${extractRecipeSection(text) ?? ''}\n${pythonTextOf(text) ?? ''}` } : { kind: 'synced' };
   const sentence = extractDescription(text);
@@ -121,13 +126,15 @@ export function applyDescriptionText(text: string, name: string, family: Family,
 /**
 /**
 /** A CUSTOM note's text with its Python as it stands taken as the note: its `python_hash` is the Python's, `links:` follows the Python's calls (2026-11-03-1160 (d)). The one writer of a custom note: a hand edit of an existing one, and Detach. */
-export const customNoteText = (text: string, name: string): string => withLinks(asCustom(listModel.groups.drop(text)), customCallNotes(name, pythonTextOf(text) ?? ''));          // 2026-11-27-1050: a custom note has no prompt stack
+export const customNoteText = (text: string, name: string): string => unknownListFormat(text) !== null ? text : withLinks(asCustom(listModel.groups.drop(text)), customCallNotes(name, pythonTextOf(text) ?? ''));          // 2026-11-27-1050: a custom note has no prompt stack
 export const customFollowedLine = (name: string): string => `[forge-custom] ${name}: the links and the stamp follow its edited Python`;
 
 /** 2026-11-26-1047 (DETACH, one way): what the person is asked before the note becomes custom Python. */
 export const DETACH_CONFIRM = 'Detach makes this note custom Python: the Python as it is now becomes the note, and the Score is made by running it. The controls are switched off and the Description and the Recipe are no longer applied. This cannot be undone.';
 /** Why this note cannot be detached (null = it can): it is custom already, its writer may not edit it (read_only), or it has no Python yet. */
 export function detachRefusal(text: string): string | null {
+  const format = listFormatRefusal(text);  // 2026-12-04-1106: a list_format this Forge does not know is never written
+  if (format !== null) return format;
   if (isCustomNote(text)) return 'Detach: this note is already custom Python.';
   const fm = parseFrontmatter(text);
   const locked = fm ? editabilityProblem(fm.fields) : null;

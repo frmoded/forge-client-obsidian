@@ -5,6 +5,7 @@
 //   * the Recipe is those same sentences, one per line; the Python is `def compute(context):` reading each source by calling its name and returning compose_sections(...), the BAR LIST (forge/music/lib.py);
 //   * the Score is drawn from the json by the code that draws every phrase (produceComposition -> the engine glue's `composition` branch -> rhythm_bars_to_stream); the Python text is never run to draw it (P4).
 // A section of `length` N bars is REPEATED to fill N or CUT to N (never padded, never stretched), no `length` is all its bars once; `repeat` R plays the whole section R more times (the sentence "Repeat that R times."). Every bar keeps its tempo.
+import { listFormatRefusal } from './list-format-core.ts';
 import { NOTE_NAME_PART, barsOfPayload, producePhrase, readPhraseNote, TRANSFORM_DEPTH_MAX, type PhraseScoreDeps } from './phrase-core.ts';
 import { callNote, extractPhraseJsonBlock, handEditRefusalOf, isCustomNote, pyStr, renderSourceChainNote, type SourceChainParts } from './phrase-notes-core.ts';
 import { produceCustomScore, type CustomDeps } from './custom-note-core.ts';
@@ -131,6 +132,8 @@ export function refreshCompositionNoteText(text: string, name: string): { ok: tr
 
 /** The controls' write: the note with ITS json replaced by `p` and the derived parts made again by the same builders New composition uses. */
 export function applyCompositionWrite(text: string, name: string, p: CompositionParams, applyingDescription = false, sentence?: string): { ok: true; text: string; changed: boolean } | { ok: false; message: string } {
+  const format = listFormatRefusal(text);  // 2026-12-04-1106: a list_format this Forge does not know is never written
+  if (format !== null) return { ok: false, message: format };
   const block = extractPhraseJsonBlock(text);
   if (block.ok === false) return { ok: false, message: block.message };
   const lost = handEditRefusalOf(text, true);

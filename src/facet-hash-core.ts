@@ -37,6 +37,7 @@
 // Pure-core (no `obsidian` import). All helpers operate on the full
 // note body markdown string.
 
+import { asListView } from './list-format-core.ts';
 import { computeDescriptionHash } from './description-hash-core.ts';
 
 /** The source-layer label produced by `whichLayerIsSource`.
@@ -104,9 +105,10 @@ const VALID_SOURCE_VALUES = new Set<SourceLayer>([
  *  legacy notes are read-tolerant; the next write flushes the old name.
  */
 export function getSourceFacet(
-  body: string,
+  note: string,
   getFrontmatterField: (body: string, key: string) => string | null,
 ): SourceLayer | null {
+  const body = asListView(note);          // 2026-12-04-1106: a list_format 2 note is read as its view (its stamps moved)
   const stored = getFrontmatterField(body, 'source_facet')
     ?? getFrontmatterField(body, 'canonical_facet');
   if (stored === null) return null;
@@ -145,7 +147,7 @@ export function getSourceFacet(
  *  baseline; from then on edits drive the state machine.
  */
 export async function whichLayerIsSource(
-  body: string,
+  note: string,
   helpers: {
     extractDescription: (body: string) => string;
     extractRecipeSection: (body: string) => string | null;
@@ -153,6 +155,7 @@ export async function whichLayerIsSource(
     getFrontmatterField: (body: string, key: string) => string | null;
   },
 ): Promise<SourceLayer> {
+  const body = asListView(note);          // 2026-12-04-1106: a list_format 2 note is read as its view (its stamps moved)
   const descText = helpers.extractDescription(body);
   const recipeText = helpers.extractRecipeSection(body) ?? '';
   const pythonText = helpers.extractPythonSection(body) ?? '';
@@ -304,7 +307,7 @@ export const whichLayerIsCanonical = whichLayerIsSource;
  *  Driver 2026-07-03 flagged the asymmetric UX.
  */
 export async function detectStaleFacets(
-  body: string,
+  note: string,
   helpers: {
     extractDescription: (body: string) => string;
     extractRecipeSection: (body: string) => string | null;
@@ -312,6 +315,7 @@ export async function detectStaleFacets(
     getFrontmatterField: (body: string, key: string) => string | null;
   },
 ): Promise<Set<'description' | 'recipe' | 'python'>> {
+  const body = asListView(note);          // 2026-12-04-1106: a list_format 2 note is read as its view (its stamps moved)
   const source = await whichLayerIsSource(body, helpers);
   if (source === 'synced') return new Set();
   const all: Array<'description' | 'recipe' | 'python'> = [

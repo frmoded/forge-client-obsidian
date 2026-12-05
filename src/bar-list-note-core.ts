@@ -3,6 +3,7 @@
 // bar's derived provenance sections kept current (the same `keepBarProvenance` the Beat Box save uses). Pure strings in, strings out: no `obsidian`, no vault.
 //
 // A bar with no `lines:` key is an UNLISTED bar (every bar made before this stage): it is never given one by opening it; its FIRST write synthesizes its head (baselineList) and appends. `lines: []` is an empty list: a new bar ("New bar" writes it).
+import { listFormatRefusal } from './list-format-core.ts';
 import { extractJsonBlock, formatRhythmJson, readRhythmNote, rhythmDataEqual, type RhythmData } from './rhythm-edit-core.ts';
 import { keepBarProvenance } from './bar-provenance-core.ts';
 import { baselineList, replayBar, type BarReplay } from './bar-list-core.ts';
@@ -78,6 +79,8 @@ export type BarWrite = { ok: true; text: string; data: RhythmData; replay: BarRe
 /** The whole bar made again from its list in one go: the json fence = the replay (`formatRhythmJson`, the Beat Box's own writer), `lines:` = the list (every line kept, readable or not), the provenance sections current. A list of which NO line can be read writes nothing
  *  (a typo in line 1 never empties the Score); a note that is not an editable rhythm note (not data, not json, `read_only: true`, no single fence) is refused with the Beat Box's own words. */
 export function writeBarNote(note: string, list: readonly string[]): BarWrite {
+  const format = listFormatRefusal(note);  // 2026-12-04-1106: a list_format this Forge does not know is never written
+  if (format !== null) return { ok: false, message: format };
   const read = readRhythmNote(note);
   if (read.ok === false) return { ok: false, message: read.message };
   const block = extractJsonBlock(note);

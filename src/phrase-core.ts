@@ -12,6 +12,7 @@
 // bar" decision and its action with the vault injected, and the Score of a phrase with the engine injected. The gate (score-first vault or not) is an INPUT here; it is read in one place,
 // score-first.ts, like every other score-first decision.
 
+import { listFormatRefusal } from './list-format-core.ts';
 import { extractDescription } from './v2-note-core.ts';
 import { editabilityProblem, extractJsonBlock, parseFrontmatter, readRhythmNote, type RhythmData, type Validation } from './rhythm-edit-core.ts';
 import { extractPhraseJsonBlock, handEditRefusalOf, isCustomNote, newPhraseNote, renderPhraseNote } from './phrase-notes-core.ts';
@@ -596,6 +597,8 @@ export function formatPhraseJson(p: PhraseParams): string {
 /** 2026-10-31-1120: THE one decision "may a control write this phrase note now?": null = yes, else the sentence that says why not. `applyPhraseWrite` asks it inside the atomic write, and anything that does work BEFORE the write
  *  (the fork flow makes a bar note first) asks it through the tab, so the two can never disagree. `name` absent = the fence-only write, which never replaces the Description (no hand-edit check). */
 export function phraseWriteRefusal(currentText: string, name?: string, applyingDescription = false): string | null {
+  const format = listFormatRefusal(currentText);  // 2026-12-04-1106: a list_format this Forge does not know is never written
+  if (format !== null) return format;
   const fm = parseFrontmatter(currentText);
   if (!fm) return 'Not saved: the note has no frontmatter, so it is not a data note.';
   const problem = editabilityProblem(fm.fields);

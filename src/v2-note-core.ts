@@ -28,6 +28,7 @@
 // locate sections by exact H1/H2 heading match and tolerate
 // interleaved content.
 
+import { asListView, isListFormat2 } from './list-format-core.ts';
 export interface InputDecl {
   name: string;
   hasDefault: boolean;
@@ -78,7 +79,7 @@ export function isV2RoutableShape(body: string): boolean {
  *  Leading + trailing blank lines stripped; internal blanks preserved.
  *  Returns '' if the heading is absent. */
 export function extractDescription(body: string): string {
-  return _extractH1Section(body, 'Description');
+  return _extractH1Section(isListFormat2(body) ? asListView(body) : body, 'Description');          // 2026-12-04-1106: a list_format 2 note's list is its Recipe (the seam: list-format-core.ts)
 }
 
 /** Extract the body of `# Recipe`. v0.2.279 CW-2200: hard-terminate at

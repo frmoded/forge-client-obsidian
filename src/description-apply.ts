@@ -219,6 +219,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     if (st.kind === 'apply') return { message: u.message ?? `The Description changed (${st.change}); update the note from it.`, actions: ['update', 'revert'], busy: u.busy };
     if (st.kind === 'generated-edited') return { message: u.message ?? GENERATED_EDITED, actions: ['detach', 'ok'], busy: u.busy };
     if (st.kind === 'custom-note') return { message: u.message ?? CUSTOM_BANNER, actions: [], busy: u.busy, tone: 'custom' };
+    if (st.kind === 'unknown-format') return { message: st.message, actions: [], busy: u.busy };          // 2026-12-04-1106
     return { message: '', actions: [] };
   };
 
@@ -384,6 +385,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     if (st.kind === 'synced') { told.delete(path); okSaid.delete(path); set(path, null); return; }
     if (st.kind === 'generated-edited') { told.delete(path); set(path, okSaid.get(path) === st.facets ? null : { state: st }); return; }
     if (st.kind === 'custom-note') { told.delete(path); const failed = auto && st.edited ? await followCustom(path) : null; set(path, { state: st, ...(failed !== null ? { message: failed } : {}) }); return; }
+    if (st.kind === 'unknown-format') { told.delete(path); set(path, { state: st }); return; }          // 2026-12-04-1106: nothing is applied; the bar says why
     if (st.kind === 'rejected') {
       if (told.get(path) !== st.sentence) { told.set(path, st.sentence); ports.trace(rejectedLine(basename(path), st.error)); }
       const keep = ui.get(path);

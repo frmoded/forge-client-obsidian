@@ -27,6 +27,7 @@
 // `{ changed: false }`. Testable in isolation via injected helpers
 // (extract*, setFrontmatterField, replacePythonSection, computeFacetHash).
 
+import { listFormatOf } from './list-format-core.ts';
 export interface V113BackfillHelpers {
   extractDescription: (body: string) => string;
   extractRecipeSection: (body: string) => string | null;
@@ -155,6 +156,8 @@ export async function backfillV113Shape(
     stubSyncRepairs: [],
     stubReplacedClaims: [],
   };
+
+  if (listFormatOf(body) !== 1) return { changed: false, newBody: body, actions };          // 2026-12-04-1106: only a format-1 note is backfilled (a list_format 2 note is written with its stamps; an unknown format is never written)
 
   // Step 1: ensure # Python section exists on disk.
   let workingBody = body;

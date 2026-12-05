@@ -6,6 +6,7 @@
 //                    from them for the new name by the writers the controls use (sentence-list-note-core.ts); a composition copy is never the root of the piece. A note whose Description, Recipe or Python was edited by hand, a custom note, and a
 //                    note with a line nobody can read are refused in words (a copy of them would be a guess).
 // Nothing is opened (the dialog's link opens the copy). 2026-11-19-0992a: a copy IS an undo entry (duplicate-undo-core.ts): Cmd/Ctrl+Z moves an unchanged copy to the trash.
+import { isListFormat2, listFormatRefusal } from './list-format-core.ts';
 import { withBarProvenance } from './bar-provenance-core.ts';
 import { barLinesBlock } from './bar-list-note-core.ts';
 import { contentFingerprint, extractJsonBlock, readRhythmNote } from './rhythm-edit-core.ts';
@@ -46,12 +47,14 @@ const FOLDER: Record<DuplicateFamily, string> = { bar: 'bars', phrase: 'phrases'
 
 /** A bar's copy: the source's json block untouched, everything above it new. */
 export function copyBarNote(source: string, newName: string, sourceName: string): Text {
+  const format = listFormatRefusal(source);  // 2026-12-04-1106: a list_format this Forge does not know is never written
+  if (format !== null) return { ok: false, message: `[[${sourceName}]] was not copied: ${format.charAt(0).toLowerCase()}${format.slice(1)}` };
   const read = readRhythmNote(source);
   if (read.ok === false) return { ok: false, message: `[[${sourceName}]] is not a bar I can read (${read.message.replace(/\.$/, '')}), so it was not copied.` };
   const block = extractJsonBlock(source);
   if (block.ok === false) return { ok: false, message: `[[${sourceName}]] is not a bar I can read (${block.message.replace(/\.$/, '')}), so it was not copied.` };
   const list = barLinesBlock(source);                                                          // 2026-11-19-0993: a listed bar's `lines:` travel with its json, byte for byte (a bar with none gets none)
-  const head = ['---', 'type: data', 'content_type: json', `description: ${JSON.stringify(`${newName} — a copy of [[${sourceName}]]; edit it in the Beat Box. The original is untouched.`)}`, `copied_from: ${JSON.stringify(`[[${sourceName}]]`)}`, ...(list === null ? [] : [list]), '---', '', ''].join('\n');
+  const head = ['---', 'type: data', 'content_type: json', ...(isListFormat2(source) ? ['list_format: 2'] : []), `description: ${JSON.stringify(`${newName} — a copy of [[${sourceName}]]; edit it in the Beat Box. The original is untouched.`)}`, `copied_from: ${JSON.stringify(`[[${sourceName}]]`)}`, ...(list === null ? [] : [list]), '---', '', ''].join('\n');
   return { ok: true, text: withBarProvenance(head + source.slice(block.fenceStart), { kind: 'copy', of: sourceName }, read.value.data) };
 }
 

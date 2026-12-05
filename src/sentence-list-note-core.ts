@@ -4,6 +4,7 @@
 //
 // IDEMPOTENT: the writers are deterministic and keep everything from the json fence down byte for byte, so writing a replay of the list a note already has gives the note's own text (the caller's `process` then writes nothing: "no-op
 // stays no-op"). A replay that applied NOTHING (an empty list) writes the EMPTY note of 0960 (json `{}`, empty facets), byte for byte what a new note is: undoing every sentence gives it back.
+import { listFormatRefusal } from './list-format-core.ts';
 import type { GrammarParams, GrammarVault } from './phrase-grammar-core.ts';
 import { applyArrangementWrite, type ArrangementParams } from './arrangement-core.ts';
 import { applyCompositionWrite, type CompositionParams } from './composition-core.ts';
@@ -25,6 +26,8 @@ const eolOf = (text: string): string => (text.includes('\r\n') ? '\r\n' : '\n');
 
 /** The note `text` with its Description, Recipe, Python, json cache, links and stamps made again from `replay`. `ok: false` says why (no json block: not one of our notes). */
 export function writeListNote(note: string, name: string, kind: ListKind, replay: ListWrite): { ok: true; text: string } | { ok: false; message: string } {
+  const format = listFormatRefusal(note);  // 2026-12-04-1106: a list_format this Forge does not know is never written
+  if (format !== null) return { ok: false, message: format };
   if (isCustomNote(note)) return { ok: false, message: CUSTOM_BANNER };          // 2026-11-26-1047: DETACH has no way back: no write of a list (a push, Forge, Revert, an undo) goes over a custom note's Python
   const text = withCacheFence(note);                                     // 2026-11-19-0990: a note with no json fence is valid and empty: the first write gives it its (empty) cache first, then writes everything else as it always did
   const sentence = render(replay.list, eolOf(text));
