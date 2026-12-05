@@ -85,7 +85,7 @@ for (const width of [760, 300]) {
 }
 const fine = (b: any) => b === null || b.h === 0 || (b.overflowsPane === false && b.clipped === false);               // an empty element has no box
 const calm = (s: any) => fine(s.bar) && s.paneScrollsSideways === false && fine(s.status) && fine(s.scoreStatus) && s.errors.filter((e: string) => !/\[forge-player\]/.test(e)).length === 0;   // the soundfont is not fetched in the harness
-const ok = (w: any, limit: boolean) => w.drawn && calm(w.good) && w.good.barIsCustom && w.good.barText === 'Custom Python: the controls are off for this note.' && w.good.controlsDisabled && !w.good.statusText && w.good.svgs > 0 && w.good.measures === 4 && !w.good.dimmed
+const ok = (w: any, limit: boolean) => w.drawn && calm(w.good) && w.good.barIsCustom && w.good.barText === 'Custom Python: this note runs your own code.' && w.good.controlsDisabled && !w.good.statusText && w.good.svgs > 0 && w.good.measures === 4 && !w.good.dimmed
   && w.good.chips.length >= 2
   && w.failSaid && calm(w.fails) && w.fails.dimmed && Number(w.fails.opacity) < 0.6 && w.fails.svgs > 0 && /^Custom Python, line 3: ZeroDivisionError: division by zero\. The last good Score is kept\.$/.test(w.fails.scoreStatusText ?? '')
   && (!limit || (w.limitSaid && w.limitSeconds >= 10 && w.limitSeconds < 20 && calm(w.loops) && w.loops.dimmed && w.loops.svgs > 0 && /^Custom Python: stopped after 10 seconds \(the time limit\); it may loop forever\. The last good Score is kept\.$/.test(w.loops.scoreStatusText ?? '')));

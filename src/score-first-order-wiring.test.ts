@@ -217,9 +217,6 @@ for (const edition of ['lean', 'music'] as const) {
   });
   // 2026-12-04-1099: four tests went with the code-only switches: everything back with the switches ON, a CUSTOM arrangement's kit controls and a CUSTOM phrase's strip drawn disabled (no strip or kit row is on the page any more), and the composition tab's only buttons being the tree's chips and the notebook (both gone).
 
-  // ---- 2026-11-03-1160 (c): the controls of a CUSTOM note are off, on the arrangement tab (kits) and the phrase tab (strip), with the banner's sentence as `aria-description` (2026-11-19-0800: it was a native `title` tooltip; nothing appears because the pointer rests any more) ----
-  const TIP = 'Custom Python: the controls are off for this note.';
-
 
   test(`[${edition}] SOURCE CHIPS (2026-11-15-2101; 2026-12-04-1099: only the off half is left, it is what a person has): no chip, no chips row and no tree in ANY of the three music tabs`, async () => {
     const CHIPS = '.forge-structure-chip, .forge-structure-strip, .forge-composition-tree, .forge-composition-row, .forge-arrangement-strip';

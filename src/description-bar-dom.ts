@@ -21,7 +21,7 @@ export interface BarView {
   busy?: boolean;
   /** 2026-11-22-1016: words for these buttons in place of the defaults (the actions keep their names). */
   labels?: Partial<Record<BarAction, string>>;
-  /** `custom`: the banner of a custom note (its own look: the controls are off for the note). */
+  /** `custom`: the banner of a custom note (its own look: the note runs its own Python; 1105). */
   tone?: 'custom';
 }
 export interface BarHandle { readonly el: HTMLElement; show(view: BarView): void; dispose(): void }

@@ -307,7 +307,7 @@ export const generatedEditedByHand = (text: string): boolean => recipeEditedByHa
 /** Is this a CUSTOM note (its Python is the note: detached from the Description)? */
 export const isCustomNote = (text: string): boolean => parseFrontmatter(text)?.fields[CUSTOM_KEY] === 'true';
 /** The banner of a custom note, and the refusal every control answers with on it. */
-export const CUSTOM_BANNER = 'Custom Python: the controls are off for this note.';
+export const CUSTOM_BANNER = 'Custom Python: this note runs your own code.';   // 2026-12-04-1105: the driver's words; no control is on the page any more (1099)
 export const customRefusal = (notSavedLead: boolean): string => (notSavedLead ? `Not saved: ${CUSTOM_BANNER}` : CUSTOM_BANNER);
 
 /** The refusal a CONTROL's write answers with when it would replace something a person typed or a custom note's Python: a custom note's first (the controls are off), then the Description's, then the one line of a hand-edited Recipe or Python. `null` = nothing to protect. */

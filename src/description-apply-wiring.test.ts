@@ -257,7 +257,7 @@ for (const edition of ['lean', 'music'] as const) {
       assert.equal(tab.contentEl.querySelector('.forge-description-bar'), null);
       w.workspaceEvent('layout-change'); await w.wait(100);
       for (const el of [tab.contentEl, notes.contentEl]) {
-        assert.equal(el.querySelector('.forge-description-message').textContent, 'Custom Python: the controls are off for this note.');
+        assert.equal(el.querySelector('.forge-description-message').textContent, 'Custom Python: this note runs your own code.');
         assert.deepEqual([...el.querySelectorAll('.forge-description-button')].map((b: any) => b.getAttribute('data-action')), []);
       }
       assert.deepEqual(w.writes, [], 'looking is not writing');

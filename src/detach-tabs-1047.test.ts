@@ -41,7 +41,7 @@ test('1047 the command `Detach` on a phrase tab: it asks in a modal (Cancel writ
     const done = x.store.get(PHRASE)!;
     assert.equal(done, withLinks(asCustom(start), ['bar_007']));
     assert.deepEqual(x.writes, [PHRASE]);
-    assert.equal(msg(view), 'Custom Python: the controls are off for this note.'); assert.equal(barButtons(view), 0);
+    assert.equal(msg(view), 'Custom Python: this note runs your own code.'); assert.equal(barButtons(view), 0);
     assert.equal(view.contentEl.querySelectorAll('.forge-phrase-bars, .forge-phrase-style').length, 0, 'no controls on the page, before or after');
     assert.equal(x.field(view), null, 'no composer');
     assert.equal(command.checkCallback(true), false, 'a custom note cannot be detached again');
@@ -65,7 +65,7 @@ test('1047 a hand-edited Python on an arrangement tab: the one line with `Detach
     assert.equal(isCustomNote(done), true);
     assert.equal(pythonTextOf(done), pythonTextOf(typed));
     assert.match(done, /- "\[\[phrase_001\]\]"\n {2}- "\[\[phrase_002\]\]"/);
-    assert.equal(msg(view), 'Custom Python: the controls are off for this note.');
+    assert.equal(msg(view), 'Custom Python: this note runs your own code.');
     assert.equal(view.contentEl.querySelectorAll('.forge-arr-control input, .forge-arr-control button').length, 0, 'no kit controls on the page');
   } finally { x.done(); }
 });

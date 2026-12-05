@@ -90,7 +90,8 @@ test('a CUSTOM note made from a hand-typed Python: the Python kept as typed, the
 test('the controls\' writes, "Refresh note links" and the list writer are refused on a custom note, in the custom banner\'s words', () => {
   const custom = customNoteText(withPython(morph(), (py) => `${py}\n  print('x')`), 'phrase_003');
   assert.equal(handEditRefusalOf(custom, true), `Not saved: ${CUSTOM_BANNER}`);
-  assert.equal(CUSTOM_BANNER, 'Custom Python: the controls are off for this note.');
+  // 2026-12-04-1105: the driver's new words ("[3] accept recommendation"): no control is on the page any more (1099), so "the controls are off" described nothing. Was: 'Custom Python: the controls are off for this note.'
+  assert.equal(CUSTOM_BANNER, 'Custom Python: this note runs your own code.');
   assert.deepEqual(applyPhraseWrite(custom, { ...MORPH, bars: 4 }, 'phrase_003'), { ok: false, message: `Not saved: ${CUSTOM_BANNER}` });
   assert.deepEqual(refreshPhraseNoteText(custom, 'phrase_003'), { ok: false, message: CUSTOM_BANNER });
   assert.deepEqual(writeListNote(custom, 'phrase_003', 'phrase', { params: MORPH, list: ['Morph [[bar_001]] into [[bar_002]] over 8 bars, in musical order.'] }), { ok: false, message: CUSTOM_BANNER });
