@@ -28,8 +28,8 @@ import {
 import { diatonicChords } from './diatonic-chords-core.ts';
 import { TRIAD_LEGEND, TRIAD_ROLES, degreeOfStaffIndex, scaleStaffIndexes, triadOfDegree, triadReadout } from './triad-mode-core.ts';
 import type { ScaleExplorerDeps, ScaleExplorerHandle } from './scale-explorer-dom.ts';
-import { GUITAR_FRETS, INSTRUMENT_TUNINGS, positionsOf } from './guitar-core.ts';
-import { mountGuitar, neckHostsFor } from './guitar-dom.ts';
+import { GUITAR_FRETS, INSTRUMENTS, INSTRUMENT_TUNINGS, positionsOf, type Instrument } from './guitar-core.ts';
+import { mountGuitar, neckHostsFor, type GuitarView } from './guitar-dom.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** A click this close (pixels) to a notehead's rendered box, and no closer to another, picks it. */
@@ -40,6 +40,10 @@ const PLAYS: readonly { mode: PlayMode | 'scale'; label: string }[] = [
   { mode: 'arpeggio', label: 'Play arpeggio' },
   { mode: 'scale', label: 'Play scale' },
 ];
+
+/** 2026-12-05-1109z: the words of the list form's selects. */
+const DEGREE_WORDS = ['1st note', '2nd note', '3rd note', '4th note', '5th note', '6th note', '7th note'] as const;
+const INSTRUMENT_WORDS: Readonly<Record<'piano' | Instrument, string>> = { piano: 'Piano', guitar: 'Guitar', mandolin: 'Mandolin', lute: 'Lute' };
 
 export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, deps: ScaleExplorerDeps): ScaleExplorerHandle {
   const doc = el.ownerDocument;
@@ -65,6 +69,13 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
   // ---- controls: the key (tonic, scale type) and the three Play buttons ---------------------------------------------------------------------------------------------------------
   let tonicSelect: HTMLSelectElement | null = null;
   let typeSelect: HTMLSelectElement | null = null;
+  let degreeSelect: HTMLSelectElement | null = null;
+  let instrumentSelect: HTMLSelectElement | null = null;
+  const pickers = options.pickers ?? null;
+  /** The instruments the block lists, the piano first, then guitar, mandolin, lute (`show` keeps no order). */
+  const shown: ('piano' | Instrument)[] = [...(options.show.piano ? ['piano' as const] : []), ...INSTRUMENTS.filter((i) => options.show[i])];
+  /** The list form with an `instrument` token draws ONLY the picked instrument (default: the first listed, the piano if listed); every other form draws all it lists. */
+  let pickedInstrument: 'piano' | Instrument | null = pickers?.includes('instrument') && shown.length > 0 ? shown[0] : null;
   const playButtons = new Map<PlayMode | 'scale', HTMLButtonElement>();
   const fillTonics = (): void => {
     if (!tonicSelect) return;
@@ -98,6 +109,38 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
     }
     root.appendChild(bar);
     fillTonics();
+  } else if (pickers) {
+    // 2026-12-05-1109z: the LIST form of `controls:`: one labelled native select per token, in the order written; silent (no Play buttons) and without chips. The key's two selects are the ones above (tonic, scale type), the labels in plain words.
+    const bar = h('div', 'forge-scale-controls forge-triad-pickers');
+    const field = (text: string, select: HTMLSelectElement, name: string, key: string): void => {
+      const l = h('label', 'forge-scale-field', `${text} `);
+      setSrLabel(select, name, { host: bar, key });
+      l.appendChild(select);
+      bar.appendChild(l);
+    };
+    for (const token of pickers) {
+      if (token === 'tonic') { tonicSelect = h('select', 'forge-scale-tonic'); field('Note', tonicSelect, 'Note', 'tonic'); }
+      else if (token === 'scale') {
+        typeSelect = h('select', 'forge-scale-type');
+        for (const t of SCALE_TYPES) { const o = h('option', undefined, SCALE_TYPE_LABELS[t]); o.value = t; typeSelect.appendChild(o); }
+        typeSelect.value = scale;
+        field('Scale', typeSelect, 'Scale', 'type');
+      } else if (token === 'degree') {
+        const sel = h('select', 'forge-triad-degree');
+        DEGREE_WORDS.forEach((w, i) => { const o = h('option', undefined, w); o.value = String(i + 1); sel.appendChild(o); });
+        sel.value = String(degree);
+        degreeSelect = sel;
+        field('Start counting at', sel, 'Start counting at', 'degree');
+      } else if (shown.length > 1) {          // a block that lists one instrument draws no instrument select
+        const sel = h('select', 'forge-triad-instrument');
+        for (const i of shown) { const o = h('option', undefined, INSTRUMENT_WORDS[i]); o.value = i; sel.appendChild(o); }
+        sel.value = pickedInstrument ?? shown[0];
+        instrumentSelect = sel;
+        field('Instrument', sel, 'Instrument', 'instrument');
+      }
+    }
+    root.appendChild(bar);
+    fillTonics();
   }
 
   const { box: figcap, live: caption } = scaleFigcap(doc, options);   // 2026-12-03-1097: the caption (the legend is its last line), appended last
@@ -108,23 +151,35 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
   const degreeChips = h('div', 'forge-triad-chips');
   degreeChips.setAttribute('role', 'group');
   setSrLabel(degreeChips, 'Root of the triad: a degree of the scale, by its Roman numeral');
-  root.appendChild(degreeChips);
+  if (!pickers) root.appendChild(degreeChips);
 
-  // ---- the piano ----------------------------------------------------------------------------------------------------------------------------------------------------------------
-  const pianoHost = options.show.piano ? h('div', 'forge-scale-piano') : null;
-  if (pianoHost) root.appendChild(pianoHost);
+  // ---- the instruments: the piano, then the necks (guitar, mandolin, lute, each in its own tuning), the triad's three notes on each; mounted and unmounted whole (the list form draws ONLY the picked one) ---------------------------------
   const keyEls = new Map<number, SVGElement>();
   const keys = buildKeyboard();
   const total = keyboardWidth(keys);
-  const scroller = h('div', 'forge-piano-scroller');
-  if (pianoHost) {
+  const anchor = doc.createComment('instruments');         // the instruments are inserted before it, so the order (piano, necks, the triad's staff) is the same however they were mounted
+  root.appendChild(anchor);
+  let pianoHost: HTMLDivElement | null = null;
+  let scroller: HTMLDivElement | null = null;
+  let pianoWatch: { disconnect(): void } | null = null;
+  const scrollToKey = (): void => {
+    if (!scroller) return;
+    const sc = scaleNotes(tonic, scale, options.octave);
+    const mid = (centerXOf(keys, sc[0].midi) + centerXOf(keys, sc[7].midi)) / 2;
+    scroller.scrollLeft = initialScrollLeft(mid, scroller.clientWidth ?? 0, total);
+  };
+  const mountPiano = (): void => {
+    pianoHost = h('div', 'forge-scale-piano');
+    root.insertBefore(pianoHost, anchor);
+    const bar = h('div', 'forge-piano-scroller');
+    scroller = bar;
     const svg = doc.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('class', 'forge-piano-svg forge-triad-svg');
     svg.setAttribute('width', String(total));
     svg.setAttribute('height', String(KEYBOARD_HEIGHT));
     svg.setAttribute('viewBox', `0 0 ${total} ${KEYBOARD_HEIGHT}`);
-    scroller.appendChild(svg);
-    pianoHost.appendChild(scroller);
+    bar.appendChild(svg);
+    pianoHost.appendChild(bar);
     for (const key of [...keys.filter((k) => !k.black), ...keys.filter((k) => k.black)]) {
       const rect = doc.createElementNS(SVG_NS, 'rect');
       rect.setAttribute('x', String(key.x));
@@ -137,19 +192,41 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
       svg.appendChild(rect);
       keyEls.set(key.midi, rect);
     }
-  }
-  const scrollToKey = (): void => {
-    if (!pianoHost) return;
-    const sc = scaleNotes(tonic, scale, options.octave);
-    const mid = (centerXOf(keys, sc[0].midi) + centerXOf(keys, sc[7].midi)) / 2;
-    scroller.scrollLeft = initialScrollLeft(mid, scroller.clientWidth ?? 0, total);
+    // 2026-12-05-1109z (R2): a block mounted hidden or detached has no width at mount, the browser ignores the scroll and the keyboard stays at A0: at a narrow width the triad is off-screen and the piano seems to show nothing. Scroll to the scale
+    // when the keyboard first gets a width and when its width changes, until the person has moved the keyboard themselves.
+    const RO = (doc.defaultView as (Window & { ResizeObserver?: new (cb: () => void) => { observe(t: Element): void; disconnect(): void } }) | null)?.ResizeObserver;
+    if (RO) {
+      let moved = false, last = bar.clientWidth ?? 0;
+      for (const ev of ['pointerdown', 'wheel', 'touchstart']) bar.addEventListener(ev, () => { moved = true; }, { passive: true });
+      const watch = new RO(() => {
+        const w = bar.clientWidth ?? 0;
+        if (destroyed || w === last) return;
+        last = w;
+        if (!moved && scroller === bar) scrollToKey();
+      });
+      watch.observe(bar);
+      pianoWatch = watch;
+    }
   };
-
-  // ---- 2026-12-03-1089: the necks (guitar, mandolin, lute, each in its own tuning) under the piano: the triad's three notes everywhere on the neck, the root marked; a dot sounds its note (as in the other modes) -------------
-  const necks = neckHostsFor(doc, options.show).map(({ instrument: i, host }) => {
-    root.appendChild(host);
-    return { tuning: INSTRUMENT_TUNINGS[i], view: mountGuitar(host, { tuning: INSTRUMENT_TUNINGS[i], onClick: (pos) => { deps.sound.play([{ midi: pos.midi, startMs: 0, durMs: 350 }], { onNoteOn: () => {}, onNoteOff: () => {}, onEnd: () => {} }); } }) };
-  });
+  let necks: { tuning: (typeof INSTRUMENT_TUNINGS)[Instrument]; view: GuitarView; host: HTMLElement }[] = [];
+  const mountNecks = (which: readonly Instrument[]): void => {
+    const only = { guitar: which.includes('guitar'), mandolin: which.includes('mandolin'), lute: which.includes('lute') };
+    necks = neckHostsFor(doc, only).map(({ instrument: i, host }) => {
+      root.insertBefore(host, anchor);
+      return { tuning: INSTRUMENT_TUNINGS[i], host, view: mountGuitar(host, { tuning: INSTRUMENT_TUNINGS[i], onClick: (pos) => { deps.sound.play([{ midi: pos.midi, startMs: 0, durMs: 350 }], { onNoteOn: () => {}, onNoteOff: () => {}, onEnd: () => {} }); } }) };
+    });
+  };
+  const unmountInstruments = (): void => {
+    pianoWatch?.disconnect(); pianoWatch = null;
+    pianoHost?.remove(); pianoHost = null; scroller = null; keyEls.clear();
+    for (const n of necks) { n.view.destroy(); n.host.remove(); }
+    necks = [];
+  };
+  const mountInstruments = (which: readonly ('piano' | Instrument)[]): void => {
+    if (which.includes('piano')) mountPiano();
+    mountNecks(which.filter((i): i is Instrument => i !== 'piano'));
+  };
+  mountInstruments(pickedInstrument ? [pickedInstrument] : shown);
   const markNecks = (): void => {
     if (necks.length === 0) return;
     const t = triadOfDegree(tonic, scale, degree, options.octave);
@@ -173,6 +250,7 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
 
   // ---- drawing -------------------------------------------------------------------------------------------------------------------------------------------------------------------
   const drawChips = (): void => {
+    if (pickers) return;
     degreeChips.textContent = ''; setSrLabel(degreeChips, 'Root of the triad: a degree of the scale, by its Roman numeral');   // the clear takes the hidden name away: put it back
     for (const c of diatonicChords(tonic, scale, false, options.octave)) {
       const b = h('button', 'forge-triad-chip');
@@ -279,6 +357,7 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
     if (next === degree) return;
     stop();
     degree = next;
+    if (degreeSelect) degreeSelect.value = String(degree);
     markChips(); markPiano(); markNecks(); markStaff(); updateText(); drawTriadStaff();
   }
   const redrawAll = (): void => {
@@ -347,6 +426,24 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
     });
   }
 
+  const degreeField = degreeSelect, instrumentField = instrumentSelect;
+  if (degreeField) {
+    degreeField.addEventListener('change', () => {
+      const n = Number(degreeField.value);
+      if (n >= 1 && n <= 7) pick(n);
+    });
+  }
+  if (instrumentField) {
+    instrumentField.addEventListener('change', () => {
+      const next = instrumentField.value as 'piano' | Instrument;
+      if (!shown.includes(next) || next === pickedInstrument) return;
+      stop();
+      unmountInstruments();
+      pickedInstrument = next;
+      mountInstruments([next]);
+      markPiano(); markNecks(); scrollToKey();
+    });
+  }
   tonicSelect?.addEventListener('change', () => {
     const t = normalizeTonic(tonicSelect!.value);
     if (!t) return;
@@ -367,6 +464,6 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
   return {
     state: () => ({ tonic, scale, degree }),
     stop,
-    destroy: () => { destroyed = true; deps.sound.stop(); root.remove(); },
+    destroy: () => { destroyed = true; unmountInstruments(); deps.sound.stop(); root.remove(); },
   };
 }

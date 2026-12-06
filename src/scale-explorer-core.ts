@@ -85,7 +85,12 @@ export interface ScaleShow { piano: boolean; staff: boolean; numbers: boolean; d
 /** What a guitar dot shows: the scale degree / the chord tone's number, or the note name. */
 export type GuitarLabels = 'degrees' | 'names';
 export type ExplorerMode = 'scale' | 'chord' | 'free' | 'triad';
-export interface ScaleExplorerOptions { tonic: string; scale: ScaleType; octave: number; show: ScaleShow; controls: boolean; mode: ExplorerMode; chord: ChordQuality; labels: GuitarLabels; tab: boolean; degree: number; title: string | null; caption: string | null }
+/** 2026-12-05-1109z: the tokens of the LIST form of `controls:` (mode: triad): each draws one labelled select. */
+export const CONTROL_PICKERS = ['tonic', 'scale', 'instrument', 'degree'] as const;
+export type ControlPicker = (typeof CONTROL_PICKERS)[number];
+export interface ScaleExplorerOptions { tonic: string; scale: ScaleType; octave: number; show: ScaleShow; controls: boolean; mode: ExplorerMode; chord: ChordQuality; labels: GuitarLabels; tab: boolean; degree: number; title: string | null; caption: string | null;
+  /** The list form of `controls:` (mode: triad only): the selects to draw, in the order written. Absent for `controls: yes` and `controls: no`; then `controls` reads false (no Play buttons, no chips). */
+  pickers?: readonly ControlPicker[] }
 
 export const DEFAULT_SCALE_OPTIONS: ScaleExplorerOptions = { tonic: 'C', scale: 'major', octave: 4, show: { piano: true, staff: true, numbers: true, diatonic: false, guitar: false, intervals: true, mandolin: false, lute: false }, controls: true, mode: 'scale', chord: 'major', labels: 'degrees', tab: false, degree: 1, title: null, caption: null };
 
@@ -183,8 +188,19 @@ export function parseScaleExplorerSource(source: string): ScaleExplorerParse {
       const v = value.toLowerCase();
       if (v === 'yes' || v === 'true') out.controls = true;
       else if (v === 'no' || v === 'false') out.controls = false;
-      else return bad(`controls must be yes or no (got "${value}").`);
+      else {
+        // 2026-12-05-1109z: the list form, `controls: tonic, scale, instrument, degree` (any subset, any order, each once)
+        const tokens = value.toLowerCase().split(',').map((t) => t.trim()).filter((t) => t !== '');
+        const unknown = tokens.find((t) => !(CONTROL_PICKERS as readonly string[]).includes(t));
+        if (tokens.length === 0 || unknown !== undefined) return bad(`controls must be yes, no, or a list of ${CONTROL_PICKERS.slice(0, -1).join(', ')} and ${CONTROL_PICKERS[CONTROL_PICKERS.length - 1]} (got "${value}"${unknown !== undefined ? `: "${unknown}" is not one of them` : ''}).`);
+        out.pickers = [...new Set(tokens as ControlPicker[])];
+        out.controls = false;
+      }
     }
+  }
+  if (out.pickers !== undefined) {
+    if (out.mode !== 'triad') return bad(`"controls" with a list of ${CONTROL_PICKERS.slice(0, -1).join(', ')} and ${CONTROL_PICKERS[CONTROL_PICKERS.length - 1]} is for mode: triad; the other modes take controls: yes or no.`);
+    if (out.pickers.includes('instrument') && !(seen.has('show') ? (out.show.piano || out.show.guitar || out.show.mandolin || out.show.lute) : true)) return bad('"controls: instrument" picks what is drawn, so "show" must list piano, guitar, mandolin or lute.');
   }
   if (seen.has('labels') && !out.show.guitar && !out.show.mandolin && !out.show.lute) return bad('"labels" names what the dots on a neck show, so "show" must include guitar, mandolin or lute.');
   if (out.tab && !out.show.guitar) return bad('"tab: yes" writes the tab under the guitar, so "show" must include "guitar".');
