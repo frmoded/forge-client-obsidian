@@ -143,6 +143,8 @@ export interface ListModel {
   simplify: {
     plan: typeof import('./simplify-line-core.ts').planSimplify;
     differ: typeof import('./simplify-line-core.ts').renderDifference;
+    /** 2026-12-05-1112: the MusicXML excerpt of an XML-only difference, for the console (lean: null, it never reaches the check). */
+    detail: typeof import('./simplify-line-core.ts').scoreDifferenceDetail;
     guard: typeof import('./simplify-line-core.ts').structuralGuard;
   };
   /** 2026-12-05-1111 (stage B, the migration, list-migration-core.ts): the stack a migrated note keeps. Lean answers null (it has no prompt stack): the migration then gives a note without `groups:` one group per line and refuses one with them. */

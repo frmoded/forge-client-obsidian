@@ -104,6 +104,8 @@ const basename = (path: string): string => path.replace(/^.*\//, '').replace(/\.
 type ListFamily = Family;
 /** 2026-12-04-1108: the words of the guarded simplify's group, and why it is refused with no engine to check it (simplify-line-core is a list-model core: lean never carries it, so these few words live here). */
 const SIMPLIFY_LINE = 'Simplify.';
+/** 2026-12-05-1112: the card when only the MusicXML differs (the excerpt goes to the console). */
+const SIMPLIFY_SCORE_DIFFERS = 'Simplify would draw the score differently, so I did not do it. Nothing was changed.';
 const SIMPLIFY_NO_ENGINE = 'Simplify was not applied: it needs the music edition\'s engine to check that the music stays the same, and this build has none. Nothing was changed.';
 const isList = (f: Family | null): f is ListFamily => f !== null;
 
@@ -941,7 +943,11 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     if (a.ok === false) return refuse(`Simplify was not applied: the phrase as it is could not be drawn to check it (${a.message}). Nothing was changed.`);
     if (b.ok === false) return refuse(`Simplify was not applied: the simplified phrase could not be drawn (${b.message}). Nothing was changed.`);
     const diff = listModel.simplify.differ(a, b);
-    if (diff !== null) return refuse(`Simplify was not applied. ${diff} Nothing was changed.`);
+    if (diff !== null) {
+      const detail = listModel.simplify.detail(a, b);      // an XML-only difference: the card says it in plain words, the excerpt is for the console
+      if (detail !== null) { console.info(`[forge-simplify] ${detail}`); return refuse(SIMPLIFY_SCORE_DIFFERS); }
+      return refuse(`Simplify was not applied. ${diff} Nothing was changed.`);
+    }
     const done = await commitList(path, family, plan.list, extractDescription(cur), { before: list, added: plan.short, replaced: [] }, false, pushed(SIMPLIFY_LINE, 'typed'));
     if (done.ok === false) return refuse(done.message);
     told.delete(path); set(path, null); ports.trace(appliedLine(basename(path), `simplify: ${done.change}`));

@@ -1,7 +1,7 @@
 // 2026-12-04-1108 (plan section 3 "The guarded simplify"; design doc section 0, functions 6 and 7) - SIMPLIFY as a line the person adds, and the SIDE-EFFECT GUARD of a structural line. Pure: no model, no vault, no DOM.
 //
 //   planSimplify(list, family)          the WHOLE Recipe with every run of moves the 1096 simplifier can shorten written short (`Reverse bars a to b.` / `Swap bars a and b.`), or why there is nothing to do
-//   renderDifference(before, after)     the engine check: null when the two renders are byte for byte the same (MusicXML and bars_data), else the difference in words
+//   renderDifference(before, after)     the engine check: null when the two renders are byte for byte the same (MusicXML and bars_data), else the difference in words (which bar, or "the score would be drawn differently"); scoreDifferenceDetail: the MusicXML excerpt, for the console
 //   structuralGuard(before, after)      a new STRUCTURAL line (a Move, Reverse or Swap) must leave every earlier line, so every earlier group, byte-identical and keep the same bars: null, or the refusal with the difference
 //
 // The simplify line is ONE push: its group writes the short lines and keeps the long ones as the lines it replaced (group-core `rep`), so Undo puts them back exactly and the person's earlier groups are never rewritten.
@@ -59,21 +59,28 @@ export function steadyIds(xml: string): string {
   const seen = new Map<string, string>(), n = { P: 0, I: 0 };
   return xml.replace(/"([PI])[0-9a-f]{32}"/g, (all, k: 'P' | 'I') => { let v = seen.get(all); if (v === undefined) { v = `"${k}${++n[k]}"`; seen.set(all, v); } return v; });
 }
-/** The engine check: null = the same music, byte for byte (music21's random ids aside, `steadyIds`); else ONE sentence that says where the two differ. */
+/** The bars' difference in words (which bar, or how many bars), or null when the bars are the same or are not told apart by a list of bars. */
+function barsSentence(before: Rendered, after: Rendered): string | null {
+  if (before.bars === after.bars) return null;
+  let a: unknown[] = [], b: unknown[] = [];
+  try { a = JSON.parse(before.bars) as unknown[]; b = JSON.parse(after.bars) as unknown[]; } catch { /* (the score is compared as text instead) */ }
+  if (!Array.isArray(a) || !Array.isArray(b) || (a.length === 0 && b.length === 0)) return null;
+  if (a.length !== b.length) return `The music would change: ${a.length} bars before, ${b.length} after.`;
+  const k = a.findIndex((x, i) => JSON.stringify(x) !== JSON.stringify(b[i]));
+  return k >= 0 ? `The music would change: bar ${k + 1} is not the same bar after simplifying.` : null;
+}
+/** The engine check: null = the same music, byte for byte (music21's random ids aside, `steadyIds`); else ONE sentence a person can read. A difference in the BARS says which bar (or how many bars); a difference only in the MusicXML says that the score would be
+ *  drawn differently (2026-12-05-1112: the 60 characters of MusicXML are no sentence for a card; `scoreDifferenceDetail` has them for the console). */
 export function renderDifference(before: Rendered, after: Rendered): string | null {
   if (before.bars === after.bars && steadyIds(before.xml) === steadyIds(after.xml)) return null;
-  before = { ...before, xml: steadyIds(before.xml) }; after = { ...after, xml: steadyIds(after.xml) };
-  if (before.bars !== after.bars) {
-    let a: unknown[] = [], b: unknown[] = [];
-    try { a = JSON.parse(before.bars) as unknown[]; b = JSON.parse(after.bars) as unknown[]; } catch { /* (compared as text below) */ }
-    if (Array.isArray(a) && Array.isArray(b) && (a.length > 0 || b.length > 0)) {
-      if (a.length !== b.length) return `The music would change: ${a.length} bars before, ${b.length} after.`;
-      const k = a.findIndex((x, i) => JSON.stringify(x) !== JSON.stringify(b[i]));
-      if (k >= 0) return `The music would change: bar ${k + 1} is not the same bar after simplifying.`;
-    }
-  }
-  let i = 0; while (i < before.xml.length && before.xml[i] === after.xml[i]) i++;
-  return `The music would change: the score differs at character ${i + 1} (before ${around(before.xml, i)}, after ${around(after.xml, i)}).`;
+  return barsSentence(before, after) ?? 'The music would change: the score would be drawn differently.';
+}
+/** 2026-12-05-1112: the technical sentence of an XML-only difference (the first differing character and 60 characters of MusicXML around it), for the console only; null when the two are the same or when the bars differ (the card then says which bar). */
+export function scoreDifferenceDetail(before: Rendered, after: Rendered): string | null {
+  if (renderDifference(before, after) === null || barsSentence(before, after) !== null) return null;
+  const x = steadyIds(before.xml), y = steadyIds(after.xml);
+  let i = 0; while (i < x.length && x[i] === y[i]) i++;
+  return `the score differs at character ${i + 1} (before ${around(x, i)}, after ${around(y, i)})`;
 }
 
 /** The bars after `lines`, from `items` (a line with no steps, a tempo or a waiting line, moves nothing); null when the structure engine refuses one. */

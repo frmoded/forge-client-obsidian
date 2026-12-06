@@ -69,7 +69,7 @@ test('1108 different music: the simplify is REFUSED and the difference is shown;
   const r = await chain(); const before = r.text(), n = r.writes.length;
   await r.say('Simplify.');
   assert.equal(r.text(), before); assert.equal(r.writes.length, n);
-  assert.match(r.last(), /^Refused: Simplify was not applied\. The music would change: the score differs at character \d+ \(before .*, after .*drawn differently.*\)\. Nothing was changed\.$/);
+  assert.equal(r.last(), 'Refused: Simplify would draw the score differently, so I did not do it. Nothing was changed.');   // 2026-12-05-1112: was the 60 characters of MusicXML on the card; they are in the console now (simplify-refusal-words-1112.test.ts)
   assert.equal(r.kinds().at(-1), 'refused');
 });
 
@@ -86,7 +86,7 @@ test('1108 music21\'s random Part and Instrument ids are not a difference (the s
   const xml = (p1: string, p2: string, i1: string, body = '<note/>') => `<score-part id="P${p1}"><score-instrument id="I${i1}"/></score-part><score-part id="P${p2}"/><part id="P${p1}">${body}</part><part id="P${p2}"/>`;
   assert.equal(steadyIds(xml(A, B, C)), '<score-part id="P1"><score-instrument id="I1"/></score-part><score-part id="P2"/><part id="P1"><note/></part><part id="P2"/>');
   assert.equal(renderDifference({ xml: xml(A, B, C), bars: '[]' }, { xml: xml(C, D, A), bars: '[]' }), null, 'other random ids, the same score');
-  assert.match(renderDifference({ xml: xml(A, B, C), bars: '[]' }, { xml: xml(A, B, C, '<rest/>'), bars: '[]' }) ?? '', /^The music would change: the score differs at character \d+/);
+  assert.match(renderDifference({ xml: xml(A, B, C), bars: '[]' }, { xml: xml(A, B, C, '<rest/>'), bars: '[]' }) ?? '', /^The music would change: the score would be drawn differently\.$/);   // 2026-12-05-1112
   const swapped = `<score-part id="P${A}"><score-instrument id="I${C}"/></score-part><score-part id="P${B}"/><part id="P${B}"><note/></part><part id="P${A}"/>`;
   assert.notEqual(renderDifference({ xml: xml(A, B, C), bars: '[]' }, { xml: swapped, bars: '[]' }), null, 'two parts exchanged are a difference');
 });
