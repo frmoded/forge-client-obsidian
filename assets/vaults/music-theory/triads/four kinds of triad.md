@@ -43,7 +43,7 @@ triads/resources/html/triad_build_a_triad.html
   padding:6px 2px;
   margin:10px 0;
 ">
-<span>&larr; <a class="internal-link" data-href="stacking thirds" href="stacking thirds" style="color:#1963D1;">stacking thirds</a></span>
+<span>&larr; <a class="internal-link" data-href="where do we start counting" href="where do we start counting" style="color:#1963D1;">where do we start counting</a></span>
 <span>&uarr; <a class="internal-link" data-href="Triads" href="Triads" style="color:#1963D1;">Triads</a></span>
 <span><a class="internal-link" data-href="triads of a key" href="triads of a key" style="color:#1963D1;">triads of a key</a> &rarr;</span>
 </div>

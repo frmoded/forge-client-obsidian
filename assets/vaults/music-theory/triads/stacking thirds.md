@@ -44,5 +44,5 @@ Next: [[where do we start counting]]. Same key, one more choice.
   margin:10px 0;
 ">
 <span>&uarr; <a class="internal-link" data-href="Triads" href="Triads" style="color:#1963D1;">Triads</a></span>
-<span><a class="internal-link" data-href="four kinds of triad" href="four kinds of triad" style="color:#1963D1;">four kinds of triad</a> &rarr;</span>
+<span><a class="internal-link" data-href="where do we start counting" href="where do we start counting" style="color:#1963D1;">where do we start counting</a> &rarr;</span>
 </div>

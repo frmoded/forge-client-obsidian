@@ -19,9 +19,11 @@ const VAULT = { bars: ['b'], phrases: [] as string[] };
 const HEAD = 'Extend [[b]] to 4 bars, repeating with fills.';
 const SWAP_WORDS = /\b(?:swap|swapp|swop|exchang|switch|trade|places|spots|homes)/i;
 
+/** A trailing `(you said: ...)` marker is the person's words kept beside the line (sentence-list-core `splitSaid`); it is no part of the step. 2026-12-05-1116: a marked Move is a Move (CCQA's chain began with one: it ended the run). */
+const SAID_TAIL = /\s*\(you said:[\s\S]*\)\s*$/;
 /** The ops of ONE line (null: not a line of steps the grammar reads alone). */
 function opsOf(line: string): StructureOp[] | null {
-  const r = parse(`${HEAD}\n${line}`, VAULT);
+  const r = parse(`${HEAD}\n${line.replace(SAID_TAIL, '')}`, VAULT);
   if (!r.ok) return null;
   const ops = (r.params as { ops?: StructureOp[] }).ops;
   return ops !== undefined && ops.length > 0 ? ops : null;
@@ -75,4 +77,60 @@ export function shortenChains(lines: readonly string[], opts: { barCount: number
     out.push(short);
   }
   return { lines: out, kept };
+}
+
+// ---- 2026-12-05-1116: the sub-run simplifier (what `Simplify.` uses; the add-time `shortenChains` above still judges whole runs) ----
+// In a run of consecutive Move lines the LONGEST contiguous sub-runs that are each ONE reversal or ONE exchange are found, anywhere in the run (several in one run too), and replaced; every other line stays as it is. A sub-run is judged on its
+// own, on the bars as they stand where it starts (a Move names bar POSITIONS, so a sub-run does the same thing wherever it sits), with the same guard as a whole run: the short line is read by the grammar and run by the engine on the same bars
+// and must give the same order. Among the ways to cut a run, the one that takes away the most lines wins (the longer sub-run first when two tie).
+export interface SubRunShortened extends Shortened { added: string[]; replaced: string[] }
+const MAX_SUB_RUN = 64;
+
+export function shortenSubRuns(lines: readonly string[], opts: { barCount: number | null; words: string }): SubRunShortened {
+  const read = lines.map(opsOf);
+  const chain = (i: number): boolean => { const o = read[i]; return o !== null && o.length === 1 && isMove(o[0]); };
+  const out: string[] = [], kept: string[] = [], added: string[] = [], replaced: string[] = [];
+  const count: number | null = opts.barCount !== null && opts.barCount > 0 ? opts.barCount : null;
+  let counted = count;
+  for (let i = 0; i < lines.length;) {
+    let j = i;
+    while (j < lines.length && chain(j)) j++;
+    if (j - i < 2) {
+      const o = read[i];
+      if (counted !== null) { const r = o !== null && runsOnly(o) ? order(counted, o) : null; counted = r !== null && r.ok ? r.items.length : null; }
+      out.push(lines[i]); i++; continue;
+    }
+    const ops = lines.slice(i, j).flatMap((_, k) => { const o = read[i + k]; return o === null || o === undefined ? [] : [o[0]]; });          // (every line of the run is a single Move: the chain test above)
+    const m = j - i;
+    /** The ONE line the moves a..b (of this run) are, or null. */
+    const sub = (a: number, b: number): string | null => {
+      const part = ops.slice(a, b);
+      const end = part.some((o) => isMove(o) && o.after === 'end');
+      const named = Math.max(...part.flatMap((o) => (isMove(o) ? [...o.runs.map((r) => r[1]), ...(typeof o.after === 'number' ? [o.after] : [])] : [])));
+      const n = counted ?? (end ? null : named + 1);
+      if (n === null) return null;
+      const long = order(n, part); if ('message' in long) return null;
+      const short = oneLine(long.items, opts.words); if (short === null) return null;
+      const sops = opsOf(short), again = sops === null ? null : order(n, sops);
+      return again === null || !again.ok || again.items.join(' ') !== long.items.join(' ') ? null : short;
+    };
+    // best[k] = the most lines taken away from moves k..m; take[k] = the sub-run cut at k (its end and its line) or null
+    const best: number[] = new Array<number>(m + 1).fill(0), take: Array<{ end: number; line: string } | null> = new Array<{ end: number; line: string } | null>(m + 1).fill(null);
+    for (let k = m - 1; k >= 0; k--) {
+      best[k] = best[k + 1]; take[k] = null;
+      for (let b = Math.min(m, k + MAX_SUB_RUN); b >= k + 2; b--) {
+        const line = sub(k, b); if (line === null) continue;
+        const saved = (b - k - 1) + best[b];
+        if (saved > best[k]) { best[k] = saved; take[k] = { end: b, line }; }
+      }
+    }
+    if (best[0] === 0) { kept.push(`${m} moves kept as they are: no part of them is one range reversed or two bars exchanged`); out.push(...lines.slice(i, j)); i = j; continue; }
+    for (let k = 0; k < m;) {
+      const t = take[k];
+      if (t === null) { out.push(lines[i + k]); k++; continue; }
+      out.push(t.line); added.push(t.line); replaced.push(...lines.slice(i + k, i + t.end)); k = t.end;
+    }
+    i = j;
+  }
+  return { lines: out, kept, added, replaced };
 }

@@ -6,7 +6,7 @@
 //
 // The simplify line is ONE push: its group writes the short lines and keeps the long ones as the lines it replaced (group-core `rep`), so Undo puts them back exactly and the person's earlier groups are never rewritten.
 import { applyStructureOps } from './bar-structure-core.ts';
-import { shortenChains } from './move-chain-simplify-core.ts';
+import { shortenSubRuns } from './move-chain-simplify-core.ts';
 import { parse } from './phrase-grammar-core.ts';
 import type { StructureOp } from './phrase-core.ts';
 
@@ -44,10 +44,10 @@ function headBars(head: string | undefined): number | null {
 export function planSimplify(list: readonly string[], family: string): SimplifyPlan {
   if (family !== 'phrase') return { kind: 'refused', message: SIMPLIFY_PHRASE_ONLY };
   if (list.length < 2) return { kind: 'none', message: NOTHING_TO_SIMPLIFY };
-  const rest = list.slice(1), sh = shortenChains(rest, { barCount: headBars(list[0]), words: '' });
+  const rest = list.slice(1), sh = shortenSubRuns(rest, { barCount: headBars(list[0]), words: '' });          // 2026-12-05-1116: the longest reversal / swap sub-runs of a run of moves, not only a whole run
   if (JSON.stringify(sh.lines) === JSON.stringify(rest)) return { kind: 'none', message: NOTHING_TO_SIMPLIFY };
   const next = [list[0], ...sh.lines];
-  return { kind: 'ok', list: next, short: sh.lines.filter((l) => !rest.includes(l)), long: rest.filter((l) => !sh.lines.includes(l)) };
+  return { kind: 'ok', list: next, short: sh.added, long: sh.replaced };
 }
 
 /** What the engine drew for one text of the note: the MusicXML and the bars it was drawn from (JSON). */
