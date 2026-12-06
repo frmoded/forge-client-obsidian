@@ -48,35 +48,15 @@ function oneLine(p: readonly number[], words: string): string | null {
 
 export interface Shortened { lines: string[]; kept: string[] }
 
+/**
+ * 2026-12-06-1118: the add-time simplifier is the SAME search as `Simplify.` (shortenSubRuns below): a run of Move lines is cut into the longest contiguous sub-runs that are each ONE reversal or ONE exchange, anywhere in the run,
+ * and the lines around them stay as they are (1096 judged only a WHOLE run; 1116 changed `Simplify.`; this is the same word for the model's answer). A whole run that is one reversal or one exchange comes out exactly as before.
+ * What this keeps of 1096: only the answer's lines are given here, the guard (the short line is read by the grammar and run by the engine on the same bars, same order, or the long form stays and the reason is said), the person's
+ * words choosing Swap or Reverse when both fit, and a single move staying a Move. What it does not carry: `added` and `replaced` (the Simplify card's wording), which only `Simplify.` uses.
+ */
 export function shortenChains(lines: readonly string[], opts: { barCount: number | null; words: string }): Shortened {
-  const read = lines.map(opsOf);
-  const chain = (i: number): boolean => { const o = read[i]; return o !== null && o.length === 1 && isMove(o[0]); };
-  const out: string[] = [], kept: string[] = [];
-  let count: number | null = opts.barCount !== null && opts.barCount > 0 ? opts.barCount : null;
-  for (let i = 0; i < lines.length;) {
-    let j = i;
-    while (j < lines.length && chain(j)) j++;
-    if (j - i < 2) {                                                                                       // not a chain: the line as it is; the count follows it when it can
-      const o = read[i];
-      if (count !== null) { const r = o !== null && runsOnly(o) ? order(count, o) : null; count = r !== null && r.ok ? r.items.length : null; }
-      out.push(lines[i]); i++; continue;
-    }
-    const run = lines.slice(i, j), ops = run.map((_, k) => (read[i + k] as StructureOp[])[0]);
-    const end = ops.some((o) => isMove(o) && o.after === 'end');
-    const named = Math.max(...ops.flatMap((o) => (isMove(o) ? [...o.runs.map((r) => r[1]), ...(typeof o.after === 'number' ? [o.after] : [])] : [])));
-    const n = count ?? (end ? null : named + 1);
-    const keep = (why: string) => { kept.push(`${run.length} moves kept as they are: ${why}`); out.push(...run); };
-    i = j;
-    if (n === null) { keep('how many bars there are is not known and a move goes to the end'); continue; }
-    const long = order(n, ops);
-    if ('message' in long) { keep(long.message); continue; }
-    const short = oneLine(long.items, opts.words);
-    if (short === null) { keep('their result is neither one range reversed nor two bars exchanged'); continue; }
-    const sops = opsOf(short), again = sops === null ? null : order(n, sops);
-    if (again === null || !again.ok || again.items.join(' ') !== long.items.join(' ')) { keep(`"${short}" does not give the same bars`); continue; }
-    out.push(short);
-  }
-  return { lines: out, kept };
+  const r = shortenSubRuns(lines, opts);
+  return { lines: r.lines, kept: r.kept };
 }
 
 // ---- 2026-12-05-1116: the sub-run simplifier (what `Simplify.` uses; the add-time `shortenChains` above still judges whole runs) ----
@@ -102,18 +82,19 @@ export function shortenSubRuns(lines: readonly string[], opts: { barCount: numbe
     }
     const ops = lines.slice(i, j).flatMap((_, k) => { const o = read[i + k]; return o === null || o === undefined ? [] : [o[0]]; });          // (every line of the run is a single Move: the chain test above)
     const m = j - i;
-    /** The ONE line the moves a..b (of this run) are, or null. */
-    const sub = (a: number, b: number): string | null => {
+    /** The ONE line the moves a..b (of this run) are, or why not (`neither`: the engine ran them and the result is no single reversal or exchange). */
+    const judge = (a: number, b: number): { line: string } | { why: string; neither?: true } => {
       const part = ops.slice(a, b);
       const end = part.some((o) => isMove(o) && o.after === 'end');
       const named = Math.max(...part.flatMap((o) => (isMove(o) ? [...o.runs.map((r) => r[1]), ...(typeof o.after === 'number' ? [o.after] : [])] : [])));
       const n = counted ?? (end ? null : named + 1);
-      if (n === null) return null;
-      const long = order(n, part); if ('message' in long) return null;
-      const short = oneLine(long.items, opts.words); if (short === null) return null;
+      if (n === null) return { why: 'how many bars there are is not known and a move goes to the end' };
+      const long = order(n, part); if ('message' in long) return { why: long.message };
+      const short = oneLine(long.items, opts.words); if (short === null) return { why: 'their result is neither one range reversed nor two bars exchanged', neither: true };
       const sops = opsOf(short), again = sops === null ? null : order(n, sops);
-      return again === null || !again.ok || again.items.join(' ') !== long.items.join(' ') ? null : short;
+      return again === null || !again.ok || again.items.join(' ') !== long.items.join(' ') ? { why: `"${short}" does not give the same bars` } : { line: short };
     };
+    const sub = (a: number, b: number): string | null => { const r = judge(a, b); return 'line' in r ? r.line : null; };
     // best[k] = the most lines taken away from moves k..m; take[k] = the sub-run cut at k (its end and its line) or null
     const best: number[] = new Array<number>(m + 1).fill(0), take: Array<{ end: number; line: string } | null> = new Array<{ end: number; line: string } | null>(m + 1).fill(null);
     for (let k = m - 1; k >= 0; k--) {
@@ -124,7 +105,11 @@ export function shortenSubRuns(lines: readonly string[], opts: { barCount: numbe
         if (saved > best[k]) { best[k] = saved; take[k] = { end: b, line }; }
       }
     }
-    if (best[0] === 0) { kept.push(`${m} moves kept as they are: no part of them is one range reversed or two bars exchanged`); out.push(...lines.slice(i, j)); i = j; continue; }
+    if (best[0] === 0) {
+      // the reason of the WHOLE run (as 1096 said it); for a longer run whose whole is no reversal, that no PART of it is one either
+      const w = judge(0, m), why = 'why' in w ? (w.neither === true && m > 2 ? 'no part of them is one range reversed or two bars exchanged' : w.why) : 'no part of them is one range reversed or two bars exchanged';
+      kept.push(`${m} moves kept as they are: ${why}`); out.push(...lines.slice(i, j)); i = j; continue;
+    }
     for (let k = 0; k < m;) {
       const t = take[k];
       if (t === null) { out.push(lines[i + k]); k++; continue; }

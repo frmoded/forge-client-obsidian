@@ -96,9 +96,13 @@ test('1116 a run that is not a reversal or a swap, anywhere in it, is untouched 
   assert.equal(planSimplify([HEAD12, 'Move bar 3 after bar 9.'], 'phrase').kind, 'none');
 });
 
-test('1116 the add-time shortenChains (1096) still judges whole runs: the chain with two unrelated moves after it is kept long there', () => {
-  const kept = shortenChains([...BACKWARDS(false), 'Move bar 2 after bar 5.', 'Move bar 9 to the start.'], { barCount: 12, words: '' });
-  assert.equal(kept.lines.length, 13); assert.ok(kept.kept.length === 1);
+// 2026-12-06-1118 (a pin updated ON PURPOSE, the decision named: 1116 left the add-time `shortenChains` judging whole runs; 1118 shares the sub-run search with it): the add-time simplifier is `shortenSubRuns`' own search, so the same chain
+// with two unrelated moves after it is shortened there too. necks: add-time-subruns-1118.test.ts pins it.
+test('1116/1118 the add-time shortenChains is now the same search: the chain with two unrelated moves after it comes out as the reversal plus the two moves, as Simplify gives it', () => {
+  const lines = [...BACKWARDS(false), 'Move bar 2 after bar 5.', 'Move bar 9 to the start.'];
+  const add = shortenChains(lines, { barCount: 12, words: '' }), simplify = planSimplify([HEAD12, ...lines], 'phrase');
+  assert.deepEqual(add.lines, ['Reverse bars 1 to 12.', 'Move bar 2 after bar 5.', 'Move bar 9 to the start.']);
+  assert.deepEqual([HEAD12, ...add.lines], (simplify as { list: string[] }).list);
 });
 
 test('1116 through the controller: the chain with two unrelated moves after it simplifies in ONE push; the music is the same (checked); Undo puts every line back byte for byte; Redo again', async () => {
