@@ -28,7 +28,7 @@ import {
 import { diatonicChords } from './diatonic-chords-core.ts';
 import { TRIAD_LEGEND, TRIAD_ROLES, degreeOfStaffIndex, scaleStaffIndexes, triadOfDegree, triadReadout } from './triad-mode-core.ts';
 import type { ScaleExplorerDeps, ScaleExplorerHandle } from './scale-explorer-dom.ts';
-import { GUITAR_FRETS, INSTRUMENTS, INSTRUMENT_TUNINGS, positionsOf, type Instrument } from './guitar-core.ts';
+import { GUITAR_FRETS, INSTRUMENTS, INSTRUMENT_TUNINGS, neckInlays, positionsOf, type Instrument } from './guitar-core.ts';
 import { mountGuitar, neckHostsFor, type GuitarView } from './guitar-dom.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -148,9 +148,12 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
   // ---- the scale staff, and the row of chips under it ----------------------------------------------------------------------------------------------------------------------------
   const scaleStaffHost = options.show.staff && deps.renderStaff ? h('div', 'forge-scale-staff forge-triad-scale-staff') : null;
   if (scaleStaffHost) root.appendChild(scaleStaffHost);
+  // 2026-12-06-1117: `numerals: no` draws no Roman numeral anywhere (the legend, "the I chord", the chips' numerals and their aria texts); `yes` (absent) is what it always was.
+  const numerals = options.numerals !== false;
+  const chipsLabel = numerals ? 'Root of the triad: a degree of the scale, by its Roman numeral' : 'Root of the triad: a degree of the scale, by its chord';
   const degreeChips = h('div', 'forge-triad-chips');
   degreeChips.setAttribute('role', 'group');
-  setSrLabel(degreeChips, 'Root of the triad: a degree of the scale, by its Roman numeral');
+  setSrLabel(degreeChips, chipsLabel);
   if (!pickers) root.appendChild(degreeChips);
 
   // ---- the instruments: the piano, then the necks (guitar, mandolin, lute, each in its own tuning), the triad's three notes on each; mounted and unmounted whole (the list form draws ONLY the picked one) ---------------------------------
@@ -213,7 +216,7 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
     const only = { guitar: which.includes('guitar'), mandolin: which.includes('mandolin'), lute: which.includes('lute') };
     necks = neckHostsFor(doc, only).map(({ instrument: i, host }) => {
       root.insertBefore(host, anchor);
-      return { tuning: INSTRUMENT_TUNINGS[i], host, view: mountGuitar(host, { tuning: INSTRUMENT_TUNINGS[i], onClick: (pos) => { deps.sound.play([{ midi: pos.midi, startMs: 0, durMs: 350 }], { onNoteOn: () => {}, onNoteOff: () => {}, onEnd: () => {} }); } }) };
+      return { tuning: INSTRUMENT_TUNINGS[i], host, view: mountGuitar(host, { tuning: INSTRUMENT_TUNINGS[i], inlays: neckInlays(i), onClick: (pos) => { deps.sound.play([{ midi: pos.midi, startMs: 0, durMs: 350 }], { onNoteOn: () => {}, onNoteOff: () => {}, onEnd: () => {} }); } }) };
     });
   };
   const unmountInstruments = (): void => {
@@ -243,25 +246,30 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
   const readout = h('div', 'forge-triad-readout');
   readout.setAttribute('aria-live', 'polite');
   root.appendChild(readout);
-  const legend = h('div', 'forge-triad-legend forge-scale-figcap-line', TRIAD_LEGEND);
-  legend.setAttribute('aria-description', TRIAD_LEGEND);
-  figcap.appendChild(legend);
+  if (numerals) {
+    const legend = h('div', 'forge-triad-legend forge-scale-figcap-line', TRIAD_LEGEND);
+    legend.setAttribute('aria-description', TRIAD_LEGEND);
+    figcap.appendChild(legend);
+  }
   root.appendChild(figcap);
 
   // ---- drawing -------------------------------------------------------------------------------------------------------------------------------------------------------------------
   const drawChips = (): void => {
     if (pickers) return;
-    degreeChips.textContent = ''; setSrLabel(degreeChips, 'Root of the triad: a degree of the scale, by its Roman numeral');   // the clear takes the hidden name away: put it back
+    degreeChips.textContent = ''; setSrLabel(degreeChips, chipsLabel);   // the clear takes the hidden name away: put it back
     for (const c of diatonicChords(tonic, scale, false, options.octave)) {
       const b = h('button', 'forge-triad-chip');
       b.type = 'button';
       b.setAttribute('data-degree', String(c.degree));
-      b.setAttribute('data-numeral', c.numeral);
+      if (numerals) b.setAttribute('data-numeral', c.numeral);
       b.setAttribute('aria-pressed', c.degree === degree ? 'true' : 'false');
-      setSrLabel(b, `${c.numeral}: ${c.label}, degree ${c.degree} of the scale`);
-      const numeral = h('span', 'forge-triad-chip-numeral', c.numeral);
-      numeral.setAttribute('aria-description', TRIAD_LEGEND);
-      b.append(numeral, h('span', 'forge-triad-chip-name', c.label));
+      setSrLabel(b, numerals ? `${c.numeral}: ${c.label}, degree ${c.degree} of the scale` : `${c.label}, degree ${c.degree} of the scale`);
+      const name = h('span', 'forge-triad-chip-name', c.label);
+      if (numerals) {
+        const numeral = h('span', 'forge-triad-chip-numeral', c.numeral);
+        numeral.setAttribute('aria-description', TRIAD_LEGEND);
+        b.append(numeral, name);
+      } else b.append(name);       // 2026-12-06-1117: `numerals: no` - the chord's symbol only
       b.addEventListener('click', () => { pick(c.degree); });
       degreeChips.appendChild(b);
     }
@@ -349,7 +357,7 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
     root.setAttribute('data-scale', scale);
     root.setAttribute('data-degree', String(degree));
     caption.textContent = `${tonic} ${SCALE_TYPE_LABELS[scale]}: ${scaleNotes(tonic, scale, options.octave).map((n) => n.name.replace(/\d+$/, '')).join(' ')}`;
-    readout.textContent = triadReadout(t, tonic, scale);
+    readout.textContent = triadReadout(t, tonic, scale, numerals);
   };
 
   /** A change of the pick: everything that shows the triad, but not the scale staff's engraving (that follows the key only). */

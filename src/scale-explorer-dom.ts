@@ -9,7 +9,7 @@ import { scaleFigcap } from './scale-figcap-dom.ts';
 import { KEYBOARD_HEIGHT, buildKeyboard, centerXOf, initialScrollLeft, keyboardWidth } from './input-widget-piano.ts';
 import { mountFreeMode } from './free-mode-dom.ts';
 import { mountTriadMode } from './triad-mode-dom.ts';
-import { GUITAR_FRETS, INSTRUMENT_TUNINGS, positionsOf, tabForRun, tabText } from './guitar-core.ts';
+import { GUITAR_FRETS, INSTRUMENT_TUNINGS, neckInlays, positionsOf, tabForRun, tabText } from './guitar-core.ts';
 import { mountGuitar, neckHostsFor } from './guitar-dom.ts';
 import { CHORD_QUALITIES, CHORD_QUALITY_LABELS, chordMusicXML, chordNotes, chordRootName, chordRootNamesFor, nameChord, type ChordQuality } from './chord-names-core.ts';
 import {
@@ -184,7 +184,7 @@ export function mountScaleExplorer(el: HTMLElement, options: ScaleExplorerOption
   if (staffHost) root.appendChild(staffHost);
   root.appendChild(figcap);
   const litMidis = new Set<number>();
-  const necks = neckHosts.map((n) => ({ tuning: INSTRUMENT_TUNINGS[n.instrument], view: mountGuitar(n.host, { tuning: INSTRUMENT_TUNINGS[n.instrument], onClick: (pos) => { deps.sound.play([{ midi: pos.midi, startMs: 0, durMs: 350 }], { onNoteOn: () => {}, onNoteOff: () => {}, onEnd: () => {} }); } }) }));
+  const necks = neckHosts.map((n) => ({ tuning: INSTRUMENT_TUNINGS[n.instrument], view: mountGuitar(n.host, { tuning: INSTRUMENT_TUNINGS[n.instrument], inlays: neckInlays(n.instrument), onClick: (pos) => { deps.sound.play([{ midi: pos.midi, startMs: 0, durMs: 350 }], { onNoteOn: () => {}, onNoteOff: () => {}, onEnd: () => {} }); } }) }));
 
   // ---- drawing -----------------------------------------------------------------------------------------------------------------------------------------------
   let notes: ScaleNote[] = [];

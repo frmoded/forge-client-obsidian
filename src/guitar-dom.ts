@@ -5,7 +5,7 @@
 
 import { FRETBOARD_HEIGHT, buildFretboard, fretboardHeightFor, fretboardWidth } from './input-widget-guitar-fretboard.ts';
 import { midiToPitchName } from './input-widget-piano.ts';
-import { DOUBLE_INLAY_FRET, GUITAR_FRETS, INLAY_FRETS, INSTRUMENTS, STANDARD_TUNING, courseNumber, type Instrument } from './guitar-core.ts';
+import { GUITAR_FRETS, INSTRUMENTS, STANDARD_TUNING, courseNumber, neckInlays, type Inlay, type Instrument } from './guitar-core.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** The neck's height in px (the widget's: 20 + 5 x 24 + 24). */
@@ -65,6 +65,8 @@ export interface GuitarOptions {
   clickAll?: boolean;
   /** 2026-12-03-1089: the open strings (courses), MIDI, low to high; default the guitar's standard tuning. The number of lines drawn is its length. */
   tuning?: readonly number[];
+  /** 2026-12-06-1117: the position dots (see neckInlays); default the guitar's. */
+  inlays?: readonly Inlay[];
   onClick(pos: GuitarClick): void;
 }
 
@@ -98,22 +100,19 @@ export function mountGuitar(host: HTMLElement, opts: GuitarOptions): GuitarView 
   const first = cells.find((c) => c.fret === 1)!;
   const top = Math.min(...open.map((c) => c.cy));
   const bottom = Math.max(...open.map((c) => c.cy));
+  // 2026-12-06-1117: the position dots first, so they sit BEHIND the strings, the wires and the dots (the vault widgets' order); each is centred over its fret, between two adjacent courses (gap 0 = the two lowest).
+  const courseY = [...open].sort((a, b) => a.string - b.string).map((c) => c.cy);   // course 0 (the lowest, drawn at the bottom) first
+  for (const d of opts.inlays ?? neckInlays('guitar')) {
+    if (d.fret > frets) continue;
+    const c = cells.find((x) => x.fret === d.fret)!;
+    svg.appendChild(el('circle', { cx: String(c.x + c.w / 2), cy: String((courseY[d.gap] + courseY[d.gap + 1]) / 2), r: '5', class: 'forge-guitar-inlay', 'data-fret': String(d.fret), 'data-gap': String(d.gap), 'pointer-events': 'none' }));
+  }
   for (const c of open) svg.appendChild(el('line', { x1: String(first.x), y1: String(c.cy), x2: String(width - 4), y2: String(c.cy), class: 'forge-guitar-string' }));
   svg.appendChild(el('line', { x1: String(first.x), y1: String(top), x2: String(first.x), y2: String(bottom), class: 'forge-guitar-nut' }));
   for (let f = 1; f <= frets; f++) {
     const c = cells.find((x) => x.fret === f)!;
     svg.appendChild(el('line', { x1: String(c.cx), y1: String(top), x2: String(c.cx), y2: String(bottom), class: 'forge-guitar-fret' }));
     svg.appendChild(el('text', { x: String(c.x + c.w / 2), y: String(bottom + 18), 'text-anchor': 'middle', class: 'forge-guitar-fret-number' }, String(f)));
-  }
-  const mid = (top + bottom) / 2;
-  for (const f of [...INLAY_FRETS, DOUBLE_INLAY_FRET]) {
-    if (f > frets) continue;
-    const c = cells.find((x) => x.fret === f)!;
-    const x = c.x + c.w / 2;
-    if (f === DOUBLE_INLAY_FRET) {
-      svg.appendChild(el('circle', { cx: String(x), cy: String(mid - 24), r: '4', class: 'forge-guitar-inlay' }));
-      svg.appendChild(el('circle', { cx: String(x), cy: String(mid + 24), r: '4', class: 'forge-guitar-inlay' }));
-    } else svg.appendChild(el('circle', { cx: String(x), cy: String(mid), r: '4', class: 'forge-guitar-inlay' }));
   }
   tuning.forEach((openMidi, idx) => {
     const c = open.find((x) => x.string === idx)!;

@@ -51,9 +51,10 @@ export function triadOfDegree(tonic: string, type: ScaleType, degree: number, oc
 }
 
 /** "D minor: degrees 2, 4 and 6 of C major, the ii chord". */
-export function triadReadout(t: Triad, tonic: string, type: ScaleType): string {
+export function triadReadout(t: Triad, tonic: string, type: ScaleType, numerals = true): string {
   const [a, b, c] = t.degrees;
-  return `${t.title}: degrees ${a}, ${b} and ${c} of ${keyName(tonic, type)}, the ${t.numeral} chord`;
+  const words = `${t.title}: degrees ${a}, ${b} and ${c} of ${keyName(tonic, type)}`;
+  return numerals ? `${words}, the ${t.numeral} chord` : words;      // 2026-12-06-1117: `numerals: no` stops after the key
 }
 
 /**

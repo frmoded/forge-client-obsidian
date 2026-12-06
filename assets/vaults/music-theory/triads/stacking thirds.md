@@ -12,11 +12,9 @@ scale: major
 degree: 1
 show: piano, staff, guitar, mandolin, lute
 controls: tonic, scale, instrument
-title: Pick a note, a scale, an instrument
-caption: Choose a note and a kind of scale; the triad is its 1st, 3rd and 5th notes.
 ```
 
-Try it: pick a note, pick a kind of scale, pick an instrument. The staff shows the scale and the triad it hands you; the instrument shows the same three notes. Change the note and the triad follows. The I, i and i° labels are Roman numerals; [[names and numbers]] explains them.
+Try it: pick a note, pick a kind of scale, pick an instrument. The staff shows the scale and the triad it hands you; the instrument shows the same three notes. Change the note and the triad follows.
 
 Each of the three has a job. The 1st note is the **root**: it gives the chord its name. The 3rd note is the **third**, the 5th note is the **fifth**. Root, third, fifth. Every triad in this chapter is those three jobs and nothing else.
 

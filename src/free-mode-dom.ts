@@ -10,7 +10,7 @@ import { KEYBOARD_HEIGHT, buildKeyboard, centerXOf, initialScrollLeft, keyboardW
 import { stackedMusicXML } from './chord-names-core.ts';
 import { diatonicChords, keyName } from './diatonic-chords-core.ts';
 import { clefFor, freeReadout, pickedNotes, spellInKey, toggleKey } from './free-mode-core.ts';
-import { GUITAR_FRETS, INSTRUMENT_TUNINGS, positionsOf, positionsOfMidi, tabForRun, tabText } from './guitar-core.ts';
+import { GUITAR_FRETS, INSTRUMENT_TUNINGS, neckInlays, positionsOf, positionsOfMidi, tabForRun, tabText } from './guitar-core.ts';
 import { mountGuitar, neckHostsFor, type GuitarDot } from './guitar-dom.ts';
 import {
   SCALE_TYPES,
@@ -191,7 +191,7 @@ export function mountFreeMode(el: HTMLElement, options: ScaleExplorerOptions, de
     rowHost.appendChild(sw);
   };
 
-  const necks = neckHosts.map((n) => ({ tuning: INSTRUMENT_TUNINGS[n.instrument], view: mountGuitar(n.host, { clickAll: true, tuning: INSTRUMENT_TUNINGS[n.instrument], onClick: (pos) => { toggle(pos.midi); } }) }));
+  const necks = neckHosts.map((n) => ({ tuning: INSTRUMENT_TUNINGS[n.instrument], view: mountGuitar(n.host, { clickAll: true, tuning: INSTRUMENT_TUNINGS[n.instrument], inlays: neckInlays(n.instrument), onClick: (pos) => { toggle(pos.midi); } }) }));
   /** The key's notes everywhere on the neck (tinted), the root larger; plus a dot for each picked pitch that is not a note of the key; every dot of a picked pitch is lit. */
   const refreshGuitar = (): void => {
     if (necks.length === 0) return;

@@ -19,13 +19,17 @@ const FIX = path.resolve(import.meta.dirname, '../test/fixtures/neck-1089');
 // today's HTML, and the two captions must say the same words.
 const CAPTION_BEFORE = /<div class="forge-scale-caption" aria-live="polite">([^<]*)<\/div>/;
 const CAPTION_NOW = /<div class="forge-scale-figcap"><div class="forge-scale-caption forge-scale-figcap-title" aria-live="polite">([^<]*)<\/div><\/div>/;
-test('the guitar views are byte-identical to before the change (scale, scale with names and tab, chord, free), the caption apart (1097: it moved to the bottom, same words)', () => {
+// 2026-12-06-1117 (a pin updated ON PURPOSE, the decision named: the necks draw their instrument's own position dots, r 5, behind the strings, with data-fret/data-gap): the inlay circles are taken out of both sides and pinned in
+// necks-dots-numerals-1117.test.ts instead (their count, frets, gaps, size, order and look, for every mode and instrument); everything else stays byte for byte.
+const INLAYS_OUT = /<circle[^>]*class="forge-guitar-inlay"[^>]*><\/circle>|<circle[^>]*class="forge-guitar-inlay"[^>]*\/>/g;
+test('the guitar views are byte-identical to before the change (scale, scale with names and tab, chord, free), the caption apart (1097: it moved to the bottom, same words) and the position dots apart (1117)', () => {
   for (const [name, src] of Object.entries(GUITAR_SOURCES)) {
     const now = renderBlock(src), before = fs.readFileSync(path.join(FIX, `${name}.html`), 'utf8');
     const a = CAPTION_NOW.exec(now), b = CAPTION_BEFORE.exec(before);
     assert.ok(a && b, `${name}: one caption each`);
     assert.equal(a![1], b![1], `${name}: the same words`);
-    assert.equal(now.replace(CAPTION_NOW, ''), before.replace(CAPTION_BEFORE, ''), name);
+    assert.ok((before.match(INLAYS_OUT) ?? []).length === 7 && (now.match(INLAYS_OUT) ?? []).length === 7, `${name}: seven position dots on both sides`);
+    assert.equal(now.replace(CAPTION_NOW, '').replace(INLAYS_OUT, ''), before.replace(CAPTION_BEFORE, '').replace(INLAYS_OUT, ''), name);
   }
 });
 

@@ -90,7 +90,9 @@ export const CONTROL_PICKERS = ['tonic', 'scale', 'instrument', 'degree'] as con
 export type ControlPicker = (typeof CONTROL_PICKERS)[number];
 export interface ScaleExplorerOptions { tonic: string; scale: ScaleType; octave: number; show: ScaleShow; controls: boolean; mode: ExplorerMode; chord: ChordQuality; labels: GuitarLabels; tab: boolean; degree: number; title: string | null; caption: string | null;
   /** The list form of `controls:` (mode: triad only): the selects to draw, in the order written. Absent for `controls: yes` and `controls: no`; then `controls` reads false (no Play buttons, no chips). */
-  pickers?: readonly ControlPicker[] }
+  pickers?: readonly ControlPicker[];
+  /** 2026-12-06-1117 (mode: triad only): `numerals: no` draws no Roman numeral anywhere. Present ONLY as `false`; absent (the default, `yes`) draws what it always drew, so every golden options object stays as it was. */
+  numerals?: false }
 
 export const DEFAULT_SCALE_OPTIONS: ScaleExplorerOptions = { tonic: 'C', scale: 'major', octave: 4, show: { piano: true, staff: true, numbers: true, diatonic: false, guitar: false, intervals: true, mandolin: false, lute: false }, controls: true, mode: 'scale', chord: 'major', labels: 'degrees', tab: false, degree: 1, title: null, caption: null };
 
@@ -100,7 +102,7 @@ export const MAX_OCTAVE = 6;
 export type ScaleExplorerParse = { ok: true; options: ScaleExplorerOptions } | { ok: false; message: string };
 
 const OPTION_RE = /^([A-Za-z_]+)\s*:\s*(.*)$/;
-const SUPPORTED_OPTIONS = ['tonic', 'scale', 'mode', 'chord', 'octave', 'show', 'controls', 'labels', 'tab', 'degree', 'title', 'caption'] as const;
+const SUPPORTED_OPTIONS = ['tonic', 'scale', 'mode', 'chord', 'octave', 'show', 'controls', 'labels', 'tab', 'degree', 'title', 'caption', 'numerals'] as const;
 /** 2026-12-03-1097: the longest `title:` and `caption:` a block takes (a figure's caption is a short title and ONE line, style guide principle 22). */
 export const CAPTION_LIMITS = { title: 60, caption: 120 } as const;
 const TONIC_RE = /^([A-Ga-g])([#b♯♭]?)$/;
@@ -164,6 +166,10 @@ export function parseScaleExplorerSource(source: string): ScaleExplorerParse {
       const v = value.toLowerCase();
       if (v !== 'degrees' && v !== 'names') return bad(`labels must be degrees or names (got "${value}").`);
       labels = v;
+    } else if (key === 'numerals') {
+      const v = value.toLowerCase();
+      if (v === 'no' || v === 'false') out.numerals = false;
+      else if (v !== 'yes' && v !== 'true') return bad(`numerals must be yes or no (got "${value}").`);
     } else if (key === 'tab') {
       const v = value.toLowerCase();
       if (v === 'yes' || v === 'true') out.tab = true;
@@ -206,6 +212,7 @@ export function parseScaleExplorerSource(source: string): ScaleExplorerParse {
   if (out.tab && !out.show.guitar) return bad('"tab: yes" writes the tab under the guitar, so "show" must include "guitar".');
   // 2026-11-05-1188: `mode: triad` - the scale as a score, a note picked from it, the triad of that note on the piano and on its own staff. `show` may list piano and staff only (the default is both); the rows and views of the other modes are refused in one sentence each.
   if (seen.has('degree') && out.mode !== 'triad') return bad('"degree" picks the root of a triad, so the block needs "mode: triad".');
+  if (seen.has('numerals') && out.mode !== 'triad') return bad('"numerals" turns the Roman numerals of a triad off, so the block needs "mode: triad".');
   if (out.mode === 'triad') {
     if (!seen.has('show')) out.show = { piano: true, staff: true, numbers: false, diatonic: false, guitar: false, intervals: false, mandolin: false, lute: false };
     for (const [part, why] of [['diatonic', 'the row of chords you click in free mode'], ['intervals', 'the interval pattern of a scale'], ['numbers', 'the degree numbers of a scale on the piano']] as const) {

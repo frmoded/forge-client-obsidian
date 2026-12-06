@@ -20,6 +20,8 @@ title: Same key, a different start
 caption: Pick a note and a scale, then choose which note of the scale to start counting from.
 ```
 
+See the label on the widget? That's a Roman numeral, and it packs two facts into one mark. The number is where you started counting: the 1st note of the key is I, the 2nd is II, and so on up to VII. The way it's written tells you the kind of triad: a capital numeral means major, a small one means minor, a small one with ° means diminished, a capital with + means augmented. C, E, G starts on the 1st note and comes out major, so it's I. D, F, A starts on the 2nd and comes out minor, so it's ii. The little legend under the staff is the same key, printed for when you forget. The longer story is in [[names and numbers]].
+
 That's a bigger deal than it looks. Every note of the key can be a starting point. Seven notes, seven starting points, seven triads, all out of one key. They don't come out the same, either: D, F, A has a darker color than C, E, G, and one of the seven is a real oddball. [[triads of a key]] lines them all up.
 
 The rule from the last page still holds: you count notes of the scale. Not half steps, not interval names. The key does the arithmetic for you.

@@ -42,6 +42,8 @@ export const STYLES_REMOVED_ON_PURPOSE: readonly { drain: string; block: string 
   { drain: '1102', block: ".forge-notebook-result,\n" },
   { drain: '1102', block: ".forge-notebook-summary,\n" },
   { drain: '1102', block: ".forge-notebook-recipe,\n" },
+  // 2026-12-06-1117: the forge-scale necks' position dots take the vault widgets' look (the text colour at 0.16, behind the strings, never a click target); the border-colour fill went (it was the background in some themes). The new rule has the same selector.
+  { drain: '1117', block: '.forge-guitar-inlay {\n  fill: var(--background-modifier-border);\n}\n' },
 ];
 
 /** An old stylesheet with the blocks removed on purpose taken out (each must be found in it exactly once when it is there at all). */

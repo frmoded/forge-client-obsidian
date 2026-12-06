@@ -114,3 +114,17 @@ export function midiOfName(name: string): number {
 /** Where the inlays are (the double dot at 12). */
 export const INLAY_FRETS = [3, 5, 7, 9, 15] as const;
 export const DOUBLE_INLAY_FRET = 12;
+
+/** 2026-12-06-1117: one position dot of a neck: at `fret`, between course `gap` and course `gap + 1`, counted from the LOW course (0). */
+export interface Inlay { fret: number; gap: number }
+/**
+ * The position dots of an instrument's neck, as the vault's own widget draws them (music_instruments/resources/html/<instrument>_fretboard.html; a test reads the bundled copies and fails if one drifts):
+ *   guitar and lute  single dots at 3 5 7 9, between the 3rd and 4th course from the low one; the double dot at 12, the gaps above and below that one;
+ *   mandolin         single dots at 3 5 7 10, between its 2nd and 3rd course; the double dot at 12, the top gap and the middle one.
+ * None of the widgets goes past fret 12 (guitar, lute) or draws a fret 15 other than a single dot (mandolin): the necks here run to 15, so 15 is a single dot on all three.
+ * Earlier decision named: 1173 / 1089 drew one plan (3 5 7 9 15, the double at 12 two gaps either side of the middle) on every neck; the mandolin's double dot sat on the wrong gaps and its fret 10 was drawn at 9.
+ */
+export function neckInlays(instrument: Instrument): readonly Inlay[] {
+  if (instrument === 'mandolin') return [3, 5, 7, 10].map((fret) => ({ fret, gap: 1 })).concat([{ fret: 12, gap: 2 }, { fret: 12, gap: 1 }, { fret: 15, gap: 1 }]);
+  return [3, 5, 7, 9].map((fret) => ({ fret, gap: 2 })).concat([{ fret: 12, gap: 3 }, { fret: 12, gap: 1 }, { fret: 15, gap: 2 }]);
+}

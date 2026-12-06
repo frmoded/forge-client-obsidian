@@ -1990,7 +1990,11 @@
 }
 
 .forge-guitar-inlay {
-  fill: var(--background-modifier-border);
+  /* 2026-12-06-1117: the vault widgets' look (mandolin_fretboard.html `.inlay`): the text colour at a low opacity, no stroke, behind the strings, never a click target. The border colour was the background in some themes. */
+  fill: var(--text-normal);
+  fill-opacity: 0.16;
+  stroke: none;
+  pointer-events: none;
 }
 
 .forge-guitar-open-label,
