@@ -3,7 +3,24 @@
 
 /** Where the evidence lines go: Info level (a strict console stays clean), permanent. A test (or a caller) can pass its own. */
 export type WidgetTrace = (line: string) => void;
-const defaultTrace: WidgetTrace = (line) => { console.info(line); };
+/** 2026-12-06-1119: the time of day goes on every line the default trace prints, and the last TRACE_KEEP lines are kept in `globalThis.__forgeWidgetTrace` (DevTools: `__forgeWidgetTrace.join("\n")`), so a run with the console closed can be read afterwards. */
+const TRACE_KEEP = 400;
+const two = (n: number): string => String(n).padStart(2, '0');
+const clock = (d: Date = new Date()): string => `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}.${String(d.getMilliseconds()).padStart(3, '0')}`;
+const traceRing: string[] = [];
+/** The lines the default trace has printed (the last TRACE_KEEP); the plugin's follower also puts this same array on its window as `__forgeWidgetTrace`. */
+export const widgetTraceLines = (): string[] => traceRing;
+const defaultTrace: WidgetTrace = (line) => {
+  const stamped = line.startsWith('[forge-widget] ') ? `[forge-widget] ${clock()} ${line.slice('[forge-widget] '.length)}` : line;
+  traceRing.push(stamped); if (traceRing.length > TRACE_KEEP) traceRing.splice(0, traceRing.length - TRACE_KEEP);
+  console.info(stamped);
+};
+/** 2026-12-06-1119: every widget frame has a number (frame#N; also the attribute `data-forge-frame`, which a clone of the element carries along), and every revoked blob is remembered (its id and when), so a load or an insertion that names a revoked blob can be said. */
+let frameSeq = 0;
+const frameNumbers = new WeakMap<object, number>();
+const frameNumberOf = (frame: object): number => { let n = frameNumbers.get(frame); if (n === undefined) { n = ++frameSeq; frameNumbers.set(frame, n); } return n; };
+const revokedAt = new Map<string, number>();
+const blobState = (blob: string): string => { const at = revokedAt.get(blob); return at === undefined ? 'which is alive' : `WARNING: that blob was revoked ${Date.now() - at} ms ago`; };
 /**
  * 2026-12-02-1081: a widget's theme rules are written as `@media (prefers-color-scheme: dark)`, and inside Obsidian that follows the OS, not the app (Obsidian never sets Electron's themeSource; the app's theme is the `theme-dark` class on `body`,
  * which a sandboxed blob frame cannot see). The renderer says the APP's theme in the text it hands the frame: in a dark app the dark feature is always true (and the light one false), in a light app the other way round; the replacement keeps the query valid
@@ -35,7 +52,8 @@ export function createSandboxedWidgetIframe(
   const blob = new Blob([text], { type: 'text/html;charset=utf-8' });
   const blobUrl = URL.createObjectURL(blob);
   const id = blobId(blobUrl);
-  trace(`[forge-widget] blob ${id} created for ${opts.label ?? 'widget'} (${text.length} chars)`);
+  const n = ++frameSeq;          // the frame's number (assigned to the element below)
+  trace(`[forge-widget] blob ${id} created for ${opts.label ?? 'widget'} (${text.length} chars) as frame#${n}`);
 
   // 2026-11-17-1000 — ORDER MATTERS (measured in real Chrome 157): a sandbox attribute governs the NEXT navigation, so an iframe that is attached and given its
   // `src` first loads the widget UNSANDBOXED (origin = the app's, parent.document reachable, localStorage usable) even though `sandbox="allow-scripts"` is on the
@@ -48,10 +66,13 @@ export function createSandboxedWidgetIframe(
   iframe.style.height = heightCss;
   iframe.setAttribute('loading', 'lazy');
   iframe.setAttribute('referrerpolicy', 'no-referrer');
+  frameNumbers.set(iframe, n); iframe.setAttribute('data-forge-frame', String(n));
   iframe.src = blobUrl;
-  if (typeof iframe.addEventListener === 'function') iframe.addEventListener('load', () => { trace(`[forge-widget] iframe ${id} loaded`); });
+  trace(`[forge-widget] frame#${n} set-src ${id} (first load; in the document: ${iframe.isConnected})`);
+  // every load of this frame, for its whole life (a re-attach reloads it; a theme swap gives it a new src): WHICH blob its src names at that moment, and whether that blob was already revoked
+  if (typeof iframe.addEventListener === 'function') iframe.addEventListener('load', () => { const named = blobId(String(iframe.getAttribute?.('src') ?? iframe.src ?? '')); const now = named === 'unknown' ? id : named; trace(`[forge-widget] iframe ${id} loaded (frame#${n}; its src names blob ${now}, ${blobState(now)})`); });
   parent.appendChild(iframe);
-  trace(`[forge-widget] iframe ${id} attached (in the document: ${iframe.isConnected})`);
+  trace(`[forge-widget] iframe ${id} attached (in the document: ${iframe.isConnected}) as frame#${n}`);
   return { iframe, blobUrl };
 }
 
@@ -62,6 +83,7 @@ export function createSandboxedWidgetIframe(
 export function releaseWidgetBlob(blobUrl: string, why: string, opts: { trace?: WidgetTrace; iframe?: { isConnected: boolean } | null } = {}): void {
   const trace = opts.trace ?? defaultTrace;
   trace(`[forge-widget] blob ${blobId(blobUrl)} revoked (${why}${opts.iframe ? `; its iframe is still in the document: ${opts.iframe.isConnected}` : ''})`);
+  revokedAt.set(blobId(blobUrl), Date.now());
   URL.revokeObjectURL(blobUrl);
 }
 
@@ -96,7 +118,9 @@ export function createWidgetThemeFollower(o: { isDark(): boolean; trace?: Widget
         if (iframe === undefined) { releaseWidgetBlob(f.blobUrl, 'its frame is gone for good', { trace }); frames.splice(i, 1); continue; }
         if (f.dark === dark) continue;          // in the document or not: a detached frame keeps a live blob and comes back as it was
         const next = URL.createObjectURL(new Blob([themedWidgetHtml(f.html, dark)], { type: 'text/html;charset=utf-8' }));
-        const old = f.blobUrl; iframe.src = next; f.blobUrl = next; f.dark = dark; releaseWidgetBlob(old, `the app theme changed${iframe.isConnected ? '' : ' (its frame is out of the document: it comes back in the new theme)'}`, { trace }); rebuilt++;
+        const old = f.blobUrl; iframe.src = next; f.blobUrl = next; f.dark = dark;
+        trace(`[forge-widget] frame#${frameNumberOf(iframe)} set-src ${blobId(next)} replaces ${blobId(old)} (the app theme is now ${dark ? 'dark' : 'light'}; in the document: ${iframe.isConnected})`);
+        releaseWidgetBlob(old, `the app theme changed${iframe.isConnected ? '' : ' (its frame is out of the document: it comes back in the new theme)'}`, { trace }); rebuilt++;
       }
       if (rebuilt > 0) trace(`[forge-widget] theme ${dark ? 'dark' : 'light'}: ${rebuilt} frame(s) rebuilt`);
       return rebuilt;
@@ -104,6 +128,33 @@ export function createWidgetThemeFollower(o: { isDark(): boolean; trace?: Widget
     dispose: (why) => { for (const f of frames.splice(0)) releaseWidgetBlob(f.blobUrl, why, { trace }); },
     size: () => frames.length,
   };
+}
+
+/**
+ * 2026-12-06-1119: a watch on the document for what Chrome refuses: a load that STARTS after its blob was revoked. Every iframe with a `blob:` src that enters the document (or gets a new `src`) is said, with WHO it is (a tracked frame: frame#N; an element
+ * that carries a tracked frame's number but is not that element: "clone of frame#N"; anything else: untracked) and whether its blob is alive or was revoked (how long ago). Nothing is changed: it only reads. `Observer` is the document's MutationObserver.
+ */
+export function startWidgetBlobWatch(doc: Document | undefined, Observer: typeof MutationObserver | undefined, trace: WidgetTrace): () => void {
+  if (!doc?.documentElement || !Observer) return () => {};
+  const who = (el: Element): string => {
+    const n = frameNumbers.get(el); if (n !== undefined) return `frame#${n}`;
+    const copied = el.getAttribute('data-forge-frame'); return copied !== null ? `clone of frame#${copied}` : 'untracked';
+  };
+  const say = (what: string, el: Element): void => {
+    const src = el.getAttribute('src') ?? ''; if (!src.startsWith('blob:')) return;
+    const named = blobId(src); trace(`[forge-widget] ${what}: ${who(el)}, src names blob ${named}, ${blobState(named)}`);
+  };
+  const observer = new Observer((records) => {
+    for (const r of records) {
+      if (r.type === 'attributes') { if ((r.target as Element).tagName === 'IFRAME') say(`an iframe's src changed`, r.target as Element); continue; }
+      for (const node of Array.from(r.addedNodes)) {
+        if (node.nodeType !== 1) continue; const el = node as Element;
+        if (el.tagName === 'IFRAME') say('an iframe entered the document', el); else for (const inner of Array.from(el.querySelectorAll?.('iframe') ?? [])) say('an iframe entered the document', inner);
+      }
+    }
+  });
+  observer.observe(doc.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+  return () => observer.disconnect();
 }
 
 /** Obsidian's own theme is the `theme-dark` class on `body` (it never sets Electron's themeSource, so the frame's `prefers-color-scheme` follows the OS: see widget-theme-1081.test.ts). */
@@ -122,6 +173,8 @@ export function startWidgetThemeFollow(
   const refresh = (): void => { try { follower.refresh(); } catch (e) { console.error('[forge-widget] theme refresh failed', e); } };
   try {
     if (Observer && doc?.body) { const observer = new Observer(refresh); observer.observe(doc.body, { attributes: true, attributeFilter: ['class'] }); plugin.register(() => observer.disconnect()); }
+    if (doc?.defaultView) (doc.defaultView as unknown as { __forgeWidgetTrace?: string[] }).__forgeWidgetTrace = traceRing;          // 2026-12-06-1119: readable after the fact, DevTools closed or not
+    const stopWatch = startWidgetBlobWatch(doc, Observer, env.trace ?? defaultTrace); plugin.register(stopWatch);
     const hook = plugin.app?.workspace?.on('css-change', refresh); if (hook !== undefined) plugin.registerEvent?.(hook);
     plugin.register(() => follower.dispose('plugin unload'));
   } catch (e) { console.error('[forge-widget] theme follow could not be set up', e); }

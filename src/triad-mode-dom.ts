@@ -27,6 +27,7 @@ import {
 } from './scale-explorer-core.ts';
 import { diatonicChords } from './diatonic-chords-core.ts';
 import { TRIAD_LEGEND, TRIAD_ROLES, degreeOfStaffIndex, scaleStaffIndexes, triadOfDegree, triadReadout } from './triad-mode-core.ts';
+import { staffNeedsRedraw } from './staff-fit-core.ts';
 import type { ScaleExplorerDeps, ScaleExplorerHandle } from './scale-explorer-dom.ts';
 import { GUITAR_FRETS, INSTRUMENTS, INSTRUMENT_TUNINGS, neckInlays, positionsOf, type Instrument } from './guitar-core.ts';
 import { mountGuitar, neckHostsFor, type GuitarView } from './guitar-dom.ts';
@@ -336,6 +337,29 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
     });
   };
 
+  // 2026-12-06-1119: a staff is drawn again for the width its host has now when it was engraved for another (a host with no width at mount, a pane narrowed or widened since): once per host width, never for a host with no width.
+  const staffWatches: { disconnect(): void }[] = [];
+  const watchStaff = (host: HTMLElement | null, redraw: () => void): void => {
+    const RO = (doc.defaultView as (Window & { ResizeObserver?: new (cb: () => void) => { observe(t: Element): void; disconnect(): void } }) | null)?.ResizeObserver;
+    if (!host || !RO) return;
+    let tried = -1;
+    const watch = new RO(() => {
+      if (destroyed) return;
+      const width = host.clientWidth ?? 0;
+      const svg = host.querySelector('svg');
+      if (!svg || width === tried) return;
+      if (!staffNeedsRedraw(Number.parseFloat(svg.getAttribute('width') ?? ''), width)) return;
+      tried = width;
+      // not inside the observer's own delivery: emptying the host changes its size there and the browser reports "ResizeObserver loop completed with undelivered notifications" (measured in real Chrome)
+      const view = doc.defaultView;
+      if (view) view.setTimeout(() => { if (!destroyed) redraw(); }, 0); else redraw();
+    });
+    watch.observe(host);
+    staffWatches.push(watch);
+  };
+  watchStaff(scaleStaffHost, () => drawScaleStaff());
+  watchStaff(triadStaffHost, () => drawTriadStaff());
+
   /** The scale's keys are lightly tinted (every octave), the three triad keys are strong and the root is marked. */
   const markPiano = (): void => {
     if (!pianoHost) return;
@@ -472,6 +496,6 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
   return {
     state: () => ({ tonic, scale, degree }),
     stop,
-    destroy: () => { destroyed = true; unmountInstruments(); deps.sound.stop(); root.remove(); },
+    destroy: () => { destroyed = true; for (const w of staffWatches) w.disconnect(); unmountInstruments(); deps.sound.stop(); root.remove(); },
   };
 }

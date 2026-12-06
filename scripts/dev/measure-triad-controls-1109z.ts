@@ -6,6 +6,7 @@
 //   * no Play button and no chip; no `title` and no `aria-label` anywhere; the labels are the plain words;
 //   * a select's text is legible: contrast of its text colour against its own background is at least 4.5:1, in light AND dark (CONTROL: the dark select's text colour differs from the light one);
 //   * no page errors.
+// 2026-12-06-1119: every width is also measured with Obsidian's REAL pane padding (32 px each side of the note's text, `--file-margins`), not only the harness's 12 px: that is what clipped the Scale select in the real app at 328 px.
 // Writes shots/controls-1109z-*.png and controls-1109z-measurements.json; exits 1 when a verdict is false.
 //   OUT=<dir>/harness-scale-explorer.js EDITION=music ENTRY=entry-scale-explorer.ts node scripts/dev/browser/build.mjs      (app.css and plugin-styles.css = styles.css in <dir>)
 //   node scripts/dev/measure-triad-controls-1109z.ts <dir>
@@ -25,8 +26,9 @@ const SHAPES: Record<string, string> = {
 };
 const INSTRUMENTS = ['piano', 'guitar', 'mandolin', 'lute'];
 const WIDTHS = [328, 400, 500, 640, 800];
-const page = (w: number, theme: string) => `<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href="app.css"><link rel=stylesheet href="plugin-styles.css"><style>body{margin:0}</style></head><body class="${theme} mod-macos">
-<div class="markdown-source-view mod-cm6 is-live-preview" style="width:${w}px;padding:12px"><div class="cm-editor"><div class="cm-scroller"><div class="cm-content" id="content" style="width:${w - 24}px;min-width:${w - 24}px">
+const PADS = [12, 32, 64, 80];      // 2026-12-06-1119: the harness's padding, Obsidian's real one (the text column is the pane minus 2 x 32 px), and two NARROWER columns (200 and 168 px at a 328 px pane: the real app's column was narrower than the harness's, the Scale select clipped there); the narrow ones only at 328 and 400 px
+const page = (w: number, theme: string, pad = 12) => `<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href="app.css"><link rel=stylesheet href="plugin-styles.css"><style>body{margin:0}</style></head><body class="${theme} mod-macos">
+<div class="markdown-source-view mod-cm6 is-live-preview" style="width:${w}px;padding:${pad}px"><div class="cm-editor"><div class="cm-scroller"><div class="cm-content" id="content" style="width:${w - 2 * pad}px;min-width:${w - 2 * pad}px">
 ${Object.keys(SHAPES).map((id) => `<div class="cm-preview-code-block cm-embed-block markdown-rendered cm-lang-forge-scale" id="wrap-${id}" style="margin:10px 0"><div class="block-language-forge-scale" id="blk-${id}"></div></div>`).join('\n')}
 </div></div></div></div><script src="harness-scale-explorer.js"></script></body></html>`;
 
@@ -59,9 +61,11 @@ const READ = (id: string) => `(() => {
 const out: any = {}; const verdicts: Record<string, boolean> = {};
 const heights: Record<string, Record<number, number>> = {}; const fgColour: Record<string, string> = {};
 for (const theme of ['theme-light', 'theme-dark']) {
+ for (const pad of PADS) {
   for (const width of WIDTHS) {
-    const key = `${theme.replace('theme-', '')}-${width}`;
-    const p = await openPage({ dir: here, width: width + 40, height: 5200, pageHtml: page(width, theme), routes: {} });
+    if (pad >= 64 && width > 400) continue;
+    const key = `${theme.replace('theme-', '')}-${width}${pad === 12 ? '' : `-pad${pad}`}`;
+    const p = await openPage({ dir: here, width: width + 40, height: 5200, pageHtml: page(width, theme, pad), routes: {} });
     try {
       await sleep(500);
       for (const [id, src] of Object.entries(SHAPES)) await p.ev(`window.__mount(document.getElementById('blk-${id}'), ${JSON.stringify(src)})`);
@@ -85,7 +89,7 @@ for (const theme of ['theme-light', 'theme-dark']) {
           verdicts[`${tag}: no Play button, no chip, no title, no aria-label`] = x.plays === 0 && x.chips === 0 && x.titles === 0 && x.ariaLabels === 0;
           const worst = Math.min(...x.selects.map((s: any) => s.contrast));
           verdicts[`${tag}: select text is legible (worst contrast ${worst.toFixed(1)}:1, at least 4.5:1)`] = worst >= 4.5;
-          (heights[`${theme.replace('theme-', '')} ${id}/${inst}`] ??= {})[width] = Math.round(x.height);
+          (heights[`${theme.replace('theme-', '')} ${id}/${inst}${pad === 12 ? '' : ` pad${pad}`}`] ??= {})[width] = Math.round(x.height);
           if (inst === 'piano' && width === 640) fgColour[`${theme} ${id}`] = x.selects[0].fg;
           if ((width === 328 || width === 800) && (inst === 'piano' || inst === 'guitar')) {
             const y = await p.ev(`document.getElementById('wrap-${id}').getBoundingClientRect().top + scrollY - 8`);
@@ -97,6 +101,7 @@ for (const theme of ['theme-light', 'theme-dark']) {
       m.pageErrors = await p.ev('window.__pageErrors');
     } finally { await p.close?.(); }
   }
+ }
 }
 for (const id of Object.keys(SHAPES)) verdicts[`dark: ${id}'s select text follows the theme (light ${fgColour[`theme-light ${id}`]} / dark ${fgColour[`theme-dark ${id}`]})`] = fgColour[`theme-light ${id}`] !== fgColour[`theme-dark ${id}`];
 out.heights = heights; out.verdicts = verdicts;

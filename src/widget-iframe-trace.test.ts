@@ -34,8 +34,10 @@ test('blobId is the first 8 characters of the uuid of a blob URL (what the conso
 test('creating a widget iframe traces: the blob, the iframe attached (in the document or not), and its load; the labels name the caller; the widget\'s own content is never in a line', () => {
   const lines: string[] = []; const { parent, fire } = fakeDom();
   createSandboxedWidgetIframe(parent, '<p>SECRET-WIDGET-CONTENT</p>', '100px', { label: 'scales/resources/html/scale_player.html', trace: (l) => lines.push(l) });
-  assert.deepEqual(lines, ['[forge-widget] blob 720d0fb8 created for scales/resources/html/scale_player.html (28 chars)', '[forge-widget] iframe 720d0fb8 attached (in the document: true)']);
-  fire('load'); assert.equal(lines[2], '[forge-widget] iframe 720d0fb8 loaded');
+  // 2026-12-06-1119 (deliberate): every line names the frame (frame#N), there is a set-src line, and the load line says which blob the src names now
+  const n = /as frame#(\d+)$/.exec(lines[0])![1];
+  assert.deepEqual(lines, [`[forge-widget] blob 720d0fb8 created for scales/resources/html/scale_player.html (28 chars) as frame#${n}`, `[forge-widget] frame#${n} set-src 720d0fb8 (first load; in the document: false)`, `[forge-widget] iframe 720d0fb8 attached (in the document: true) as frame#${n}`]);
+  fire('load'); assert.equal(lines[3], `[forge-widget] iframe 720d0fb8 loaded (frame#${n}; its src names blob 720d0fb8, which is alive)`);
   for (const l of lines) assert.doesNotMatch(l, /SECRET-WIDGET-CONTENT|app:\/\/obsidian\.md/, 'no content, no full URL');
 });
 
@@ -43,7 +45,7 @@ test('an iframe attached to a parent that is NOT in the document yet says so (th
   const lines: string[] = []; const { iframe } = fakeDom();
   const parent: any = { ownerDocument: { createElement: () => iframe }, appendChild: (el: any) => el };           // does not connect
   createSandboxedWidgetIframe(parent, '<p>w</p>', '10px', { trace: (l) => lines.push(l) });
-  assert.match(lines[0], /for widget \(/); assert.equal(lines[1], '[forge-widget] iframe 720d0fb8 attached (in the document: false)');
+  assert.match(lines[0], /for widget \(/); assert.match(lines[2], /^\[forge-widget\] iframe 720d0fb8 attached \(in the document: false\) as frame#\d+$/);          // 2026-12-06-1119 (deliberate): the frame's number, and a set-src line before it
 });
 
 test('releasing a blob revokes it and traces who asked and whether the iframe was still in the document: the fact that tells a revoked-but-still-shown iframe from a clean release', () => {
