@@ -66,6 +66,22 @@ export const linesOnlyStack: StackPort = (original, list, cleanOf, wordsOf, ts) 
 };
 
 const cacheOf = (text: string): string | null => { const b = extractPhraseJsonBlock(text); return b.ok ? text.slice(b.contentStart, b.contentEnd) : null; };
+/**
+ * 2026-12-05-1114: the json cache check. Byte for byte (1111's rule), with ONE exception: a `mode` key whose value is the default `vote` (today's writer leaves it out) is taken out of the old cache and the new one before they are compared.
+ * Without such a key a difference of any kind (a value, a key, even whitespace) is still a difference. The note the migration writes carries the cache as today's writer writes it.
+ */
+const DEFAULT_MODE = 'vote';
+function sameCache(before: string, after: string): boolean {
+  const a = cacheOf(before), b = cacheOf(after);
+  if (a === b) return true;
+  if (a === null || b === null) return false;
+  let x: unknown, y: unknown;
+  try { x = JSON.parse(a); y = JSON.parse(b); } catch { return false; }
+  const plain = (o: unknown): o is Record<string, unknown> => typeof o === 'object' && o !== null && !Array.isArray(o);
+  if (!plain(x) || !plain(y) || (x.mode !== DEFAULT_MODE && y.mode !== DEFAULT_MODE)) return false;
+  const strip = (o: Record<string, unknown>): string => JSON.stringify(Object.fromEntries(Object.entries(o).filter(([k, v]) => !(k === 'mode' && v === DEFAULT_MODE))));
+  return strip(x) === strip(y);
+}
 const nameOf = (path: string): string => (path.split('/').pop() ?? path).replace(/\.md$/, '');
 const cleanOf = (raw: string): string => splitSaid(raw).line;
 const wordsOf = (raw: string): string => { const s = splitSaid(raw); return s.said !== null && s.said !== '' ? s.said : s.line; };
@@ -95,7 +111,7 @@ export function migrateNote(path: string, text: string, vault: GrammarVault, ts:
   const after = fromListView(v1, withKey(v1));
   // ---- the check: the music is the same, and the note reads as Forge wrote it ----
   if (extractPythonSection(after) !== extractPythonSection(text)) return plan('refused', 'its Python would change');
-  if (cacheOf(after) !== cacheOf(text)) return plan('refused', 'its json cache would change');
+  if (!sameCache(text, after)) return plan('refused', 'its json cache would change');
   if (!isListFormat2(after)) return plan('refused', 'it would not read as list_format: 2');
   const back = listOfNote(after, kind, vault).list;
   if (back.length !== clean.length || back.some((l, i) => l !== clean[i])) return plan('refused', 'its list would not read back as it is');
@@ -131,6 +147,7 @@ export function restorePlan(m: Manifest, current: (path: string) => string | nul
 
 // ---- the dry run's words ----
 const COUNT_WORDS: Record<Verdict, string> = { migrate: 'to migrate', 'skip-done': 'already migrated', 'skip-custom': 'custom (skipped)', 'skip-no-list': 'without a list (skipped)', refused: 'refused (left as they are)' };
+const countWords = (v: Verdict, n: number): string => (v === 'refused' && n === 1 ? 'refused (left as it is)' : COUNT_WORDS[v]);          // 2026-12-05-1114: "1 refused (left as it is)", "2 refused (left as they are)"
 const NOTE_WORDS: Record<Verdict, string> = { migrate: 'migrate', 'skip-done': 'already migrated', 'skip-custom': 'custom (skipped)', 'skip-no-list': 'without a list (skipped)', refused: 'refused (left as it is)' };
 export interface DryRun { title: string; lines: string[]; button: string | null }
 /** The dry run: the counts, each note's verdict, the skips by name, the backup path, and what was checked (`engine`: the music edition drew each phrase before and after). */
@@ -138,9 +155,9 @@ export function dryRunText(plans: readonly NotePlan[], backup: string, engine: b
   const n = (v: Verdict) => plans.filter((p) => p.verdict === v).length;
   const go = n('migrate');
   const lines = [
-    `${plans.length} list notes: ${(['migrate', 'skip-done', 'skip-custom', 'skip-no-list', 'refused'] as Verdict[]).map((v) => `${n(v)} ${COUNT_WORDS[v]}`).join(', ')}.`,
-    engine ? 'Checked for each note: its Python and its json cache stay byte for byte the same, and the engine drew each phrase before and after: the same Score (music21\'s random part ids aside) and the same bars.'
-      : 'Checked for each note: its Python and its json cache stay byte for byte the same. This edition has no engine, so no Score was drawn (the Score is made from the Python and the cache). The music edition also draws each phrase before and after.',
+    `${plans.length} list notes: ${(['migrate', 'skip-done', 'skip-custom', 'skip-no-list', 'refused'] as Verdict[]).map((v) => `${n(v)} ${countWords(v, n(v))}`).join(', ')}.`,
+    engine ? 'Checked for each note: its Python and its json cache stay byte for byte the same (apart from a default "mode": "vote", which is no longer written), and the engine drew each phrase before and after: the same Score (music21\'s random part ids aside) and the same bars.'
+      : 'Checked for each note: its Python and its json cache stay byte for byte the same (apart from a default "mode": "vote", which is no longer written). This edition has no engine, so no Score was drawn (the Score is made from the Python and the cache). The music edition also draws each phrase before and after.',
     `Before any note is written, each one is copied to ${backup}/<its path>, with manifest.json. "${RESTORE_COMMAND_NAME}" puts back every note that is still exactly what the migration wrote.`,
     ...plans.map((p) => `${p.path}: ${NOTE_WORDS[p.verdict]}: ${p.why}.`),
   ];

@@ -35,13 +35,13 @@ test('1111 the fixtures: all 86 files of the list folders of the three vaults (4
   assert.deepEqual(FOLDERS.map(per), [40, 36, 3, 7]);
 });
 
-test('1111 the verdicts over the 86 fixtures (counted): 51 to migrate, 33 without a list, 2 refused (phrase_011: today\'s writer would drop its cache\'s "mode": "vote"), and every one has its reason', () => {
+test('1111 the verdicts over the 86 fixtures (counted): 53 to migrate, 33 without a list, 0 refused, and every one has its reason (1114: phrase_011, once refused for its default "mode": "vote", migrates now: 51 / 33 / 2 before)', () => {
   const plans = FIXTURES.map((f) => ({ f, p: plan(f) }));
   const count = (v: string) => plans.filter((x) => x.p.verdict === v).length;
   assert.deepEqual({ migrate: count('migrate'), 'skip-no-list': count('skip-no-list'), refused: count('refused'), 'skip-custom': count('skip-custom'), 'skip-done': count('skip-done') },
-    { migrate: 51, 'skip-no-list': 33, refused: 2, 'skip-custom': 0, 'skip-done': 0 });
+    { migrate: 53, 'skip-no-list': 33, refused: 0, 'skip-custom': 0, 'skip-done': 0 });
   for (const { p } of plans) assert.notEqual(p.why, '', p.path);
-  assert.deepEqual(plans.filter((x) => x.p.verdict === 'refused').map((x) => `${x.f.vault}/${x.p.path}: ${x.p.why}`), ['music-playground/phrases/phrase_011.md: its json cache would change', 'music-sandbox/phrases/phrase_011.md: its json cache would change']);
+  assert.deepEqual(plans.filter((x) => x.p.verdict === 'refused').map((x) => `${x.f.vault}/${x.p.path}: ${x.p.why}`), []);
   const cache = cacheOf(fx('music-sandbox', 'phrases/phrase_011.md').text) as string;
   assert.match(cache, /"mode": "vote"/);          // the difference, as it is: the writer no longer writes the default mode
 });
@@ -54,7 +54,7 @@ test('1111 every migrated list note: Python and json cache byte-identical, list_
     const a = p.after as string;
     assert.ok(isListFormat2(a), f.path);
     assert.equal(extractPythonSection(a), extractPythonSection(f.text), `${f.vault}/${f.path}: Python`);
-    assert.equal(cacheOf(a), cacheOf(f.text), `${f.vault}/${f.path}: cache`);
+    assert.equal(cacheOf(a), f.path === 'phrases/phrase_011.md' ? (cacheOf(f.text) as string).replace(/,\n\s*"mode": "vote"/, '') : cacheOf(f.text), `${f.vault}/${f.path}: cache (1114: phrase_011 without its default mode, as the writer writes it)`);
     if (f.path.startsWith('bars/')) { bars++; assert.equal(a.replace(/^list_format: 2\r?\n/m, ''), f.text, `${f.path}: a bar only gets the key`); continue; }
     lists++;
     const kind = kindOf(f.path);
@@ -68,7 +68,7 @@ test('1111 every migrated list note: Python and json cache byte-identical, list_
     assert.ok(lineGroups(groups, clean).every((k) => k > 0), `${f.path}: every line has its group`);
     assert.doesNotMatch(a.slice(0, a.indexOf('\n---', 4)), /'\{"p":/, `${f.path}: the items lose p`);
   }
-  assert.equal(lists + bars, 51);
+  assert.equal(lists + bars, 53);
   assert.ok(lists >= 30 && bars >= 10, `${lists} list notes, ${bars} bars`);
 });
 
@@ -145,21 +145,21 @@ test('1111 lean: a note without groups migrates to the SAME text as the music ed
     assert.deepEqual([lean.verdict, lean.after], [music.verdict, music.after], `${f.vault}/${f.path}`);
     if (music.verdict === 'migrate') same++;
   }
-  assert.equal(same, 49);
+  assert.equal(same, 51);
 });
 
 test('1111 the dry run: the counts, what was checked (music: the engine drew each phrase; lean: Python and cache only, said so), the backup path, each note, the button "Migrate N notes"', () => {
   const plans = FIXTURES.filter((f) => f.vault === 'music-playground').map((f) => plan(f));
   const music = dryRunText(plans, '.forge/migration-2026-12-05', true), lean = dryRunText(plans, '.forge/migration-2026-12-05', false);
   assert.equal(music.title, MIGRATE_COMMAND_NAME);
-  assert.equal(music.lines[0], '28 list notes: 15 to migrate, 0 already migrated, 0 custom (skipped), 12 without a list (skipped), 1 refused (left as they are).');
+  assert.equal(music.lines[0], '28 list notes: 16 to migrate, 0 already migrated, 0 custom (skipped), 12 without a list (skipped), 0 refused (left as they are).');
   assert.match(music.lines[1], /the engine drew each phrase before and after/);
   assert.match(lean.lines[1], /This edition has no engine, so no Score was drawn/);
   assert.match(music.lines[2], /\.forge\/migration-2026-12-05\/<its path>, with manifest\.json/);
   assert.match(music.lines[2], new RegExp(RESTORE_COMMAND_NAME));
   assert.equal(music.lines.length, 3 + 28);
-  assert.equal(music.button, 'Migrate 15 notes');
-  assert.ok(music.lines.includes('phrases/phrase_011.md: refused (left as it is): its json cache would change.'), 'one refused note is "it", the count is "they"');
+  assert.equal(music.button, 'Migrate 16 notes');
+  assert.ok(music.lines.some((l) => l.startsWith('phrases/phrase_011.md: migrate: ')), '1114: phrase_011 is to migrate now');
   assert.equal(dryRunText([], 'x', true).button, null);
 });
 
@@ -202,7 +202,7 @@ test('1111 the runner: the dry run writes NOTHING; the run copies every note to 
   const dry = await planMigration(v.io);
   assert.deepEqual(v.writes, [], 'the dry run writes nothing');
   assert.equal(dry.backup, '.forge/migration-2026-12-05');
-  assert.equal(dry.dry.button, 'Migrate 15 notes');
+  assert.equal(dry.dry.button, 'Migrate 16 notes');
   const done = await runMigration(v.io, dry.plans, dry.backup);
   const go = dry.plans.filter((p) => p.verdict === 'migrate').map((p) => p.path);
   assert.deepEqual(done.written.sort(), [...go].sort());
@@ -239,7 +239,7 @@ test('1111 the runner\'s engine check (music edition): a phrase drawn differentl
   const { planMigration, runMigration } = await import('./list-migration.ts');
   const same = memoryVault('music-sandbox', 'same');
   const ok = await planMigration(same.io);
-  assert.equal(ok.plans.filter((p) => p.verdict === 'migrate').length, 18);
+  assert.equal(ok.plans.filter((p) => p.verdict === 'migrate').length, 19);
   assert.match(ok.dry.lines[1], /the engine drew each phrase/);
   const differ = memoryVault('music-sandbox', 'differ');
   const no = await planMigration(differ.io);
@@ -281,6 +281,6 @@ test('1111 the REAL engine: every migrated phrase of the three vaults draws the 
     }
   }
   console.log(`[1111] real engine: ${drawn} migrated phrases drawn before and after, the same; not drawn: ${notDrawn.length === 0 ? 'none' : notDrawn.join('; ')}`);
-  assert.equal(drawn, 29);
+  assert.equal(drawn, 31);
   assert.deepEqual(notDrawn.map((n) => n.split(':')[0]), ['music-playground/phrases/phrase_005.md']);          // broken in the vault already: "bar 5 asked for, but there is 1 bar", before AND after
 });
