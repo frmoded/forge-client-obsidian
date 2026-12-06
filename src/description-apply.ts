@@ -891,7 +891,7 @@ export function createDescriptionController(ports: DescriptionPorts): Descriptio
     if (isCustomNote(cur)) return { ok: false, message: CUSTOM_BANNER };
     const before = listOf(cur, family), stack = stackOf(path);
     const r = which === 'undo' ? stack.undo(before, () => groups.whole(cur, family)) : stack.redo(before);          // 2026-12-04-1107: with nothing in memory, the whole last group
-    if (r === null) return { ok: false, message: which === 'undo' ? 'There is no sentence to take back.' : 'There is no sentence to put back.' };
+    if (r === null) { say(path, { type: 'notice', message: `There is nothing to ${which}.` }); return { ok: false, message: which === 'undo' ? 'There is no sentence to take back.' : 'There is no sentence to put back.' }; }          // 2026-12-05-1113: the keyboard and the menu say it in the dialog, in the typed Undo and Redo's own words (they were silent)
     if ('held' in r) { const message = 'The note changed since the pop; there is nothing to take back here.'; say(path, { type: 'notice', message }); return { ok: false, message }; }          // 2026-11-27-1050
     if ('snapshot' in r && r.snapshot !== undefined) return stepSnapshot(path, which, r.snapshot, cur);                      // 2026-11-22-1016: a script action: the whole note is written back
     if ('copy' in r && r.copy !== undefined) return takeCopyBack(path, r.copy);                              // 2026-11-19-0992a: the newest thing was a COPY: the list is untouched, the phrase is not written

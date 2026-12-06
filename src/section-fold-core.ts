@@ -14,6 +14,12 @@ export function sectionsRequest(data: unknown): number | null {
   return i;
 }
 
+/** 2026-12-05-1113: the strip's question at its start, exactly `{ sectionAsk: true }` (a neutral key, like `openSection`). */
+export function sectionAsk(data: unknown): boolean {
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) return false;
+  return Object.keys(data).length === 1 && (data as { sectionAsk?: unknown }).sectionAsk === true;
+}
+
 export interface HeadingLike { level: number; position: { start: { line: number } } }
 /** The start lines of the level-2 headings, in order. */
 export function sectionStarts(headings: readonly HeadingLike[] | null | undefined, level = 2): number[] {
@@ -28,15 +34,46 @@ export function foldInfoFor(starts: readonly number[], open: number, lineCount: 
   return { folds, lines: lineCount };
 }
 
-export interface FoldTarget { text: string; headings: readonly HeadingLike[] | null | undefined; mode: { applyFoldInfo?: unknown } | null | undefined }
-export type SectionsOutcome = 'folded' | 'ignored' | 'no-target' | 'no-section' | 'no-api';
+/** The ONE section a fold info leaves open (the section whose heading line is not the start of a fold), or null: nothing folded, everything folded, or more than one open means there is no single answer. */
+export function openSectionOf(starts: readonly number[], info: FoldInfo | null | undefined): number | null {
+  if (typeof info !== 'object' || info === null || !Array.isArray(info.folds) || starts.length === 0) return null;
+  const folded = new Set(info.folds.map((f) => f?.from));
+  const open = starts.flatMap((from, k) => (folded.has(from) ? [] : [k]));
+  return open.length === 1 && folded.size > 0 ? open[0] : null;
+}
+
+export interface FoldTarget { text: string; headings: readonly HeadingLike[] | null | undefined; mode: { applyFoldInfo?: unknown; getFoldInfo?: unknown } | null | undefined }
+export type SectionsOutcome = 'folded' | 'ignored' | 'no-target' | 'no-section' | 'no-api' | 'answered' | 'nothing-open';
 export interface SectionFolder { onMessage(ev: { data: unknown; source: unknown }): SectionsOutcome }
 
-export function createSectionFolder<F extends { contentWindow: unknown }>(o: { frames(): Iterable<F>; targetOf(frame: F): FoldTarget | null; trace?: SectionsTrace }): SectionFolder {
+/** The strip's reply goes to the frame that asked and to no other; an opaque-origin frame can only be reached with `*`. */
+const tell = (win: unknown, msg: unknown): void => { try { (win as { postMessage?(m: unknown, to: string): void }).postMessage?.(msg, '*'); } catch { /* the frame is gone */ } };
+/** After the note draws, Obsidian restores the folds a moment later: the answer is sent again at these delays, each time from the state then. */
+const ANSWER_AGAIN_MS = [400, 1200];
+
+export function createSectionFolder<F extends { contentWindow: unknown }>(o: { frames(): Iterable<F>; targetOf(frame: F): FoldTarget | null; trace?: SectionsTrace; later?: (fn: () => void, ms: number) => void }): SectionFolder {
   const trace = o.trace ?? defaultTrace;
+  const later = o.later ?? ((fn: () => void, ms: number) => { if (typeof window !== 'undefined') window.setTimeout(fn, ms); });
+  /** The open section of the note this frame sits in, from the view's fold state; null when it cannot be told. */
+  const openNow = (frame: F): number | 'no-target' | 'no-api' | null => {
+    const target = o.targetOf(frame); if (target === null) return 'no-target';
+    const get = target.mode?.getFoldInfo; if (typeof get !== 'function') return 'no-api';
+    try { return openSectionOf(sectionStarts(target.headings), get.call(target.mode) as FoldInfo); } catch { return null; }
+  };
   return {
     onMessage: (ev) => {
-      const open = sectionsRequest(ev.data); if (open === null || ev.source === null || ev.source === undefined) return 'ignored';
+      if (ev.source === null || ev.source === undefined) return 'ignored';
+      if (sectionAsk(ev.data)) {
+        let asker: F | undefined; for (const f of o.frames()) if (f.contentWindow === ev.source) { asker = f; break; }
+        if (asker === undefined) return 'ignored';
+        const frame = asker, first = openNow(frame);
+        if (first === 'no-target' || first === 'no-api') return first;
+        const send = (): void => { const i = openNow(frame); if (typeof i === 'number') tell(frame.contentWindow, { sectionOpen: i }); };
+        for (const ms of ANSWER_AGAIN_MS) later(send, ms);
+        if (first === null) { trace('[forge-sections] ask: no single section is open; nothing said'); return 'nothing-open'; }
+        tell(frame.contentWindow, { sectionOpen: first }); trace(`[forge-sections] ask: section ${first} is open`); return 'answered';
+      }
+      const open = sectionsRequest(ev.data); if (open === null) return 'ignored';
       let frame: F | undefined; for (const f of o.frames()) if (f.contentWindow === ev.source) { frame = f; break; }
       if (frame === undefined) return 'ignored';
       const target = o.targetOf(frame); if (target === null) return 'no-target';
@@ -50,7 +87,7 @@ export function createSectionFolder<F extends { contentWindow: unknown }>(o: { f
   };
 }
 
-interface LeafLike { view?: { getViewType?(): string; containerEl?: { contains(el: unknown): boolean }; data?: unknown; file?: unknown; currentMode?: { applyFoldInfo?: unknown } | null } }
+interface LeafLike { view?: { getViewType?(): string; containerEl?: { contains(el: unknown): boolean }; data?: unknown; file?: unknown; currentMode?: { applyFoldInfo?: unknown; getFoldInfo?: unknown } | null } }
 /**
  * The plugin's folder: one `message` listener on the window (removed on unload); the frames are the embeds the renderer built (`iframe.forge-html-embed-iframe`); a frame's note is the markdown leaf whose view contains it, its headings from
  * the metadata cache, its text from the view. Every step is guarded: a host without a workspace still gets an idle listener.

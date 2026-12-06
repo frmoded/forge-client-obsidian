@@ -117,13 +117,20 @@
   }
   // What the strip asks of its note: exactly this shape (the host checks it, and that it comes from this frame).
   function tlMessage(i) { return { openSection: i }; }
+  // 2026-12-05-1113: what the strip asks at its start (which section does the note show?) and the one answer it takes back: exactly { sectionOpen: i } with i a date of this strip.
+  function tlAsk() { return { sectionAsk: true }; }
+  function tlAnswer(data, count) {
+    if (!data || typeof data !== "object" || Array.isArray(data) || Object.keys(data).length !== 1) return null;
+    var i = data.sectionOpen; return typeof i === "number" && i % 1 === 0 && i >= 0 && i < count ? i : null;
+  }
   // ==== timeline core END ============================================================================================================================
   var list = document.getElementById("strip"), buttons = [];
   function el(tag, cls, text, parent) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; parent.appendChild(e); return e; }
-  function choose(i, focus) {
+  function choose(i, focus, quiet) {
     for (var k = 0; k < buttons.length; k++) { buttons[k].setAttribute("aria-pressed", k === i ? "true" : "false"); buttons[k].setAttribute("tabindex", k === i ? "0" : "-1"); }
     if (focus) buttons[i].focus();
     if (buttons[i].scrollIntoView) buttons[i].scrollIntoView({ inline: "center", block: "nearest" });
+    if (quiet) return;          // the note told us which section it shows: nothing to ask of it
     try { parent.postMessage(tlMessage(i), "*"); } catch (e) { /* no parent: the strip still works */ }
   }
   TL_NODES.forEach(function (n, i) {
@@ -140,6 +147,12 @@
     if (i === TL_GAP_AFTER) el("span", "", "gap in time", el("li", "gap", "", list));
   });
   // The first state chooses nothing: the note shows every section until a date is tapped (1084: first state folds nothing).
+  // 1113: unless the note already shows one section (it was redrawn or reopened): it says which, and that date is chosen without asking the note to fold again.
+  window.addEventListener("message", function (e) {
+    if (e.source !== parent) return;
+    var i = tlAnswer(e.data, buttons.length); if (i !== null) choose(i, false, true);
+  });
+  try { parent.postMessage(tlAsk(), "*"); } catch (e) { /* no parent: the strip still works */ }
 })();
 </script>
 <style>

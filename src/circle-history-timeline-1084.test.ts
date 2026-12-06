@@ -52,14 +52,14 @@ test('ten dates on one strip, each a button whose visible text is its date and n
   for (const [, , line] of [['', '', 'Twelve pure fifths overshoot'], ['', '', 'Hexachords on C, F and G']]) assert.ok(!g.h.includes(line), `${line}: the note's text is not in the widget`);
 });
 
-test('the first state chooses nothing and posts nothing; the first date is the one Tab reaches', () => {
-  const g = open(); assert.deepEqual([g.pressed(), g.tab(), g.plain()], [[], [0], []]);
+test('the first state chooses nothing and posts only the question which section the note shows (1113); the first date is the one Tab reaches', () => {
+  const g = open(); assert.deepEqual([g.pressed(), g.tab(), g.plain()], [[], [0], [{ sectionAsk: true }]]);
 });
 
 test('a tap chooses that date, centres it and asks the note to open its section; another tap moves the choice; the same tap asks again', () => {
   const g = open(); g.click(6);
-  assert.deepEqual([g.pressed(), g.tab(), g.plain(), g.centred], [[6], [6], [{ openSection: 6 }], ['node-6:center']]);
-  g.click(0); g.click(0); assert.deepEqual(g.pressed(), [0]); assert.deepEqual(g.plain().slice(1), [{ openSection: 0 }, { openSection: 0 }]);
+  assert.deepEqual([g.pressed(), g.tab(), g.plain(), g.centred], [[6], [6], [{ sectionAsk: true }, { openSection: 6 }], ['node-6:center']]);
+  g.click(0); g.click(0); assert.deepEqual(g.pressed(), [0]); assert.deepEqual(g.plain().slice(2), [{ openSection: 0 }, { openSection: 0 }]);
 });
 
 test('ArrowRight / ArrowLeft move and choose (stopping at the ends), Home and End jump; each posts the section; other keys are left alone', () => {
@@ -68,7 +68,7 @@ test('ArrowRight / ArrowLeft move and choose (stopping at the ends), Home and En
   assert.equal(g.key('End'), true); assert.deepEqual([g.focused(), g.pressed()], [9, [9]]); assert.equal(g.key('ArrowRight'), true); assert.deepEqual(g.pressed(), [9]);
   assert.equal(g.key('Home'), true); assert.deepEqual([g.focused(), g.pressed()], [0, [0]]); assert.equal(g.key('ArrowLeft'), true); assert.deepEqual(g.pressed(), [0]);
   assert.equal(g.key('ArrowDown'), false); assert.equal(g.key('Tab'), false); assert.equal(g.key('a'), false);
-  assert.deepEqual(g.posted.map((p: any) => p.openSection), [1, 9, 9, 0, 0]);
+  assert.deepEqual(g.posted.slice(1).map((p: any) => p.openSection), [1, 9, 9, 0, 0]);
 });
 
 test('no tooltip, no typed field, no hover rule, the pressed fill only on the ring; one dark block (the 1081 path); the caption is inside', () => {

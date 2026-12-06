@@ -27,4 +27,5 @@ export function drawPrompts(panel: HTMLElement, card: HTMLElement, groups: reado
     row.append(span('n', String(i + 1)), span('words', g.p === '' ? '(no words)' : g.p), span('count', `${g.n} line${g.n === 1 ? '' : 's'}`), pop);
     el!.appendChild(row);
   });
+  el.scrollTop = el.scrollHeight;          // 2026-12-05-1113: the newest prompt is the LAST row: after a push, a pop or a redo it is in view without a manual scroll (a redraw with the same rows returned above and leaves the person's own scroll)
 }

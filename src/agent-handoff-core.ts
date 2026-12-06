@@ -1,6 +1,7 @@
 // 2026-11-30-1071 (prompt stack, stage 6 C1; driver 2026-11-30: option D) - YOUR OWN AGENT SUGGESTS LINES (no `obsidian` import). `Ask my own agent` writes the composer's sentence and the note's state to `<vault>/.forge/agent/request.json`: the
 // script request the service would get, never a key or a token. The person's own agent writes `answer.json`. `Preview my agent's answer` reads it, and the composer previews it by today's path: nothing is written to the note before the person's Enter.
 // The answer is untrusted: the same size cap, character filter and grammar check as a service reply, ALL OR NOTHING (one refused line refuses it), and it is refused when the note's lines or bar count changed since the question. What became of it goes to `result.json`.
+// 2026-12-05-1113 (item 3, CCQA): how a refusal is worded. A refusal of ONE LINE of the answer is prefixed "Your agent's answer was refused: " (or, said of the whole answer, "..., nothing of it was used. "); a refusal of the FILE (wrong request id, too large, not JSON, stale) is the plain `SAID.*` sentence with no prefix (pinned in agent-handoff-1071.test.ts). `result.json` is `{ v: 1, request_id, outcome, why }`.
 /** 2026-11-19-0997: this module is the LIST MODEL's (music-composer code, reached only through src/list-model-selected.ts). */
 export const LIST_MODEL_SENTINEL_AGENT_HANDOFF_CORE = 'forge-list-model-core:agent-handoff-core';
 import { drawnBarNames } from './did-you-mean-core.ts';
