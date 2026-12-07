@@ -10,7 +10,7 @@ Thirds come in two sizes, and that's the whole secret. A **major third** is 4 ha
 - **Diminished**: two minor thirds. 3 + 3. C, E♭, G♭.
 - **Augmented**: two major thirds. 4 + 4. C, E, G♯.
 
-So where does augmented come from? Not from a major scale. Harmonic minor has one, and so does ascending melodic minor, on the 3rd note: in A harmonic minor (A B C D E F G♯), start counting on the 3rd note and you get C, E, G♯, a major third and then another major third. Try it in the widget of [[where do we start counting (roman numerals)]]: Note A, Scale Harmonic minor, start counting at the 3rd note.
+So where does augmented come from? Not from a major scale. Harmonic minor has one, and so does ascending melodic minor, on the 3rd note: in A harmonic minor (A B C D E F G♯), start counting on the 3rd note and you get C, E, G♯, a major third and then another major third. Try it in the widget of [[building a triad]]: Note A, Scale Harmonic minor, start counting at the 3rd note.
 
 Now look at the outside edge, root to fifth. Major and minor both add up to 7 half steps: a perfect fifth, the sturdy frame. Diminished squeezes the frame to 6. Augmented stretches it to 8. So the fifth is the frame and the third is the mood. Major and minor share the frame and differ by one note, E against E♭, a single half step. That one half step is the difference between a wedding and a funeral, give or take.
 
@@ -36,6 +36,8 @@ triads/resources/html/triad_build_a_triad.html
 467
 ```
 
+You can build all four now. Next, play them by ear in [[hearing triads]].
+
 <div style="
   display:flex;
   justify-content:space-between;
@@ -47,7 +49,7 @@ triads/resources/html/triad_build_a_triad.html
   padding:6px 2px;
   margin:10px 0;
 ">
-<span>&larr; <a class="internal-link" data-href="triads of a key" href="triads of a key" style="color:#1963D1;">triads of a key</a></span>
+<span>&larr; <a class="internal-link" data-href="building a triad" href="building a triad" style="color:#1963D1;">building a triad</a></span>
 <span>&uarr; <a class="internal-link" data-href="Triads" href="Triads" style="color:#1963D1;">Triads</a></span>
-<span><a class="internal-link" data-href="names and numbers" href="names and numbers" style="color:#1963D1;">names and numbers</a> &rarr;</span>
+<span><a class="internal-link" data-href="hearing triads" href="hearing triads" style="color:#1963D1;">hearing triads</a> &rarr;</span>
 </div>

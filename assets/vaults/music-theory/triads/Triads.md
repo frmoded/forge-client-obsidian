@@ -1,16 +1,14 @@
 ---
-description: "A first look at triads: how three stacked notes make a chord, the four kinds, the seven triads of a key, their names, and how they sound."
+description: "A first look at triads: how three stacked notes make a chord, where to start counting, the four kinds, how they sound, and the seven triads of a key with their names."
 ---
 The circle chapter mentions I, IV and V as if everybody already knew what they meant (see [[using the circle of fifths]] and [[Circle of fifths]]). Time to pay that off. Those are triads: three notes, stacked in thirds, pulled straight out of a scale you already know. They're the bricks most of the music you've heard is built from, and they're simpler than their reputation.
 
-This chapter builds them from scratch, sorts them into four kinds, finds the seven that live in every major key, gives them their names, and then makes your ears do the work.
+This chapter builds them from scratch and shows you where to start counting, sorts them into four kinds, makes your ears do the work, and ends with the seven that live in every major key, names and all.
 
-1. [[stacking thirds]] — root, third, fifth: a triad is a scale with every other note skipped.
-2. [[where do we start counting (roman numerals)]] — same key, start on a different note, get a different triad.
-3. [[triads of a key]] — a triad on every note of C major: three major, three minor, one oddball.
-4. [[four kinds of triad]] — major, minor, diminished, augmented, told by the sizes of two thirds.
-5. [[names and numbers]] — chord symbols, Roman numerals, and why I, IV and V get top billing.
-6. [[hearing triads]] — what each kind sounds like, and a short round of play.
+1. [[building a triad]] — a triad is the 1st, 3rd and 5th notes of a scale; pick where to start counting.
+2. [[the four kinds of triad]] — major, minor, diminished, augmented, told by two thirds.
+3. [[hearing triads]] — what each kind sounds like, and a round of play.
+4. [[triads in a key]] — the seven triads of a major key, their names, and why I, IV and V get top billing.
 
 <div style="
   display:flex;

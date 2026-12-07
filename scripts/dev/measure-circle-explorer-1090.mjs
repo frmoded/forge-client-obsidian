@@ -14,7 +14,7 @@ const VAULT = arg('--vault', path.join(os.homedir(), 'projects/music-theory')).r
 const OUT = arg('--out', path.join(os.homedir(), '.forge-mem-evidence/measure/circle-explorer-1090')).replace(/^~/, os.homedir());
 fs.mkdirSync(OUT, { recursive: true });
 const FILE = 'circle_of_fifths/resources/html/circle_of_fifths.html';
-const EMBEDS = { 'circle_of_fifths/fun with the fifths': 674, 'triads/names and numbers': 674 };
+const EMBEDS = { 'circle_of_fifths/fun with the fifths': 674, 'triads/triads in a key': 746 };
 const INSTRUMENT = `<script>(function () {
   var A = window.AudioContext;
   window.AudioContext = class extends A { createOscillator() { var o = super.createOscillator(), s = o.start.bind(o); o.start = function (t) { parent.postMessage({ hz: o.frequency.value }, '*'); return s(t); }; return o; } };

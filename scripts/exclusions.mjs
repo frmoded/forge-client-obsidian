@@ -17,6 +17,9 @@
 //   - `_v2_spike*` — V2-spike-note convention (drain v0.2.164)
 //   - `_scratch*` — 2026-07-28 arc addition
 //   - `_P*.md`   — `_P.md`, `_P1.md`, etc. driver placeholder pattern
+// - `*_bu.md` — a note whose name ends in `_bu` is a temporary BACKUP the driver asked the wizard to keep next to a rewritten note
+//   (2026-12-07-1125: `triads/Triads_bu.md` ...). It lives in the vault repo (and is pushed with it) but is never mirrored into the bundle,
+//   so it is not in the lean read-only list, the release zip or any cohort vault, and it never makes `bundle-lag` red.
 
 // Names that must never be mirrored into the bundle. Local-development
 // artefacts (VCS, editor state, runtime caches) that don't belong in the
@@ -48,5 +51,6 @@ export function isExcludedName(name) {
   if (name.startsWith("_v2_spike")) return true;
   if (name.startsWith("_scratch")) return true;
   if (/^_P[^/]*\.md$/i.test(name)) return true;
+  if (/_bu\.md$/.test(name)) return true;          // 2026-12-07-1125: the wizard's temporary backups
   return false;
 }

@@ -29,7 +29,7 @@ Then the listening task. Three rounds, no peeking until you've said your answer 
 2. Press Run on [[chord_progression]] with `key_name="C"`, `mode_name="major"` and `progression=["I", "vi", "IV", "V"]`. For each of the four chords, say major or minor.
 3. Run it again with `progression=["ii", "V", "I"]`. Three chords, same question.
 
-Answers: round 2 is major, minor, major, major. Round 3 is minor, major, major. Got them? You just heard the [[triads of a key]] pattern doing real work. The progression in round 2 alone has carried a frankly embarrassing number of pop songs.
+Answers: round 2 is major, minor, major, major. Round 3 is minor, major, major. Got them? Why those chords come out major or minor in the first place is the next note, [[triads in a key]]. The progression in round 2 alone has carried a frankly embarrassing number of pop songs.
 
 Missed one? Don't sweat it. Run it again and sing the middle note of each chord. If you can sing it, you can hear it.
 
@@ -46,6 +46,7 @@ Where next: flip the notes of a triad with [[inversion]], add a fourth note with
   padding:6px 2px;
   margin:10px 0;
 ">
-<span>&larr; <a class="internal-link" data-href="names and numbers" href="names and numbers" style="color:#1963D1;">names and numbers</a></span>
+<span>&larr; <a class="internal-link" data-href="the four kinds of triad" href="the four kinds of triad" style="color:#1963D1;">the four kinds of triad</a></span>
 <span>&uarr; <a class="internal-link" data-href="Triads" href="Triads" style="color:#1963D1;">Triads</a></span>
+<span><a class="internal-link" data-href="triads in a key" href="triads in a key" style="color:#1963D1;">triads in a key</a> &rarr;</span>
 </div>

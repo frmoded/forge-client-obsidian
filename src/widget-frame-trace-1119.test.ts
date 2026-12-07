@@ -78,7 +78,7 @@ function realDom() {
 function watched(lines: string[]) {
   const { win, doc, tick } = realDom();
   const registered: Array<() => void> = [];
-  startWidgetThemeFollow({ register: (cb) => { registered.push(cb); } }, { doc, Observer: win.MutationObserver, trace: (l) => { if (!/^\[forge-widget\] spy: /.test(l)) lines.push(l); } });          // 1120: the src spy's lines (widget-src-spy-1120.test.ts) are not the watch's
+  startWidgetThemeFollow({ register: (cb) => { registered.push(cb); } }, { doc, Observer: win.MutationObserver, trace: (l) => lines.push(l) });
   return { win, doc, tick, registered };
 }
 

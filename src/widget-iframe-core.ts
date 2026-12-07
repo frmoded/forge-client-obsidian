@@ -157,43 +157,6 @@ export function startWidgetBlobWatch(doc: Document | undefined, Observer: typeof
   return () => observer.disconnect();
 }
 
-/**
- * 2026-12-07-1120: WHO touches a widget frame's `src`. CCQA's trace of one theme toggle shows six `Not allowed to load local resource: blob:app://obsidian.md/<id>` for blobs the trace calls alive (3, 2 and 1 for the three rebuilt frames, none with DevTools open), and in real
- * Chrome (scripts/dev/measure-blob-second-requester-1120.ts) every rebuilt blob is asked for exactly once. The one thing JavaScript can still show is a second TOUCH of an iframe whose src is a blob: a `src` assignment, `setAttribute('src', ...)`, `cloneNode` of a frame,
- * `appendChild` / `insertBefore` of one. Each is said once, with the first frames of the caller's stack, so a touch by anything but this plugin's own set-src / attach lines names its author; no extra touch means the second request is made inside Chromium/Electron. Nothing
- * is changed: every original runs with its own arguments and result, and `stop` puts each one back (and leaves alone any that someone else has wrapped since). Only the main window's prototypes are patched.
- */
-type SpyProto = Record<string, unknown>;
-type SpyWindow = { HTMLIFrameElement?: { prototype: object }; Element?: { prototype: object }; Node?: { prototype: object } };
-export function startWidgetSrcSpy(win: SpyWindow | undefined, trace: WidgetTrace): () => void {
-  const undo: Array<() => void> = []; const stop = (): void => { for (const u of undo.splice(0)) { try { u(); } catch { /* nothing to put back */ } } };
-  if (!win) return stop;
-  const callerOf = (stack: string | undefined): string => String(stack ?? '').split('\n').map((l) => l.trim()).filter((l) => l.startsWith('at ')).slice(2, 6)
-    .map((l) => l.slice(3).replace(/(\()?(?:[a-z-]+:\/\/)?[^()\s]*?([^/()\s]+\/[^/()\s]+:\d+:\d+)\)?$/, (_m, open: string | undefined, tail: string) => (open ? `(${tail})` : tail))).join(' < ') || 'an unknown caller';
-  const blobSrc = (el: unknown): string | null => { const e = el as { tagName?: unknown; getAttribute?: (k: string) => string | null } | null; if (!e || e.tagName !== 'IFRAME' || typeof e.getAttribute !== 'function') return null; const src = e.getAttribute('src') ?? ''; return src.startsWith('blob:') ? src : null; };
-  const whoIs = (el: object): string => { const n = frameNumbers.get(el); if (n !== undefined) return `frame#${n}`; const copied = (el as { getAttribute?: (k: string) => string | null }).getAttribute?.('data-forge-frame'); return copied ? `a copy of frame#${copied}` : 'an untracked iframe'; };
-  const say = (what: string, el: object, src: string, stack: string | undefined): void => { try { const named = blobId(src); const gone = revokedAt.get(named); trace(`[forge-widget] spy: ${what} ${whoIs(el)}: blob ${named}, ${gone === undefined ? 'which is alive' : `which was REVOKED ${Date.now() - gone} ms ago`}; by ${callerOf(stack)}`); } catch { /* the spy never breaks the page */ } };
-  const stackNow = (): string | undefined => new Error().stack;
-  const wrap = (proto: SpyProto | undefined, name: string, make: (orig: (...a: unknown[]) => unknown) => (this: object, ...a: unknown[]) => unknown): void => {
-    const orig = proto?.[name]; if (!proto || typeof orig !== 'function') return;
-    const wrapper = make(orig as (...a: unknown[]) => unknown); proto[name] = wrapper; undo.push(() => { if (proto[name] === wrapper) proto[name] = orig; });
-  };
-  try {
-    const iframeProto = win.HTMLIFrameElement?.prototype as SpyProto | undefined; const d = iframeProto ? Object.getOwnPropertyDescriptor(iframeProto, 'src') : undefined;
-    if (iframeProto && d?.set && d.configurable) {
-      const set = function (this: object, v: unknown): void { if (typeof v === 'string' && v.startsWith('blob:')) say('src property set on', this, v, stackNow()); d.set?.call(this, v); };
-      Object.defineProperty(iframeProto, 'src', { ...d, set }); undo.push(() => { if (Object.getOwnPropertyDescriptor(iframeProto, 'src')?.set === set) Object.defineProperty(iframeProto, 'src', d); });
-    }
-    wrap(win.Element?.prototype as SpyProto | undefined, 'setAttribute', (orig) => function (this: object, ...a: unknown[]) {
-      const [k, v] = a; if ((this as { tagName?: unknown }).tagName === 'IFRAME' && typeof k === 'string' && k.toLowerCase() === 'src' && typeof v === 'string' && v.startsWith('blob:')) say('setAttribute("src") on', this, v, stackNow());
-      return orig.apply(this, a) as unknown;
-    });
-    wrap(win.Node?.prototype as SpyProto | undefined, 'cloneNode', (orig) => function (this: object, ...a: unknown[]) { const src = blobSrc(this); if (src !== null) say('cloneNode of', this, src, stackNow()); return orig.apply(this, a) as unknown; });
-    for (const name of ['appendChild', 'insertBefore']) wrap(win.Node?.prototype as SpyProto | undefined, name, (orig) => function (this: object, ...a: unknown[]) { const src = blobSrc(a[0]); if (src !== null) say(`${name} of`, a[0] as object, src, stackNow()); return orig.apply(this, a) as unknown; });
-  } catch (e) { stop(); console.error('[forge-widget] the src spy could not be set up', e); }
-  return stop;
-}
-
 /** Obsidian's own theme is the `theme-dark` class on `body` (it never sets Electron's themeSource, so the frame's `prefers-color-scheme` follows the OS: see widget-theme-1081.test.ts). */
 export const appIsDark = (doc: { body?: { classList: { contains(c: string): boolean } } | null } | undefined = typeof document === 'undefined' ? undefined : document): boolean => doc?.body?.classList.contains('theme-dark') === true;
 
@@ -212,7 +175,6 @@ export function startWidgetThemeFollow(
     if (Observer && doc?.body) { const observer = new Observer(refresh); observer.observe(doc.body, { attributes: true, attributeFilter: ['class'] }); plugin.register(() => observer.disconnect()); }
     if (doc?.defaultView) (doc.defaultView as unknown as { __forgeWidgetTrace?: string[] }).__forgeWidgetTrace = traceRing;          // 2026-12-06-1119: readable after the fact, DevTools closed or not
     const stopWatch = startWidgetBlobWatch(doc, Observer, env.trace ?? defaultTrace); plugin.register(stopWatch);
-    plugin.register(startWidgetSrcSpy(doc?.defaultView ?? undefined, env.trace ?? defaultTrace));          // 2026-12-07-1120: who else touches a blob frame's src
     const hook = plugin.app?.workspace?.on('css-change', refresh); if (hook !== undefined) plugin.registerEvent?.(hook);
     plugin.register(() => follower.dispose('plugin unload'));
   } catch (e) { console.error('[forge-widget] theme follow could not be set up', e); }
