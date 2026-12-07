@@ -26,7 +26,7 @@ import {
   type ScaleType,
 } from './scale-explorer-core.ts';
 import { diatonicChords } from './diatonic-chords-core.ts';
-import { TRIAD_LEGEND, TRIAD_ROLES, degreeOfStaffIndex, scaleStaffIndexes, triadOfDegree, triadReadout } from './triad-mode-core.ts';
+import { DEGREE_WORDS, TRIAD_LEGEND, TRIAD_ROLES, degreeOfStaffIndex, degreeOptionLabels, scaleStaffIndexes, triadOfDegree, triadReadout } from './triad-mode-core.ts';
 import { staffNeedsRedraw } from './staff-fit-core.ts';
 import type { ScaleExplorerDeps, ScaleExplorerHandle } from './scale-explorer-dom.ts';
 import { GUITAR_FRETS, INSTRUMENTS, INSTRUMENT_TUNINGS, neckInlays, positionsOf, type Instrument } from './guitar-core.ts';
@@ -43,7 +43,6 @@ const PLAYS: readonly { mode: PlayMode | 'scale'; label: string }[] = [
 ];
 
 /** 2026-12-05-1109z: the words of the list form's selects. */
-const DEGREE_WORDS = ['1st note', '2nd note', '3rd note', '4th note', '5th note', '6th note', '7th note'] as const;
 const INSTRUMENT_WORDS: Readonly<Record<'piano' | Instrument, string>> = { piano: 'Piano', guitar: 'Guitar', mandolin: 'Mandolin', lute: 'Lute' };
 
 export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, deps: ScaleExplorerDeps): ScaleExplorerHandle {
@@ -382,6 +381,10 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
     root.setAttribute('data-degree', String(degree));
     caption.textContent = `${tonic} ${SCALE_TYPE_LABELS[scale]}: ${scaleNotes(tonic, scale, options.octave).map((n) => n.name.replace(/\d+$/, '')).join(' ')}`;
     readout.textContent = triadReadout(t, tonic, scale, numerals);
+    if (degreeSelect) {          // 2026-12-07-1123: "Start counting at" says the numeral of each start in THIS key ("I · 1st note"), so a new Note or Scale rewrites the seven labels (the values and the pick stay)
+      const labels = degreeOptionLabels(tonic, scale, numerals);
+      Array.from(degreeSelect.options).forEach((o, i) => { if (o.textContent !== labels[i]) o.textContent = labels[i]; });
+    }
   };
 
   /** A change of the pick: everything that shows the triad, but not the scale staff's engraving (that follows the key only). */

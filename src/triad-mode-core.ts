@@ -69,3 +69,14 @@ export function scaleStaffIndexes(degree: number): [number, number, number] {
 
 /** The degree a clicked notehead of the scale staff picks: its index 0..7 (the octave note, index 7, is degree 1 again). */
 export const degreeOfStaffIndex = (index: number): number => wrap7(index + 1);
+
+/** The count words of the "Start counting at" select (1109z). */
+export const DEGREE_WORDS = ['1st note', '2nd note', '3rd note', '4th note', '5th note', '6th note', '7th note'] as const;
+
+/**
+ * 2026-12-07-1123: the options of "Start counting at" (7, one per degree). With `numerals` on each says the Roman numeral of the triad that starting there gives in THIS key, then the count: "I · 1st note", "ii° · 2nd note", "III+ · 3rd note"
+ * (the numerals are `triadOfDegree`'s own: capital major, small minor, ° diminished, + augmented); with `numerals: no` the plain words 1109z had, so a block that opts out reads exactly as before.
+ */
+export function degreeOptionLabels(tonic: string, type: ScaleType, numerals: boolean): string[] {
+  return DEGREE_WORDS.map((w, i) => (numerals ? `${triadOfDegree(tonic, type, i + 1).numeral} · ${w}` : w));
+}

@@ -84,7 +84,7 @@ test('1109z dom: Note offers ALL 12 pitch names (the spelling the old Tonic sele
 });
 test('1109z dom: Start counting at: 1st note .. 7th note, selected = the block\'s degree (default 1st)', () => {
   const a = world('mode: triad\ncontrols: degree\ndegree: 3'), b = world('mode: triad\ncontrols: degree');
-  assert.deepEqual([...a.select('Start counting at')!.options].map((o) => o.textContent), ['1st note', '2nd note', '3rd note', '4th note', '5th note', '6th note', '7th note']);
+  assert.deepEqual([...a.select('Start counting at')!.options].map((o) => o.textContent), ['I · 1st note', 'ii · 2nd note', 'iii · 3rd note', 'IV · 4th note', 'V · 5th note', 'vi · 6th note', 'vii° · 7th note']);          // 2026-12-07-1123 (deliberate): with numerals on (the default) each option carries its Roman numeral; `numerals: no` keeps the plain words (triad-degree-numerals-1123.test.ts)
   assert.equal(a.select('Start counting at')!.value, '3');
   assert.equal(b.select('Start counting at')!.value, '1');
 });
