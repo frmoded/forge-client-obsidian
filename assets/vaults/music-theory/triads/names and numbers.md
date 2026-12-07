@@ -35,7 +35,7 @@ The reference versions live in [[chord symbol]] and [[roman numeral]].
   padding:6px 2px;
   margin:10px 0;
 ">
-<span>&larr; <a class="internal-link" data-href="triads of a key" href="triads of a key" style="color:#1963D1;">triads of a key</a></span>
+<span>&larr; <a class="internal-link" data-href="four kinds of triad" href="four kinds of triad" style="color:#1963D1;">four kinds of triad</a></span>
 <span>&uarr; <a class="internal-link" data-href="Triads" href="Triads" style="color:#1963D1;">Triads</a></span>
 <span><a class="internal-link" data-href="hearing triads" href="hearing triads" style="color:#1963D1;">hearing triads</a> &rarr;</span>
 </div>

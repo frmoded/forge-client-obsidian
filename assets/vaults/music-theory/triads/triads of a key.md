@@ -28,7 +28,7 @@ show: piano, staff, diatonic
 
 Now hear all seven in a row. Press Run on [[chord_progression]] with `key_name="C"`, `mode_name="major"` and `progression=["I", "ii", "iii", "IV", "V", "vi", "vii°"]`. Listen for the three bright ones, the three darker ones, and the one that sounds like it's holding its breath.
 
-Those Roman numerals in the progression are the next page. They're just this list, written in shorthand. [[diatonic_chord]] has the same seven chords in reference form.
+So a major key hands you three kinds of triad: major, minor and diminished. You didn't pick them. The scale picked the thirds for you, and the next note says what those thirds are. The Roman numerals in that progression are the ones from [[where do we start counting (roman numerals)]]; [[diatonic_chord]] has the same seven chords in reference form.
 
 Your turn: build the triads of a key yourself, no list to lean on.
 
@@ -48,7 +48,7 @@ triads/resources/html/triad_build_the_triads_of_a_key.html
   padding:6px 2px;
   margin:10px 0;
 ">
-<span>&larr; <a class="internal-link" data-href="four kinds of triad" href="four kinds of triad" style="color:#1963D1;">four kinds of triad</a></span>
+<span>&larr; <a class="internal-link" data-href="where do we start counting (roman numerals)" href="where do we start counting (roman numerals)" style="color:#1963D1;">where do we start counting (roman numerals)</a></span>
 <span>&uarr; <a class="internal-link" data-href="Triads" href="Triads" style="color:#1963D1;">Triads</a></span>
-<span><a class="internal-link" data-href="names and numbers" href="names and numbers" style="color:#1963D1;">names and numbers</a> &rarr;</span>
+<span><a class="internal-link" data-href="four kinds of triad" href="four kinds of triad" style="color:#1963D1;">four kinds of triad</a> &rarr;</span>
 </div>

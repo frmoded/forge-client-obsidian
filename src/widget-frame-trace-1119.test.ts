@@ -61,7 +61,7 @@ test('1119 a theme swap says the frame, the old and the new blob, the theme and 
   assert.match(lines[1], new RegExp(`^\\[forge-widget\\] blob ${old} revoked \\(the app theme changed \\(its frame is out of the document`));
   assert.equal(lines.length, 3, 'and the existing "1 frame(s) rebuilt" line');
   frame.src = `blob:app://obsidian.md/${fresh}-1119-aaaa-bbbb`; frame.attrs.src = frame.src; frame.isConnected = true; lines.length = 0; fire('load');
-  assert.equal(lines[0], `[forge-widget] iframe ${old} loaded (frame#${n}; its src names blob ${fresh}, which is alive)`);
+  assert.equal(lines[0], `[forge-widget] iframe ${fresh} loaded (frame#${n}; its src names blob ${fresh}, which is alive)`);
 });
 
 test('1119 a load whose src names a REVOKED blob is a WARNING with how long ago it was revoked (the line that names the cause)', () => {
@@ -78,7 +78,7 @@ function realDom() {
 function watched(lines: string[]) {
   const { win, doc, tick } = realDom();
   const registered: Array<() => void> = [];
-  startWidgetThemeFollow({ register: (cb) => { registered.push(cb); } }, { doc, Observer: win.MutationObserver, trace: (l) => lines.push(l) });
+  startWidgetThemeFollow({ register: (cb) => { registered.push(cb); } }, { doc, Observer: win.MutationObserver, trace: (l) => { if (!/^\[forge-widget\] spy: /.test(l)) lines.push(l); } });          // 1120: the src spy's lines (widget-src-spy-1120.test.ts) are not the watch's
   return { win, doc, tick, registered };
 }
 
