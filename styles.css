@@ -2835,3 +2835,8 @@ button.forge-prompts-pop:not(.clickable-icon):disabled { color: var(--text-faint
   overflow-y: auto;
   overflow-wrap: anywhere;
 }
+
+/* 2026-12-07-1124 (the driver: "footers show the embed </> when hovering. Please remove throughout."): Obsidian 1.15.1 puts a `</>` "edit this block" button (`.edit-block-button`) inside every block-level HTML widget (`div.cm-html-embed.cm-embed-block`),
+   and shows it on hover (app.css: `.cm-embed-block:not(.cm-table-widget, .cm-lang-base):hover .edit-block-button { opacity: 1 }`). The notes' footers are HTML blocks. Hidden here for HTML blocks ONLY, and only where the music edition runs (the plugin puts
+   `forge-music-edition` on body; the lean edition never does). Not hidden: the same button on code-block widgets (Forge's forge-scale and html-embed blocks), callouts, math, internal embeds and images. The block stays editable: a click on it, or the cursor moving into it, opens its source. */
+body.forge-music-edition .markdown-source-view.mod-cm6 .cm-html-embed .edit-block-button { display: none; }

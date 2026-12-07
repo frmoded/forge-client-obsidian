@@ -12,6 +12,9 @@ export const musicEdition: MusicEdition = {
   registerScaleExplorer() {
     // The Scale Explorer (forge-scale block, side view, command) is music-domain: not registered in the lean edition.
   },
+  markMusicEdition() {
+    // 2026-12-07-1124: the lean edition never sets the music body class, so the music-only stylesheet rule cannot match.
+  },
   registerReviewQueue() {
     return null;          // 2026-11-20-1004: the review queue is music-composer code
   },

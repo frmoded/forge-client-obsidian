@@ -507,6 +507,7 @@ export default class ForgePlugin extends Plugin {
     musicEdition.registerInputWidgets();
     // 2026-11-04-1170 — the Scale Explorer (the forge-scale block, a side view, the command "Open Scale Explorer"): music edition only, a no-op in lean.
     musicEdition.registerScaleExplorer(this);
+    musicEdition.markMusicEdition(this);          // 2026-12-07-1124: the body class the music-only stylesheet rule hangs on
     // 2026-11-20-1004 — the failed-prompt review queue (the plugin tab, the commands `Review unprocessed sentences` and `Copy the failure list`, the local file in the plugin's own folder): music edition only (null in lean), and nothing is kept unless the setting `Keep unprocessed sentences for review` is on.
     const reviewQueue = musicEdition.registerReviewQueue(this, { enabled: () => this.settings.keepUnprocessedSentences === true, build: () => `${this.manifest.version} ${EDITION} ${formatBuildStamp(BUILD_STAMP)}` });
 

@@ -39,6 +39,7 @@ import { createTransportPlayer, type TransportPlayerHandle } from './score-playe
 import { exportItems, scoreSecondsAt, type ExportItem } from './score-transport-core.ts';
 import { registerScaleExplorer } from './scale-explorer-view.ts';
 import { registerReviewQueue } from './failed-prompt-view.ts';
+import { applyMusicEditionClass } from './edition-body-class-core.ts';
 import { swallowTfPlatformWarning } from './tf-platform-warning-core.ts';
 
 // html-midi-player registers <midi-player> as a custom element on import. We
@@ -732,6 +733,11 @@ export const musicEdition: MusicEdition = {
   registerScaleExplorer(plugin) {
     // 2026-11-04-1170: the forge-scale block + the side view + the command (scale-explorer-view.ts).
     registerScaleExplorer(plugin);
+  },
+  markMusicEdition(plugin) {
+    applyMusicEditionClass(document, plugin);          // 2026-12-07-1124
+    const hook = plugin.app?.workspace?.on('window-open', (_w, win) => { applyMusicEditionClass(win.document, plugin); });          // a popout window opened later gets it too
+    if (hook !== undefined) plugin.registerEvent(hook);
   },
   registerReviewQueue(plugin, setup) {
     return registerReviewQueue(plugin, setup);          // 2026-11-20-1004

@@ -33,6 +33,10 @@ export interface RenderOptions {
 export interface MusicEdition {
   readonly id: 'lean' | 'music';
 
+  /** 2026-12-07-1124: put the class `forge-music-edition` on Obsidian's `body` (every window, now and when a popout opens) and take it off at unload, so the stylesheet's music-only rule (hiding Obsidian's `</>` edit button on HTML blocks) applies only where this edition runs.
+   *  Lean: no-op, the class is never set. */
+  markMusicEdition(plugin: Plugin): void;
+
   /** Register the music run-input widgets (piano / guitar fretboard / chord builder). Lean: no-op,
    *  so a widget type in frontmatter falls back to the plain text box plus a Notice naming it. */
   registerInputWidgets(): void;
