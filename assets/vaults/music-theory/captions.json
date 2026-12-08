@@ -1,4 +1,8 @@
 {
+  "chord_progressions/resources/html/progression_on_the_wheel.html": {
+    "title": "A progression on the wheel",
+    "line": "Pick a key and a progression to see its chord roots as a path on the wheel: a solid arrow is a root falling a fifth, a dashed arrow is any other move; Play sounds the chords"
+  },
   "circle_of_fifths/resources/html/circle_exercise_hear_distance.html": {
     "title": "Exercise: hear the distance",
     "line": "Tap two keys to hear how close they sound, then pick the closer of two pairs"
