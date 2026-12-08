@@ -1884,6 +1884,39 @@
   user-select: none;
 }
 
+/* 2026-12-07-1126 (driver: "put the score in the same line as the dropdowns"): the dropdown form of mode: triad puts the dropdowns and the scale staff in ONE row, `.forge-triad-toprow`. Stacked (the old layout, one above the other) by default; when the
+   FRAME is wide enough - a container query on `.forge-triad-top`, the frame's own width, not the window's - the dropdowns are a column on the LEFT and the staff takes the rest on the RIGHT, so the staff no longer sits under them. The staff re-engraves for
+   the width it has now (1119, watchStaff); the selects keep the 1119 shrink rule (min-width 0, max-width 100%). The breakpoint is the width below which the row saves no height (measured, FEEDBACK 1126). */
+.forge-triad-top {
+  container-type: inline-size;
+}
+@container (min-width: 500px) {
+  .forge-triad-toprow {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .forge-triad-toprow .forge-triad-pickers {
+    flex: 0 1 auto;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 6px;
+    max-width: 45%;
+    min-width: 0;
+    margin-bottom: 0;
+  }
+  .forge-triad-toprow .forge-triad-scale-staff {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-top: 0;
+  }
+}
+/* the figcap of the dropdown form when its lines are all visually hidden (no title, no caption, no legend): nothing to space */
+.forge-scale-figcap.is-bare {
+  margin: 0;
+}
+
 .forge-triad-readout {
   margin: 8px 0 2px;
   font-size: var(--font-ui-larger, 1.2em);

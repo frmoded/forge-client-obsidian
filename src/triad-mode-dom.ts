@@ -72,6 +72,7 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
   let degreeSelect: HTMLSelectElement | null = null;
   let instrumentSelect: HTMLSelectElement | null = null;
   const pickers = options.pickers ?? null;
+  let topRow: HTMLElement | null = null;   // 2026-12-07-1126: the row of the dropdown form (dropdowns left, scale staff right)
   /** The instruments the block lists, the piano first, then guitar, mandolin, lute (`show` keeps no order). */
   const shown: ('piano' | Instrument)[] = [...(options.show.piano ? ['piano' as const] : []), ...INSTRUMENTS.filter((i) => options.show[i])];
   /** The list form with an `instrument` token draws ONLY the picked instrument (default: the first listed, the piano if listed); every other form draws all it lists. */
@@ -139,7 +140,10 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
         field('Instrument', sel, 'Instrument', 'instrument');
       }
     }
-    root.appendChild(bar);
+    // 2026-12-07-1126: the dropdowns and the scale staff share ONE row (`forge-triad-toprow` inside `forge-triad-top`, the container the width query reads); a block with no staff has the dropdowns alone in the row
+    topRow = h('div', 'forge-triad-toprow');
+    topRow.appendChild(bar);
+    root.appendChild(h('div', 'forge-triad-top')).appendChild(topRow);
     fillTonics();
   }
 
@@ -147,7 +151,7 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
 
   // ---- the scale staff, and the row of chips under it ----------------------------------------------------------------------------------------------------------------------------
   const scaleStaffHost = options.show.staff && deps.renderStaff ? h('div', 'forge-scale-staff forge-triad-scale-staff') : null;
-  if (scaleStaffHost) root.appendChild(scaleStaffHost);
+  if (scaleStaffHost) (topRow ?? root).appendChild(scaleStaffHost);
   // 2026-12-06-1117: `numerals: no` draws no Roman numeral anywhere (the legend, "the I chord", the chips' numerals and their aria texts); `yes` (absent) is what it always was.
   const numerals = options.numerals !== false;
   const chipsLabel = numerals ? 'Root of the triad: a degree of the scale, by its Roman numeral' : 'Root of the triad: a degree of the scale, by its chord';
@@ -250,6 +254,13 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
     const legend = h('div', 'forge-triad-legend forge-scale-figcap-line', TRIAD_LEGEND);
     legend.setAttribute('aria-description', TRIAD_LEGEND);
     figcap.appendChild(legend);
+  }
+  // 2026-12-07-1126 (PART 1): in the dropdown form the key line (the readout) and the scale-name line (the live caption, when it is the figcap's visible words) are not DRAWN, they stay in the page as visually hidden text and live regions, so a screen
+  // reader still reads them and still hears them change. The legend (1103) and the author's title and caption are not touched; a figcap with nothing visible left takes no margin.
+  if (pickers) {
+    readout.classList.add('forge-sr-only');
+    if (!caption.hidden) caption.classList.add('forge-sr-only');
+    if ([...figcap.children].every((c) => (c as HTMLElement).hidden || c.classList.contains('forge-sr-only'))) figcap.classList.add('is-bare');
   }
   root.appendChild(figcap);
 
