@@ -1,5 +1,5 @@
 ---
-description: "A first look at triads: how three stacked notes make a chord, where to start counting, the four kinds, how they sound, and the seven triads of a key with their names."
+description: "A first look at triads: how three stacked notes make a chord, where to start counting, the four kinds, how they sound, and the seven triads of a key with their names, and where they sit on the circle of fifths."
 ---
 The circle chapter mentions I, IV and V as if everybody already knew what they meant (see [[using the circle of fifths]] and [[Circle of fifths]]). Time to pay that off. Those are triads: three notes, stacked in thirds, pulled straight out of a scale you already know. They're the bricks most of the music you've heard is built from, and they're simpler than their reputation.
 
@@ -9,6 +9,7 @@ This chapter builds them from scratch and shows you where to start counting, sor
 2. [[the four kinds of triad]] — major, minor, diminished, augmented, told by two thirds.
 3. [[hearing triads]] — what each kind sounds like, and a round of play.
 4. [[triads in a key]] — the seven triads of a major key, their names, and why I, IV and V get top billing.
+5. [[triads and the circle of fifths]] — the six main triads of a key sit in one block of the wheel.
 
 <div style="
   display:flex;
