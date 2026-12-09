@@ -361,7 +361,7 @@
   }
   // 2026-12-09-1129: what is SEEN (the standing question of c3Prompt is only spoken now): the sentence after a right count, a wrong count's words, what is said of a key looked at (and which key is still lit), the done text; nothing otherwise.
   function c3Feedback(s) {
-    if (s.phase === "done") return "Exercise done. " + (s.look === null ? c3Answer() : c3LookWords(s.look, s.lookFlat));
+    if (s.phase === "done") return "Exercise done. " + (s.look === null ? "From " + ciName(0, false) + " the counts step by one." : c3LookWords(s.look, s.lookFlat));          // 2026-12-09-1131: one short line SEEN (the whole answer c3Answer() stays in the hidden c3Prompt and the spoken announcement); a key looked at keeps its words
     if (s.look !== null) return c3LookWords(s.look, s.lookFlat) + " " + rgMajorTitle(c3Next(s)) + " is still lit.";
     return s.note || s.say || "";
   }

@@ -70,8 +70,8 @@ const GEOM = `(function () {
     html: box(document.documentElement), bodyBox: box(document.body), wrap: box(q('.wrap')), prompt: box(q('#prompt')), feedback: box(q('#feedback')), strip: box(q('#notestrip')), wheel: box(q('#wheel')), cap: box(q('.fig-cap')), clipped: clipped,
     feedbackText: q('#feedback') ? q('#feedback').textContent : null, promptText: q('#prompt') ? q('#prompt').textContent : null };
 })()`;
-const verdict = {}, numbers = {};
-for (const scheme of ['light', 'dark']) for (const width of [328, 360, 400, 700, 800]) for (const f of GADGETS) {
+const verdict = {}, numbers = {}, WIDTHS = (process.argv.includes('--widths') ? process.argv[process.argv.indexOf('--widths') + 1] : '328,360,400,500,640,700,800').split(',').map(Number);       // 2026-12-09-1131: 500 and 640 added
+for (const scheme of ['light', 'dark']) for (const width of WIDTHS) for (const f of GADGETS) {
   const tag = `${f.replace('circle_exercise_', '')}@${width}_${scheme}`; const g = await mount(f, width, scheme);
   const quiet = await g.probe(GEOM); numbers[`${tag}_quiet`] = { body: quiet.body, strip: quiet.strip && { top: Math.round(quiet.strip.top), bottom: Math.round(quiet.strip.bottom) }, wheelTop: Math.round(quiet.wheel.top), wrapBottom: Math.round(quiet.wrap.bottom), capTop: Math.round(quiet.cap.top), capBottom: Math.round(quiet.cap.bottom), prompt: quiet.prompt && { h: quiet.prompt.h, pos: quiet.prompt.position }, feedback: quiet.feedback && { h: quiet.feedback.h, display: quiet.feedback.display } };
   verdict[`${tag}_noSidewaysScroll`] = quiet.hOver <= 0;
@@ -104,11 +104,23 @@ for (const scheme of ['light', 'dark']) for (const width of [328, 360, 400, 700,
   verdict[`${tag}_noSidewaysScrollAfterAWrongTap`] = wrong.hOver <= 0;
   if (width === 360) await g.page.shot(path.join(OUT, `${f}-wrongtap-${scheme}.png`), { x: 0, y: 0, width: width + 20, height: Math.min(1400, wrong.body + 40) });
   numbers[`${tag}_heightWithTheWords`] = wrong.body;
+  // 2026-12-09-1131: the FINISHED state (real clicks on every right tile or count, wrong ones skipped), its one line, and (counts) a key looked at after the end; the worst of all the states is the embed height
+  let fin = null; for (let i = 0; i < 400; i++) {
+    const c = await g.probe(`(function () { var bs = [].slice.call(document.querySelectorAll(${JSON.stringify(tileSel)})).filter(function (b) { return !b.disabled && !/wrongbtn/.test(b.getAttribute('class') || ''); }); if (!bs.length) return null; var b = bs[0].getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`);
+    if (!c) break; await g.page.click(c.x, c.y); await sleep(50); if (/^Exercise done/.test(await g.probe(`document.getElementById('feedback').textContent`))) { fin = await g.probe(GEOM); break; }
+  }
+  let finLook = null;
+  if (fin && f === 'circle_exercise_signature_counts') { const c = await g.probe(`(function () { var e = document.querySelector('#wheel .seg.major[data-sector="3"]'); var b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`); await g.page.click(c.x, c.y); await sleep(150); finLook = await g.probe(GEOM); }
+  verdict[`${tag}_finishedShowsOneShortLine`] = !!fin && fin.feedbackText.length <= 60 && fin.feedback.h <= 19 && /^Exercise done\./.test(fin.feedbackText) && fin.hOver <= 0;
+  verdict[`${tag}_finishedKeepsTheWholeAnswerHiddenForAScreenReader`] = !!fin && fin.promptText.startsWith('Exercise done. ') && fin.promptText.length > 150 && fin.prompt.h <= 1.5;
+  numbers[`${tag}_finished`] = fin && { body: fin.body, line: fin.feedbackText, lineH: Math.round(fin.feedback.h), look: finLook && { body: finLook.body, words: finLook.feedbackText, lineH: Math.round(finLook.feedback.h) } };
+  numbers[`${tag}_worstStateBody`] = Math.max(quiet.body, wrong.body, fin ? fin.body : 0, finLook ? finLook.body : 0);
   await g.page.close?.();
 }
 const bad = Object.entries(verdict).filter(([, v]) => v !== true);
 fs.writeFileSync(path.join(OUT, 'numbers.json'), JSON.stringify({ numbers, verdict }, null, 2));
 for (const [k, v] of Object.entries(numbers)) console.log(k, JSON.stringify(v));
+{ const worst = {}; for (const [k, v] of Object.entries(numbers)) { const m = /^(.+)@(\d+)_(light|dark)_worstStateBody$/.exec(k); if (m) { (worst[m[1]] ??= {})[m[2]] = Math.max(worst[m[1]][m[2]] ?? 0, v); } } console.log('EMBED-HEIGHT (worst state, both themes) per exercise and width:', JSON.stringify(worst)); }
 console.log(`\n${Object.keys(verdict).length} verdicts, ${bad.length} false${REPORT ? ' (report only)' : ''}`);
 for (const [k] of bad) console.log('FALSE', k);
 process.exit(REPORT || !bad.length ? 0 : 1);

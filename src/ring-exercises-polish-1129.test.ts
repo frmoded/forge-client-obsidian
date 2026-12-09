@@ -49,7 +49,7 @@ test('outer ring: o1Feedback is empty at the start and after a right tap, a wron
   assert.ok(x.o1Prompt(w.state).startsWith('Exercise: build the outer ring.'), 'the spoken line is unchanged');
   const r = x.o1Tap(s, 1); assert.equal(r.event, 'right'); assert.equal(x.o1Feedback(r.state), '');
   s = r.state; for (let k = 2; k < 12; k++) s = x.o1Tap(s, k).state;
-  assert.equal(s.phase, 'done'); assert.equal(x.o1Feedback(s), 'Exercise done. ' + x.o1Answer()); assert.ok(!STANDING.test(x.o1Feedback(s).replace('Exercise done. ', '')));
+  assert.equal(s.phase, 'done'); assert.equal(x.o1Feedback(s), 'Exercise done. F\u266F and G\u266D are one key.', '2026-12-09-1131 (deliberate): the done line SEEN is one short line; the whole answer is in o1Prompt'); assert.equal(x.o1Prompt(s), 'Exercise done. ' + x.o1Answer()); assert.ok(!STANDING.test(x.o1Feedback(s).replace('Exercise done. ', '')));
 });
 test('inner ring: i2Feedback is empty at the start, a wrong tap\'s words after a wrong one, empty after a right one, "Exercise done." plus the answer at the end', () => {
   const x = pureOf(scriptOf(read(INNER))); assert.equal(typeof x.i2Feedback, 'function');
@@ -57,7 +57,7 @@ test('inner ring: i2Feedback is empty at the start, a wrong tap\'s words after a
   const c = x.i2Next(s), wrong = (c + 1) % 12; const w = x.i2Tap(s, wrong); assert.equal(w.event, 'wrong'); assert.ok(w.state.note.length > 0); assert.equal(x.i2Feedback(w.state), w.state.note);
   const r = x.i2Tap(s, c); assert.equal(r.event, 'right'); assert.equal(x.i2Feedback(r.state), '');
   s = r.state; for (let guard = 0; guard < 12 && s.phase !== 'done'; guard++) s = x.i2Tap(s, x.i2Next(s)).state;
-  assert.equal(s.phase, 'done'); assert.equal(x.i2Feedback(s), 'Exercise done. ' + x.i2Answer());
+  assert.equal(s.phase, 'done'); assert.equal(x.i2Feedback(s), 'Exercise done. D\u266Fm and E\u266Dm are one key.', '2026-12-09-1131 (deliberate): one short line SEEN'); assert.equal(x.i2Prompt(s), 'Exercise done. ' + x.i2Answer());
 });
 test('counts: c3Feedback is empty at the start, the wrong count\'s words after a wrong one, the sentence about the scale after a right one, the done text at the end; looking at another key shows what is said of it and which key is still lit', () => {
   const x = pureOf(scriptOf(read(COUNTS))); assert.equal(typeof x.c3Feedback, 'function');

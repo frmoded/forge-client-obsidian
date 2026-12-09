@@ -327,8 +327,8 @@
     if (s.phase === "done") return "Exercise done. " + o1Answer();
     return "Exercise: build the outer ring. " + (s.mine === 0 ? "C is given at the top. " : "") + o1Ask(s) + (s.note ? " " + s.note : "");
   }
-  // 2026-12-09-1129: what is SEEN (the standing line of o1Prompt is only spoken now): a wrong tap's words, and the done text; nothing otherwise.
-  function o1Feedback(s) { return s.phase === "done" ? "Exercise done. " + o1Answer() : s.note; }
+  // 2026-12-09-1129: what is SEEN (the standing line of o1Prompt is only spoken now): a wrong tap's words, and the done text; nothing otherwise. 2026-12-09-1131: the done text SEEN is one short line (the whole answer stays in the hidden o1Prompt and in the spoken "Done." announcement).
+  function o1Feedback(s) { return s.phase === "done" ? "Exercise done. " + ciName(6, false) + " and " + ciName(6, true) + " are one key." : s.note; }
   function o1Announce(s, event, sector) {
     var start = "Build the outer ring. C is given at the top. Count seven half steps up from C and tap that key.";
     if (event === "start") return start;

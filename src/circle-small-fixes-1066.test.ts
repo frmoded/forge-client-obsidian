@@ -81,7 +81,7 @@ test('1066 (1) while a build gadget is being played, nothing it shows or says gi
     const p = open(f); const clean = (what: string): void => assert.doesNotMatch(p.said(), /clockwise/i, `${f}: ${what}`);
     clean('fresh'); p.click(p.seg(f === INNER ? 'minor' : 'major', 6)); clean('six o\'clock asked'); p.click(f === COUNTS ? p.btn(1) : p.tile(1)); clean('a wrong answer'); p.click(f === COUNTS ? p.btn(6) : p.tile(6)); clean('a right answer');
   }
-  const p = open(OUTER); for (let k = 1; k < 12; k++) p.click(p.tile(k)); assert.equal((p.said().match(/clockwise/gi) ?? []).length, 3, '2026-12-09-1129 (deliberate): the finished sentence is in the hidden standing line (#prompt, read by a screen reader), on screen in #feedback, and announced (#sr)'); assert.match(p.text('prompt'), /^Exercise done\. The outer ring, clockwise from C: /);
+  const p = open(OUTER); for (let k = 1; k < 12; k++) p.click(p.tile(k)); assert.equal((p.said().match(/clockwise/gi) ?? []).length, 2, '2026-12-09-1131 (deliberate; was 3 in 1129): the whole finished sentence is in the hidden standing line (#prompt, read by a screen reader) and announced (#sr); what is SEEN in #feedback is now one short line'); assert.match(p.text('prompt'), /^Exercise done\. The outer ring, clockwise from C: /); assert.doesNotMatch(p.text('feedback'), /clockwise/i);
 });
 
 // ---- (3) the counts: an answered key shows its scale again --------------------------------------------------------------------------------------------------------------------------------

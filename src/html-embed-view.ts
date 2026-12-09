@@ -66,7 +66,7 @@
 // rest of this plugin's onload().
 
 import { TFile } from 'obsidian';
-import { HTML_EMBED_LANGUAGE, parseHtmlEmbedSource } from './html-embed-view-core.ts';
+import { HTML_EMBED_LANGUAGE, embedHtmlFor, parseHtmlEmbedSource } from './html-embed-view-core.ts';
 import { resolveWidgetFile } from './bundled-widget-lookup.ts';
 import { appIsDark, createSandboxedWidgetIframe, releaseWidgetBlob, startWidgetThemeFollow, type WidgetThemeFollower } from './widget-iframe-core.ts';
 import { startSectionFolder } from './section-fold-core.ts';
@@ -147,7 +147,12 @@ async function renderHtmlEmbed(
     renderEmbedError(el, 'html-embed: target is not an .html file', `Path: ${parsed.path}`);
     return;
   }
-  const html = widget.html;
+  // 2026-12-09-1131: an optional third line `caption: <text>` replaces the caption line of THIS embed (the title stays); a bad one is said, not guessed.
+  if (parsed.captionError) {
+    renderEmbedError(el, 'html-embed: caption', parsed.captionError);
+    return;
+  }
+  const html = embedHtmlFor(parsed, widget.html);
 
   // No caption/chrome — this is the actual point of the drain (the
   // driver dislikes the third-party plugin's unremovable "HTML Embed
