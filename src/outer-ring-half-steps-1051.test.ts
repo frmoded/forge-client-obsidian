@@ -102,7 +102,7 @@ test('the instructions count seven half steps: the prompt, the announcements, th
   assert.equal(x.o1Announce(g, 'right'), 'Right. Next: count seven half steps up from G.');
   assert.equal(x.o1Answer(), 'The outer ring, clockwise from C: C, G, D, A, E, B, F♯/G♭, D♭, A♭, E♭, B♭, F. Each key is seven half steps above the one before it, and F♯ and G♭ are one key under two names.');
   const p = open(); assert.equal(p.doc.getElementById('bank')!.getAttribute('aria-label'), 'The twelve major keys: count seven half steps up and tap the one that goes in the lit slot');
-  same(gadgetCaptionOf(read()), { title: 'Exercise: build the outer ring', line: 'Tap any empty slot, then the key' });
+  assert.equal(gadgetCaptionOf(read()), null, '2026-12-09-1132 (deliberate, reversing 2026-11-19 and 1129/1131): the file carries no caption; captions.json holds "Tap any empty slot, then the key" (src/ring-exercises-polish-1129.test.ts)');
 });
 
 test('no `fifth` in the exercise\'s own words: outside the blocks it shares with the other circle gadgets, the word stays only in the name `circle of fifths` (the wheel\'s label and the first comment); nothing the page says in any state has it', () => {

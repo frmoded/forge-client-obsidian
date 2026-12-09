@@ -13,12 +13,17 @@ A **half cadence** ends on V. A comma: the music stops, but it's clearly not don
 
 A **deceptive cadence** goes from V to vi when your ear was sure it was going to I. A feint. vi is the tonic's stand-in, so it almost works, and that's the joke. ^def-deceptive-cadence
 
-Play all four. Press Run on [[chord_progression]] with `key_name="C"`, `mode_name="major"` and each of these:
+Here are all four, in C major:
 
-- `["I", "IV", "V", "I"]`: authentic.
-- `["I", "V", "IV", "I"]`: plagal.
-- `["I", "IV", "V"]`: half. Don't add the I. Sit in it.
-- `["I", "IV", "V", "vi"]`: deceptive.
+- I IV V I: authentic.
+- I V IV I: plagal.
+- I IV V: half. Don't add the I. Sit in it.
+- I IV V vi: deceptive.
+
+```html-embed
+chord_progressions/resources/html/progression_cadences_on_the_wheel.html
+594
+```
 
 Listen to the last two chords. That's where the whole story is. The authentic, half and deceptive runs all open I IV V; the only difference is where they land: on I, stopped on V, or on vi.
 

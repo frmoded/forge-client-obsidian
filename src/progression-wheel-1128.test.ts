@@ -69,8 +69,7 @@ test('the reader-facing words: play and build, never quiz; no tooltip (no title 
   assert.doesNotMatch(h, /\p{Extended_Pictographic}/u, 'no emoji'); assert.doesNotMatch(h, /style_guide|\bforge\b|forge[-_]/i);
   for (const id of ['key', 'prog', 'own']) assert.match(body, new RegExp(`<label for="${id}">[^<]+</label>`), `${id} has a label`);
   assert.match(body, /<button type="button" id="play">Play<\/button>/); assert.match(body, /<button type="button" id="stop" disabled>Stop<\/button>/);
-  assert.match(h, /<title>A progression on the wheel<\/title>/); assert.match(h, /<div class="t">A progression on the wheel<\/div>/);
-  assert.ok(h.indexOf('<!-- caption BEGIN -->') > h.indexOf('</div>\n<script>') - 1 || h.indexOf('<!-- caption BEGIN -->') < h.indexOf('<script>'), 'the caption sits in the body'); assert.ok(h.indexOf('<!-- caption END -->') < h.indexOf('<script>'), 'before the script');
+  assert.match(h, /<title>A progression on the wheel<\/title>/); assert.doesNotMatch(h, /<div class="t">|<!-- caption BEGIN -->/, '2026-12-09-1132 (deliberate, reversing 2026-11-19 and 1129/1131): no caption block in the file; the page draws it');
 });
 
 test('self-contained: no network of any kind (no fetch, XHR, WebSocket, import, external src or href, no web address but the SVG namespace), and the sandbox needs only scripts', () => {

@@ -387,5 +387,5 @@ test('1061 counts: no text of the gadget, in any state, gives a rule about the c
   assert.ok(said.size > 100, 'non-vacuity');
   for (const t of said) { assert.doesNotMatch(t, RULE, t.slice(0, 300)); const rest = t.replace(/Notice: round the wheel from C, the counts step by one\./g, '').replace(/The circle of fifths: major keys/g, ''); assert.doesNotMatch(rest, /round the wheel|circle of|\bfifth/i, rest.slice(0, 300)); }
   assert.ok(DONE_TEXT.endsWith('Notice: round the wheel from C, the counts step by one.')); assert.ok(DONE_TEXT.startsWith('Sharps and flats come from the scale'));
-  same(gadgetCaptionOf(read(COUNTS)), { title: 'Exercise: add the sharps and flats', line: 'Tap any key, count the sharps or flats in its scale, then tap the number' });          // 2026-11-30-1068z (deliberate): nothing is typed
+  assert.equal(gadgetCaptionOf(read(COUNTS)), null, '2026-12-09-1132 (deliberate, reversing 2026-11-19 and 1129/1131): no caption in the file; captions.json holds "Tap any key, count the sharps or flats in its scale, then tap the number"');          // 2026-11-30-1068z (deliberate): nothing is typed
 });

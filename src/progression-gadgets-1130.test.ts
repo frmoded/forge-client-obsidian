@@ -41,7 +41,7 @@ test('the words: no tooltip (no title attribute), no emoji, no plugin words, no 
     for (const id of ['key', 'prog']) assert.match(body, new RegExp(`<label for="${id}">[^<]+</label>`), `${f}: ${id} has a label`);
     assert.match(body, /<button type="button" id="less" class="step" aria-label="Remove the last step">/); assert.match(body, /<button type="button" id="more" class="step" aria-label="Add a step">/);
     assert.match(body, /<button type="button" id="play">Play<\/button>/); assert.match(body, /<button type="button" id="stop" disabled>Stop<\/button>/);
-    assert.match(h, /<div class="t">[^<]+<\/div>/, 'the caption block'); assert.ok(h.indexOf('<!-- caption BEGIN -->') < h.indexOf('<script>'), 'the caption sits in the body, before the script');
+    assert.doesNotMatch(h, /<div class="t">|<!-- caption BEGIN -->/, '2026-12-09-1132 (deliberate, reversing 2026-11-19 and 1129/1131): no caption block in the file; the page draws it');
     const dark = [...h.matchAll(/<style>([\s\S]*?)<\/style>/g)].filter((m) => /@media \(prefers-color-scheme: dark\)\s*\{/.test(m[1])), all = [...h.matchAll(/<style>/g)];
     assert.equal(dark.length, 1); assert.ok(h.lastIndexOf('<style>') === h.indexOf(dark[0][0]), 'the dark block is the last style'); assert.ok(all.length >= 2);
   }

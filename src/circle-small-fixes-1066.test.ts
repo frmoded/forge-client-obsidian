@@ -72,8 +72,8 @@ const NAME = ['C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'D♭', 'A♭', 'E♭', 'B�
 const shuffled = (seed: number, list: number[]): number[] => { const rng = seeded(seed), a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // ---- (1) the words ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-test('1066 (1) the outer ring\'s caption says any order', () => {
-  same(gadgetCaptionOf(read(OUTER)), { title: 'Exercise: build the outer ring', line: 'Tap any empty slot, then the key' });
+test('1066 (1) the outer ring\'s caption (in captions.json, not in the file) says any order', () => {
+  assert.equal(gadgetCaptionOf(read(OUTER)), null, '2026-12-09-1132 (deliberate, reversing 2026-11-19 and 1129/1131): the file carries no caption; the entry says "Tap any empty slot, then the key" (src/ring-exercises-polish-1129.test.ts)');
 });
 
 test('1066 (1) while a build gadget is being played, nothing it shows or says gives `clockwise` as the way to do it; only the finished outer ring lists its keys clockwise', () => {

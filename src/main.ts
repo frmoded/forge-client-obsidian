@@ -105,6 +105,7 @@ import {
 import { decideModaDispatchOutcome } from './moda-dispatch-outcome-core.ts';
 import { decideStaleMainJsCheck } from './stale-main-js-check-core.ts';
 import { registerHtmlEmbedProcessor } from './html-embed-view.ts';
+import { registerFigureCaptions } from './figure-captions-view.ts';
 import { registerRhythmEdit, type RhythmEditHandle } from './rhythm-edit-view.ts';
 import { registerScoreFirst } from './score-first.ts';
 import { settingsStore } from './dialog-core.ts';
@@ -793,6 +794,7 @@ export default class ForgePlugin extends Plugin {
     // and this drain's FEEDBACK §4 for why the old check was retired
     // outright rather than repurposed.
     registerHtmlEmbedProcessor(this);
+    registerFigureCaptions(this);          // 2026-12-09-1132: the caption under an embedded image or .svg, drawn by the page (music edition)
     // Beat-as-data Phase 5 (drain 2026-10-05-2100): "Edit rhythm in Rhythm Box" — edit a rhythm data note through the widget.
     this.rhythmEdit = registerRhythmEdit(this, {
       isDefaultViewEnabled: () => true,          // 2026-12-03-1093: a rhythm data note always opens in the Beat Box (the setting is gone)

@@ -27,7 +27,8 @@ test('1124 css: the older rule that hides the button of Forge\'s own code blocks
   assert.deepEqual(sels, ['forge-rhythm', 'html-embed', 'forge-scale'].flatMap((l) => [`.cm-preview-code-block.cm-lang-${l} .edit-block-button`, `.block-language-${l} .edit-block-button`])); assert.match(old[0][2], /display:\s*none/);
 });
 test('1124 css: nothing else in the stylesheet changed meaning: the class is the one constant the code sets', () => {
-  assert.equal(MUSIC_EDITION_BODY_CLASS, 'forge-music-edition'); assert.equal((css.match(new RegExp(MUSIC_EDITION_BODY_CLASS, 'g')) ?? []).length, 1, 'only the one rule uses it');
+  assert.equal(MUSIC_EDITION_BODY_CLASS, 'forge-music-edition'); // 2026-12-09-1132 (deliberate): the 1132 block at the end of the stylesheet puts its centring and caption rules under the same class, so the count is taken BEFORE that block (1124's own meaning: one rule of the 1124 era); the 1132 block is pinned in src/figure-glue-1132.test.ts
+  const before1132 = css.slice(0, css.indexOf('.forge-fig-caption {')); assert.ok(before1132.length > 1000, 'the 1132 block marker exists'); assert.equal((before1132.match(new RegExp(MUSIC_EDITION_BODY_CLASS, 'g')) ?? []).length, 1, 'only the one rule uses it');
 });
 test('1124 core: the class goes on body when the plugin loads, and comes off when it unloads; a second window gets it too; no body and no throw', () => {
   const a = fakeBody(), regs: Array<() => void> = [];

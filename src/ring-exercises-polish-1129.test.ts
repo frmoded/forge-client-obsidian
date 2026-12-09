@@ -99,8 +99,7 @@ test('every ring page: the page is transparent and only .wrap is the panel (--pa
     const head = css.indexOf('html, body { margin: 0; padding: 0; background: var(--paper); }'), transparent = css.search(/html, body \{ background: transparent; \}/), panel = css.search(/\.wrap \{ background: var\(--paper\); \}/);
     assert.ok(head >= 0, `${f}: the shared head still paints the page (the other captioned gadgets keep it)`); assert.ok(transparent > head, `${f}: the ring pages turn it transparent AFTER the head`); assert.ok(panel > head, `${f}: .wrap is the panel`);
     assert.match(css, /#feedback:empty \{ display: none; \}/, `${f}: no feedback, no height`);
-    const p = open(f); const cap = p.doc.querySelector('.fig-cap'); assert.ok(cap, `${f}: the caption block`); assert.equal(cap.parentElement.tagName, 'BODY', `${f}: the caption is a child of the body`); assert.equal(p.doc.querySelector('.wrap .fig-cap'), null, `${f}: not inside the panel`);
-    assert.ok(h.indexOf('class="fig-cap"') > h.indexOf('id="feedback"'), `${f}: the caption follows the panel and its feedback`);
+    const p = open(f); assert.equal(p.doc.querySelector('.fig-cap'), null, `${f}: no caption element in the page (2026-12-09-1132 (deliberate, reversing 2026-11-19 and 1129/1131): the page under the frame draws it)`); assert.ok(!h.includes('class="fig-cap"'), `${f}: no caption block in the file`);
     assert.match(h, /@media \(prefers-color-scheme: dark\) \{\n  :root \{ color-scheme: dark;/, `${f}: the dark page declares its colour scheme, so Obsidian's dark theme paints nothing behind the transparent page`);
   }
 });
@@ -115,10 +114,10 @@ test('outer and inner ring: the row of twelve note names comes BEFORE the wheel;
   assert.match(read(COUNTS), /#counts \{ margin-top: 0; \}/, 'the counts page: its row is the first thing, no margin');
   for (const f of RINGS) assert.match(read(f), /#prompt\.sr \{ min-height: 0; \}/, `${f}: the hidden instruction is a 1 px box (the head's #prompt rule would make it 36 px)`);
 });
-test('the captions: the outer ring says "Tap any empty slot, then the key" (the driver\'s words, without the closing full stop the house style drops); the inner ring and the counts keep theirs; every ring page carries exactly its captions.json entry', () => {
+test('the captions: the outer ring says "Tap any empty slot, then the key" (the driver\'s words, without the closing full stop the house style drops); the inner ring and the counts keep theirs; every ring page carries NO caption of its own (2026-12-09-1132: the page draws the entry)', () => {
   const captions = JSON.parse(fs.readFileSync(path.join(VAULT, 'captions.json'), 'utf8')); const key = (f: string): string => `circle_of_fifths/resources/html/${f}`;
   assert.deepEqual(plain(captions[key(OUTER)]), { title: 'Exercise: build the outer ring', line: 'Tap any empty slot, then the key' });
   assert.equal(captions[key(INNER)].title, 'Exercise: build the inner ring'); assert.equal(captions[key(COUNTS)].title, 'Exercise: add the sharps and flats');
-  for (const f of RINGS) assert.deepEqual(plain(gadgetCaptionOf(read(f))), plain(captions[key(f)]), f);
-  for (const f of RINGS) assert.deepEqual(plain(gadgetCaptionOf(fs.readFileSync(path.join(VAULT, key(f)), 'utf8'))), plain(captions[key(f)]), `${f}: the bundle's own file`);
+  for (const f of RINGS) assert.equal(gadgetCaptionOf(read(f)), null, f);
+  for (const f of RINGS) assert.equal(gadgetCaptionOf(fs.readFileSync(path.join(VAULT, key(f)), 'utf8')), null, `${f}: the bundle's own file`);
 });

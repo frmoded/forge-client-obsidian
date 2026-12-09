@@ -27,6 +27,6 @@ test('a 360 px wide panel figure keeps its 600-unit viewBox width when captioned
 test('the real wheel is 320 to 360 px wide and is exactly what the caption script writes for it', { skip: have ? false : 'the music-theory vault is not on this machine' }, () => {
   const svg = fs.readFileSync(path.join(VAULT, WHEEL), 'utf8'), cap = readCaptions(VAULT)[WHEEL];
   const head = /<svg\b[^>]*>/.exec(svg)![0], w = +/\swidth="([\d.]+)"/.exec(head)![1];
-  assert.ok(w >= 320 && w <= 360, `width ${w}`); assert.equal(C.applySvgCaption(svg, cap), svg, 'check: the file is what the script writes');
-  assert.match(svg, /<!-- caption-box 0 0 600 600\|360\|360 -->/, 'the picture\'s own box, 360 by 360 px, is recorded for strip');
+  assert.ok(w >= 320 && w <= 360, `width ${w}`); assert.equal(C.stripSvgCaption(svg), svg, 'check: the file is what the script writes (2026-12-09-1132, deliberate: bare, no caption rows)'); assert.equal(C.svgCaptionOf(svg), null);
+  assert.match(head, /viewBox="0 0 600 600"/, 'the picture\'s own box, 600 by 600 units, is the file\'s'); assert.ok(cap.title.length > 0, 'its entry is in captions.json');
 });

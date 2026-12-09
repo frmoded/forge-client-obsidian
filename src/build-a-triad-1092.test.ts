@@ -31,7 +31,7 @@ test('the bundle copy is exactly what the generator writes; the triad ear core i
 
 test('the words: the title says build; no "quiz", no tooltip, no typed field, no "Start over"; dark mode through the 1081 path, the caption turning dark too', () => {
   const h = read();
-  assert.match(h, /<title>Build a triad<\/title>/); assert.match(h, /<div class="t">Build a triad<\/div>/);
+  assert.match(h, /<title>Build a triad<\/title>/); assert.doesNotMatch(h, /<div class="fig-cap">|<div class="t">/, '2026-12-09-1132 (deliberate, reversing 2026-11-19 and 1129/1131): the caption block is not in the file');
   assert.doesNotMatch(h, /quiz/i); assert.doesNotMatch(h, /\stitle="/); assert.doesNotMatch(h, /<input|<textarea|contenteditable/i); assert.doesNotMatch(h, /start over/i);
   assert.match(h, /@media \(prefers-color-scheme: dark\)/); assert.match(h, /body \.fig-cap \.t \{ color: var\(--ink\); \}/);
 });

@@ -9,9 +9,14 @@ A key is home base: a note and a kind of scale, here C and major, that hand you 
 
 The order is the music. A progression leaves home and comes back, or doesn't, and how it gets there is the tune. Same chords, different order, different song.
 
-Play it. Press Run on [[chord_progression]] with `key_name="C"`, `mode_name="major"` and `progression=["I", "V", "vi", "IV"]`. Then run it again with `progression=["vi", "IV", "I", "V"]`.
+Play I V vi IV, then drag the numbers into vi IV I V (or pick it from the list) and play it again.
 
-Same four chords. The first one starts at home and wanders off. The second starts on the minor chord, sounds a little wistful, and only lands home halfway through. You didn't change a single note. You changed the order.
+```html-embed
+chord_progressions/resources/html/progression_play_and_reorder.html
+505
+```
+
+Same four chords. I V vi IV starts at home and wanders off. vi IV I V starts on the minor chord, sounds a little wistful, and only lands home halfway through. You didn't change a single note. You changed the order.
 
 The numerals are the ones from [[triads in a key]]: in C, I V vi IV is C, G, Am, F.
 

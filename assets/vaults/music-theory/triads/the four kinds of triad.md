@@ -18,13 +18,12 @@ So where does augmented come from? Not from a major scale. Harmonic minor has on
 
 Now look at the outside edge, root to fifth. Major and minor both add up to 7 half steps: a perfect fifth, the sturdy frame. Diminished squeezes the frame to 6. Augmented stretches it to 8. So the fifth is the frame and the third is the mood. Major and minor share the frame and differ by one note, E against E♭, a single half step. That one half step is the difference between a wedding and a funeral, give or take.
 
-Try it: switch the quality and watch which notes move. The root never does.
-
 ```forge-scale
 mode: chord
 chord: major
 tonic: C
 show: piano, staff, guitar
+caption: Try it: switch the quality and watch which notes move. The root never does.
 ```
 
 A spelling rule, because sloppy spelling is how people get lost. A triad always uses every other letter: root, skip one, third, skip one, fifth. C diminished is C, E♭, G♭, never C, D♯, F♯. On the piano those are the same keys. On paper, only one of them is a triad. Keep the letters skipping and the names take care of themselves.

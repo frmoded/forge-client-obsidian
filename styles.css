@@ -2908,3 +2908,70 @@ button.forge-prompts-pop:not(.clickable-icon):disabled { color: var(--text-faint
    and shows it on hover (app.css: `.cm-embed-block:not(.cm-table-widget, .cm-lang-base):hover .edit-block-button { opacity: 1 }`). The notes' footers are HTML blocks. Hidden here for HTML blocks ONLY, and only where the music edition runs (the plugin puts
    `forge-music-edition` on body; the lean edition never does). Not hidden: the same button on code-block widgets (Forge's forge-scale and html-embed blocks), callouts, math, internal embeds and images. The block stays editable: a click on it, or the cursor moving into it, opens its source. */
 body.forge-music-edition .markdown-source-view.mod-cm6 .cm-html-embed .edit-block-button { display: none; }
+
+/* 2026-12-09-1132 (the driver, after 1129 to 1131: "[R1] ... centered horizontally ... [R2] ... caption below the item ... see attached image where caption is in the widgets. [R3] ... lots of vertical white space below each widget, please minimize. [R4] ... both images ... in the same row"; style guide 24 extended, 25, 26).
+   THE CAPTION is drawn by the page, never inside a frame, a picture or a file (this reverses the decision of 2026-11-19 and 1129 / 1131): `.forge-fig-caption` is a title (15 px / 19 px, 600) and one line (12 px / 17 px, muted), the vault's caption style
+   (the gadgets' `.fig-cap` of caption-core.mjs), centred. It is the last child of whatever it belongs to: the html-embed's figure (`.forge-embed-figure`), or the image / .svg embed element itself (`.forge-has-fig-caption`).
+   Everything below that mentions `forge-music-edition` is the music edition's only (the plugin puts that class on body; the lean edition never does): the lean edition and every vault without it are as they were. */
+.forge-fig-caption {
+  text-align: center;
+  overflow-wrap: anywhere;
+  margin: 6px auto 0;
+}
+.forge-fig-caption .t {
+  font-size: 15px;
+  line-height: 19px;
+  font-weight: 600;
+  color: var(--text-normal);
+}
+.forge-fig-caption .l {
+  font-size: 12px;
+  line-height: 17px;
+  margin-top: 2px;
+  color: var(--text-muted);
+}
+/* An html-embed in the music edition: the iframe sits in a figure that is as wide as the frame (the page sets `width` from the gadget's own report when its content is narrower than the column), centred, with its caption under it, as wide as it. */
+body.forge-music-edition .forge-embed-figure {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+}
+body.forge-music-edition .forge-embed-figure .forge-fig-caption {
+  padding-bottom: 6px;
+}
+/* A forge-scale block: its frame fills the column (centred by that); its caption, when it has one, is centred. */
+body.forge-music-edition .forge-scale {
+  margin-left: auto;
+  margin-right: auto;
+}
+body.forge-music-edition .forge-scale-caption-out {
+  text-align: center;
+}
+/* An image or .svg embedded in a note (Reading view: a span in a paragraph; Live Preview: a div, alone on its line = a block, or among others on one line = inline): centred, and several in one paragraph / line form ONE centred row (inline, a small gap)
+   that wraps only when the column is too narrow. The caption is as wide as the picture (width 0 + min-width 100%: it never makes the embed wider) and wraps there. Obsidian's own rules (app.css `.cm-content > .image-embed { display: flex }`,
+   `.cm-line div.image-embed { inline-flex }`) are answered at a higher specificity. Popovers and modals are not touched. */
+body.forge-music-edition :is(.markdown-preview-view, .markdown-reading-view, .markdown-source-view) p:has(> .image-embed),
+body.forge-music-edition :is(.markdown-preview-view, .markdown-reading-view) .el-p:has(> p > .image-embed),
+body.forge-music-edition .markdown-source-view .cm-line:has(> .image-embed) {
+  text-align: center;
+}
+body.forge-music-edition :is(.markdown-preview-view, .markdown-reading-view, .markdown-source-view) :is(span, div).image-embed {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: top;
+  max-width: 100%;
+  margin: 0 6px 8px;
+}
+body.forge-music-edition .markdown-source-view.mod-cm6 .cm-content > .image-embed {
+  display: flex;
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+}
+body.forge-music-edition .image-embed.forge-has-fig-caption > .forge-fig-caption {
+  width: 0;
+  min-width: 100%;
+  box-sizing: border-box;
+}

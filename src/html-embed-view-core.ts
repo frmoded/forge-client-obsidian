@@ -43,7 +43,7 @@ export interface HtmlEmbedParsed {
    *  height. False means heightPx is the default, not a real value. */
   heightWasExplicit: boolean;
   /** 2026-12-09-1131: the OPTIONAL `caption: <text>` line of the block (after the path and the height): the line drawn under this ONE embed in place of the
-   *  captions.json line of the gadget file (the title stays). Null when the block has none. */
+   *  captions.json line of the gadget (the title stays); since 1132 the PAGE draws it under the frame (figure-caption-core.ts). Null when the block has none. */
   caption: string | null;
   /** The plain sentence that says why a `caption:` line cannot be used (empty text, longer than EMBED_CAPTION_MAX), or null. */
   captionError: string | null;
@@ -97,21 +97,3 @@ export function parseHtmlEmbedSource(source: string): HtmlEmbedParsed {
   }
   return { path, heightPx: DEFAULT_HEIGHT_PX, heightWasExplicit: false, caption, captionError };
 }
-
-const CAPTION_BEGIN = '<!-- caption BEGIN -->';
-const CAPTION_END = '<!-- caption END -->';
-const escapeCaption = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-/** 2026-12-09-1131: the gadget's html with ONE embed's own caption line: the text of the `<div class="l">` line inside the gadget's caption block (the block captions.json
- *  put there) replaced by `caption` (drawn as text, never as markup); the title, the style and everything else are untouched. A gadget with no caption block is returned as it is. */
-export function withEmbedCaption(html: string, caption: string): string {
-  const a = html.indexOf(CAPTION_BEGIN);
-  if (a < 0) return html;
-  const e = html.indexOf(CAPTION_END, a);
-  if (e < 0) return html;
-  const block = html.slice(a, e);
-  const m = /(<div class="l">)([\s\S]*?)(<\/div>)/.exec(block);
-  if (!m) return html;
-  return html.slice(0, a) + block.replace(m[0], () => m[1] + escapeCaption(caption) + m[3]) + html.slice(e);
-}
-/** The html the embed's frame is built from: the gadget as it is, or with the block's own caption line. A block with two lines gets the gadget byte for byte. */
-export const embedHtmlFor = (parsed: Pick<HtmlEmbedParsed, 'caption'>, html: string): string => (parsed.caption ? withEmbedCaption(html, parsed.caption) : html);

@@ -7,13 +7,12 @@ Here's how the four usually come across. Major: bright, settled, done. Minor: da
 
 The trick for major against minor: listen to the middle note. Root and fifth are identical in both. Only the third moves, by one half step. Train your ear on that one note and the rest follows.
 
-Try it: flip between major and minor on the same root, then try the other two.
-
 ```forge-scale
 mode: chord
 chord: minor
 tonic: C
 show: piano, staff
+caption: Try it: flip between major and minor on the same root, then try the other two.
 ```
 
 Now play it by ear. The widget plays a triad on the yellow root; you name it: major, minor, diminished or augmented. Three levels, a score for each.
@@ -26,12 +25,18 @@ triads/resources/html/triad_ear_name_the_triad.html
 Then the listening task. Three rounds, no peeking until you've said your answer out loud.
 
 1. On the chord widget above, flip between major and minor on the same root. Go back and forth until you can hear the third drop.
-2. Press Run on [[chord_progression]] with `key_name="C"`, `mode_name="major"` and `progression=["I", "vi", "IV", "V"]`. For each of the four chords, say major or minor.
-3. Run it again with `progression=["ii", "V", "I"]`. Three chords, same question.
+2. Play I vi IV V on the wheel below. For each of the four chords, say major or minor.
+3. Now play ii V I. Three chords, same question.
+
+```html-embed
+chord_progressions/resources/html/progression_on_the_wheel.html
+780
+caption: Try it: pick I vi IV V, then ii V I, press Play, and say major or minor for each chord.
+```
 
 Answers: round 2 is major, minor, major, major. Round 3 is minor, major, major. Got them? Why those chords come out major or minor in the first place is the next note, [[triads in a key]]. The progression in round 2 alone has carried a frankly embarrassing number of pop songs.
 
-Missed one? Don't sweat it. Run it again and sing the middle note of each chord. If you can sing it, you can hear it.
+Missed one? Play it again and sing the middle note of each chord. If you can sing it, you can hear it.
 
 Where next: flip the notes of a triad with [[inversion]], add a fourth note with [[seventh_chord]], or find out what jobs these chords do in a song with [[harmonic_function]].
 

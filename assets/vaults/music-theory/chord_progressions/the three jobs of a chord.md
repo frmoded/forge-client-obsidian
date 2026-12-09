@@ -13,7 +13,12 @@ The **dominant** is tension that wants home: V and vii°. Both lean hard on the 
 
 Inside one job the chords are roughly interchangeable. V and vii° both pull home. IV and ii both set it up. vi sits in for I when you want home with a cloud over it. iii sits on the fence; leave it for later.
 
-Play the plot. Press Run on [[chord_progression]] with `key_name="C"`, `mode_name="major"` and `progression=["I", "IV", "V", "I"]`: home, leaving, pull, home. Then `["I", "ii", "V", "I"]`: same shape, a different leaving chord. Then `["I", "vi", "IV", "V"]`: home, home's stand-in, leaving, and it stops on the pull. Feel it hang there?
+Play the plot. I IV V I is home, leaving, pull, home; I ii V I is the same shape with a different leaving chord. I vi IV V stops on the pull. Feel it hang there?
+
+```html-embed
+chord_progressions/resources/html/progression_jobs_on_the_wheel.html
+800
+```
 
 ```forge-scale
 mode: free

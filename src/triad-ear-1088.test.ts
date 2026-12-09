@@ -27,9 +27,9 @@ test('the bundle copy is exactly what the generator writes, and the piano voice 
 
 test('the reader-facing words: the title and caption say play and name; no "quiz", no tooltip, no typed field, no "Start over"; the caption is inside the figure', () => {
   const h = read();
-  assert.match(h, /<title>Play and name the triad<\/title>/); assert.match(h, /<div class="t">Play and name the triad<\/div>/);
+  assert.match(h, /<title>Play and name the triad<\/title>/); assert.doesNotMatch(h, /<div class="fig-cap">|<div class="t">/, '2026-12-09-1132 (deliberate, reversing 2026-11-19 and 1129/1131): the caption block is not in the file');
   assert.doesNotMatch(h, /quiz/i); assert.doesNotMatch(h, /\stitle="/); assert.doesNotMatch(h, /<input|<textarea|contenteditable/i); assert.doesNotMatch(h, /start over/i);
-  assert.ok(h.indexOf('<!-- caption BEGIN -->') > h.indexOf('</div>') && h.indexOf('<!-- caption END -->') < h.indexOf('<script>'), 'the caption block sits in the body, before the script');
+  assert.ok(!h.includes('<!-- caption BEGIN -->') && !h.includes('<!-- caption END -->'), 'no caption block in the body (2026-12-09-1132)');
   assert.match(h, /@media \(prefers-color-scheme: dark\)/, 'dark through the 1081 path'); assert.match(h, /body \.fig-cap \.t \{ color: var\(--ink\); \}/, 'the caption turns dark too (its own colours are fixed)');
 });
 

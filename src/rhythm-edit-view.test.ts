@@ -33,7 +33,7 @@ test('sandbox: the Rhythm Box view hosts the widget through that helper and buil
 });
 
 test('sandbox: the html-embed processor still uses the same helper (behaviour unchanged by the extraction)', () => {
-  assert.match(code(embed), /createSandboxedWidgetIframe\(el, html, `\$\{parsed\.heightPx\}px`(?:, \{ label: [^}]*\})?\)/);
+  assert.match(code(embed), /createSandboxedWidgetIframe\((?:el|host), html, `\$\{parsed\.heightPx\}px`(?:, \{ label: [^}]*\})?\)/);
 });
 
 test('trust: only messages whose event.source is the view\'s own iframe are considered — checked BEFORE the payload is parsed', () => {

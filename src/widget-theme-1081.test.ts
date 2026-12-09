@@ -89,5 +89,5 @@ test('the plugin wiring: a change of the body class (what Obsidian does for Appe
 test('a host with no workspace and no DOM still gets an idle follower, and the production glue passes the app theme to every frame it builds', () => {
   const idle = startWidgetThemeFollow({ register: () => {} }, { doc: undefined, Observer: undefined, trace: () => {} }); assert.equal(idle.size(), 0); assert.equal(idle.refresh(), 0);
   const glue = fs.readFileSync(path.join(import.meta.dirname, 'html-embed-view.ts'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  assert.match(glue, /createSandboxedWidgetIframe\(el, html, [^)]*appDark: appIsDark\(\)/); assert.match(glue, /startWidgetThemeFollow\(plugin\)/); assert.match(glue, /follower\.add\(iframe, html, blobUrl/);
+  assert.match(glue, /createSandboxedWidgetIframe\((?:el|host), html, [^)]*appDark: appIsDark\(\)/); assert.match(glue, /startWidgetThemeFollow\(plugin\)/); assert.match(glue, /follower\.add\(iframe, html, blobUrl/);
 });

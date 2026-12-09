@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// 2026-11-19-0940 - put the CAPTION INSIDE every figure listed in <vault>/captions.json (key = the vault path of a gadget .html or an image .svg; value = { title, line }), in the style of the loudness graphs.
-// Idempotent (a figure that already carries its caption is rewritten to the same bytes); `--check` writes nothing and exits 1 naming each figure whose file differs from what the script would write.
+// 2026-11-19-0940 (REVERSED 2026-12-09-1132) - this script used to put the caption INSIDE every figure listed in <vault>/captions.json; it now TAKES IT OUT: the page draws the caption under the item (style guide 24 extended), so no gadget .html carries a
+// caption block and no .svg carries caption rows (the .svg gets its own viewBox back). captions.json (key = the vault path of a gadget .html, an image .svg or any image; value = { title, line }) is the one place the text lives.
+// Idempotent (a clean file is rewritten to the same bytes); `--check` writes nothing and exits 1 naming each listed file that still carries a baked caption.
 //   node scripts/dev/apply-captions.mjs [--vault ~/projects/music-theory] [--also <another vault root>]... [--check]
-// `applyCaptionsTo(root, { check })` is the same thing as a function (the two gadget generators and the tests use it).
+// `applyCaptionsTo(root, { check })` is the same thing as a function (the gadget generators and the tests use it).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -16,13 +17,14 @@ export function readCaptions(root) {
   for (const [k, v] of Object.entries(j)) if (!v || typeof v.title !== 'string' || typeof v.line !== 'string' || !v.title.trim() || !v.line.trim()) throw new Error(`${CAPTIONS_FILE}: "${k}" needs a title and a line`);
   return j;
 }
-/** The text of `rel` (a vault path) as it must be on disk: with its caption when captions.json has one. */
+/** The text of `rel` (a vault path) as it must be on disk: without any baked caption (1132). */
 export const withCaption = (root, rel, text, captions = readCaptions(root)) => applyCaption(rel, text, captions[rel] ?? null);
 
 export function applyCaptionsTo(root, { check = false } = {}) {
   const captions = readCaptions(root); const changed = [], missing = [];
   for (const rel of Object.keys(captions).sort()) {
     const f = path.join(root, rel);
+    if (!/\.(html|svg)$/i.test(rel)) continue;          // 1132: an image (jpg, png) has no baked caption to take out
     if (!fs.existsSync(f)) { missing.push(rel); continue; }
     const before = fs.readFileSync(f, 'utf8'); const after = applyCaption(rel, before, captions[rel]);
     if (after !== before) { changed.push(rel); if (!check) fs.writeFileSync(f, after); }

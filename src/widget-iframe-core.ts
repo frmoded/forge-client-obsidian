@@ -1,5 +1,6 @@
 // 2026-11-17-1000: the widget iframe builder, moved out of html-embed-view.ts UNCHANGED (pure-core convention: no `obsidian` import, so a test can call the production
 // function). html-embed-view.ts re-exports it, so every caller's import is the same as before.
+import { withFrameMeasure } from './frame-measure-core.ts';
 
 /** Where the evidence lines go: Info level (a strict console stays clean), permanent. A test (or a caller) can pass its own. */
 export type WidgetTrace = (line: string) => void;
@@ -31,6 +32,15 @@ export function themedWidgetHtml(html: string, appDark: boolean): string {
   return html.replace(/@media([^{};<>]*)(?=\{)/g, (whole, prelude: string) => `@media${prelude.replace(/\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/g, (_m, want: string) => ((want === 'dark') === appDark ? ALWAYS : NEVER))}`);
 }
 
+/**
+ * 2026-12-09-1132: the text a widget frame is built from: the theme step (when the app's theme is known) and, when `measure` is true (the music edition runs: body class `forge-music-edition`), the measuring script of frame-measure-core.ts
+ * (the frame follows its content). `measure` false/absent: exactly what the frame was given before.
+ */
+export function widgetFrameHtml(html: string, appDark: boolean | undefined, measure?: boolean): string {
+  const themed = appDark === undefined ? html : themedWidgetHtml(html, appDark);
+  return measure ? withFrameMeasure(themed) : themed;
+}
+
 /** The first 8 characters of a blob URL's uuid: what the console's "Not allowed to load local resource: blob:..." names. Never the whole URL, never the widget's content. */
 export function blobId(blobUrl: string): string { const m = /^blob:.*\/([0-9A-Za-z]{8})[0-9A-Za-z-]*$/.exec(blobUrl); return m ? m[1] : 'unknown'; }
 
@@ -45,10 +55,10 @@ export function createSandboxedWidgetIframe(
   parent: HTMLElement,
   html: string,
   heightCss: string,
-  opts: { label?: string; trace?: WidgetTrace; appDark?: boolean } = {},
+  opts: { label?: string; trace?: WidgetTrace; appDark?: boolean; measure?: boolean } = {},
 ): { iframe: HTMLIFrameElement; blobUrl: string } {
   const trace = opts.trace ?? defaultTrace;
-  const text = opts.appDark === undefined ? html : themedWidgetHtml(html, opts.appDark);          // 2026-12-02-1081: the app's theme, said in the widget's own text
+  const text = widgetFrameHtml(html, opts.appDark, opts.measure);          // 2026-12-02-1081: the app's theme, said in the widget's own text; 2026-12-09-1132: and, in the music edition, the script that says the content's box
   const blob = new Blob([text], { type: 'text/html;charset=utf-8' });
   const blobUrl = URL.createObjectURL(blob);
   const id = blobId(blobUrl);
@@ -93,7 +103,7 @@ export function releaseWidgetBlob(blobUrl: string, why: string, opts: { trace?: 
  * 1083z: a frame out of the document is kept (Obsidian re-attaches it) and its blob stays alive; only a frame the runtime has collected is dropped. `dispose` revokes what is left (plugin unload). `refresh()` says how many frames it rebuilt.
  */
 export interface WidgetThemeFollower {
-  add(iframe: { isConnected: boolean; src: string }, html: string, blobUrl: string, label?: string): void;
+  add(iframe: { isConnected: boolean; src: string }, html: string, blobUrl: string, label?: string, measure?: boolean): void;
   refresh(): number;
   dispose(why: string): void;
   size(): number;
@@ -108,16 +118,16 @@ export function createWidgetThemeFollower(o: { isDark(): boolean; trace?: Widget
   const trace = o.trace ?? defaultTrace; const ref = o.ref ?? defaultRef;
   // 2026-12-02-1083z: a frame OUT of the document is NOT gone: Obsidian detaches the sections it is not showing and re-attaches the same elements, and a re-attached frame reloads its `src`. So a blob is revoked only when no frame
   // will load it again: the old one right after a frame's `src` is swapped, a collected frame's own, and every current one at unload (1081 revoked a detached frame's blob on any body-class change: CCQA's blank widgets).
-  const frames: Array<{ ref: { deref(): FrameLike | undefined }; html: string; blobUrl: string; label: string; dark: boolean }> = [];
+  const frames: Array<{ ref: { deref(): FrameLike | undefined }; html: string; blobUrl: string; label: string; dark: boolean; measure: boolean }> = [];
   return {
-    add: (iframe, html, blobUrl, label = 'widget') => { frames.push({ ref: ref(iframe), html, blobUrl, label, dark: o.isDark() }); },
+    add: (iframe, html, blobUrl, label = 'widget', measure = false) => { frames.push({ ref: ref(iframe), html, blobUrl, label, dark: o.isDark(), measure }); },
     refresh: () => {
       const dark = o.isDark(); let rebuilt = 0;
       for (let i = frames.length - 1; i >= 0; i--) {
         const f = frames[i]; const iframe = f.ref.deref();
         if (iframe === undefined) { releaseWidgetBlob(f.blobUrl, 'its frame is gone for good', { trace }); frames.splice(i, 1); continue; }
         if (f.dark === dark) continue;          // in the document or not: a detached frame keeps a live blob and comes back as it was
-        const next = URL.createObjectURL(new Blob([themedWidgetHtml(f.html, dark)], { type: 'text/html;charset=utf-8' }));
+        const next = URL.createObjectURL(new Blob([widgetFrameHtml(f.html, dark, f.measure)], { type: 'text/html;charset=utf-8' }));
         const old = f.blobUrl; iframe.src = next; f.blobUrl = next; f.dark = dark;
         trace(`[forge-widget] frame#${frameNumberOf(iframe)} set-src ${blobId(next)} replaces ${blobId(old)} (the app theme is now ${dark ? 'dark' : 'light'}; in the document: ${iframe.isConnected})`);
         releaseWidgetBlob(old, `the app theme changed${iframe.isConnected ? '' : ' (its frame is out of the document: it comes back in the new theme)'}`, { trace }); rebuilt++;

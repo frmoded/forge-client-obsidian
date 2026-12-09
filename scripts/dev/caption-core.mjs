@@ -192,5 +192,8 @@ export function svgCaptionOf(svg) {
 }
 
 export const isSvg = (file) => /\.svg$/i.test(file);
-export const applyCaption = (file, text, cap, opts) => (isSvg(file) ? applySvgCaption(text, cap, opts) : applyGadgetCaption(text, cap));
+/** 2026-12-09-1132 - THE REVERSAL of the decision of 2026-11-19 ("the caption lives inside the figure") and of 1129 / 1131: the file is returned WITHOUT any baked caption (a gadget loses its `<!-- caption BEGIN -->` block, an .svg its caption rows and gets its own viewBox back).
+ *  The caption is drawn by the PAGE under the item (the plugin: figure-caption-core.ts; the site: convert.mjs), from captions.json. `cap` is accepted and ignored so every caller of the old signature stays correct. `applyGadgetCaption` / `applySvgCaption` and the layout engine below
+ *  are kept as tested library code; nothing in the build calls them any more. */
+export const applyCaption = (file, text, _cap, _opts) => (isSvg(file) ? stripSvgCaption(text) : stripGadgetCaption(text));
 export const captionOf = (file, text) => (isSvg(file) ? svgCaptionOf(text) : gadgetCaptionOf(text));

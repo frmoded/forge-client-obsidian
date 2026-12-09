@@ -116,7 +116,8 @@ function captioned(): string {
   const tmp = scratch('figure-1067z-'); fs.mkdirSync(path.join(tmp, path.dirname(FIGURE)), { recursive: true });
   const caps = JSON.parse(fs.readFileSync(path.join(source, 'captions.json'), 'utf8')); fs.writeFileSync(path.join(tmp, 'captions.json'), JSON.stringify({ [FIGURE]: caps[FIGURE] }));
   fs.writeFileSync(path.join(tmp, FIGURE), C.stripSvgCaption(fs.readFileSync(path.join(source, FIGURE), 'utf8')));
-  applyCaptionsTo(tmp); figure = fs.readFileSync(path.join(tmp, FIGURE), 'utf8'); return figure;
+  // 2026-12-09-1132 (deliberate, reversing 2026-11-19 "the caption lives inside the figure" and 1129/1131): the build no longer bakes the caption, so this builds it with the retained library engine (applySvgCaption): the layout rules below are the engine's.
+  figure = C.applySvgCaption(fs.readFileSync(path.join(tmp, FIGURE), 'utf8'), caps[FIGURE]); return figure;
 }
 const captionBlock = (svg: string): string => svg.slice(svg.indexOf(C.SVG_BEGIN), svg.indexOf(C.SVG_END));
 /** The size and place of a caption row, in CSS px, when the picture is drawn `column` px wide (never wider than itself): the row's attributes, then its inline style with `vw` = a hundredth of the drawn width. */

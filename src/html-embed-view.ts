@@ -66,7 +66,11 @@
 // rest of this plugin's onload().
 
 import { TFile } from 'obsidian';
-import { HTML_EMBED_LANGUAGE, embedHtmlFor, parseHtmlEmbedSource } from './html-embed-view-core.ts';
+import { HTML_EMBED_LANGUAGE, parseHtmlEmbedSource } from './html-embed-view-core.ts';
+import { captionFor, drawFigureCaption } from './figure-caption-core.ts';
+import { followFrameContent } from './frame-measure-host.ts';
+import { CAPTIONS_FILE, createCaptionStore, type CaptionStore } from './figure-captions-store.ts';
+import { BUNDLED_VAULT_NAMES } from './bundled-vault-extraction-core.ts';
 import { resolveWidgetFile } from './bundled-widget-lookup.ts';
 import { appIsDark, createSandboxedWidgetIframe, releaseWidgetBlob, startWidgetThemeFollow, type WidgetThemeFollower } from './widget-iframe-core.ts';
 import { startSectionFolder } from './section-fold-core.ts';
@@ -102,11 +106,13 @@ export interface HtmlEmbedHostPlugin {
 export function registerHtmlEmbedProcessor(plugin: HtmlEmbedHostPlugin): void {
   // 2026-12-02-1081: one follower for all embeds (widget-iframe-core.ts): a change of the app's theme rebuilds each live frame in the new theme.
   const follower = startWidgetThemeFollow(plugin);
+  // 2026-12-09-1132: captions.json, read through the same lookup as the gadgets (figure-captions-store.ts)
+  const captions = createCaptionStore(async () => { const r = await resolveWidgetFile(plugin.app, CAPTIONS_FILE); return r.ok ? r.html : null; });
   // 2026-12-02-1084: a widget may ask its note to open one section (`{ openSection: i }`, from that frame only): every other level-2 section is folded (section-fold-core.ts).
   startSectionFolder(plugin);
   try {
     plugin.registerMarkdownCodeBlockProcessor(HTML_EMBED_LANGUAGE, async (source, el) => {
-      await renderHtmlEmbed(plugin, source, el, follower);
+      await renderHtmlEmbed(plugin, source, el, follower, captions);
     });
   } catch (e) {
     console.warn(
@@ -124,6 +130,7 @@ async function renderHtmlEmbed(
   source: string,
   el: HTMLElement,
   follower: WidgetThemeFollower,
+  captions: CaptionStore,
 ): Promise<void> {
   const parsed = parseHtmlEmbedSource(source);
 
@@ -147,12 +154,14 @@ async function renderHtmlEmbed(
     renderEmbedError(el, 'html-embed: target is not an .html file', `Path: ${parsed.path}`);
     return;
   }
-  // 2026-12-09-1131: an optional third line `caption: <text>` replaces the caption line of THIS embed (the title stays); a bad one is said, not guessed.
-  if (parsed.captionError) {
+  // 2026-12-09-1132: the music edition (body class `forge-music-edition`) centres the frame, draws its caption under it (captions.json, or the block's own third line `caption:`, 1131) and sizes the frame to its content;
+  // every other edition and vault gets exactly the frame it always got. A caption line that cannot be used is said (music edition), not dropped.
+  const music = el.ownerDocument.body?.classList.contains('forge-music-edition') === true;
+  if (music && parsed.captionError) {
     renderEmbedError(el, 'html-embed: caption', parsed.captionError);
     return;
   }
-  const html = embedHtmlFor(parsed, widget.html);
+  const html = widget.html;
 
   // No caption/chrome — this is the actual point of the drain (the
   // driver dislikes the third-party plugin's unremovable "HTML Embed
@@ -161,14 +170,21 @@ async function renderHtmlEmbed(
   // block's own source) is the height — everything static lives in
   // styles.css's .forge-html-embed-iframe rule instead, per this repo's
   // inline-styles convention (see styles.css's own comment at that rule).
-  const { iframe, blobUrl } = createSandboxedWidgetIframe(el, html, `${parsed.heightPx}px`, { label: parsed.path, appDark: appIsDark() });
+  let host: HTMLElement = el;
+  if (music) { host = el.ownerDocument.createElement('div'); host.className = 'forge-embed-figure'; el.appendChild(host); }
+  const { iframe, blobUrl } = createSandboxedWidgetIframe(host, html, `${parsed.heightPx}px`, { label: parsed.path, appDark: appIsDark(), measure: music });
 
   // Matches the third-party plugin's own cleanup: the blob URL is revoked
   // rather than leaked for the life of the Obsidian process. 2026-12-02-1081:
   // the follower owns it now (a theme change gives the frame a new blob):
   // it revokes the current one when the frame has left the document at the
   // next theme change, and every remaining one when the plugin unloads.
-  follower.add(iframe, html, blobUrl, parsed.path);
+  follower.add(iframe, html, blobUrl, parsed.path, music);
+  if (music) {
+    followFrameContent(iframe, host, el);
+    const node = drawFigureCaption(el.ownerDocument, captionFor(await captions.get(), parsed.path, BUNDLED_VAULT_NAMES), parsed.caption);
+    if (node) host.appendChild(node);
+  }
 }
 
 // createSandboxedWidgetIframe (the ONE place a vault-authored .html widget gets its iframe) lives in widget-iframe-core.ts (2026-11-17-1000: no obsidian import, so it is unit-tested);

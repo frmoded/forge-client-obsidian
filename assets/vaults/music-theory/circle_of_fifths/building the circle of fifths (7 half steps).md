@@ -21,7 +21,7 @@ You know the rule now, so build the ring yourself. C is already at the top. Tap 
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_outer_ring.html
-594
+506
 ```
 
 ## Build the inner ring
@@ -32,7 +32,7 @@ How do you find it? Start on C and go down three half steps: B, B♭, A. A minor
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_inner_ring.html
-604
+551
 ```
 
 ## Count the sharps and flats
@@ -41,7 +41,7 @@ Tap a key. Its major scale appears in the score, sharps and flats written right 
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_signature_counts.html
-620
+555
 ```
 
 <div style="

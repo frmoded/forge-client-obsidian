@@ -101,8 +101,9 @@ test('1043 C: without the attribute nothing changes (15 and 12 px of the picture
 });
 
 test('1043 C: the drawing carries the attribute and its caption is the script\'s: the widgets\' 15 and 12 px, ONE line inside the picture, 431 units tall in all (2026-11-30-1067z; it was 449 with two lines of 18.3)', { skip }, () => {
-  const svg = file(), caps = readCaptions(LIVE) as Record<string, { title: string; line: string }>;
-  assert.equal(C.captionColumnOf(svg), 360);
+  const bareFile = file(), caps = readCaptions(LIVE) as Record<string, { title: string; line: string }>;
+  assert.equal(C.captionColumnOf(bareFile), 360); assert.equal(C.svgCaptionOf(bareFile), null, '2026-12-09-1132 (deliberate, reversing 2026-11-19 "the caption lives inside the figure" and 1129/1131): the file carries no caption; the library engine below still draws what it would have'); assert.equal(C.stripSvgCaption(bareFile), bareFile);
+  const svg = C.applySvgCaption(bareFile, caps[REL]);
   const s = sizes(svg); assert.deepEqual(s, [15, 12], 'a title and one line');
   const vb = /viewBox="([^"]+)"/.exec(svg)![1].split(' ').map(Number); assert.ok(Math.abs(vb[3] - 431) < 0.001, String(vb));
   const ys = [...svg.slice(svg.indexOf(C.SVG_BEGIN)).matchAll(/<text [^>]*y="([\d.]+)"/g)].map((m) => Number(m[1])); assert.ok(ys[0] - 0.8 * s[0] > 314 + 4, 'the title is below the drawing'); assert.ok(ys[ys.length - 1] + 0.25 * s[1] <= vb[3]);

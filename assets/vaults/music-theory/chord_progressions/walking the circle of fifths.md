@@ -5,24 +5,24 @@ Here's the strongest move in tonal music: a root that falls a fifth. G down to C
 
 Now look at the wheel from [[Circle of fifths]]. Going counterclockwise, every step is a fifth down: C, F, B♭, and on around. So a root that falls a fifth is one step counterclockwise. A [[what a progression is#^def-chord-progression|chord progression]] whose roots keep falling by fifths is a literal walk around the wheel.
 
-The short walk is ii V I. In C the roots are D, G, C: two steps counterclockwise, three stops, landing home. It's the workhorse of jazz. Press Run on [[chord_progression]] with `key_name="C"`, `mode_name="major"` and `progression=["ii", "V", "I"]`.
-
-Try it: tap D on the wheel, then G, then C. That's the walk.
+The short walk is ii V I. In C the roots are D, G, C: two steps counterclockwise, three stops, landing home. It's the workhorse of jazz.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_of_fifths.html
 746
+caption: Try it: tap D on the wheel, then G, then C. That's the walk.
 ```
 
 A **circle progression** walks the whole way: roots falling by fifths through all seven chords of the [[building a triad#^def-key|key]]. In C that's I IV vii° iii vi ii V I, roots C F B E A D G C. ^def-circle-progression
 
-Run it: `progression=["I", "IV", "vii°", "iii", "vi", "ii", "V", "I"]`. Every step falls a perfect fifth except one. F down to B is a diminished fifth, a tritone, because C major has no B♭. That's the oddball again, the same B that makes the diminished triad in [[triads in a key]]. On the wheel, F to B is a jump across, not a step.
+Every step falls a perfect fifth except one. F down to B is a diminished fifth, a tritone, because C major has no B♭. That's the oddball again, the same B that makes the diminished triad in [[triads in a key]]. On the wheel, F to B is a jump across, not a step.
 
-Watch the walk instead of picturing it: every root, one arrow at a time, and the one long jump across.
+Watch the walk instead of picturing it: every root, one arrow at a time, and the one long jump across. The widget's list has both walks, the short one and the long one.
 
 ```html-embed
 chord_progressions/resources/html/progression_on_the_wheel.html
 780
+caption: Try it: drag a number onto another chord and the path changes, then press Play.
 ```
 
 Not everything is a walk. I IV V is C, F, G: three neighbours on the wheel, a little patch around home, not a path. I vi IV V is C, A, F, G: the first move is a third, so no path either, but all four live in C's neighbourhood: F, C, G and C's relative minor, A minor.

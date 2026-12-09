@@ -1,0 +1,160 @@
+#!/usr/bin/env node
+// 2026-12-09-1132 - CAPTIONS DRAWN OUTSIDE THE FRAME, EVERYTHING CENTRED, FRAMES AS TALL AS THEIR CONTENT, in REAL headless Chrome (CDP), under Obsidian's OWN app.css (the installed app's, extracted by scripts/dev/asar-cat.mjs) and the plugin's REAL styles.css.
+// The plugin's own modules run, bundled with esbuild: the REAL html-embed code-block processor (registerHtmlEmbedProcessor: parse, the bundled-aware lookup, the sandboxed blob iframe with the measuring script injected, the frame follower, the caption element)
+// and the REAL image captioner (registerFigureCaptions: the observer, captions.json). Stand-ins: the `obsidian` module (TFile only), the vault (the BUNDLED music-theory library on disk, files listed up front) and Obsidian's DOM for an embedded image
+// (a `span.internal-embed.image-embed` in Reading view, a `div.internal-embed.image-embed` in Live Preview), modelled from Obsidian's documented class names: real Obsidian is the driver's install check (C1), not this script.
+//   node scripts/dev/measure-figures-1132.mjs [--out <dir>] [--vault <bundled library dir>] [--app-css <file>] [--sweep]      exit 0 = every verdict true
+// Per exercise (the three rings) x column width (700, 600, 500, 400, 360, 328) x theme (light, dark), and, with --sweep (default on), every bundled gadget at columns 700, 400 and 328 (light):
+//   heightFollows   the frame is its content's bottom edge plus at most 12 px (no empty band under the widget), and the document has no vertical scroll inside it
+//   centred         the figure (frame) is centred in the column (+-1.5 px); a content as wide as the column fills it
+//   captionBelow    the caption element is OUTSIDE the iframe, its top at or under the frame's bottom (within 14 px), centred (+-1.5 px) on the frame, no wider than the frame; no `.fig-cap` inside the gadget
+//   stable          two readings 600 ms apart give the same height (the frame is a fixpoint, no growth loop)
+//   noErrors        no page error, no console error
+// Images: two embedded pictures in ONE paragraph, in Reading view and in Live Preview, at columns 800, 640, 500, 400, 360, 328: an equal-width row, centred, at 640 and 800; wrapped and each centred at 328 to 400; a caption under each, centred on it, as wide as it.
+// P3 (the lean edition is as it was): without body class `forge-music-edition` the frame keeps the block's number, has no figure wrapper, no caption, no measuring script, and an image embed gets no caption.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+import { openPage, sleep } from './cdp.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
+const OUT = arg('--out', path.join(os.homedir(), '.forge-mem-evidence/1132')).replace(/^~/, os.homedir());
+const BUNDLE = arg('--vault', path.join(ROOT, 'assets/vaults/music-theory'));
+const APP_CSS = arg('--app-css', path.join(os.homedir(), '.forge-mem-evidence/1132/app.css'));
+const SWEEP = !process.argv.includes('--no-sweep');
+fs.mkdirSync(OUT, { recursive: true });
+
+const walk = (dir, base = dir, acc = []) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const f = path.join(dir, e.name); if (e.isDirectory()) walk(f, base, acc); else acc.push(path.relative(base, f)); } return acc; };
+const FILES = walk(BUNDLE).filter((f) => !f.startsWith('.')); const GADGETS = FILES.filter((f) => /\/resources\/html\/[^/]+\.html$/.test(f)).sort();
+const EXERCISES = [['circle_of_fifths/resources/html/circle_exercise_outer_ring.html', 506], ['circle_of_fifths/resources/html/circle_exercise_inner_ring.html', 551], ['circle_of_fifths/resources/html/circle_exercise_signature_counts.html', 555]];
+
+// ---- the plugin's own modules, bundled -------------------------------------------------------------------------------------------------------------------------------------------------------
+const stubs = { name: 'stubs', setup(b) {
+  b.onResolve({ filter: /^obsidian$/ }, () => ({ path: 'obsidian', namespace: 'stub' }));
+  b.onResolve({ filter: /bundled-assets\.generated/ }, () => ({ path: 'assets', namespace: 'stub' }));
+  b.onLoad({ filter: /^obsidian$/, namespace: 'stub' }, () => ({ contents: 'export class TFile { constructor(p) { this.path = p; } } export class Notice {} export class MarkdownView {} export class Plugin {} export class ItemView {} export class Modal {} export class Setting {} export class PluginSettingTab {}', loader: 'js' }));
+  b.onLoad({ filter: /^assets$/, namespace: 'stub' }, () => ({ contents: 'export const BUNDLED_ASSETS = {};', loader: 'js' }));
+} };
+const entry = `import { TFile } from 'obsidian'; import { registerHtmlEmbedProcessor } from './src/html-embed-view.ts'; import { registerFigureCaptions } from './src/figure-captions-view.ts'; window.__F = { TFile, registerHtmlEmbedProcessor, registerFigureCaptions };`;
+const bundled = await build({ stdin: { contents: entry, resolveDir: ROOT, sourcefile: 'entry-1132.ts', loader: 'ts' }, bundle: true, format: 'iife', write: false, platform: 'browser', target: 'es2020', plugins: [stubs], logLevel: 'error' });
+const BUNDLE_JS = bundled.outputFiles[0].text;
+const APP = fs.existsSync(APP_CSS) ? fs.readFileSync(APP_CSS, 'utf8') : '';
+const STYLES = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+const INSTRUMENT = "window.addEventListener('message',function(e){if(e.data&&e.data.q){var r;try{r=(0,eval)(e.data.q)}catch(x){r='ERR '+x}parent.postMessage({a:e.data.id,r:r},'*')}});";
+
+const hostHtml = `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/__app.css"><link rel="stylesheet" href="/__styles.css"><style>/* CodeMirror 6 base theme (CM injects it from JS; it is not in app.css): what the stand-in Live Preview needs to lay a line out as the real editor does */
+.cm-editor { position: relative; display: flex; flex-direction: column; } .cm-scroller { display: flex !important; align-items: flex-start !important; overflow: auto; position: relative; font-family: monospace; line-height: 1.4; }
+.cm-content { flex-grow: 2; flex-shrink: 0; display: block; white-space: pre; word-wrap: normal; box-sizing: border-box; min-height: 100%; padding: 4px 0; } .cm-line { display: block; padding: 0 2px 0 6px; } .cm-lineWrapping { white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; flex-shrink: 1; }</style></head>
+<body class="theme-light mod-macos is-frameless"><div class="app-container"><div class="horizontal-main-container"><div class="workspace"><div class="workspace-split mod-vertical mod-root"><div class="workspace-tabs"><div class="workspace-tab-container"><div class="workspace-leaf"><div class="workspace-leaf-content">
+<div class="view-content"><div id="mode" class="markdown-reading-view"><div class="markdown-preview-view markdown-rendered"><div id="sizer" class="markdown-preview-sizer markdown-preview-section" style="width:700px;max-width:100%;margin:0 auto"><div id="col"></div></div></div></div></div>
+</div></div></div></div></div></div></div></div>
+<script src="/__bundle.js"></script>
+<script>
+  window.__ans = {}; window.__n = 0; window.__errs = [];
+  window.addEventListener('error', function (e) { window.__errs.push('error: ' + e.message); });
+  window.addEventListener('message', function (e) { var d = e.data || {}; if (d.a) window.__ans[d.a] = d.r; });
+  var origErr = console.error; console.error = function () { window.__errs.push('console.error: ' + Array.prototype.join.call(arguments, ' ')); origErr.apply(console, arguments); };
+  window.__files = new Set(${JSON.stringify(FILES)});
+  window.__plugin = { register: function () {}, registerEvent: function () {}, registerMarkdownCodeBlockProcessor: function (lang, cb) { window.__proc = cb; },
+    app: { workspace: { on: function () { return {}; }, iterateAllLeaves: function () {} }, metadataCache: { getFileCache: function () { return null; } },
+      vault: { getAbstractFileByPath: function (p) { return window.__files.has(p) ? new window.__F.TFile(p) : null; },
+        read: function (f) { return fetch('/' + encodeURI(f.path)).then(function (r) { return r.text(); }).then(function (t) { return /\\.html$/.test(f.path) ? t + '<script>' + ${JSON.stringify(INSTRUMENT)} + '<' + '/script>' : t; }); } } } };
+  window.setMusic = function (on) { document.body.classList.toggle('forge-music-edition', on); };
+  window.setTheme = function (dark) { document.body.classList.toggle('theme-dark', dark); document.body.classList.toggle('theme-light', !dark); };
+  window.setColumn = function (w) { document.getElementById('sizer').style.width = w + 'px'; };
+  window.probe = function (frame, q) { var id = ++window.__n; frame.contentWindow.postMessage({ q: q, id: id }, '*'); return new Promise(function (ok) { var t = setInterval(function () { if (id in window.__ans) { clearInterval(t); ok(window.__ans[id]); } }, 20); setTimeout(function () { clearInterval(t); ok('TIMEOUT'); }, 4000); }); };
+  window.start = function () { window.__F.registerHtmlEmbedProcessor(window.__plugin); window.__F.registerFigureCaptions(window.__plugin); };
+  window.renderEmbed = async function (path, h, third) {
+    window.__errs.length = 0; var col = document.getElementById('col'); col.innerHTML = ''; var pre = document.createElement('div'); pre.className = 'el-pre'; var el = document.createElement('div'); el.className = 'block-language-html-embed'; pre.appendChild(el); col.appendChild(pre);
+    await window.__proc(path + '\\n' + h + (third ? '\\n' + third : '') + '\\n', el, {}); return el;
+  };
+  var R = function (e) { if (!e) return null; var r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
+  window.measureEmbed = async function () {
+    var col = document.getElementById('col'), fig = col.querySelector('.forge-embed-figure'), frame = col.querySelector('iframe'), cap = col.querySelector('.forge-fig-caption');
+    var inner = frame ? await window.probe(frame, 'JSON.stringify((function(){var L=1e9,R=-1e9,B=0,els=document.body.querySelectorAll("*");for(var i=0;i<els.length;i++){var e=els[i];if(/^(SCRIPT|STYLE|LINK|META)$/.test(e.tagName))continue;if(e.closest("svg")&&e.tagName.toLowerCase()!=="svg")continue;var cs=getComputedStyle(e);if(cs.display==="none"||cs.visibility==="hidden"||cs.opacity==="0")continue;var r=e.getBoundingClientRect();if(r.width<=2||r.height<=2)continue;L=Math.min(L,r.left);R=Math.max(R,r.right);B=Math.max(B,r.bottom)}return{L:L,R:R,B:B,vw:document.documentElement.clientWidth,sh:document.documentElement.scrollHeight,ch:document.documentElement.clientHeight,noScroll:getComputedStyle(document.documentElement).overflowY==="hidden",figcap:document.querySelectorAll(".fig-cap").length,measure:document.querySelectorAll("script[data-forge-frame-measure]").length}})())').then(JSON.parse) : null;
+    return { col: R(col), fig: R(fig), frame: R(frame), cap: R(cap), inner: inner, frameStyleH: frame ? frame.style.height : null, hasFig: !!fig, hasCap: !!cap, capText: cap ? cap.textContent : null, capInsideFrame: !!(frame && cap && frame.contains(cap)), errs: window.__errs.slice() };
+  };
+  window.imageNote = function (kind, a, b, width) {
+    var col = document.getElementById('col'); col.innerHTML = '';
+    document.getElementById('mode').className = kind === 'reading' ? 'markdown-reading-view' : 'markdown-source-view mod-cm6 is-live-preview';
+    var mk = function (tag, src) { var e = document.createElement(tag); e.className = 'internal-embed image-embed is-loaded' + (kind === 'lp' ? ' cm-widget' : ''); e.setAttribute('src', src); e.setAttribute('alt', src.split('/').pop()); e.setAttribute('width', String(width)); if (kind === 'lp') { var w = document.createElement('div'); w.className = 'image-wrapper'; var i = document.createElement('img'); i.src = '/' + src; i.setAttribute('width', String(width)); w.appendChild(i); e.appendChild(w); } else { var i2 = document.createElement('img'); i2.src = '/' + src; i2.setAttribute('width', String(width)); e.appendChild(i2); } return e; };
+    var tag = kind === 'reading' ? 'span' : 'div';
+    if (kind === 'reading') { var el = document.createElement('div'); el.className = 'el-p'; var p = document.createElement('p'); p.appendChild(mk(tag, a)); p.appendChild(document.createTextNode(' ')); p.appendChild(mk(tag, b)); el.appendChild(p); col.appendChild(el); }
+    else { var cm = document.createElement('div'); cm.className = 'cm-editor'; var sc = document.createElement('div'); sc.className = 'cm-scroller'; var sz = document.createElement('div'); sz.className = 'cm-sizer'; var cc = document.createElement('div'); cc.className = 'cm-contentContainer'; var ct = document.createElement('div'); ct.className = 'cm-content cm-lineWrapping'; var line = document.createElement('div'); line.className = 'cm-line'; line.appendChild(mk(tag, a)); line.appendChild(document.createTextNode(' ')); line.appendChild(mk(tag, b)); ct.appendChild(line); cc.appendChild(ct); sz.appendChild(cc); sc.appendChild(sz); cm.appendChild(sc); col.appendChild(cm); }
+    return true;
+  };
+  window.measureImages = function () {
+    var col = document.getElementById('col'), embeds = Array.prototype.slice.call(col.querySelectorAll('.image-embed')), c = R(col);
+    return { col: c, items: embeds.map(function (e) { var img = e.querySelector('img'), cap = e.querySelector(':scope > .forge-fig-caption'); return { embed: R(e), img: R(img), cap: R(cap), capText: cap ? cap.textContent : null, loaded: img ? img.complete && img.naturalWidth > 0 : false }; }) };
+  };
+</script></body></html>`;
+
+const page = await openPage({ dir: BUNDLE, width: 900, height: 1500, pageHtml: hostHtml, routes: {
+  'GET /__app.css': async (q, r) => { r.writeHead(200, { 'content-type': 'text/css' }); r.end(APP); },
+  'GET /__styles.css': async (q, r) => { r.writeHead(200, { 'content-type': 'text/css' }); r.end(STYLES); },
+  'GET /__bundle.js': async (q, r) => { r.writeHead(200, { 'content-type': 'text/javascript' }); r.end(BUNDLE_JS); },
+} });
+const verdicts = {}, detail = {}; let bad = 0;
+const v = (name, ok, info) => { verdicts[name] = !!ok; if (!ok) { bad++; detail[name] = info; console.log('FAIL', name, JSON.stringify(info)); } };
+const J = (e) => page.ev(e);
+const approx = (a, b, t) => Math.abs(a - b) <= t;
+await J('window.start()'); await J('window.setMusic(true)'); await sleep(200);
+
+if (process.env.FIG_DEBUG_LP) { await J('window.setMusic(true)'); await J('window.setColumn(800)'); await J(`window.imageNote('lp', ${JSON.stringify('circle_of_fifths/resources/images/diletsky_circle.jpg')}, ${JSON.stringify('circle_of_fifths/resources/images/coltrane_circle.jpg')}, 300)`); await sleep(1200);
+  console.log(JSON.stringify(await J(`(function () { var out = {}; ['.cm-editor', '.cm-scroller', '.cm-sizer', '.cm-contentContainer', '.cm-content', '.cm-line', '.image-embed', '.image-wrapper', 'img'].forEach(function (sel) { var e = document.querySelector('#col ' + sel); if (!e) { out[sel] = null; return; } var cs = getComputedStyle(e), r = e.getBoundingClientRect(); out[sel] = { display: cs.display, position: cs.position, w: Math.round(r.width), h: Math.round(r.height), width: cs.width, maxWidth: cs.maxWidth, height: cs.height, overflow: cs.overflow, visibility: cs.visibility, flex: cs.flex }; }); return out; })()`), null, 1)); page.close(); process.exit(0); }
+async function embedCase(label, file, declared, col, dark, third = null) {
+  await J(`window.setTheme(${dark})`); await J(`window.setColumn(${col})`); await J('window.setMusic(true)');
+  await J(`window.renderEmbed(${JSON.stringify(file)}, ${declared}, ${JSON.stringify(third)}).then(function () { return 1; })`); await sleep(900);
+  const m1 = await J('window.measureEmbed()'); await sleep(600); const m2 = await J('window.measureEmbed()');
+  const k = `${label}_${col}_${dark ? 'dark' : 'light'}`, f = m2.frame, c = m2.col, cap = m2.cap, g = m2.inner;
+  v(`heightFollows_${k}`, g && f && f.h >= g.B - 1 && f.h - g.B <= 12 && g.noScroll && g.sh - g.ch <= 40, { frameH: f?.h, contentBottom: g?.B, scrollH: g?.sh, clientH: g?.ch, noScroll: g?.noScroll });
+  const colMid = (c.l + c.r) / 2;
+  v(`centred_${k}`, f && (approx((f.l + f.r) / 2, colMid, 1.5) || false), { frame: f, col: c });
+  if (CAPS[file]) v(`captionBelow_${k}`, cap && m2.hasFig && !m2.capInsideFrame && cap.t >= f.b - 0.5 && cap.t - f.b <= 14 && approx((cap.l + cap.r) / 2, (f.l + f.r) / 2, 1.5) && cap.w <= f.w + 1 && g.figcap === 0, { cap, frame: f, figcapInside: g?.figcap });
+  else { v(`noEntryNoCaption_${k}`, !cap && g.figcap === 0, { cap }); if (!UNCAPTIONED.includes(file)) UNCAPTIONED.push(file); }
+  v(`stable_${k}`, m1.frame && Math.abs(m1.frame.h - f.h) <= 1 && Math.abs(m1.frame.w - f.w) <= 1, { first: m1.frame, second: f });
+  v(`noErrors_${k}`, m2.errs.length === 0, m2.errs);
+  return { file, col, dark, declared, frameH: f.h, frameW: f.w, colW: c.w, contentW: g ? g.R - g.L : null, bottom: g?.B, capH: cap?.h, capText: m2.capText };
+}
+
+const CAPS = JSON.parse(fs.readFileSync(path.join(BUNDLE, 'captions.json'), 'utf8')); const UNCAPTIONED = [];
+const rows = [];
+for (const [file, declared] of EXERCISES) for (const dark of [false, true]) for (const col of [700, 600, 500, 400, 360, 328]) rows.push(await embedCase(path.basename(file, '.html'), file, declared, col, dark));
+if (SWEEP) for (const file of GADGETS) { if (EXERCISES.some(([f]) => f === file)) continue; for (const col of [700, 400, 328]) rows.push(await embedCase(path.basename(file, '.html'), file, 600, col, false)); }
+// the block's own caption line replaces the line
+{ const r = await embedCase('ownLine', EXERCISES[0][0], 506, 700, false, 'caption: Say each key out loud before you click.'); const m = await J('window.measureEmbed()'); v('ownCaptionLineReplacesTheLine', /Say each key out loud before you click\./.test(m.capText ?? '') && !/Twelve|Pick/.test('') && m.cap.h > 0, { text: m.capText }); rows.push(r); }
+// a theme change rebuilds the frame (new blob, the script again): the figure still follows its content
+{ await J('window.setTheme(false)'); await J('window.setColumn(500)'); await J(`window.renderEmbed(${JSON.stringify(EXERCISES[1][0])}, 551).then(function () { return 1; })`); await sleep(800); const before = await J('window.measureEmbed()'); await J('window.setTheme(true)'); await sleep(1500); const after = await J('window.measureEmbed()');
+  v('themeChangeKeepsTheFigureFollowing', after.hasFig && after.inner && Math.abs(after.frame.h - before.frame.h) <= 2 && after.frame.h - after.inner.B <= 12 && after.cap && after.cap.t >= after.frame.b - 0.5, { before: before.frame, after: after.frame, inner: after.inner }); }
+
+// ---- images -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+const A = 'circle_of_fifths/resources/images/diletsky_circle.jpg', B = 'circle_of_fifths/resources/images/coltrane_circle.jpg';
+const imgRows = [];
+for (const kind of ['reading', 'lp']) for (const col of [800, 640, 500, 400, 360, 328]) for (const dark of [false, true]) {
+  await J(`window.setTheme(${dark})`); await J('window.setMusic(true)'); await J(`window.setColumn(${col})`); await J(`window.imageNote(${JSON.stringify(kind)}, ${JSON.stringify(A)}, ${JSON.stringify(B)}, 300)`); await sleep(1100);
+  const m = await J('window.measureImages()'), k = `${kind}_${col}_${dark ? 'dark' : 'light'}`, c = m.col, mid = (c.l + c.r) / 2, [a, b] = m.items;
+  v(`imagesLoaded_${k}`, a.loaded && b.loaded, m.items.map((i) => i.loaded));
+  v(`imageCaptions_${k}`, a.cap && b.cap && /Diletsky/.test(a.capText) && /Coltrane/.test(b.capText) && [a, b].every((i) => i.cap.t >= i.img.b - 1 && approx((i.cap.l + i.cap.r) / 2, (i.img.l + i.img.r) / 2, 1.5) && i.cap.w <= i.img.w + 1), { a, b });
+  const sameRow = approx(a.img.t, b.img.t, 2);
+  if (col >= 640) { v(`oneCentredRow_${k}`, sameRow && approx(a.img.w, b.img.w, 1) && approx((a.img.l + b.img.r) / 2, mid, 2) && b.img.l - a.img.r <= 40, { a: a.img, b: b.img, mid }); }
+  else { v(`wrapsEachCentred_${k}`, !sameRow ? [a, b].every((i) => approx((i.img.l + i.img.r) / 2, mid, 1.5) && i.img.r <= c.r + 1 && i.img.l >= c.l - 1) : [a, b].every((i) => i.img.r <= c.r + 1) && approx((a.img.l + b.img.r) / 2, mid, 2), { a: a.img, b: b.img, mid, sameRow }); }
+  imgRows.push({ k, a: a.img, b: b.img, sameRow });
+}
+// ---- P3: the lean edition is as it was ----------------------------------------------------------------------------------------------------------------------------------------------------
+{ await J('window.setTheme(false)'); await J('window.setMusic(false)'); await J('window.setColumn(700)'); await J(`window.renderEmbed(${JSON.stringify(EXERCISES[0][0])}, 506).then(function () { return 1; })`); await sleep(1000); const m = await J('window.measureEmbed()');
+  v('P3_leanKeepsTheBlockNumber', m.frameStyleH === '506px' && Math.round(m.frame.h) === 506, { style: m.frameStyleH, h: m.frame?.h });
+  v('P3_leanHasNoFigureNoCaptionNoMeasure', !m.hasFig && !m.hasCap && m.inner && m.inner.measure === 0, { hasFig: m.hasFig, hasCap: m.hasCap, measure: m.inner?.measure });
+  await J(`window.imageNote('reading', ${JSON.stringify(A)}, ${JSON.stringify(B)}, 300)`); await sleep(900); const im = await J('window.measureImages()'); v('P3_leanImageEmbedHasNoCaption', im.items.every((i) => !i.cap), im.items.map((i) => i.capText)); }
+// ---- evidence ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+await J('window.setMusic(true)'); await J('window.setTheme(false)'); await J('window.setColumn(700)'); await J(`window.renderEmbed(${JSON.stringify(EXERCISES[1][0])}, 551).then(function () { return 1; })`); await sleep(1200); await page.shot(path.join(OUT, 'inner-ring-light-700.png'));
+await J('window.setColumn(360)'); await sleep(900); await page.shot(path.join(OUT, 'inner-ring-light-360.png'));
+await J('window.setTheme(true)'); await J('window.setColumn(640)'); await J(`window.imageNote('reading', ${JSON.stringify(A)}, ${JSON.stringify(B)}, 300)`); await sleep(1200); await page.shot(path.join(OUT, 'two-images-dark-640.png'));
+fs.writeFileSync(path.join(OUT, 'figures.json'), JSON.stringify({ verdicts, detail, rows, imgRows, exercises: EXERCISES, appCss: fs.existsSync(APP_CSS) ? APP_CSS : null }, null, 1));
+const names = Object.keys(verdicts); console.log(`${names.length - bad} of ${names.length} verdicts true`);
+console.log('exercise heights (declared in the note -> measured frame, column 700 light):'); for (const r of rows.filter((x) => EXERCISES.some(([f]) => f === x.file) && x.col === 700 && !x.dark)) console.log(`  ${path.basename(r.file)}: ${r.declared} -> ${Math.round(r.frameH)} (content bottom ${Math.round(r.bottom)}, content width ${Math.round(r.contentW)}, frame width ${Math.round(r.frameW)})`);
+console.log(`gadgets in the library with NO captions.json entry (embedded, they get no caption): ${UNCAPTIONED.length}\n  ${UNCAPTIONED.join('\n  ')}`); fs.writeFileSync(path.join(OUT, 'uncaptioned-gadgets.txt'), UNCAPTIONED.join('\n') + '\n');
+page.close();
+process.exit(bad === 0 ? 0 : 1);

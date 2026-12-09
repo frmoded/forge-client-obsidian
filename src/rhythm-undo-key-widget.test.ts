@@ -153,22 +153,22 @@ test('the page\'s own behaviour is untouched by the key handler: a click still t
 
 // ---- P3: the other widget pages ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 const OTHER_WIDGET_SHA256: Record<string, string> = {
-  'guitar_fretboard.html': '738f4de4c9fa209fbac8e8b530097790b1aa30a4d8d25968c8161711228bc897',
-  'interval_ear_both_at_once.html': 'dea74c2a299faa211ddf6ef8e3516037f660d1a895dda60b7f1780e21fc7fd06',
-  'interval_ear_one_after_the_other.html': '19056c1ef8e364f9cbcd91fb44de2332d3b66cd5d67c5617aa30962fdb29bf95',
-  'interval_ear_triads.html': '5e8b4fbb08fc1a86c73b784f55fa5d0f5561e7cb4d6ba578b066c5099948e6c5',
+  'guitar_fretboard.html': 'e6840de17a24dec8347d133ab186860f60f87682cd1b40a863c19d8ee2c866ff',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
+  'interval_ear_both_at_once.html': 'e2d82f8fc3e63c6f78af5e7f56d0963866369e8c3d8ed17ed43ce91acb3c1647',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
+  'interval_ear_one_after_the_other.html': '7b931fd169f21e571bb4ddd53cfb85e3509f53cc216985cf205a6274c61249f8',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
+  'interval_ear_triads.html': 'f26fb34a17cafd8811a3c56fe64c45df51a70c4ff5c7e019544964ce796db475',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
   'interval_pair.html': '9f65796cdb753941e0f900e15ba5daaa44ba7ecc0810045c828e73e1fecad056',
   'interval_widget.html': 'e91619f32cf8da3c08140bbc175fa94eed2fdba2b4e2e42de235d02756438b47',
-  'lute_fretboard.html': '40f5711da3cb2f3217ad97cbb51725d1baf4f5f725c7491965d326ae0fb5f111',
-  'mandolin_fretboard.html': 'c67ef2a3007eadc6d831f24964c8cfd0fdb5b31b69f951bb4d7a18fc35a3272f',
-  'monochord.html': '33de2ba75e9b7630765e1e68e480d67d7df4c5222236142f90f727d882e87a9e',
-  'piano_keyboard.html': 'b95fcf273a1cd890574e57d85fbdb956ef0487bb1be5ab4575539e07a9a54195',
+  'lute_fretboard.html': '808d0edd0ea1c24542ef3c7dd8f124d7ee7e61070f3da0b087f8fda6cae709d8',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
+  'mandolin_fretboard.html': 'e71dca9abb46de215b28db73145f618cbf467f304b1d97ebc73722a7108150ee',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
+  'monochord.html': '1f0f226cbed33243fcdb21cb32f8133b87e7451b5a168b41531ad3aba75d4bc4',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
+  'piano_keyboard.html': '28c2817e76c0f128f7e1cb0837d2c17376a3cc96350a5544e9937b81f346b371',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
   'piano_keyboard_c_major_triad.html': 'f381df907d3b049446d6dbce26a21f1e3eb9c6ba7e14fdca4c9c815a42ff8ae1',
   'piano_voice_demo.html': '91cd81c9cdb220cda7c325bbc55fdb4fb165c13fd4cdd0fd5b95a97bf6e2b778',
   'piano_voice_lab.html': '67b4ca91dc376c3505906c92d5d0108ce6161de8880ef7ba20721c17e1f113f0',
   'plucked_voice_demo.html': '5e4b331cc745b230331db2e1262593d5ea4647a17678b70b32974e0431ab7d6c',
-  'tune_shifter.html': '51fc8e5d3987c533855fb330c71e4ff0ae6393b2326cdb29267274fd408ab28d',
-  'whole_half_steps.html': '44c81fa8910d8dd7c0b451d23aacc1cf085834f715d5f834e7277ba022e46fc1',
+  'tune_shifter.html': '0e943b1a45edc1eb66fdeea4ac590fc28194ab15d8f500072ce90425953f0104',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
+  'whole_half_steps.html': 'ce568dcdcd660fe14c1f5ffa805d64b876dc736ffd9d4fe14c0cab7d8de546b4',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
 };
 
 test('P3: every OTHER html widget of the vault (the 16 beside rhythm_box.html) is byte for byte what it was before 0996 (sha-256); a new or removed widget is a deliberate move of this table', { skip }, () => {

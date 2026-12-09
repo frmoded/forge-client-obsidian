@@ -55,6 +55,14 @@
     "title": "The circle of fifths",
     "line": "Twelve keys, a fifth apart, closing into a ring"
   },
+  "circle_of_fifths/resources/images/coltrane_circle.jpg": {
+    "title": "Coltrane's circle of fifths",
+    "line": "Hand-drawn, as it circulates, with the American Jazz Music Society's mark in the corner"
+  },
+  "circle_of_fifths/resources/images/diletsky_circle.jpg": {
+    "title": "Diletsky's circle of fifths",
+    "line": "Idea grammatikii musikiyskoy, Moscow, 1679 (Wikimedia Commons, public domain)"
+  },
   "circle_of_fifths/resources/images/fifths_on_a_line.svg": {
     "title": "Fifths on a line",
     "line": "Seven half steps from C to G, and from B to F♯"
