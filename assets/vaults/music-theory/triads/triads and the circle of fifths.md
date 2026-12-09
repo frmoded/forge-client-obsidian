@@ -18,7 +18,7 @@ Why one block? Neighbours on the wheel share six of their seven notes: C major a
 
 The seventh doesn't get a seat. B diminished, vii°, is neither major nor minor, and the wheel's two rings only hold major and minor triads. No seat for it, and none for an augmented triad either. That's the oddball again, the same B from [[triads in a key]].
 
-Now slide the block. In G major it's C, G, D on the outer ring over Am, Em, Bm on the inner. One step clockwise and the whole block moves one place. Changing key is sliding the block: [[which keys are close]] explains why neighbours sound close, and [[using the circle of fifths]] has the rest of the wheel's tricks.
+Now slide the block. In G major it's C, G, D on the outer ring over Am, Em, Bm on the inner. One step clockwise and the whole block moves one place. Changing key is sliding the block; [[using the circle of fifths]] has the rest of the wheel's tricks.
 
 Tap C on the wheel and find its neighbours F and G, then find the minor under each of the three.
 

@@ -4,14 +4,16 @@
   #bank button { padding: 4px 0; min-width: 0; font-size: 12px; }
   @media (max-width: 239px) { #bank button { font-size: 11px; } }                                 /* 2026-11-30-1066: the longest label stays inside its button in the narrowest embed */
 @@STRIP_CSS@@
+  #notestrip { margin-top: 0; }                                                                    /* 2026-12-09-1129: the row of note names is the first thing on the page (above the wheel): a margin on it would collapse through the body and add a scroll */
 </style>
 </head>
 <body>
 <div class="wrap">
-<div id="prompt" aria-live="off"></div>
-<div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: the major keys are on the outer ring; the inner ring has twelve slots for their relative minors. Tap an empty inner slot to fill it next"></svg></div>
+<div id="prompt" class="sr" aria-live="off"></div>
 @@STRIP_HTML@@
+<div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: the major keys are on the outer ring; the inner ring has twelve slots for their relative minors. Tap an empty inner slot to fill it next"></svg></div>
 <div id="bank" role="group" aria-label="The twelve minor keys: tap the one that goes in the lit slot"></div>
+<div id="feedback" aria-hidden="true"></div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
 </div>
 <script>
@@ -61,6 +63,8 @@
     if (s.phase === "done") return "Exercise done. " + i2Answer();
     return "Exercise: build the inner ring. " + i2Ask(s) + (s.note ? " " + s.note : "");
   }
+  // 2026-12-09-1129: what is SEEN (the standing line of i2Prompt is only spoken now): a wrong tap's words, and the done text; nothing otherwise.
+  function i2Feedback(s) { return s.phase === "done" ? "Exercise done. " + i2Answer() : s.note; }
   function i2Announce(s, event, sector) {
     var start = "Build the inner ring. The outer ring is complete.";
     if (event === "start") return start;
@@ -77,7 +81,7 @@
       CIRCLE_TONICS: CIRCLE_TONICS, ciPc: ciPc, ciMinorPc: ciMinorPc, ciTonic: ciTonic, ciScale: ciScale, ciSigned: ciSigned, ciSignature: ciSignature, ciName: ciName, ciKeyTitle: ciKeyTitle, ciKeyWords: ciKeyWords, ciMinorTitle: ciMinorTitle, ciMinorName: ciMinorName,
       rgShuffle: rgShuffle, rgUp: rgUp, rgIntervalWords: rgIntervalWords, rgSlotName: rgSlotName, rgMinorSlotName: rgMinorSlotName,
       rgFirstEmpty: rgFirstEmpty, rgAsked: rgAsked, rgPick: rgPick, rgStripNames: rgStripNames, rgStripTile: rgStripTile,
-      i2Start: i2Start, i2Next: i2Next, i2Pick: i2Pick, i2Used: i2Used, i2Tap: i2Tap, i2Answer: i2Answer, i2Prompt: i2Prompt, i2Announce: i2Announce, i2StripIndex: i2StripIndex };
+      i2Start: i2Start, i2Next: i2Next, i2Pick: i2Pick, i2Used: i2Used, i2Tap: i2Tap, i2Answer: i2Answer, i2Prompt: i2Prompt, i2Feedback: i2Feedback, i2Announce: i2Announce, i2StripIndex: i2StripIndex };
     return;
   }
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
@@ -110,6 +114,7 @@
     state.bank.forEach(function (id) { var b = $("tile-" + id); b.disabled = done || i2Used(state, id); b.setAttribute("class", state.wrong.indexOf(id) >= 0 ? "wrongbtn" : ""); });
     rgTabStop(segs.minor, next); rgStripMark(tiles, i2StripIndex(state));
     $("prompt").textContent = i2Prompt(state);
+    $("feedback").textContent = i2Feedback(state);
     if (announce !== undefined) $("sr").textContent = announce;
   }
   state = i2Start(rng); drawBank(); render();

@@ -9,7 +9,7 @@ The circle isn't a poster. It's a tool, and you'll reach for it six ways.
 
 **Pick the three chords of a key.** Take a major key. The key one step counter-clockwise (its IV) and the key one step clockwise (its V) sit on either side of it: in C, F and G flank C. The three neighbours are the I, IV and V.
 
-**Change key smoothly.** Neighbours share six of their seven notes: C major and G major differ only by F versus F♯. Move to a neighbour and nobody hears the seam. [[which keys are close]] explains why.
+**Change key smoothly.** Neighbours share six of their seven notes: C major and G major differ only by F versus F♯. Move to a neighbour and nobody hears the seam.
 
 **Follow a progression.** Chord roots that move down a fifth, counter-clockwise on the wheel, are a very common motion in tonal music. The ii–V–I in C is D minor, G, C: each root sits one step counter-clockwise from the one before.
 
@@ -26,7 +26,7 @@ The circle isn't a poster. It's a tool, and you'll reach for it six ways.
   padding:6px 2px;
   margin:10px 0;
 ">
-<span>&larr; <a class="internal-link" data-href="which keys are close" href="which keys are close" style="color:#1963D1;">which keys are close</a></span>
+<span>&larr; <a class="internal-link" data-href="building the circle of fifths (7 half steps)" href="building the circle of fifths (7 half steps)" style="color:#1963D1;">building the circle of fifths (7 half steps)</a></span>
 <span>&uarr; <a class="internal-link" data-href="Circle of fifths" href="Circle of fifths" style="color:#1963D1;">Circle of fifths</a></span>
 <span><a class="internal-link" data-href="history of the circle" href="history of the circle" style="color:#1963D1;">history of the circle</a> &rarr;</span>
 </div>

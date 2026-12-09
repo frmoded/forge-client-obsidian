@@ -1,0 +1,114 @@
+#!/usr/bin/env node
+// 2026-12-09-1129 - the three ring exercises of `building the circle of fifths (7 half steps)` (circle_exercise_outer_ring, _inner_ring, _signature_counts) in REAL headless Chrome, in the shipped mount (a sandboxed iframe holding the file from a blob),
+// at 328, 360, 400, 700 and 800 px, light and dark, in a host whose background is NOT the gadget's paper (light #DCE6F5, dark #2B1F45, `color-scheme` set on the host as Obsidian's theme classes do), so a PIXEL says what the caption sits on:
+//   - the content height (the body's box) when quiet, after a REAL click on a wrong tile or count, and (outer, inner) when the ring is built; the height the page would have needed; no sideways scroll; no vertical scroll in a frame that tall;
+//   - the standing instruction (#prompt) takes no room and is clipped (1 px); #feedback takes no height when empty and shows the words after a wrong tap;
+//   - the row of note names is above the wheel (outer, inner) and starts at the top edge of the page;
+//   - the caption block is BELOW the panel (.wrap): its box starts at or under .wrap's bottom, and the pixel in the caption block's blank bottom padding is the HOST's colour (the page is transparent there), while a pixel in the panel's own blank margin (800 and 700 px: the panel is 460 px wide) is the paper colour;
+//   - nothing is clipped: every tile and count button's text fits its box.
+//   bash scripts/heavy-guard.sh --what ring-captions-measure -- node scripts/dev/measure-ring-captions-1129.mjs [--vault ~/projects/music-theory] [--out <dir>] [--report]
+//   --report: print every number and verdict and exit 0 (the BEFORE run: the new design's verdicts are false there on purpose); without it exit 0 = every verdict true.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { openPage, sleep } from './cdp.mjs';
+
+const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
+const VAULT = arg('--vault', path.join(os.homedir(), 'projects/music-theory')).replace(/^~/, os.homedir());
+const OUT = arg('--out', path.join(os.homedir(), '.forge-mem-evidence/measure/ring-captions-1129')).replace(/^~/, os.homedir());
+const REPORT = process.argv.includes('--report');
+fs.mkdirSync(OUT, { recursive: true });
+const DIR = 'circle_of_fifths/resources/html/';
+const GADGETS = ['circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_exercise_signature_counts'];
+const HOST = { light: '#DCE6F5', dark: '#2B1F45' };
+const PAPER = { light: [253, 252, 250], dark: [30, 30, 30] };
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const INSTRUMENT = `<script>(function () {
+  window.addEventListener('error', function (e) { parent.postMessage({ err: String(e.message) }, '*'); });
+  window.addEventListener('message', function (e) { if (e.data && e.data.q) { var r; try { r = (0, eval)(e.data.q); } catch (x) { r = 'ERR ' + x; } parent.postMessage({ a: e.data.id, r: r }, '*'); } });
+})();</script>
+`;
+/** The pixel (x, y) of a PNG (8-bit, colour type 2 or 6, not interlaced) as [r, g, b]. */
+function pixelOf(png, x, y) {
+  let p = 8, w = 0, h = 0, ct = 0; const idat = [];
+  while (p < png.length) { const len = png.readUInt32BE(p), type = png.toString('ascii', p + 4, p + 8); if (type === 'IHDR') { w = png.readUInt32BE(p + 8); h = png.readUInt32BE(p + 12); ct = png[p + 17]; } if (type === 'IDAT') idat.push(png.subarray(p + 8, p + 8 + len)); p += 12 + len; }
+  const bpp = ct === 6 ? 4 : 3, raw = zlib.inflateSync(Buffer.concat(idat)), stride = w * bpp; const rows = [];
+  for (let r = 0; r < h; r++) {
+    const f = raw[r * (stride + 1)], line = Buffer.from(raw.subarray(r * (stride + 1) + 1, (r + 1) * (stride + 1))), prev = r ? rows[r - 1] : Buffer.alloc(stride);
+    for (let i = 0; i < stride; i++) { const a = i >= bpp ? line[i - bpp] : 0, b = prev[i], c = i >= bpp ? prev[i - bpp] : 0; let v = line[i];
+      if (f === 1) v += a; else if (f === 2) v += b; else if (f === 3) v += (a + b) >> 1; else if (f === 4) { const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c); v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
+      line[i] = v & 255; }
+    rows.push(line);
+  }
+  const o = Math.round(x) * bpp; return [rows[Math.round(y)][o], rows[Math.round(y)][o + 1], rows[Math.round(y)][o + 2]];
+}
+const near = (a, b, tol = 3) => a.every((v, i) => Math.abs(v - b[i]) <= tol);
+
+async function mount(file, width, scheme) {
+  const served = fs.readFileSync(path.join(VAULT, DIR + file + '.html'), 'utf8').replace('<script>', INSTRUMENT + '<script>');
+  const host = `<!doctype html><html style="color-scheme:${scheme};background:${HOST[scheme]}"><meta charset="utf-8"><body style="margin:0;background:${HOST[scheme]}">
+<iframe id="f" sandbox="allow-scripts" style="width:${width}px;height:1400px;border:0;display:block"></iframe>
+<script>
+  window.__err = []; window.__ans = {}; var n = 0;
+  window.addEventListener('message', function (e) { var d = e.data || {}; if (d.err) window.__err.push(d.err); if (d.a) window.__ans[d.a] = d.r; });
+  window.probe = function (q) { var id = ++n; document.getElementById('f').contentWindow.postMessage({ q: q, id: id }, '*'); return new Promise(function (ok) { var t = setInterval(function () { if (id in window.__ans) { clearInterval(t); ok(window.__ans[id]); } }, 10); }); };
+  document.getElementById('f').src = URL.createObjectURL(new Blob([${JSON.stringify(served).replace(/</g, '\\u003c')}], { type: 'text/html' }));
+</script>`;
+  const page = await openPage({ dir: VAULT, width: width + 20, height: 1500, pageHtml: host });
+  await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
+  await sleep(900);
+  const probe = (js) => page.ev(`window.probe(${JSON.stringify(js)})`);
+  const centre = async (sel) => { const r = await probe(`(function () { var e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; var b = e.getBoundingClientRect(); return b.width > 0 ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null; })()`); if (!r || typeof r !== 'object') throw new Error(`no visible ${sel}`); return r; };
+  const press = async (sel) => { const c = await centre(sel); await page.click(c.x, c.y); await sleep(150); };
+  return { page, probe, press, centre };
+}
+const GEOM = `(function () {
+  var q = function (s) { return document.querySelector(s); }, box = function (e) { if (!e) return null; var b = e.getBoundingClientRect(), cs = getComputedStyle(e); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right, w: b.width, h: b.height, display: cs.display, position: cs.position, bg: cs.backgroundColor }; };
+  var clipped = Array.prototype.filter.call(document.querySelectorAll('#bank button, #counts button'), function (b) { var r = document.createRange(); r.selectNodeContents(b); var t = r.getBoundingClientRect(), o = b.getBoundingClientRect(); return t.width > o.width + 0.5 || t.height > o.height + 0.5; }).length;
+  return { body: Math.ceil(document.body.getBoundingClientRect().height), scrollH: document.documentElement.scrollHeight, hOver: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    html: box(document.documentElement), bodyBox: box(document.body), wrap: box(q('.wrap')), prompt: box(q('#prompt')), feedback: box(q('#feedback')), strip: box(q('#notestrip')), wheel: box(q('#wheel')), cap: box(q('.fig-cap')), clipped: clipped,
+    feedbackText: q('#feedback') ? q('#feedback').textContent : null, promptText: q('#prompt') ? q('#prompt').textContent : null };
+})()`;
+const verdict = {}, numbers = {};
+for (const scheme of ['light', 'dark']) for (const width of [328, 360, 400, 700, 800]) for (const f of GADGETS) {
+  const tag = `${f.replace('circle_exercise_', '')}@${width}_${scheme}`; const g = await mount(f, width, scheme);
+  const quiet = await g.probe(GEOM); numbers[`${tag}_quiet`] = { body: quiet.body, strip: quiet.strip && { top: Math.round(quiet.strip.top), bottom: Math.round(quiet.strip.bottom) }, wheelTop: Math.round(quiet.wheel.top), wrapBottom: Math.round(quiet.wrap.bottom), capTop: Math.round(quiet.cap.top), capBottom: Math.round(quiet.cap.bottom), prompt: quiet.prompt && { h: quiet.prompt.h, pos: quiet.prompt.position }, feedback: quiet.feedback && { h: quiet.feedback.h, display: quiet.feedback.display } };
+  verdict[`${tag}_noSidewaysScroll`] = quiet.hOver <= 0;
+  verdict[`${tag}_nothingClipped`] = quiet.clipped === 0;
+  // the standing instruction takes no room: absent from the layout (a 1 px clipped box)
+  verdict[`${tag}_standingInstructionTakesNoRoom`] = !!quiet.prompt && quiet.prompt.h <= 1.5 && quiet.prompt.position === 'absolute';
+  verdict[`${tag}_feedbackTakesNoHeightWhenEmpty`] = !!quiet.feedback && quiet.feedback.display === 'none' && quiet.feedback.h === 0;
+  if (f !== 'circle_exercise_signature_counts') { verdict[`${tag}_noteRowAboveTheWheelAtTheTop`] = !!quiet.strip && quiet.strip.bottom <= quiet.wheel.top + 0.5 && quiet.strip.top <= 1; }
+  // the caption is below the panel, and what is behind it is the HOST
+  verdict[`${tag}_captionBelowThePanel`] = quiet.cap.top >= quiet.wrap.bottom - 0.5;
+  verdict[`${tag}_pageIsTransparent`] = quiet.html.bg === 'rgba(0, 0, 0, 0)' && quiet.bodyBox.bg === 'rgba(0, 0, 0, 0)';
+  await g.page.ev(`document.getElementById('f').style.height = '${quiet.body}px'`); await sleep(120);
+  const fitted = await g.probe(GEOM); verdict[`${tag}_noVerticalScrollWhenTheFrameIsAsTallAsTheContent`] = fitted.scrollH <= quiet.body + 1;
+  await g.page.ev(`document.getElementById('f').style.height = '1400px'`); await sleep(120);
+  const shot = async (clip) => Buffer.from((await g.page.send('Page.captureScreenshot', { format: 'png', clip: { ...clip, scale: 1 } })).result.data, 'base64');
+  const png = await shot({ x: 0, y: 0, width: width + 20, height: Math.min(1400, quiet.body + 40) });
+  // the caption block's own bottom padding (12 px under its last line): blank, never text
+  const capMid = [quiet.cap.left + 4, quiet.cap.bottom - 5]; const px = pixelOf(png, capMid[0], capMid[1]);
+  verdict[`${tag}_pixelBesideTheCaptionIsTheHostsColour_${px.join(',')}`] = near(px, hex(HOST[scheme]));
+  if (width >= 700) { const inPanel = pixelOf(png, quiet.wrap.left + 6, quiet.wrap.top + (quiet.wrap.h * 0.6)); verdict[`${tag}_pixelInThePanelsBlankMarginIsPaper_${inPanel.join(',')}`] = near(inPanel, PAPER[scheme]); }
+  if (width === 360) fs.writeFileSync(path.join(OUT, `${f}-quiet-${scheme}.png`), png);
+  // a REAL click on a wrong tile (outer: the tile seven half steps off the asked one is not needed: any tile but the right one) or a wrong count
+  const tileSel = f === 'circle_exercise_signature_counts' ? '#counts button:not([disabled])' : '#bank button:not([disabled])';
+  let words = ''; const n = await g.probe(`document.querySelectorAll(${JSON.stringify(tileSel)}).length`);
+  for (let i = 0; i < n && !words; i++) { const c = await g.probe(`(function () { var e = document.querySelectorAll(${JSON.stringify(tileSel)})[${i}]; var b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`); await g.page.click(c.x, c.y); await sleep(150); words = await g.probe(`document.getElementById('feedback').textContent`); }
+  const wrong = await g.probe(GEOM); numbers[`${tag}_afterWrongTap`] = { body: wrong.body, words };
+  verdict[`${tag}_aWrongTapShowsItsWordsInFeedback`] = words.length > 0 && wrong.feedback.display !== 'none' && wrong.feedback.h > 0;
+  verdict[`${tag}_feedbackIsBelowTheExerciseAndAboveTheCaption`] = wrong.feedback.top >= wrong.wheel.bottom && wrong.cap.top >= wrong.feedback.bottom - 0.5;
+  verdict[`${tag}_nothingAboveTheFeedbackMoved`] = wrong.wheel.top === quiet.wheel.top && (!quiet.strip || wrong.strip.top === quiet.strip.top);
+  verdict[`${tag}_noSidewaysScrollAfterAWrongTap`] = wrong.hOver <= 0;
+  if (width === 360) await g.page.shot(path.join(OUT, `${f}-wrongtap-${scheme}.png`), { x: 0, y: 0, width: width + 20, height: Math.min(1400, wrong.body + 40) });
+  numbers[`${tag}_heightWithTheWords`] = wrong.body;
+  await g.page.close?.();
+}
+const bad = Object.entries(verdict).filter(([, v]) => v !== true);
+fs.writeFileSync(path.join(OUT, 'numbers.json'), JSON.stringify({ numbers, verdict }, null, 2));
+for (const [k, v] of Object.entries(numbers)) console.log(k, JSON.stringify(v));
+console.log(`\n${Object.keys(verdict).length} verdicts, ${bad.length} false${REPORT ? ' (report only)' : ''}`);
+for (const [k] of bad) console.log('FALSE', k);
+process.exit(REPORT || !bad.length ? 0 : 1);

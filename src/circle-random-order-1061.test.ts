@@ -266,7 +266,7 @@ test('1061 keyboard, all three: the sectors of the ring being built are buttons 
 // =====================================================================================================================================================================================================
 // (2) the strip in the inner ring
 // =====================================================================================================================================================================================================
-test('1061 inner strip: the twelve names between the wheel and the keys, role img with its label, one marked tile (the major key of the lit slot), nothing tappable, the wrap note; the shared tile helper names the right key for all twelve sectors', () => {
+test('1061 inner strip: the twelve names above the wheel (2026-12-09-1129: they were between the wheel and the keys), role img with its label, one marked tile (the major key of the lit slot), nothing tappable, the wrap note; the shared tile helper names the right key for all twelve sectors', () => {
   const o = outer(), x = inner(); same(x.rgStripNames(), o.o1StripNames()); same(x.rgStripNames(), ['A', 'A♯/B♭', 'B', 'C', 'C♯/D♭', 'D', 'D♯/E♭', 'E', 'F', 'F♯/G♭', 'G', 'G♯/A♭']);
   for (let k = 0; k < 12; k++) assert.ok(x.rgStripNames()[x.rgStripTile(k)].split('/').includes(NAMES[k]), `sector ${k}`);
   x.rgStripNames().push('x'); assert.equal(x.rgStripNames().length, 12);
@@ -278,7 +278,7 @@ test('1061 inner strip: the twelve names between the wheel and the keys, role im
   const before = p.doc.body.innerHTML; for (const e of p.strip()) p.click(e); assert.equal(p.doc.body.innerHTML, before, 'a tap on the strip changes nothing');
   p.click(p.tile(5)); same(p.marked(), [3], 'a wrong key does not move it');
   p.click(p.tile(0)); same(p.marked(), [10], 'G, the next major asked');
-  const h = read(INNER); assert.ok(h.indexOf('id="notestrip"') > h.indexOf('id="wheel"') && h.indexOf('id="notestrip"') < h.indexOf('id="bank"'), 'between the wheel and the keys');
+  const h = read(INNER); assert.ok(h.indexOf('id="notestrip"') < h.indexOf('id="wheel"'), '2026-12-09-1129 (deliberate, the driver 2026-12-08 R1 "same for other 3 widgets"): above the wheel, no longer between the wheel and the keys');
   assert.doesNotMatch(read(COUNTS), /notestrip|wrapnote|rgStrip/);
 });
 

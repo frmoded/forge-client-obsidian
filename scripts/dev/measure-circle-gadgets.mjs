@@ -65,7 +65,7 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
   for (const width of f === 'circle_exercise_outer_ring' ? [800, 700, 360] : [800, 360]) {         // 2026-11-27-1051: the outer ring also in a 700 px column
     const g = await mount(DIR + f + '.html', width); const hs = new Set(); const tag = `${f}${width}`;
     const click = (sel) => g.probe(`(function(){ var e = document.querySelector(${JSON.stringify(sel)}); e.dispatchEvent(new MouseEvent('click', { bubbles: true })); return 1; })()`);
-    let nSamples = 0; const byLabel = {}; const sample = async (label) => { const h = await g.height(); hs.add(h); nSamples++; byLabel[label] = h; if ((await g.hOverflow()) > 0) verdict[`${tag}_${label}_horizontalScroll`] = false; return h; };
+    let nSamples = 0; const byLabel = {}; const bare = new Set(); const sample = async (label) => { const h = await g.height(); hs.add(h); nSamples++; byLabel[label] = h; if (RING) bare.add(h - await g.probe(`(function () { var e = document.getElementById('feedback'); return e && e.textContent ? Math.round(e.getBoundingClientRect().height + 6) : 0; })()`)); if ((await g.hOverflow()) > 0) verdict[`${tag}_${label}_horizontalScroll`] = false; return h; };
     const text = (sel) => g.probe(`(function(){ var e = document.querySelector(${JSON.stringify(sel)}); return e ? e.textContent : null; })()`);
     const count = (sel) => g.probe(`document.querySelectorAll(${JSON.stringify(sel)}).length`);
     const seed = (i, alt) => g.probe(`(window.__rnd = ${JSON.stringify(keyRandom(i, alt))}, 1)`);
@@ -155,7 +155,8 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
         await click(`.seg.major[data-sector="${(k + 3) % 12}"]`); await sample(`k${k}_gaveup`);
       }
     }
-    numbers.heights[f][width] = [...hs]; numbers[`${tag}_statesSampled`] = nSamples; if (hs.size > 1) { /* which states differ, when they do */ const mode = Object.values(byLabel).sort((a, b) => Object.values(byLabel).filter((x) => x === a).length - Object.values(byLabel).filter((x) => x === b).length).pop(); numbers[`${tag}_statesNotAtTheCommonHeight`] = Object.entries(byLabel).filter(([, h]) => h !== mode).slice(0, 12); }  verdict[`${tag}_oneHeightInEveryState`] = hs.size === 1;
+    numbers.heights[f][width] = [...hs]; numbers[`${tag}_statesSampled`] = nSamples; if (hs.size > 1) { /* which states differ, when they do */ const mode = Object.values(byLabel).sort((a, b) => Object.values(byLabel).filter((x) => x === a).length - Object.values(byLabel).filter((x) => x === b).length).pop(); numbers[`${tag}_statesNotAtTheCommonHeight`] = Object.entries(byLabel).filter(([, h]) => h !== mode).slice(0, 12); }  if (RING) { numbers[`${tag}_heightWithoutTheFeedback`] = [...bare]; verdict[`${tag}_oneHeightInEveryStateWhenTheFeedbackIsTakenAway`] = bare.size === 1; }   // 2026-12-09-1129 (deliberate): the ring pages show their feedback (a wrong tap's words, the done text) in #feedback, which takes height only while it has words; the page height is the same ONE height plus that box (6 px margin + its lines)
+    else verdict[`${tag}_oneHeightInEveryState`] = hs.size === 1;
     if (f !== 'circle_of_fifths' && !ONE_LEVEL) { await click('#level-medium'); await click('#reset'); }
     // ---- real mouse flows -----------------------------------------------------------------------------------------------------------------------------
     await g.setHeight([...hs][0] ?? 600);

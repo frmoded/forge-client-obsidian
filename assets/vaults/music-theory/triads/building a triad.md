@@ -1,7 +1,7 @@
 ---
 description: "Build a triad straight out of a scale: the 1st, 3rd and 5th notes, then choose which note of the scale to start counting from."
 ---
-Take the C major scale you already know: C D E F G A B. Now get lazy. Pick a note, skip the next one, take the one after, skip again, take again. Start on C and you get C, E, G. That's a **triad**. Three notes, and the chord most Western music runs on.
+Take the C major scale you already know: C D E F G A B. Now get lazy. Pick a note, skip the next one, take the one after, skip again, take again. Start on C and you get C, E, G. That's a **triad**. Three notes, and the chord most Western music runs on. ^def-triad
 
 Here's the whole method. Choose a note and a kind of scale: here, C and major. That gives you a scale. A triad is its 1st, 3rd and 5th notes. You count notes of the scale, not half steps, not interval names.
 
@@ -16,7 +16,11 @@ numerals: no
 caption: Try it: pick a note, pick a kind of scale, pick an instrument.
 ```
 
-Each of the three has a job. The 1st note is the **root**: it gives the chord its name. The 3rd note is the **third**, the 5th note is the **fifth**. Root, third, fifth. Every triad in this chapter is those three jobs and nothing else.
+Each of the three has a job. The 1st note is the **root**: it gives the chord its name. ^def-root
+
+The 3rd note is the **third**. ^def-third
+
+The 5th note is the [[building the circle of fifths (7 half steps)#^def-fifth|fifth]]. Root, third, fifth. Every triad in this chapter is those three jobs and nothing else.
 
 One thing doesn't matter: where the notes sit. Spread them across the keyboard, double one, put E on the bottom: still a C major triad. Which note ends up lowest has its own name, [[inversion]], and its own page. For now, keep the root on the bottom.
 

@@ -3,14 +3,16 @@
   #bank { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 3px 0 0; min-height: 64px; align-content: start; }
   #bank button { padding: 4px 0; min-width: 0; font-size: 13px; }
 @@STRIP_CSS@@
+  #notestrip { margin-top: 0; }                                                                    /* 2026-12-09-1129: the row of note names is the first thing on the page (above the wheel): a margin on it would collapse through the body and add a scroll */
 </style>
 </head>
 <body>
 <div class="wrap">
-<div id="prompt" aria-live="off"></div>
-<div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: twelve slots on the outer ring for the major keys, twelve on the inner ring for their relative minors. Tap an empty outer slot to fill it next"></svg></div>
+<div id="prompt" class="sr" aria-live="off"></div>
 @@STRIP_HTML@@
+<div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: twelve slots on the outer ring for the major keys, twelve on the inner ring for their relative minors. Tap an empty outer slot to fill it next"></svg></div>
 <div id="bank" role="group" aria-label="The twelve major keys: count seven half steps up and tap the one that goes in the lit slot"></div>
+<div id="feedback" aria-hidden="true"></div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
 </div>
 <script>
@@ -59,6 +61,8 @@
     if (s.phase === "done") return "Exercise done. " + o1Answer();
     return "Exercise: build the outer ring. " + (s.mine === 0 ? "C is given at the top. " : "") + o1Ask(s) + (s.note ? " " + s.note : "");
   }
+  // 2026-12-09-1129: what is SEEN (the standing line of o1Prompt is only spoken now): a wrong tap's words, and the done text; nothing otherwise.
+  function o1Feedback(s) { return s.phase === "done" ? "Exercise done. " + o1Answer() : s.note; }
   function o1Announce(s, event, sector) {
     var start = "Build the outer ring. C is given at the top. Count seven half steps up from C and tap that key.";
     if (event === "start") return start;
@@ -81,7 +85,7 @@
     module.exports = { BASE: BASE, SC_SCALES: SC_SCALES, scaleNotes: scaleNotes, spellScale: spellScale, scHeptatonic: scHeptatonic, noteName: noteName, noteWords: noteWords,
       CIRCLE_TONICS: CIRCLE_TONICS, ciPc: ciPc, ciMinorPc: ciMinorPc, ciTonic: ciTonic, ciScale: ciScale, ciSigned: ciSigned, ciSignature: ciSignature, ciName: ciName, ciKeyTitle: ciKeyTitle, ciKeyWords: ciKeyWords,
       rgShuffle: rgShuffle, rgUp: rgUp, rgIntervalWords: rgIntervalWords, rgSlotName: rgSlotName, rgMinorSlotName: rgMinorSlotName,
-      o1Start: o1Start, o1Next: o1Next, o1Pick: o1Pick, o1Used: o1Used, o1TileName: o1TileName, o1Tap: o1Tap, o1Answer: o1Answer, o1Prompt: o1Prompt, o1Announce: o1Announce,
+      o1Start: o1Start, o1Next: o1Next, o1Pick: o1Pick, o1Used: o1Used, o1TileName: o1TileName, o1Tap: o1Tap, o1Answer: o1Answer, o1Prompt: o1Prompt, o1Feedback: o1Feedback, o1Announce: o1Announce,
       rgFirstEmpty: rgFirstEmpty, rgAsked: rgAsked, rgPick: rgPick, rgStripNames: rgStripNames, rgStripTile: rgStripTile,
       o1StripNames: o1StripNames, o1StripIndex: o1StripIndex, o1StripAria: o1StripAria };
     return;
@@ -118,6 +122,7 @@
     state.bank.forEach(function (id) { var b = $("tile-" + id); b.disabled = done || o1Used(state, id); b.setAttribute("class", state.wrong.indexOf(id) >= 0 ? "wrongbtn" : ""); });
     rgTabStop(segs.major, next); rgStripMark(tiles, o1StripIndex(state)); $("notestrip").setAttribute("aria-label", o1StripAria(state));
     $("prompt").textContent = o1Prompt(state);
+    $("feedback").textContent = o1Feedback(state);
     if (announce !== undefined) $("sr").textContent = announce;
   }
   state = o1Start(rng); drawBank(); render();

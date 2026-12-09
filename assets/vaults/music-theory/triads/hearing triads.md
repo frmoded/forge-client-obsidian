@@ -3,7 +3,7 @@ description: "Hear the four triad qualities side by side, then tell major from m
 ---
 Theory is cheap. Ears are where it counts.
 
-Here's how the four usually come across. **Major**: bright, settled, done. **Minor**: darker, heavier, a little inward. **Diminished**: tight and nervous, like it wants to leave the room. **Augmented**: floating, unresolved, a question nobody answers. These are habits of listening, not laws of physics. Context can turn a minor chord tender or a major one sad. But as a first map, they hold up.
+Here's how the four usually come across. Major: bright, settled, done. Minor: darker, heavier, a little inward. Diminished: tight and nervous, like it wants to leave the room. Augmented: floating, unresolved, a question nobody answers. These are habits of listening, not laws of physics. Context can turn a minor chord tender or a major one sad. But as a first map, they hold up.
 
 The trick for major against minor: listen to the middle note. Root and fifth are identical in both. Only the third moves, by one half step. Train your ear on that one note and the rest follows.
 

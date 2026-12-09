@@ -73,7 +73,7 @@ const shuffled = (seed: number, list: number[]): number[] => { const rng = seede
 
 // ---- (1) the words ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 test('1066 (1) the outer ring\'s caption says any order', () => {
-  same(gadgetCaptionOf(read(OUTER)), { title: 'Exercise: build the outer ring', line: 'Tap any empty slot, then the key seven half steps above the one before it' });
+  same(gadgetCaptionOf(read(OUTER)), { title: 'Exercise: build the outer ring', line: 'Tap any empty slot, then the key' });
 });
 
 test('1066 (1) while a build gadget is being played, nothing it shows or says gives `clockwise` as the way to do it; only the finished outer ring lists its keys clockwise', () => {
@@ -81,7 +81,7 @@ test('1066 (1) while a build gadget is being played, nothing it shows or says gi
     const p = open(f); const clean = (what: string): void => assert.doesNotMatch(p.said(), /clockwise/i, `${f}: ${what}`);
     clean('fresh'); p.click(p.seg(f === INNER ? 'minor' : 'major', 6)); clean('six o\'clock asked'); p.click(f === COUNTS ? p.btn(1) : p.tile(1)); clean('a wrong answer'); p.click(f === COUNTS ? p.btn(6) : p.tile(6)); clean('a right answer');
   }
-  const p = open(OUTER); for (let k = 1; k < 12; k++) p.click(p.tile(k)); assert.equal((p.said().match(/clockwise/gi) ?? []).length, 2, 'the finished sentence, on screen and announced'); assert.match(p.text('prompt'), /^Exercise done\. The outer ring, clockwise from C: /);
+  const p = open(OUTER); for (let k = 1; k < 12; k++) p.click(p.tile(k)); assert.equal((p.said().match(/clockwise/gi) ?? []).length, 3, '2026-12-09-1129 (deliberate): the finished sentence is in the hidden standing line (#prompt, read by a screen reader), on screen in #feedback, and announced (#sr)'); assert.match(p.text('prompt'), /^Exercise done\. The outer ring, clockwise from C: /);
 });
 
 // ---- (3) the counts: an answered key shows its scale again --------------------------------------------------------------------------------------------------------------------------------

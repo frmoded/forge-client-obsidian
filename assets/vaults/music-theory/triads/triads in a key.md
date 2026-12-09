@@ -32,15 +32,15 @@ So a major key hands you three kinds of triad: major, minor and diminished. You 
 
 Every triad gets two names, and they answer different questions.
 
-The **chord symbol** says which notes. It's absolute: C means C major, wherever you are. Minor gets an m: Dm. Diminished gets dim or a little circle: Bdim, B°. Augmented gets aug or a plus: Caug, C+. This is what's written over the lyrics on a lead sheet, and it's all a guitarist wants to know.
+The **chord symbol** says which notes. It's absolute: C means C major, wherever you are. Minor gets an m: Dm. Diminished gets dim or a little circle: Bdim, B°. Augmented gets aug or a plus: Caug, C+. This is what's written over the lyrics on a lead sheet, and it's all a guitarist wants to know. ^def-chord-symbol
 
-The **Roman numeral** says where the chord sits in the key. In C major the seven triads read I ii iii IV V vi vii°. Move to G major and the numerals don't budge, the notes do: G, Am, Bm, C, D, Em, F♯°. Same song, different key, same numbers. That's why musicians talk in numerals. "It's a I–IV–V" travels. "It's C, F, G" only works in one key.
+The **Roman numeral** says where the chord sits in the key. In C major the seven triads read I ii iii IV V vi vii°. Move to G major and the numerals don't budge, the notes do: G, Am, Bm, C, D, Em, F♯°. Same song, different key, same numbers. That's why musicians talk in numerals. "It's a I–IV–V" travels. "It's C, F, G" only works in one key. ^def-roman-numeral
 
-Three of those numerals get top billing: I, IV and V, the **primary chords**. Two reasons.
+Three of those numerals get top billing: I, IV and V, the **primary chords**. Two reasons. ^def-primary-chords
 
 First, between them they cover the whole scale. C E G, plus F A C, plus G B D: that's C D E F G A B. Seven notes, three chords, nothing left over. Hand somebody those three and they can play a lot of songs.
 
-Second, look at the wheel. In [[using the circle of fifths]] the I sits between its IV and its V: F, C, G, side by side. Home, and one step either way. The keys that share the most notes with C are the ones whose triads back it up best. [[which keys are close]] shows why neighbours get along.
+Second, look at the wheel. In [[using the circle of fifths]] the I sits between its IV and its V: F, C, G, side by side. Home, and one step either way. The keys that share the most notes with C are the ones whose triads back it up best.
 
 Try it: tap C on the wheel and find its two neighbours. Those are its IV and V.
 

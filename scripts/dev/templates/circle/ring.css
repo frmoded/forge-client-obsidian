@@ -4,5 +4,11 @@
   .seg.minor.empty path { fill: #F4F2EC; }
   .seg.empty.lit path { fill: var(--highlight); stroke: var(--ink); stroke-width: 2; stroke-dasharray: none; }
   .seg:focus-visible path, .seg.empty.lit:focus-visible path { stroke: #1963D1; stroke-width: 4; stroke-dasharray: 6 3; }   /* 2026-11-30-1066: the keyboard's place has its own look (blue, dashed), for the keyboard only; red marks the asked key alone */
-  #prompt { min-height: 92px; margin-top: 0; }                                                        /* the first thing on the page: a margin on it would collapse through the body and add a scroll */
+  /* 2026-12-09-1129 (the driver, 2026-12-08, R1): the standing instruction (#prompt) is no longer shown: the page puts class `sr` on it, the shared head makes that a 1 px clipped box, and the screen reader still reads it. What is SEEN is #feedback (a wrong tap's words, the sentence after a right count, the done text) at the foot of the exercise, and it takes no height when it is empty. */
+  #prompt.sr { min-height: 0; }                                                                       /* the head's #prompt rule (min-height 36 px) is stronger than .sr: without this the hidden box is 1 x 36 px */
+  #feedback { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--ink); }
+  #feedback:empty { display: none; }
+  /* The page is transparent and only the exercise (.wrap) is the panel: the caption block, which follows .wrap in the body, sits below it on what is behind the frame, not inside the panel. */
+  html, body { background: transparent; }
+  .wrap { background: var(--paper); }
   .wrongbtn { background: #F6C9CB; border-color: var(--wrong); }

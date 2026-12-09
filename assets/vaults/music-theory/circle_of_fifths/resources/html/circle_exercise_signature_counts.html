@@ -64,21 +64,29 @@
   .seg.minor.empty path { fill: #F4F2EC; }
   .seg.empty.lit path { fill: var(--highlight); stroke: var(--ink); stroke-width: 2; stroke-dasharray: none; }
   .seg:focus-visible path, .seg.empty.lit:focus-visible path { stroke: #1963D1; stroke-width: 4; stroke-dasharray: 6 3; }   /* 2026-11-30-1066: the keyboard's place has its own look (blue, dashed), for the keyboard only; red marks the asked key alone */
-  #prompt { min-height: 92px; margin-top: 0; }                                                        /* the first thing on the page: a margin on it would collapse through the body and add a scroll */
+  /* 2026-12-09-1129 (the driver, 2026-12-08, R1): the standing instruction (#prompt) is no longer shown: the page puts class `sr` on it, the shared head makes that a 1 px clipped box, and the screen reader still reads it. What is SEEN is #feedback (a wrong tap's words, the sentence after a right count, the done text) at the foot of the exercise, and it takes no height when it is empty. */
+  #prompt.sr { min-height: 0; }                                                                       /* the head's #prompt rule (min-height 36 px) is stronger than .sr: without this the hidden box is 1 x 36 px */
+  #feedback { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--ink); }
+  #feedback:empty { display: none; }
+  /* The page is transparent and only the exercise (.wrap) is the panel: the caption block, which follows .wrap in the body, sits below it on what is behind the frame, not inside the panel. */
+  html, body { background: transparent; }
+  .wrap { background: var(--paper); }
   .wrongbtn { background: #F6C9CB; border-color: var(--wrong); }
   #counts { gap: 4px; }
   #counts button { padding: 4px 0; min-width: 31px; text-align: center; }
   .seg.found { cursor: pointer; }                                                                   /* 2026-11-30-1066: a counted key can be tapped: its scale comes back */
   @media (max-width: 459px) { #staff { max-width: 360px; } }                                          /* 2026-11-30-1066: between 360 and 460 px the staff stops growing, so the page stays inside its 676 */
+  #counts { margin-top: 0; }                                                                          /* 2026-12-09-1129: the row of counts is the first thing on the page now (the hidden instruction is out of the flow): a margin on it would collapse through the body and add a scroll */
 </style>
 </head>
 <body>
 <div class="wrap">
-<div id="prompt" aria-live="off"></div>
+<div id="prompt" class="sr" aria-live="off"></div>
 <div class="row" id="counts" role="group" aria-label="How many sharps or flats?"></div>
 <svg id="strip" role="img" aria-label="Piano keys" aria-hidden="true" style="display:none"></svg>
 <svg id="staff" role="img" aria-label="Treble staff"></svg>
 <div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: major keys on the outer ring, their relative minors on the inner ring, and an empty count in each sector. Tap a key with an empty count to count it next, or a counted key to see its scale again"></svg></div>
+<div id="feedback" aria-hidden="true"></div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
 </div>
 <!-- caption BEGIN -->
@@ -351,6 +359,12 @@
     if (s.look !== null) return "Exercise: add the number of sharps or flats. " + c3LookWords(s.look, s.lookFlat) + " " + rgMajorTitle(c3Next(s)) + " is still lit.";
     return "Exercise: add the number of sharps or flats. " + c3Ask(s) + (s.note ? " " + s.note : s.say ? " " + s.say : "");
   }
+  // 2026-12-09-1129: what is SEEN (the standing question of c3Prompt is only spoken now): the sentence after a right count, a wrong count's words, what is said of a key looked at (and which key is still lit), the done text; nothing otherwise.
+  function c3Feedback(s) {
+    if (s.phase === "done") return "Exercise done. " + (s.look === null ? c3Answer() : c3LookWords(s.look, s.lookFlat));
+    if (s.look !== null) return c3LookWords(s.look, s.lookFlat) + " " + rgMajorTitle(c3Next(s)) + " is still lit.";
+    return s.note || s.say || "";
+  }
   function c3Announce(s, event, sector) {
     var start = function () { return "Add the number of sharps or flats. " + c3Ask(s); };
     if (event === "start") return start();
@@ -367,7 +381,7 @@
     module.exports = { BASE: BASE, SC_SCALES: SC_SCALES, scaleNotes: scaleNotes, spellScale: spellScale, scHeptatonic: scHeptatonic, noteName: noteName, noteWords: noteWords,
       CIRCLE_TONICS: CIRCLE_TONICS, ciPc: ciPc, ciMinorPc: ciMinorPc, ciTonic: ciTonic, ciScale: ciScale, ciSigned: ciSigned, ciSignature: ciSignature, ciName: ciName, ciKeyTitle: ciKeyTitle, ciKeyWords: ciKeyWords, ciCountText: ciCountText, ciCountWords: ciCountWords,
       rgShuffle: rgShuffle, rgUp: rgUp, rgIntervalWords: rgIntervalWords, rgSlotName: rgSlotName, rgMinorSlotName: rgMinorSlotName,
-      C3_COUNTS: C3_COUNTS, c3Start: c3Start, c3Next: c3Next, c3Pick: c3Pick, c3Tap: c3Tap, c3Answer: c3Answer, c3Prompt: c3Prompt, c3Announce: c3Announce, c3StaffNotes: c3StaffNotes, c3StaffLabel: c3StaffLabel };
+      C3_COUNTS: C3_COUNTS, c3Start: c3Start, c3Next: c3Next, c3Pick: c3Pick, c3Tap: c3Tap, c3Answer: c3Answer, c3Prompt: c3Prompt, c3Feedback: c3Feedback, c3Announce: c3Announce, c3StaffNotes: c3StaffNotes, c3StaffLabel: c3StaffLabel };
     return;
   }
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
@@ -517,6 +531,7 @@
     rgTabStop(segs.major, next);
     C3_COUNTS.forEach(function (n) { var b = countBtns[n]; b.disabled = done; b.setAttribute("class", state.wrong.indexOf(n) >= 0 ? "wrongbtn" : ""); });
     $("prompt").textContent = c3Prompt(state);
+    $("feedback").textContent = c3Feedback(state);
     if (announce !== undefined) $("sr").textContent = announce;
   }
   state = c3Start(); render();

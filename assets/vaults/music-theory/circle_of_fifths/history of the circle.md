@@ -48,7 +48,7 @@ Euler drew a lattice of fifths and thirds in 1739, the Tonnetz. Hugo Riemann tur
 
 John Coltrane drew his own version of the circle of fifths, by hand. It's widely reproduced, and people call it the Coltrane circle. Here it is.
 
-![[circle_of_fifths/resources/images/coltrane_circle.jpg|Coltrane's hand-drawn version of the circle of fifths: two rings of note names, some boxed or circled, lines through the middle, small numbers in the margin]]
+![[circle_of_fifths/resources/images/coltrane_circle.jpg|Coltrane's hand-drawn version of the circle of fifths: two rings of note names, some boxed or circled, lines through the middle, small numbers in the margin|300]]
 
 This is the drawing as it circulates, with the American Jazz Music Society's mark in the corner.
 

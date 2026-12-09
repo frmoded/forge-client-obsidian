@@ -1,7 +1,7 @@
 ---
 description: "See why twelve jumps of seven half steps close into a ring back at C, why we call it the circle of fifths, and where the sharp keys hand off to the flat keys."
 ---
-Pick any note. Jump up seven half steps: seven keys on the piano, black ones too. From C you land on G. From G you land on D. That jump is the whole idea, and the circle of fifths should really be called the **circle of seven half steps**. The name stuck anyway. More on why in a minute.
+Pick any note. Jump up seven half steps: seven keys on the piano, black ones too. From C you land on G. From G you land on D. That jump is the whole idea, and the circle of fifths should really be called the circle of seven half steps. The name stuck anyway. More on why in a minute.
 
 ![[circle_of_fifths/resources/images/fifths_on_a_line.svg]]
 
@@ -9,7 +9,9 @@ Here are all the notes in a line, two octaves, black keys too. The first arrow g
 
 Keep jumping from C: G, D, A, E, B, F♯ (flats from here), D♭, A♭, E♭, B♭, F, and C again. Twelve jumps, twelve keys, one loop.
 
-So why fifths? Count letters. From C: C D E F G. G is the fifth letter, seven half steps up. From B: B C D E F. F is the fifth letter, and seven half steps make it F♯. The letters give the name, the half steps give the sharp or the flat. That's why the circle of seven half steps is called the circle of fifths.
+So what are fifths? A **fifth** is the jump from a note to the note five letter names up, counting the first letter as 1: C up to G is C D E F G. The kind this wheel runs on spans seven half steps, and it's called a perfect fifth. ^def-fifth
+
+Count letters. From C: C D E F G. G is the fifth letter, seven half steps up. From B: B C D E F. F is the fifth letter, and seven half steps make it F♯. The letters give the name, the half steps give the sharp or the flat. That's why the circle of seven half steps is called the circle of fifths.
 
 Fold the line onto a clock face: C at twelve o'clock, G at one, D at two. At six o'clock sit F♯ and G♭, the same key under two names. Sharp keys end there, flat keys begin, so the major keys on this wheel never need a double sharp.
 
@@ -54,5 +56,5 @@ circle_of_fifths/resources/html/circle_exercise_signature_counts.html
   margin:10px 0;
 ">
 <span>&uarr; <a class="internal-link" data-href="Circle of fifths" href="Circle of fifths" style="color:#1963D1;">Circle of fifths</a></span>
-<span><a class="internal-link" data-href="fun with the fifths" href="fun with the fifths" style="color:#1963D1;">fun with the fifths</a> &rarr;</span>
+<span><a class="internal-link" data-href="using the circle of fifths" href="using the circle of fifths" style="color:#1963D1;">using the circle of fifths</a> &rarr;</span>
 </div>

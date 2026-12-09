@@ -3,12 +3,16 @@ description: "Tell major, minor, diminished and augmented triads apart by the si
 ---
 These are the four things two stacked thirds can make. A major key only ever hands you three of them.
 
-Thirds come in two sizes, and that's the whole secret. A **major third** is 4 half steps: C up to E. A **minor third** is 3: C up to E♭. A triad is two thirds stacked, so you get two slots and two sizes. Four combinations. That's the entire menu.
+Thirds come in two sizes, and that's the whole secret. A **major third** is 4 half steps: C up to E. ^def-major-third
 
-- **Major**: a major third, then a minor third. 4 + 3. C, E, G.
-- **Minor**: a minor third, then a major third. 3 + 4. C, E♭, G.
-- **Diminished**: two minor thirds. 3 + 3. C, E♭, G♭.
-- **Augmented**: two major thirds. 4 + 4. C, E, G♯.
+A **minor third** is 3: C up to E♭. ^def-minor-third
+
+A triad is two thirds stacked, so you get two slots and two sizes. Four combinations. That's the entire menu.
+
+- **Major**: a major third, then a minor third. 4 + 3. C, E, G. ^def-major-triad
+- **Minor**: a minor third, then a major third. 3 + 4. C, E♭, G. ^def-minor-triad
+- **Diminished**: two minor thirds. 3 + 3. C, E♭, G♭. ^def-diminished-triad
+- **Augmented**: two major thirds. 4 + 4. C, E, G♯. ^def-augmented-triad
 
 So where does augmented come from? Not from a major scale. Harmonic minor has one, and so does ascending melodic minor, on the 3rd note: in A harmonic minor (A B C D E F G♯), start counting on the 3rd note and you get C, E, G♯, a major third and then another major third. Try it in the widget of [[building a triad]]: Note A, Scale Harmonic minor, start counting at the 3rd note.
 
