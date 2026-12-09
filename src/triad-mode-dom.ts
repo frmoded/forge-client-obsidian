@@ -8,7 +8,7 @@
 // Nothing is laid over the engraving, so nothing has to be re-placed when the pane is resized. The chips are the route that never depends on the engraving.
 
 import { setSrLabel } from './sr-label-core.ts';
-import { scaleFigcap } from './scale-figcap-dom.ts';
+import { scaleFigcap, placeCaptionOut } from './scale-figcap-dom.ts';
 import { KEYBOARD_HEIGHT, buildKeyboard, centerXOf, initialScrollLeft, keyboardWidth } from './input-widget-piano.ts';
 import { stackedMusicXML } from './chord-names-core.ts';
 import { clefFor } from './free-mode-core.ts';
@@ -72,7 +72,7 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
   let degreeSelect: HTMLSelectElement | null = null;
   let instrumentSelect: HTMLSelectElement | null = null;
   const pickers = options.pickers ?? null;
-  let topRow: HTMLElement | null = null;   // 2026-12-07-1126: the row of the dropdown form (dropdowns left, scale staff right)
+  let staveRow: HTMLElement | null = null;   // 2026-12-09-1129z: the dropdown form's row of the two staves (the scale staff left, the triad's staff right), below the dropdown row (1126's column of dropdowns beside the scale staff is gone)
   /** The instruments the block lists, the piano first, then guitar, mandolin, lute (`show` keeps no order). */
   const shown: ('piano' | Instrument)[] = [...(options.show.piano ? ['piano' as const] : []), ...INSTRUMENTS.filter((i) => options.show[i])];
   /** The list form with an `instrument` token draws ONLY the picked instrument (default: the first listed, the piano if listed); every other form draws all it lists. */
@@ -114,7 +114,7 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
     // 2026-12-05-1109z: the LIST form of `controls:`: one labelled native select per token, in the order written; silent (no Play buttons) and without chips. The key's two selects are the ones above (tonic, scale type), the labels in plain words.
     const bar = h('div', 'forge-scale-controls forge-triad-pickers');
     const field = (text: string, select: HTMLSelectElement, name: string, key: string): void => {
-      const l = h('label', 'forge-scale-field', `${text} `);
+      const l = h('label', `forge-scale-field forge-triad-field-${key}`, `${text} `);   // 2026-12-09-1129z: a class per field, the width each takes in the row (styles.css)
       setSrLabel(select, name, { host: bar, key });
       l.appendChild(select);
       bar.appendChild(l);
@@ -140,18 +140,22 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
         field('Instrument', sel, 'Instrument', 'instrument');
       }
     }
-    // 2026-12-07-1126: the dropdowns and the scale staff share ONE row (`forge-triad-toprow` inside `forge-triad-top`, the container the width query reads); a block with no staff has the dropdowns alone in the row
-    topRow = h('div', 'forge-triad-toprow');
+    // 2026-12-09-1129z: the dropdowns are ONE row (`forge-triad-toprow`, which wraps when the frame is too narrow for them), the two staves are ONE row below it (`forge-triad-staves`, side by side when each has a legible width, stacked below that);
+    // both sit in `forge-triad-top`, the container the width query reads. A block with no staff has the dropdown row alone.
+    const topRow = h('div', 'forge-triad-toprow');
     topRow.appendChild(bar);
-    root.appendChild(h('div', 'forge-triad-top')).appendChild(topRow);
+    const top = h('div', 'forge-triad-top');
+    top.appendChild(topRow);
+    if (options.show.staff && deps.renderStaff) { staveRow = h('div', 'forge-triad-staves'); top.appendChild(staveRow); }
+    root.appendChild(top);
     fillTonics();
   }
 
-  const { box: figcap, live: caption } = scaleFigcap(doc, options);   // 2026-12-03-1097: the caption (the legend is its last line), appended last
+  const { box: figcap, live: caption, out: captionOut } = scaleFigcap(doc, options);   // 2026-12-03-1097: the title line (the legend is its last line), appended last; 2026-12-09-1129z: the note's caption goes under the frame
 
   // ---- the scale staff, and the row of chips under it ----------------------------------------------------------------------------------------------------------------------------
   const scaleStaffHost = options.show.staff && deps.renderStaff ? h('div', 'forge-scale-staff forge-triad-scale-staff') : null;
-  if (scaleStaffHost) (topRow ?? root).appendChild(scaleStaffHost);
+  if (scaleStaffHost) (staveRow ?? root).appendChild(scaleStaffHost);
   // 2026-12-06-1117: `numerals: no` draws no Roman numeral anywhere (the legend, "the I chord", the chips' numerals and their aria texts); `yes` (absent) is what it always was.
   const numerals = options.numerals !== false;
   const chipsLabel = numerals ? 'Root of the triad: a degree of the scale, by its Roman numeral' : 'Root of the triad: a degree of the scale, by its chord';
@@ -246,7 +250,7 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
 
   // ---- the triad's own staff, the readout and the legend --------------------------------------------------------------------------------------------------------------------------
   const triadStaffHost = options.show.staff && deps.renderStaff ? h('div', 'forge-scale-staff forge-triad-chord-staff') : null;
-  if (triadStaffHost) root.appendChild(triadStaffHost);
+  if (triadStaffHost) (staveRow ?? root).appendChild(triadStaffHost);   // 2026-12-09-1129z: in the dropdown form it joins the scale staff in the row of staves, above the instrument pane
   const readout = h('div', 'forge-triad-readout');
   readout.setAttribute('aria-live', 'polite');
   root.appendChild(readout);
@@ -263,6 +267,7 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
     if ([...figcap.children].every((c) => (c as HTMLElement).hidden || c.classList.contains('forge-sr-only'))) figcap.classList.add('is-bare');
   }
   root.appendChild(figcap);
+  const removeCaptionOut = placeCaptionOut(el, root, captionOut);   // 2026-12-09-1129z: the caption under the frame
 
   // ---- drawing -------------------------------------------------------------------------------------------------------------------------------------------------------------------
   const drawChips = (): void => {
@@ -510,6 +515,6 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
   return {
     state: () => ({ tonic, scale, degree }),
     stop,
-    destroy: () => { destroyed = true; for (const w of staffWatches) w.disconnect(); unmountInstruments(); deps.sound.stop(); root.remove(); },
+    destroy: () => { destroyed = true; for (const w of staffWatches) w.disconnect(); unmountInstruments(); deps.sound.stop(); root.remove(); removeCaptionOut(); },
   };
 }

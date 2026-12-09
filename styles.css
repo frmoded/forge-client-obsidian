@@ -1772,6 +1772,23 @@
   display: none;
 }
 
+/* 2026-12-09-1129z (driver: the caption "should be under the widget, not inside the gray area"): the note's `caption:` is a sibling of the frame in the block's own element, in the page background, 12 px / 17 px muted as the circle gadgets' caption line (`.fig-cap .l`).
+   The frame hands its bottom margin to it (`.has-caption-out`), so the gap under the whole is what it was. The title (or the live words) stays inside the frame. A block without a caption is untouched. */
+.forge-scale-caption-out {
+  margin: 6px 0 16px;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--text-muted);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.forge-scale.has-caption-out {
+  margin-bottom: 0;
+}
+.cm-embed-block .forge-scale-caption-out {
+  margin-bottom: 0;
+}
+
 /* 2026-11-05-1185: the interval pattern of the scale type under the piano - seven chips, each the step's letter (W, H, W+H) over its semitones. A grid of seven equal columns that may shrink (min-width 0), so it fits a 300 px pane
    without scrolling or wrapping; a half tone's letter is the accent colour, so the two half tones of a major scale are easy to find. */
 .forge-scale-intervals {
@@ -1884,32 +1901,50 @@
   user-select: none;
 }
 
-/* 2026-12-07-1126 (driver: "put the score in the same line as the dropdowns"): the dropdown form of mode: triad puts the dropdowns and the scale staff in ONE row, `.forge-triad-toprow`. Stacked (the old layout, one above the other) by default; when the
-   FRAME is wide enough - a container query on `.forge-triad-top`, the frame's own width, not the window's - the dropdowns are a column on the LEFT and the staff takes the rest on the RIGHT, so the staff no longer sits under them. The staff re-engraves for
-   the width it has now (1119, watchStaff); the selects keep the 1119 shrink rule (min-width 0, max-width 100%). The breakpoint is the width below which the row saves no height (measured, FEEDBACK 1126). */
+/* 2026-12-09-1129z (driver, the two widgets of `triads/building a triad`: "all the dropdowns in the same row", "both scores in the same row"; this REPLACES 1126's layout, the dropdowns in a column beside the scale staff). The dropdown form of mode: triad is two rows
+   in `.forge-triad-top`: the DROPDOWNS (`.forge-triad-toprow`: Note, Scale, Instrument, Start counting at, one after another, wrapping to a second row only when the frame is too narrow for them; a select shrinks inside its field with an ellipsis, 1119) and
+   below them the two STAVES (`.forge-triad-staves`: the scale staff and the triad's staff). The staves are side by side when the FRAME is wide enough for both to be legible - a container query on `.forge-triad-top`, the frame's own width, not the window's -
+   and stacked below that. Each staff re-engraves for the width it has (1119, watchStaff). The instrument pane is below both rows. The breakpoint is the measured one (scripts/dev/measure-triad-layout-1129z.ts, FEEDBACK 1129z). */
 .forge-triad-top {
   container-type: inline-size;
 }
-@container (min-width: 500px) {
-  .forge-triad-toprow {
+.forge-triad-toprow .forge-triad-pickers {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 0;
+}
+.forge-triad-pickers .forge-scale-field {
+  min-width: 0;
+  max-width: 100%;
+}
+/* the width each dropdown takes in the row: a field starts at its measured MINIMUM (its label plus a select that shows its longest word cut by an ellipsis from there, 1119) and grows up to a cap, so the four fit ONE row from about
+   590 px of frame (the label "Start counting at" is the widest, about 105 px) and wrap to the fewest rows below that (measured, FEEDBACK 1129z) */
+.forge-triad-pickers .forge-scale-field select {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.forge-triad-pickers .forge-triad-field-tonic { flex: 1 1 83px; max-width: min(100%, 110px); }
+.forge-triad-pickers .forge-triad-field-type { flex: 1 1 157px; max-width: min(100%, 260px); }
+.forge-triad-pickers .forge-triad-field-instrument { flex: 1 1 139px; max-width: min(100%, 180px); }
+.forge-triad-pickers .forge-triad-field-degree { flex: 1 1 175px; max-width: min(100%, 230px); }
+.forge-triad-staves .forge-scale-staff {
+  min-width: 0;
+}
+/* 316 px = the smallest legible scale staff (202 px: its noteheads, 12 px wide, keep a 5 px gap; at 182 px the gap is 2.5 px, at 162 px it is 0) + the gap (12 px) + the triad's staff (100 px: its chord is 65 px wide whatever the host). Measured with a scratch probe in real Chrome (FEEDBACK 1129z). */
+@container (min-width: 316px) {
+  .forge-triad-staves {
     display: flex;
     align-items: flex-start;
     gap: 12px;
   }
-  .forge-triad-toprow .forge-triad-pickers {
-    flex: 0 1 auto;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: flex-start;
-    gap: 6px;
-    max-width: 45%;
-    min-width: 0;
-    margin-bottom: 0;
-  }
-  .forge-triad-toprow .forge-triad-scale-staff {
+  .forge-triad-staves .forge-triad-scale-staff {
     flex: 1 1 0;
-    min-width: 0;
-    margin-top: 0;
+  }
+  .forge-triad-staves .forge-triad-chord-staff {
+    flex: 0 1 100px;
   }
 }
 /* the figcap of the dropdown form when its lines are all visually hidden (no title, no caption, no legend): nothing to space */

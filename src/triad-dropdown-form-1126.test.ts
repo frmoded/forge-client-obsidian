@@ -41,7 +41,8 @@ test('1126 part 1: with a title and a caption the author\'s words stay drawn; th
   const w = world(W2);
   assert.ok(w.q('.forge-triad-readout')[0].classList.contains('forge-sr-only'));
   assert.equal(w.q('.forge-scale-figcap-title')[0].textContent, 'Same key, a different start');
-  assert.equal(w.q('.forge-scale-figcap-line').map((e) => e.textContent).filter((t) => /^Pick a note/.test(t ?? '')).length, 1);
+  assert.equal(w.q('.forge-scale-caption-out').map((e) => e.textContent).filter((t) => /^Pick a note/.test(t ?? '')).length, 1, '2026-12-09-1129z (deliberate; the driver replaced the 1126 layout: all the dropdowns in one row, both staves in one row below, the caption under the widget): the author\'s caption is the one line UNDER the frame (outside it), not inside');
+  assert.equal(w.q('.forge-scale-figcap-line').map((e) => e.textContent).filter((t) => /^Pick a note/.test(t ?? '')).length, 0, 'and no longer in the frame');
   const legend = w.q('.forge-triad-legend')[0];
   assert.ok(legend && !legend.classList.contains('forge-sr-only'), 'numerals are on: the legend is drawn');
   assert.match(legend.textContent ?? '', /I major, i minor/);
@@ -66,16 +67,17 @@ test('1126 scope: the chips form, controls yes/no, chord, free and a plain triad
   const chips = world('mode: triad\ncontrols: yes');
   assert.ok(chips.q('.forge-triad-readout').length === 1 && !chips.q('.forge-triad-readout')[0].classList.contains('forge-sr-only'));
 });
-test('1126 part 2: the dropdowns and the scale staff are siblings in ONE row, the instrument pane is below it', () => {
+test('1126 part 2 (REPLACED by 1129z: the scale staff is no longer beside the dropdowns): the dropdown row holds the dropdowns alone; the staves are their own row below it; the instrument pane is below both', () => {
   for (const src of [W1, W2]) {
     const w = world(src);
     const row = w.q('.forge-triad-toprow')[0];
     assert.ok(row, 'a row');
     assert.equal(row.parentElement?.className, 'forge-triad-top');
-    assert.deepEqual([...row.children].map((c) => c.className), ['forge-scale-controls forge-triad-pickers', 'forge-scale-staff forge-triad-scale-staff']);
+    assert.deepEqual([...row.children].map((c) => c.className), ['forge-scale-controls forge-triad-pickers'], '2026-12-09-1129z (deliberate; the driver replaced the 1126 layout: all the dropdowns in one row, both staves in one row below, the caption under the widget): the dropdowns alone (they were beside the scale staff in 1126)');
+    assert.deepEqual([...w.q('.forge-triad-staves')[0].children].map((c) => c.className), ['forge-scale-staff forge-triad-scale-staff', 'forge-scale-staff forge-triad-chord-staff']);
     const kids = [...w.q('.forge-scale')[0].children].map((c) => c.className);
-    assert.equal(kids[0], 'forge-triad-top', 'the row is the first thing in the frame');
-    assert.ok(kids.indexOf('forge-scale-piano') > 0 && kids.indexOf('forge-triad-top') < kids.indexOf('forge-scale-piano'), 'the piano is below the row');
+    assert.equal(kids[0], 'forge-triad-top', 'the rows are the first thing in the frame');
+    assert.ok(kids.indexOf('forge-scale-piano') > 0 && kids.indexOf('forge-triad-top') < kids.indexOf('forge-scale-piano'), 'the piano is below the rows');
   }
 });
 test('1126 part 2: a dropdown block whose show has no staff has the dropdowns and no row to share', () => {
@@ -83,13 +85,8 @@ test('1126 part 2: a dropdown block whose show has no staff has the dropdowns an
   assert.equal(w.q('.forge-triad-scale-staff').length, 0);
   assert.equal(w.q('.forge-scale-controls.forge-triad-pickers').length, 1);
 });
-test('1126 part 2: the row is a flex row ONLY inside a container query on the frame width; below it the stacked layout is the old one', () => {
+test('1126 part 2 (REPLACED by 1129z): the frame is a container for the width query; the dropdowns are a plain wrapping row at every width (no column, no query on them); the staves are the only thing the query turns into a row', () => {
   assert.match(css, /\.forge-triad-top \{[^}]*container-type: inline-size/);
-  const m = css.match(/@container \(min-width: (\d+)px\) \{\s*\.forge-triad-toprow \{[^}]*display: flex/);
-  assert.ok(m, 'a min-width container query turns the row into a flex row');
-  const bp = Number(m![1]);
-  assert.ok(bp >= 400 && bp <= 640, `the breakpoint ${bp} px is a measured one`);
-  const outside = css.replace(/@container \(min-width: \d+px\) \{[\s\S]*?\n\}\n/, '');
-  assert.doesNotMatch(outside, /\.forge-triad-toprow \{[^}]*display: flex/, 'outside the query the row is a plain block');
-  assert.match(css, /@container \(min-width: \d+px\) \{[\s\S]*?\.forge-triad-pickers \{[^}]*flex-direction: column/, 'the dropdowns are a column on the left');
+  assert.doesNotMatch(css, /@container \(min-width: \d+px\) \{[\s\S]{0,400}\.forge-triad-pickers \{[^}]*flex-direction: column/, '2026-12-09-1129z (deliberate; the driver replaced the 1126 layout: all the dropdowns in one row, both staves in one row below, the caption under the widget): no column of dropdowns at any width');
+  assert.doesNotMatch(css, /\.forge-triad-toprow \{[^}]*display: flex/, 'the dropdown row is a plain block holding the flex wrap of the dropdowns');
 });

@@ -10,6 +10,16 @@ export interface ScaleFigcap {
   box: HTMLElement;
   /** The live words: the mode sets its textContent. */
   live: HTMLElement;
+  /** 2026-12-09-1129z: the note's `caption:` drawn UNDER the widget, outside the grey frame; null when the note has none. The mode appends it to the block's own element, right after the frame (`placeCaptionOut`). */
+  out: HTMLElement | null;
+}
+
+/** 2026-12-09-1129z: put the caption under the frame, in the block's own element, and tell the frame (it hands its bottom margin to the caption). Returns what to remove on destroy. */
+export function placeCaptionOut(el: HTMLElement, frame: HTMLElement, out: HTMLElement | null): () => void {
+  if (!out) return () => {};
+  frame.classList.add('has-caption-out');
+  frame.after(out);
+  return () => { out.remove(); };
 }
 
 export function scaleFigcap(doc: Document, options: Pick<ScaleExplorerOptions, 'title' | 'caption'>): ScaleFigcap {
@@ -17,15 +27,14 @@ export function scaleFigcap(doc: Document, options: Pick<ScaleExplorerOptions, '
   const box = div('forge-scale-figcap');
   const live = div('forge-scale-caption');
   live.setAttribute('aria-live', 'polite');
-  const line = options.caption === null ? null : div('forge-scale-figcap-line', options.caption);
+  const out = options.caption === null ? null : div('forge-scale-caption-out', options.caption);   // 1129z: the caption leaves the frame (it was the figcap's `.forge-scale-figcap-line`)
   if (options.title === null) {
     live.classList.add('forge-scale-figcap-title');
     box.append(live);
-    if (line) box.append(line);
   } else {
     box.append(div('forge-scale-figcap-title', options.title));
-    if (line) { box.append(line); live.hidden = true; box.append(live); }
+    if (out) { live.hidden = true; box.append(live); }
     else { live.classList.add('forge-scale-figcap-line'); box.append(live); }
   }
-  return { box, live };
+  return { box, live, out };
 }

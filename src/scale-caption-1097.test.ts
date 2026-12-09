@@ -97,14 +97,17 @@ test('1097 a note\'s title and caption: the title replaces the live words in the
     const both = mount(`${src}\ntitle: Stacking thirds\ncaption: Every other note of the scale.`); await both.tick();
     const cap = both.q('.forge-scale-figcap');
     const shown = [...cap.children].filter((c: any) => !c.hidden);
-    assert.deepEqual(shown.map((c: any) => [String(c.className), c.textContent]).slice(0, 2), [['forge-scale-figcap-title', 'Stacking thirds'], ['forge-scale-figcap-line', 'Every other note of the scale.']], mode);
+    assert.deepEqual(shown.map((c: any) => [String(c.className), c.textContent]).slice(0, 1), [['forge-scale-figcap-title', 'Stacking thirds']], mode);
+    assert.equal(shown.filter((c: any) => c.className === 'forge-scale-figcap-line' && c.textContent === 'Every other note of the scale.').length, 0, `${mode}: 2026-12-09-1129z (deliberate; the driver: the caption "should be under the widget, not inside the gray area"): the caption line is no longer in the frame's caption`);
+    assert.equal(both.q('.forge-scale-caption-out').textContent, 'Every other note of the scale.', `${mode}: it is the one line under the frame`);
     assert.equal(both.q('.forge-scale-caption').hidden, true, mode); assert.match(both.q('.forge-scale-caption').textContent, live, `${mode}: still kept up to date`);
     const titled = mount(`${src}\ntitle: Stacking thirds`); await titled.tick();
     const c2 = [...titled.q('.forge-scale-figcap').children].filter((c: any) => !c.hidden);
     assert.equal(c2[0].textContent, 'Stacking thirds', mode);
     assert.equal(String(c2[1].className), 'forge-scale-caption forge-scale-figcap-line', mode); assert.match(c2[1].textContent, live, mode);
     const captioned = mount(`${src}\ncaption: Every other note of the scale.`); await captioned.tick();
-    assert.deepEqual([...captioned.q('.forge-scale-figcap').children].slice(0, 2).map((c: any) => String(c.className)), ['forge-scale-caption forge-scale-figcap-title', 'forge-scale-figcap-line'], mode);
+    assert.deepEqual([...captioned.q('.forge-scale-figcap').children].slice(0, 1).map((c: any) => String(c.className)), ['forge-scale-caption forge-scale-figcap-title'], `${mode}: 2026-12-09-1129z (deliberate; the driver: the caption "should be under the widget, not inside the gray area"): the live words stay the title, the caption is under the frame`);
+    assert.equal(captioned.q('.forge-scale-caption-out').textContent, 'Every other note of the scale.', mode);
   }
   const t = mount('title: Stacking thirds'); t.pick('select.forge-scale-tonic', 'D');
   assert.equal(t.q('.forge-scale-figcap-title').textContent, 'Stacking thirds', 'a pick changes the live words, never the note\'s title');

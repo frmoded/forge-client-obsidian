@@ -5,7 +5,7 @@
 // The piano is input-widget-piano.ts's own keyboard (buildKeyboard / keyboardWidth / centerXOf / initialScrollLeft / KEYBOARD_HEIGHT, and its CSS classes), not a copy: 88 keys in a horizontal scroller, 146 px tall, opened on the scale.
 
 import { setSrLabel } from './sr-label-core.ts';
-import { scaleFigcap } from './scale-figcap-dom.ts';
+import { scaleFigcap, placeCaptionOut } from './scale-figcap-dom.ts';
 import { KEYBOARD_HEIGHT, buildKeyboard, centerXOf, initialScrollLeft, keyboardWidth } from './input-widget-piano.ts';
 import { mountFreeMode } from './free-mode-dom.ts';
 import { mountTriadMode } from './triad-mode-dom.ts';
@@ -169,7 +169,7 @@ export function mountScaleExplorer(el: HTMLElement, options: ScaleExplorerOption
   // Chord mode: the chord's name, large, above the piano ("C major", "G7"). Scale mode has no such element.
   const chordName = chordMode ? h('div', 'forge-scale-chord-name') : null;
   if (chordName) { chordName.setAttribute('aria-live', 'polite'); root.appendChild(chordName); }
-  const { box: figcap, live: caption } = scaleFigcap(doc, options);   // 2026-12-03-1097: the caption, appended last (below the picture)
+  const { box: figcap, live: caption, out: captionOut } = scaleFigcap(doc, options);   // 2026-12-03-1097: the caption, appended last (below the picture)
   const pianoHost = options.show.piano ? h('div', 'forge-scale-piano') : null;
   if (pianoHost) root.appendChild(pianoHost);
   // 2026-11-05-1185: the interval pattern of the scale TYPE (W W H W W W H over 2 2 1 2 2 2 1) as a row of chips right under the piano: scale mode with `show: ... intervals` only (the default picture of a scale block has it). Chord and free mode never.
@@ -183,6 +183,7 @@ export function mountScaleExplorer(el: HTMLElement, options: ScaleExplorerOption
   const staffHost = options.show.staff && deps.renderStaff ? h('div', 'forge-scale-staff') : null;
   if (staffHost) root.appendChild(staffHost);
   root.appendChild(figcap);
+  const removeCaptionOut = placeCaptionOut(el, root, captionOut);   // 2026-12-09-1129z: the caption under the frame
   const litMidis = new Set<number>();
   const necks = neckHosts.map((n) => ({ tuning: INSTRUMENT_TUNINGS[n.instrument], view: mountGuitar(n.host, { tuning: INSTRUMENT_TUNINGS[n.instrument], inlays: neckInlays(n.instrument), onClick: (pos) => { deps.sound.play([{ midi: pos.midi, startMs: 0, durMs: 350 }], { onNoteOn: () => {}, onNoteOff: () => {}, onEnd: () => {} }); } }) }));
 
@@ -363,6 +364,7 @@ export function mountScaleExplorer(el: HTMLElement, options: ScaleExplorerOption
       destroyed = true;
       deps.sound.stop();
       root.remove();
+      removeCaptionOut();
     },
   };
 }
