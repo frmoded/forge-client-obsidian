@@ -30,6 +30,26 @@
       "file": "assets/vaults/music-theory/music_instruments/resources/html/monochord.html",
       "pattern": "addEventListener(\"pointermove\", move)",
       "reason": "dragging the bridge: move() returns at once unless the pointer is held down (the dragging flag is set on pointerdown, cleared on pointerup), so a resting pointer does nothing"
+    },
+    {
+      "file": "assets/vaults/music-theory/chord_progressions/resources/html/progression_on_the_wheel.html",
+      "pattern": "g.addEventListener(\"pointermove\", function (e) { dragMove(idx, e); });",
+      "reason": "dragging a numbered mark (1130): dragMove() returns at once unless a drag is running (set on pointerdown, with the pointer captured, cleared on pointerup or pointercancel), so a pointer that merely rests or moves over a mark changes nothing; a mark's cursor is a grab hand, nothing lights."
+    },
+    {
+      "file": "assets/vaults/music-theory/chord_progressions/resources/html/progression_jobs_on_the_wheel.html",
+      "pattern": "g.addEventListener(\"pointermove\", function (e) { dragMove(idx, e); });",
+      "reason": "dragging a numbered mark (1130): dragMove() returns at once unless a drag is running (set on pointerdown, with the pointer captured, cleared on pointerup or pointercancel), so a pointer that merely rests or moves over a mark changes nothing; a mark's cursor is a grab hand, nothing lights."
+    },
+    {
+      "file": "assets/vaults/music-theory/chord_progressions/resources/html/progression_play_and_reorder.html",
+      "pattern": "g.addEventListener(\"pointermove\", function (e) { dragMove(idx, e); });",
+      "reason": "dragging a numbered mark (1130): dragMove() returns at once unless a drag is running (set on pointerdown, with the pointer captured, cleared on pointerup or pointercancel), so a pointer that merely rests or moves over a mark changes nothing; a mark's cursor is a grab hand, nothing lights."
+    },
+    {
+      "file": "assets/vaults/music-theory/chord_progressions/resources/html/progression_cadences_on_the_wheel.html",
+      "pattern": "g.addEventListener(\"pointermove\", function (e) { dragMove(idx, e); });",
+      "reason": "dragging a numbered mark (1130): dragMove() returns at once unless a drag is running (set on pointerdown, with the pointer captured, cleared on pointerup or pointercancel), so a pointer that merely rests or moves over a mark changes nothing; a mark's cursor is a grab hand, nothing lights."
     }
   ]
 }

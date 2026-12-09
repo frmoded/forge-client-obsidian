@@ -1,2 +1,5 @@
   input[type="text"] { background: #2C2C2C; }
   .mark.now text { fill: #1E1E1E; }
+  .seg.job-tonic path { fill: #1E5636; } .seg.job-sub path { fill: #233A5C; } .seg.job-dom path { fill: #6B3A1B; }
+  .sw.job-tonic { background: #1E5636; } .sw.job-sub { background: #233A5C; } .sw.job-dom { background: #6B3A1B; }
+  .seg.drop path { stroke: var(--accent); }

@@ -11,6 +11,7 @@ Two halves. The **theory** half is prose-and-practice: what a note, an interval,
 
 Concept navigation, if you're starting from theory:
 
+- [[Glossary]] — every term defined so far, each linked to the paragraph that defines it.
 - [[notes]] — the atom of music: how a note is named (notation) and what it physically is (physics), including consonance/dissonance and the math of beats.
 - [[intervals]] — the distance between two pitches: numeric size plus quality.
 - [[rhythm]] — how music organizes time: meter, note values, tuplets.

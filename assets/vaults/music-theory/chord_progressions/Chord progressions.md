@@ -1,9 +1,7 @@
 ---
 description: "Chords in an order: what a progression is, the three jobs a chord can do, how a progression ends, and how the strongest ones walk the circle of fifths."
 ---
-Every term defined so far: [[Glossary]].
-
-[[Triads]] gave you the seven chords of a [[what a progression is#^def-key|key]] and their names. This chapter puts them in a row. That row is a [[what a progression is#^def-chord-progression|chord progression]], and it's where harmony stops being a list and starts being music.
+[[Triads]] gave you the seven chords of a [[building a triad#^def-key|key]] and their names. This chapter puts them in a row. That row is a [[what a progression is#^def-chord-progression|chord progression]], and it's where harmony stops being a list and starts being music.
 
 Four notes, one idea each. Play every one: the order is the whole point, and you can't hear order on paper.
 
@@ -15,7 +13,6 @@ Four notes, one idea each. Play every one: the order is the whole point, and you
 ## Words in this chapter
 
 - [[what a progression is#^def-chord-progression|chord progression]] — chords in an order, played through
-- [[what a progression is#^def-key|key]] — home base: one note, one scale
 - [[the three jobs of a chord#^def-harmonic-function|harmonic function]] — a chord's job in its key
 - [[the three jobs of a chord#^def-tonic|tonic]] — home and rest: I, or vi
 - [[the three jobs of a chord#^def-subdominant|subdominant]] — the leaving chord: IV or ii

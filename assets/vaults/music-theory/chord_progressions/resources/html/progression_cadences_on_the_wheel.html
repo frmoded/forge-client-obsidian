@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four ways to end a progression</title>
+<style>
+  /* The look of the Scales hub player (scale_player.html): the same palette, controls row, piano strip, staff and chips. No margin, no padding, no fixed height: the page is exactly its content. Nothing changes when the pointer rests on anything: a control looks pressable by its shape and its pointer cursor. */
+  :root { --paper: #FDFCFA; --ink: #2B2B2B; --muted: #555555; --axis: #666666; --highlight: #F8C54B; --accent: #D72027; --chip: #F2F2EC; --wrong: #D72027; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--paper); }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--muted); font-size: 13px; -webkit-text-size-adjust: 100%; }
+  body { padding: 0 10px; }                                                      /* 2026-11-30-1078: the content keeps off the frame's edge */
+  @media (max-width: 400px) { body { padding: 0 6px; } }                         /* a phone: less, so that no sentence takes a line more (measured at 360) */
+  @media (max-width: 219px) { body { padding: 0; } }                             /* the narrowest embeds: every pixel is a button label's (measured at 200) */
+  .wrap { max-width: 460px; margin: 0 auto; }                                     /* centred in a wide column; 460 as before: at the drawing's 600 the staff and keys grow and the embeds would scroll (measured) */
+  body .fig-cap { max-width: 460px; margin-left: auto; margin-right: auto; }
+  .wrap > :first-child { margin-top: 0; }
+  svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 3px 0 0; flex-wrap: wrap; min-height: 30px; }
+  label { color: var(--ink); }
+  select, button { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--axis); border-radius: 6px; padding: 4px 8px; min-height: 30px; }
+  button { cursor: pointer; padding: 4px 12px; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  button:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  button[aria-pressed="true"] { background: var(--highlight); border-color: var(--ink); }
+  .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .key { cursor: default; }
+  .key.white rect { fill: #FFFFFF; stroke: var(--axis); stroke-width: 1; }
+  .key.black rect { fill: var(--ink); stroke: var(--ink); stroke-width: 1; }
+  .key.lit.white rect { fill: var(--highlight); stroke: var(--ink); stroke-width: 1.5; }
+  .key.lit.black rect { fill: #B07F00; stroke: var(--ink); }
+  .key.tonic rect { stroke: var(--accent); stroke-width: 3; }
+  .key.sounding rect { fill: #9DD9B5; }
+  .key text { pointer-events: none; fill: var(--ink); font-size: 9px; }
+  .staffline, .ledger { stroke: #A69B91; stroke-width: 1; }
+  .head { fill: #fff; stroke: var(--ink); stroke-width: 1.4; }
+  .head.tonic { stroke: var(--accent); stroke-width: 2; }
+  .acc { fill: var(--ink); font-size: 14px; }
+  .acc.sig { font-size: 18px; }
+  .wheelbox { max-width: 300px; margin: 3px auto 0; }
+  .seg { cursor: pointer; }
+  .seg path { fill: #FFFFFF; stroke: var(--axis); stroke-width: 1; }
+  .seg.minor path { fill: #F7F5F0; }
+  .seg.nb path { fill: #FBEFC4; }
+  .seg.opp path { fill: #DCE7F6; }
+  .seg.lit path { fill: var(--highlight); stroke: var(--ink); stroke-width: 2; }
+  .seg.tonic path { stroke: var(--accent); stroke-width: 3; }
+  .seg.found path { fill: #BFE6CD; stroke: var(--ink); stroke-width: 2; }
+  .seg.wrong path { fill: #F6C9CB; stroke: var(--wrong); stroke-width: 2; stroke-dasharray: 3 2; }
+  .seg.reveal path { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 2; }
+  .seg:focus path { stroke: var(--accent); stroke-width: 3; }
+  .seg:focus { outline: none; }
+  .seg text { pointer-events: none; fill: var(--ink); text-anchor: middle; font-weight: 600; }
+  .seg text.name { font-size: 16px; }
+  .seg text.name.both { font-size: 11px; }
+  .seg text.name.small { font-size: 12px; font-weight: 500; }
+  .seg text.count { font-size: 10px; font-weight: 500; fill: var(--muted); }
+  #title { min-height: 36px; margin: 3px 0 0; color: var(--ink); font-size: 13px; }
+  #detail, #prompt { min-height: 34px; margin: 2px 0 0; font-size: 12px; line-height: 16px; color: var(--ink); }
+  #prompt { min-height: 36px; font-size: 13px; line-height: 18px; margin: 3px 0 0; }
+  /* 2026-12-09-1130: the progression wheel, ONE engine for four gadgets (scripts/dev/make-progression-gadget.mjs writes them; only the config line `var CFG` differs, and the lines between the BEGIN and END marks of the optional rows). The page is exactly its content; every state has the SAME height (the chord line and the move lines hold their room), so the embed height is one number. */
+  .fields { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 3px 0 0; }
+  .fields .fld { display: flex; align-items: center; gap: 6px; background: none; padding: 0; border: 0; min-height: 30px; min-width: 0; max-width: 100%; }
+  select, input[type="text"] { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--axis); border-radius: 6px; padding: 4px 8px; min-height: 30px; }
+  input[type="text"] { flex: 1 1 120px; min-width: 100px; width: 100%; max-width: 220px; }
+  input[type="text"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  #prog, #key { min-width: 0; max-width: 100%; }
+  button.step { padding: 4px 0; min-width: 30px; font-size: 16px; line-height: 1; }
+  .wheelbox { max-width: 300px; margin: 6px auto 0; }
+  #chords { min-height: 34px; margin: 6px 0 0; font-size: 13px; line-height: 17px; color: var(--ink); }
+  #moves { margin: 4px 0 0; padding: 0; list-style: none; min-height: 126px; font-size: 13px; line-height: 18px; color: var(--ink); }
+  #moves li { margin: 0; padding: 0; }
+  #verdict { min-height: 18px; margin: 2px 0 0; font-size: 12px; line-height: 18px; color: var(--muted); }
+  @media (max-width: 420px) { #chords { min-height: 51px; } #verdict { min-height: 36px; } }                                                     /* a narrow frame wraps the readout onto more lines: the room is kept in every state (measured at 328) */
+  .legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 6px 0 0; font-size: 12px; line-height: 17px; color: var(--ink); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border: 1px solid var(--axis); border-radius: 3px; }
+  .sw.job-tonic, .seg.job-tonic path { fill: #CFE8D3; } .sw.job-tonic { background: #CFE8D3; }
+  .sw.job-sub, .seg.job-sub path { fill: #D3E2F7; } .sw.job-sub { background: #D3E2F7; }
+  .sw.job-dom, .seg.job-dom path { fill: #F6D8C2; } .sw.job-dom { background: #F6D8C2; }
+  .seg.drop path { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 5 3; }
+  .mark { cursor: grab; touch-action: none; }
+  .mark.drag { cursor: grabbing; }
+  .mark .dot { fill: var(--highlight); stroke: var(--ink); stroke-width: 1.5; }
+  .mark.hollow .dot { fill: var(--paper); stroke-width: 2.2; }
+  .mark.now .dot { fill: var(--accent); stroke-width: 2.5; }
+  .mark .hit { fill: transparent; stroke: none; touch-action: none; }
+  .mark:focus { outline: none; }
+  .mark:focus-visible .dot { stroke: var(--accent); stroke-width: 3.5; }
+  .mark text { fill: var(--ink); font-size: 10px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+  .mark.now text { fill: #FFFFFF; }
+  .arrow { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
+  .arrow.other { stroke-dasharray: 5 4; }
+  .arrow.last { stroke-width: 3.6; }
+  .arrowhead { fill: var(--ink); stroke: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="fields">
+<span class="fld"><label for="key">Key</label><select id="key"></select></span>
+<span class="fld"><label for="prog">Progression</label><select id="prog"></select></span>
+</div>
+<div class="fields">
+<span class="fld"><button type="button" id="play">Play</button><button type="button" id="stop" disabled>Stop</button></span>
+<span class="fld"><button type="button" id="less" class="step" aria-label="Remove the last step">−</button><button type="button" id="more" class="step" aria-label="Add a step">+</button></span>
+</div>
+<span id="drag" class="sr">Each numbered mark is one step of the progression. Drag it to another seat of the key, or focus it and press the left or right arrow key.</span>
+<div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: major keys on the outer ring, their relative minors on the inner ring. The numbered marks are the roots of the chords, in order."></svg></div>
+<div id="chords"></div>
+<div id="verdict"></div>
+<span id="sr" class="sr" role="status" aria-live="polite"></span>
+</div>
+<!-- caption BEGIN -->
+<style>
+  .fig-cap { margin: 12px 0 0; padding: 0 0 12px; max-width: 460px; text-align: left; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
+  .fig-cap .t { font-size: 15px; line-height: 19px; font-weight: 600; color: #2B2B2B; }
+  .fig-cap .l { font-size: 12px; line-height: 17px; margin-top: 2px; color: #555555; }
+</style>
+<div class="fig-cap"><div class="t">Four ways to end a progression</div><div class="l">Pick an ending to see the last move drawn heavy, drag a mark to change it, and press Play to hear how it closes</div></div>
+<!-- caption END -->
+<script>
+(function () {
+  "use strict";
+  // 2026-12-08-1128 and 2026-12-09-1130: A PROGRESSION ON THE WHEEL. Pick a key and a progression; each chord's ROOT is marked on the wheel in order, numbered 1, 2, 3 ...: a major chord (I, IV, V) on the outer ring, a minor chord (ii, iii, vi) on the inner ring under its
+  // relative-minor seat, the diminished vii° (which has NO seat on the wheel) as a hollow mark on the outer ring at its root. An arrow joins the marks in order. THE MARKS ARE DRAGGABLE (1130): drag a mark to another of the six seats of the key and that step plays that chord; a drop
+  // outside a seat snaps the mark back. Keyboard: a mark takes focus, the left and right arrows move it to the next and the previous seat. The arrows and the move lines follow while dragging. The plus and minus buttons add a step or remove the last (1 to 8). Play sounds the chords
+  // with the piano voice of the other gadgets and lights the mark that sounds. Memory only: the sandboxed page stores nothing. One engine for four gadgets: the line `var CFG` says which of the optional pieces this page has.
+  // Generated by scripts/dev/make-progression-gadget.mjs: the scale core, the circle core, the wheel and the piano voice are the circle explorer's, byte for byte (pinned by a test).
+  // ---- pure functions (no DOM; the node harness exports them) ------------------------------------------------------------------------------------------
+    var BASE = 60, LOW = 60, HIGH = 84, A4_HZ = 440, STEP_SECONDS = 0.45, NOTE_LEN = 0.7;                 // the strip is C4..C6; a scale sits on the tonic's pitch class in the octave from C4 (so the staff and the strip agree)
+  function midiToHz(m) { return A4_HZ * Math.pow(2, (m - 69) / 12); }
+  function isBlack(m) { return [1, 3, 6, 8, 10].indexOf(((m % 12) + 12) % 12) >= 0; }
+  // ==== scale core BEGIN (2026-11-15-2102) ========================================================================================================
+  // The SAME block is in scale_player.html and scale_ear.html (each gadget is one self-contained file, so it is copied; a test pins them identical). Pure: no DOM, no Web Audio.
+  // A scale is a tonic (a pitch class 0..11, C = 0) and a step pattern in half steps (W = 2, H = 1, 3H = 3). SPELLING: a scale of seven notes takes ONE LETTER PER DEGREE, the letters in order from the tonic's (G-sharp harmonic minor is G# A# B C# D# E F-double-sharp, not G# A# B C# D# E G),
+  // with a double sharp or double flat where the key needs it. The tonic's own spelling is the conventional one for its KEY: a scale belongs to a parent major key (D Dorian to C major, G# minor to B major), the tonic is the right degree of that key, and the parent is the major key with the fewest
+  // accidentals (C, D-flat, D, E-flat, E, F, F-sharp, G, A-flat, A, B-flat, B). Pentatonic and blues scales keep the spelling of the seven-note scale they are cut from (major pentatonic from the major scale, minor pentatonic and blues from the natural minor; the blues' extra note is the flat fifth).
+  // The whole-tone and the two diminished scales have no parent: their notes go by sharps when the scale goes UP and by flats when it comes DOWN (the tonic as in its major key). The melodic minor goes up with a raised 6th and 7th and comes down as the natural minor.
+  var SC_SCALES = [
+    { id: "major",         name: "major",            group: "Major and minor", steps: [2, 2, 1, 2, 2, 2, 1], parent: 0, from: null },
+    { id: "natural_minor", name: "natural minor",    group: "Major and minor", steps: [2, 1, 2, 2, 1, 2, 2], parent: 9, from: null },
+    { id: "harmonic_minor", name: "harmonic minor",  group: "Major and minor", steps: [2, 1, 2, 2, 1, 3, 1], parent: 9, from: null },
+    { id: "melodic_minor", name: "melodic minor",    group: "Major and minor", steps: [2, 1, 2, 2, 2, 2, 1], down: [2, 1, 2, 2, 1, 2, 2], parent: 9, from: null },
+    { id: "ionian",        name: "Ionian",           group: "Modes", steps: [2, 2, 1, 2, 2, 2, 1], parent: 0, from: null },
+    { id: "dorian",        name: "Dorian",           group: "Modes", steps: [2, 1, 2, 2, 2, 1, 2], parent: 2, from: null },
+    { id: "phrygian",      name: "Phrygian",         group: "Modes", steps: [1, 2, 2, 2, 1, 2, 2], parent: 4, from: null },
+    { id: "lydian",        name: "Lydian",           group: "Modes", steps: [2, 2, 2, 1, 2, 2, 1], parent: 5, from: null },
+    { id: "mixolydian",    name: "Mixolydian",       group: "Modes", steps: [2, 2, 1, 2, 2, 1, 2], parent: 7, from: null },
+    { id: "aeolian",       name: "Aeolian",          group: "Modes", steps: [2, 1, 2, 2, 1, 2, 2], parent: 9, from: null },
+    { id: "locrian",       name: "Locrian",          group: "Modes", steps: [1, 2, 2, 1, 2, 2, 2], parent: 11, from: null },
+    { id: "major_pentatonic", name: "major pentatonic", group: "Pentatonic and blues", steps: [2, 2, 3, 2, 3], parent: 0, from: { scale: "major", degrees: [0, 1, 2, 4, 5] } },
+    { id: "minor_pentatonic", name: "minor pentatonic", group: "Pentatonic and blues", steps: [3, 2, 2, 3, 2], parent: 9, from: { scale: "natural_minor", degrees: [0, 2, 3, 4, 6] } },
+    { id: "blues",         name: "blues",            group: "Pentatonic and blues", steps: [3, 2, 1, 1, 3, 2], parent: 9, from: { scale: "natural_minor", degrees: [0, 2, 3, 4, 4, 6], flatten: 3 } },
+    { id: "whole_tone",    name: "whole-tone",       group: "Symmetric", steps: [2, 2, 2, 2, 2, 2], parent: 0, from: null, symmetric: true },
+    { id: "diminished_wh", name: "diminished (whole-half)", group: "Symmetric", steps: [2, 1, 2, 1, 2, 1, 2, 1], parent: 0, from: null, symmetric: true },
+    { id: "diminished_hw", name: "diminished (half-whole)", group: "Symmetric", steps: [1, 2, 1, 2, 1, 2, 1, 2], parent: 0, from: null, symmetric: true }
+  ];
+  var SC_LETTERS = ["C", "D", "E", "F", "G", "A", "B"], SC_LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
+  var SC_MAJOR_KEYS = [{ l: 0, a: 0 }, { l: 1, a: -1 }, { l: 1, a: 0 }, { l: 2, a: -1 }, { l: 2, a: 0 }, { l: 3, a: 0 }, { l: 3, a: 1 }, { l: 4, a: 0 }, { l: 5, a: -1 }, { l: 5, a: 0 }, { l: 6, a: -1 }, { l: 6, a: 0 }];    // C D-flat D E-flat E F F-sharp G A-flat A B-flat B, by pitch class
+  function scMod(n, m) { return ((n % m) + m) % m; }
+  function scScale(id) { for (var i = 0; i < SC_SCALES.length; i++) if (SC_SCALES[i].id === id) return SC_SCALES[i]; return SC_SCALES[0]; }
+  function scSteps(id, form) { var s = scScale(id); return form === "down" && s.down ? s.down : s.steps; }
+  // The pitch classes of a scale from a tonic, in order, WITHOUT the octave note (the tonic again): [0, 2, 4, 5, 7, 9, 11] for C major.
+  function scaleNotes(tonic, id, form) {
+    var steps = scSteps(id, form), out = [], pc = scMod(tonic, 12), i;
+    for (i = 0; i < steps.length; i++) { out.push(pc); pc = scMod(pc + steps[i], 12); }
+    return out;
+  }
+  // The accidental that turns a letter into a pitch class, wrapped into -6..6 (a double sharp is +2).
+  function scAcc(letterIndex, pc) { var d = scMod(pc - SC_LETTER_PC[scMod(letterIndex, 7)], 12); return d > 6 ? d - 12 : d; }
+  // The seven-note spelling of a (tonic spelling, steps) pair: one letter per degree, in order from the tonic's letter.
+  function scHeptatonic(tonicLetter, tonicPc, steps) {
+    var out = [], pc = tonicPc, i;
+    for (i = 0; i < 7; i++) { out.push({ l: scMod(tonicLetter + i, 7), a: scAcc(tonicLetter + i, pc) }); pc = scMod(pc + steps[i], 12); }
+    return out;
+  }
+  // The conventional spelling of a tonic for a scale: the degree of its parent major key (the major key with the fewest accidentals) that the tonic is. Only the parent F-sharp / G-flat major ties (six each): then the key that gives the tonic the FEWEST accidentals wins
+  // (F Locrian is F, not E-sharp), and when that ties too, the minor family (natural, harmonic and melodic minor, Aeolian, the pentatonic minor, the blues) takes G-flat (E-flat minor) and every other scale F-sharp (F-sharp major).
+  function scTonicSpelling(tonic, id) {
+    var s = scScale(id), t = scMod(tonic, 12);
+    if (s.symmetric) return SC_MAJOR_KEYS[t];
+    var degree = [0, 2, 4, 5, 7, 9, 11].indexOf(s.parent), parentPc = scMod(t - s.parent, 12);
+    var cands = parentPc === 6 ? [{ l: 3, a: 1 }, { l: 4, a: -1 }] : [SC_MAJOR_KEYS[parentPc]], preferred = parentPc === 6 && s.parent === 9 ? 1 : 0, best = null, i, tn;
+    for (i = 0; i < cands.length; i++) {
+      tn = scHeptatonic(cands[i].l, parentPc, [2, 2, 1, 2, 2, 2, 1])[degree];
+      if (best === null || Math.abs(tn.a) < Math.abs(best.t.a) || (Math.abs(tn.a) === Math.abs(best.t.a) && i === preferred)) best = { t: tn, i: i };
+    }
+    return best.t;
+  }
+  // The spelled notes of a scale: [{ l (letter index 0..6 = C..B), a (accidental -2..2), pc }], one per note (no octave note). `form` is "up" (default) or "down": the melodic minor's descending form is the natural minor, and the symmetric scales are written with sharps going up and flats going down.
+  function spellScale(tonic, id, form) {
+    var s = scScale(id), pcs = scaleNotes(tonic, id, form), tp = scTonicSpelling(tonic, id), out = [], i;
+    if (s.symmetric) {
+      var names = form === "down" ? [[0, 0], [1, -1], [1, 0], [2, -1], [2, 0], [3, 0], [4, -1], [4, 0], [5, -1], [5, 0], [6, -1], [6, 0]] : [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [3, 0], [3, 1], [4, 0], [4, 1], [5, 0], [5, 1], [6, 0]];
+      for (i = 0; i < pcs.length; i++) { var n = i === 0 ? tp : { l: names[pcs[i]][0], a: names[pcs[i]][1] }; out.push({ l: n.l, a: n.a, pc: pcs[i] }); }
+      return out;
+    }
+    if (s.from) {
+      var parent = scScale(s.from.scale), seven = scHeptatonic(tp.l, scMod(tonic, 12), scSteps(parent.id, form));
+      var tp7 = scTonicSpelling(tonic, parent.id); seven = scHeptatonic(tp7.l, scMod(tonic, 12), scSteps(parent.id, form));
+      for (i = 0; i < s.from.degrees.length; i++) {
+        var d = seven[s.from.degrees[i]], a = d.a - (s.from.flatten === i ? 1 : 0);
+        out.push({ l: d.l, a: a, pc: pcs[i] });
+      }
+      return out;
+    }
+    var hp = scHeptatonic(tp.l, scMod(tonic, 12), scSteps(id, form));
+    for (i = 0; i < hp.length; i++) out.push({ l: hp[i].l, a: hp[i].a, pc: pcs[i] });
+    return out;
+  }
+  function scAccText(a) { return a === 0 ? "" : a === 1 ? "♯" : a === -1 ? "♭" : a === 2 ? "♯♯" : a === -2 ? "♭♭" : ""; }
+  function scAccWords(a) { return a === 0 ? "" : a === 1 ? " sharp" : a === -1 ? " flat" : a === 2 ? " double sharp" : a === -2 ? " double flat" : ""; }
+  function noteName(n) { return SC_LETTERS[n.l] + scAccText(n.a); }                      // "G♯"
+  function noteWords(n) { return SC_LETTERS[n.l] + scAccWords(n.a); }                     // "G sharp"
+  function tonicName(tonic, id) { var t = scTonicSpelling(tonic, id); return noteName(t); }
+  function scaleTitle(tonic, id) { return tonicName(tonic, id) + " " + scScale(id).name; }
+  function scaleWords(tonic, id) { return noteWords(scTonicSpelling(tonic, id)) + " " + scScale(id).name; }
+  // The step recipe as chips: 2 -> "W", 1 -> "H", 3 -> "3H" (half steps 2, 1, 3), including the last step back up to the tonic.
+  function recipeOf(id, form) { var steps = scSteps(id, form); return steps.map(function (st) { return st === 2 ? "W" : st === 1 ? "H" : st === 3 ? "3H" : String(st); }); }
+  // MIDI numbers of a scale from a tonic placed at `base` (the octave note included): the tonic's pitch class sits at base + pc.
+  function scaleMidis(tonic, id, form, base) {
+    var steps = scSteps(id, form), m = base + scMod(tonic, 12), out = [m], i;
+    for (i = 0; i < steps.length; i++) { m += steps[i]; out.push(m); }
+    return out;
+  }
+  // ==== scale core END =============================================================================================================================
+  // ==== circle core BEGIN (2026-11-19-0900) =========================================================================================================
+  // The SAME block is in the four circle of fifths gadgets (circle_of_fifths.html and the three circle_exercise_*.html; each gadget is one self-contained file, so it is copied; a test pins them identical). Pure: no DOM, no Web Audio. It uses the scale core above.
+  // SECTOR i (0..11, C at the top, clockwise) is the major key whose tonic is i fifths above C: pitch class 7 x i mod 12. Its relative minor is the 6th degree of that major scale (3 half steps below the tonic). One step clockwise adds a sharp (or removes a flat),
+  // one step counter-clockwise adds a flat (or removes a sharp). Sector 6 has two names: F-sharp (six sharps, reached clockwise) and G-flat (six flats, reached counter-clockwise); `alt` = true means the flat one. The letters are those of the Scales gadgets (C = 0 .. B = 6).
+  var CIRCLE_MAJOR_STEPS = [2, 2, 1, 2, 2, 2, 1];
+  var CIRCLE_TONICS = [{ l: 0, a: 0 }, { l: 4, a: 0 }, { l: 1, a: 0 }, { l: 5, a: 0 }, { l: 2, a: 0 }, { l: 6, a: 0 }, { l: 3, a: 1 }, { l: 1, a: -1 }, { l: 5, a: -1 }, { l: 2, a: -1 }, { l: 6, a: -1 }, { l: 3, a: 0 }];     // C G D A E B F-sharp D-flat A-flat E-flat B-flat F
+  var CIRCLE_ALT_TONIC = { l: 4, a: -1 };                                                                      // sector 6 spelled with flats: G-flat
+  var CI_SHARP_ORDER = [3, 0, 4, 1, 5, 2, 6], CI_FLAT_ORDER = [6, 2, 5, 1, 4, 0, 3];                          // the letters in the order sharps (F C G D A E B) and flats (B E A D G C F) are added
+  var CI_SHARP_POS = [8, 5, 9, 6, 3, 7, 4], CI_FLAT_POS = [4, 7, 3, 6, 2, 5, 1];                              // where each one sits on the treble staff (0 = the bottom line, E4; 8 = the top line)
+  var CI_SHARED = [7, 6, 5, 4, 3, 2, 2];                                                                       // notes two major keys share, by their distance in steps round the circle (0..6)
+  function ciSector(i) { return scMod(i, 12); }
+  function ciPc(i) { return scMod(7 * i, 12); }
+  function ciMinorPc(i) { return scMod(ciPc(i) - 3, 12); }
+  function ciTonic(i, alt) { return ciSector(i) === 6 && alt ? CIRCLE_ALT_TONIC : CIRCLE_TONICS[ciSector(i)]; }
+  // The seven spelled notes of the major key: [{ l, a }], one letter per degree (the scale core's rule).
+  function ciScale(i, alt) { var t = ciTonic(i, alt); return scHeptatonic(t.l, ciPc(i), CIRCLE_MAJOR_STEPS); }
+  // Sharps counted positive, flats negative: C 0, G +1 .. F-sharp +6 (alt: G-flat -6), D-flat -5 .. F -1.
+  function ciSigned(i, alt) { var s = ciSector(i); return s === 6 ? (alt ? -6 : 6) : s < 6 ? s : s - 12; }
+  // The key signature: the accidentals in the order they are written, [{ l, a (1 or -1), pos }].
+  function ciSignature(i, alt) {
+    var n = ciSigned(i, alt), k = Math.abs(n), order = n > 0 ? CI_SHARP_ORDER : CI_FLAT_ORDER, pos = n > 0 ? CI_SHARP_POS : CI_FLAT_POS, out = [], j;
+    for (j = 0; j < k; j++) out.push({ l: order[j], a: n > 0 ? 1 : -1, pos: pos[j] });
+    return out;
+  }
+  function ciName(i, alt) { return noteName(ciTonic(i, alt)); }                                                // "G♭"
+  function ciWords(i, alt) { return noteWords(ciTonic(i, alt)); }                                              // "G flat"
+  function ciMinorTonic(i, alt) { return ciScale(i, alt)[5]; }
+  function ciMinorName(i, alt) { return noteName(ciMinorTonic(i, alt)); }
+  function ciMinorWords(i, alt) { return noteWords(ciMinorTonic(i, alt)); }
+  function ciKeyTitle(i, alt) { return ciName(i, alt) + " major"; }
+  function ciKeyWords(i, alt) { return ciWords(i, alt) + " major"; }
+  function ciMinorTitle(i, alt) { return ciMinorName(i, alt) + " minor"; }
+  function ciMinorKeyWords(i, alt) { return ciMinorWords(i, alt) + " minor"; }
+  function ciCountText(i, alt) { var n = ciSigned(i, alt); return n === 0 ? "0" : Math.abs(n) + (n > 0 ? "♯" : "♭"); }                // "3♯"
+  function ciCountWords(i, alt) { var n = ciSigned(i, alt), k = Math.abs(n); return n === 0 ? "no sharps or flats" : k + (n > 0 ? " sharp" : " flat") + (k === 1 ? "" : "s"); }
+  function ciNeighbours(i) { return [ciSector(i - 1), ciSector(i + 1)]; }                                      // counter-clockwise, clockwise
+  function ciOpposite(i) { return ciSector(i + 6); }
+  function ciSteps(i, j) { var d = scMod(i - j, 12); return Math.min(d, 12 - d); }
+  function ciShared(i, j) { return CI_SHARED[ciSteps(i, j)]; }
+  // The same number counted from the notes themselves (the test compares the two over every pair of sectors).
+  function ciSharedByPitch(i, j) { var n = 0, pb = {}; scaleNotes(ciPc(j), "major", "up").forEach(function (p) { pb[p] = 1; }); scaleNotes(ciPc(i), "major", "up").forEach(function (p) { if (pb[p]) n++; }); return n; }
+  // One step round the circle from sector i: `dir` +1 clockwise, -1 counter-clockwise. The sector 6 spelling follows the direction you come from and go to (a clockwise step leaves G-flat and arrives at F-sharp).
+  // The two keys differ in exactly one note: `old` (in the key left) becomes `nw` (in the key reached).
+  function ciChange(i, dir) {
+    var from = ciSector(i), to = ciSector(i + dir), fromAlt = from === 6 && dir > 0, toAlt = to === 6 && dir < 0, a = ciScale(from, fromAlt), b = ciScale(to, toAlt), out = { from: from, to: to, fromAlt: fromAlt, toAlt: toAlt, old: null, nw: null }, k, m;
+    for (k = 0; k < 7; k++) for (m = 0; m < 7; m++) if (a[k].l === b[m].l && a[k].a !== b[m].a) { out.old = a[k]; out.nw = b[m]; }
+    return out;
+  }
+  // "G major has one more sharp than C major: F becomes F♯."
+  function ciChangeText(c) {
+    var what = c.nw.a > c.old.a ? (c.nw.a === 1 ? "one more sharp" : "one fewer flat") : (c.nw.a === -1 ? "one more flat" : "one fewer sharp");
+    return ciKeyTitle(c.to, c.toAlt) + " has " + what + " than " + ciKeyTitle(c.from, c.fromAlt) + ": " + noteName(c.old) + " becomes " + noteName(c.nw) + ".";
+  }
+  function ciChangeWords(c) {
+    var what = c.nw.a > c.old.a ? (c.nw.a === 1 ? "one more sharp" : "one fewer flat") : (c.nw.a === -1 ? "one more flat" : "one fewer sharp");
+    return ciKeyWords(c.to, c.toAlt) + " has " + what + " than " + ciKeyWords(c.from, c.fromAlt) + ": " + noteWords(c.old) + " becomes " + noteWords(c.nw) + ".";
+  }
+  // "G major shares 6 of its 7 notes with C major."
+  function ciSharedText(i, j, alt) { return ciKeyTitle(i, alt) + " shares " + ciShared(i, j) + " of its 7 notes with " + ciKeyTitle(j, false) + "."; }
+  // The words for the three relations of a chosen key: the neighbour one fifth down (counter-clockwise), the neighbour one fifth up (clockwise), the opposite.
+  function ciRelations(i, alt) {
+    var nb = ciNeighbours(i), op = ciOpposite(i);
+    return [{ role: "ccw", sector: nb[0], alt: nb[0] === 6, shared: ciShared(i, nb[0]) }, { role: "cw", sector: nb[1], alt: false, shared: ciShared(i, nb[1]) }, { role: "opposite", sector: op, alt: op === 6 ? !alt : false, shared: ciShared(i, op) }];
+  }
+  // ==== circle core END ============================================================================================================================
+  // ==== piano voice BEGIN (2026-11-16-1001) ======================================================================================================
+  // The SAME block is in every gadget that plays the piano (a test walks the vault and pins them identical; each gadget is one self-contained file, so it is copied) and in piano_voice_lab.html, where it can be tried with other numbers.
+  // A piano-like note by ADDITIVE SYNTHESIS: 10 partials per string with a slight inharmonic stretch (stiff strings: partial n at n*f*sqrt(1 + B*n*n), B from about 0.0003 in the treble to about 0.001
+  // in the bass, normalised so the fundamental is exactly f), each partial with its own decay (higher ones die faster, bass notes ring longer), TWO strings a couple of cents apart (the natural beating), a few
+  // ms of band-passed hammer noise scaled by velocity, a low-pass whose cutoff rises with velocity and falls with pitch, a quick release at the end of the note, and a soft limiter on the shared bus so a chord does not clip.
+  // `when` is an absolute time on the context's clock; `hz` is the pitch the gadget's tuning asks for (the pitch-dependent parts use the note number it is nearest to). Per note: 20 oscillators (string 1's partials 1..10, then string 2's) and no other source but the hammer noise.
+  var PIANO_PARTIALS = 10;
+  var PIANO_STRINGS = 2;
+  var PIANO_OSC_PER_NOTE = PIANO_PARTIALS * PIANO_STRINGS;
+  // THE TABLE: the numbers that make this piano. To change the voice everywhere, change them here (piano_voice_lab.html prints a table of this shape: "copy these settings"). `pianoVoice` takes an optional table of the same shape as its last argument.
+  // A note is DOWN 40 dB (to one percent: "mostly gone") after 4.6 time constants and 60 dB after 6.9: with the numbers below the fundamental of C2 is down 40 dB in about 3.7 s, C4 in 3.0 s, C6 in 2.1 s (the whole sound is gone sooner: the upper partials go first).
+  var PIANO_PARAMS = {
+    decayLow: 0.8,        // s, the time constant of the fundamental at C2 (MIDI 36) and below
+    decayMid: 0.65,       // s, ... at C4 (MIDI 60)
+    decayHigh: 0.45,      // s, ... at C6 (MIDI 84); between the three it is a straight line, and above C6 the last line goes on
+    partialDecay: 0.8,    // each higher partial n dies faster: its time constant is the fundamental's / (1 + partialDecay * (n - 1))
+    brightness: 1,        // multiplies the low-pass cutoff (the cutoff itself rises with velocity and falls with pitch)
+    hammer: 1,            // multiplies the hammer noise
+    attack: 0.004,        // s, the rise of the note
+    detune: 2,            // cents, string 2 is this much sharp (the natural beating)
+    body: 1.1,            // partial n has amplitude 1 / n^body: a higher number is rounder and warmer, a lower one brighter
+    release: 0.08         // s, a key let go: the note is silent in about this long (a quick fade, never a cut)
+  };
+  var PIANO_RANGES = { decayLow: [0.1, 6], decayMid: [0.1, 6], decayHigh: [0.05, 6], partialDecay: [0, 3], brightness: [0.3, 2.5], hammer: [0, 3], attack: [0.001, 0.05], detune: [0, 15], body: [0.5, 2.5], release: [0.01, 0.4] };
+  var PIANO_ATTACK = PIANO_PARAMS.attack;
+  var PIANO_RELEASE = PIANO_PARAMS.release;
+  function pianoClamp(x, lo, hi) { return Math.min(hi, Math.max(lo, x)); }
+  function pianoParams(over) {                                                                                         // the table with `over` laid on it, every number inside its range (a missing or non-number value is the table's own)
+    var out = {}, k;
+    for (k in PIANO_PARAMS) {
+      var v = over && typeof over[k] === "number" && isFinite(over[k]) ? over[k] : PIANO_PARAMS[k];
+      out[k] = pianoClamp(v, PIANO_RANGES[k][0], PIANO_RANGES[k][1]);
+    }
+    return out;
+  }
+  function pianoMidi(hz) { return 69 + 12 * Math.log(hz / 440) / Math.LN2; }
+  function pianoB(midi) { return 0.0003 + 0.0007 * pianoClamp((84 - midi) / 60, 0, 1); }                               // C6 and above 0.0003, rising toward the bass (C2 about 0.00086, C1 and below 0.001)
+  function pianoPartialHz(f, n, B) { return n * f * Math.sqrt((1 + B * n * n) / (1 + B)); }                            // n = 1 is exactly f
+  function pianoDecayBase(midi, p) {                                                                                   // the time constant (s) of the fundamental: the bass rings longer
+    p = p || PIANO_PARAMS;
+    if (midi <= 36) return p.decayLow;
+    if (midi <= 60) return p.decayLow + (p.decayMid - p.decayLow) * (midi - 36) / 24;
+    return Math.max(0.15, p.decayMid + (p.decayHigh - p.decayMid) * (midi - 60) / 24);
+  }
+  function pianoDecay(midi, n, p) { p = p || PIANO_PARAMS; return pianoDecayBase(midi, p) / (1 + p.partialDecay * (n - 1)); }   // the time constant (s) of partial n: each higher partial dies faster
+  function pianoPartialAmp(n, p) { return 1 / Math.pow(n, (p || PIANO_PARAMS).body); }                                 // the spectrum falls off gently: a hammer-struck string keeps its upper partials
+  function pianoCutoff(midi, velocity, p) { return pianoClamp((1800 + 7200 * velocity - 35 * (midi - 60)) * (p || PIANO_PARAMS).brightness, 500, 12000); }  // Hz: harder = brighter, higher = darker
+  var pianoNoiseCache = null, pianoBusCache = null;
+  function pianoNoiseBuffer(ctx) {
+    if (!pianoNoiseCache || pianoNoiseCache.ctx !== ctx) {
+      var n = Math.max(1, Math.round(ctx.sampleRate * 0.012)), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0), seed = 1;
+      for (var i = 0; i < n; i++) { seed = (seed * 16807) % 2147483647; d[i] = seed / 1073741823.5 - 1; }        // a fixed noise burst: the same every time
+      pianoNoiseCache = { ctx: ctx, buffer: b };
+    }
+    return pianoNoiseCache.buffer;
+  }
+  function pianoBus(ctx) {                                                                                             // the shared output: a soft limiter, so a four-note chord does not clip
+    if (!pianoBusCache || pianoBusCache.ctx !== ctx) {
+      var comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -10; comp.knee.value = 8; comp.ratio.value = 12; comp.attack.value = 0.002; comp.release.value = 0.12;
+      comp.connect(ctx.destination);
+      pianoBusCache = { ctx: ctx, node: comp };
+    }
+    return pianoBusCache.node;
+  }
+  function pianoVoice(ctx, destination, hz, when, length, velocity, level, params) {
+    var p = pianoParams(params);
+    var t0 = when, end = when + Math.max(0.05, length), midi = pianoMidi(hz), B = pianoB(midi);
+    var v = pianoClamp(velocity == null ? 0.8 : velocity, 0.05, 1), peak = pianoClamp(level == null ? 1 : level, 0, 2) * (0.1 + 0.2 * v);
+    var sumA = 0, n, s, offAt = Math.max(end, t0 + p.attack + 0.001), silentAt = offAt + Math.max(0.15, p.release * 3);
+    for (n = 1; n <= PIANO_PARTIALS; n++) sumA += pianoPartialAmp(n, p);
+    var out = ctx.createGain(), lp = ctx.createBiquadFilter();
+    lp.type = "lowpass"; lp.frequency.value = pianoCutoff(midi, v, p); lp.Q.value = 0.7;
+    out.gain.setValueAtTime(0.0001, t0);
+    out.gain.linearRampToValueAtTime(peak, t0 + p.attack);
+    out.gain.setValueAtTime(peak, offAt);
+    out.gain.setTargetAtTime(0, offAt, p.release / 4);                                                                 // the quick release: silent in about `release` seconds
+    out.gain.setValueAtTime(0, silentAt);
+    lp.connect(out); out.connect(destination);
+    for (s = 0; s < PIANO_STRINGS; s++) {
+      var fs = hz * Math.pow(2, (s === 0 ? 0 : p.detune) / 1200);
+      for (n = 1; n <= PIANO_PARTIALS; n++) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine"; o.frequency.value = pianoPartialHz(fs, n, B);
+        g.gain.setValueAtTime(pianoPartialAmp(n, p) / sumA / PIANO_STRINGS, t0);
+        g.gain.setTargetAtTime(0, t0 + p.attack, pianoDecay(midi, n, p));
+        o.connect(g); g.connect(lp);
+        o.start(t0); o.stop(silentAt + 0.05);
+      }
+    }
+    var ns = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();                          // the hammer: a few ms of band-passed noise, harder = louder
+    ns.buffer = pianoNoiseBuffer(ctx);
+    bp.type = "bandpass"; bp.frequency.value = pianoClamp(1200 + 2400 * v + 12 * (midi - 60), 600, 6000); bp.Q.value = 1;
+    ng.gain.setValueAtTime(0.2 * v * v * p.hammer, t0); ng.gain.setTargetAtTime(0, t0 + 0.001, 0.003);
+    ns.connect(bp); bp.connect(ng); ng.connect(lp);
+    ns.start(t0); ns.stop(t0 + 0.02);
+  }
+  // ==== piano voice END ===========================================================================================================================
+  // ==== progression core BEGIN (2026-12-08-1128, 1130) ====================================================================================================
+  // The numerals of a major key: degree 0..6, the quality of the triad on it, and the semitones of the degree above the tonic. A chord's SEAT on the wheel: a major chord sits on the OUTER ring at its root (sector 7 x pitch class mod 12); a minor chord on the INNER ring under its
+  // relative major (the sector of the major key a minor third above its root); the diminished chord has no seat, so it is marked on the outer ring at its root and called "no seat".
+  var PG_NUMERALS = [
+    { id: "I", deg: 0, quality: "major" }, { id: "ii", deg: 1, quality: "minor" }, { id: "iii", deg: 2, quality: "minor" }, { id: "IV", deg: 3, quality: "major" },
+    { id: "V", deg: 4, quality: "major" }, { id: "vi", deg: 5, quality: "minor" }, { id: "vii°", deg: 6, quality: "diminished" }
+  ];
+  var PG_SPELLINGS = { "vii": 6, "viio": 6, "vii0": 6 };                       // what a keyboard without the degree sign types for vii°
+  var PG_DEGREE_STEPS = [0, 2, 4, 5, 7, 9, 11];
+  var PG_MAX = 8;
+  var PG_CHORD_SECONDS = 1.1, PG_CHORD_LEN = 1.0;
+  // The six seats of a key, in the order the arrow keys walk them: the outer ring clockwise (IV, I, V), then the inner ring back (iii, vi, ii), so that the end of the walk meets its start. `off` is the seat's sector minus the key's sector.
+  var PG_SEATS = [
+    { numeral: "IV", ring: "major", off: -1 }, { numeral: "I", ring: "major", off: 0 }, { numeral: "V", ring: "major", off: 1 },
+    { numeral: "iii", ring: "minor", off: 1 }, { numeral: "vi", ring: "minor", off: 0 }, { numeral: "ii", ring: "minor", off: -1 }
+  ];
+  var PG_JOBS = { "I": "tonic", "vi": "tonic", "IV": "subdominant", "ii": "subdominant", "V": "dominant", "vii°": "dominant" };       // iii has no job here: it sits on the fence
+  /** The numerals of `text` (separated by spaces or dashes), or the plain sentence that says what could not be read. */
+  function pgParse(text) {
+    var words = String(text).split(/[\s\-–—]+/).filter(function (w) { return w.length > 0; }), out = [], i, j, hit;
+    if (words.length === 0) return { ok: false, sentence: "Write at least one chord, for example ii V I." };
+    if (words.length > PG_MAX) return { ok: false, sentence: "That is more than " + PG_MAX + " chords. Try a shorter progression." };
+    for (i = 0; i < words.length; i++) {
+      hit = null;
+      for (j = 0; j < PG_NUMERALS.length; j++) if (PG_NUMERALS[j].id === words[i]) hit = PG_NUMERALS[j];
+      if (!hit && PG_SPELLINGS.hasOwnProperty(words[i])) hit = PG_NUMERALS[PG_SPELLINGS[words[i]]];
+      if (!hit) return { ok: false, sentence: "I could not read “" + words[i].slice(0, 12) + "”. Write chords as I, ii, iii, IV, V, vi or vii°, with spaces or dashes between them." };
+      out.push(hit);
+    }
+    return { ok: true, numerals: out };
+  }
+  /** One chord of the key at wheel sector `sector` (0..11, C at the top): its root's name, pitch class and seat. */
+  function pgChord(sector, numeral) {
+    var scale = ciScale(sector, false), root = scale[numeral.deg], pc = scMod(ciPc(sector) + PG_DEGREE_STEPS[numeral.deg], 12), q = numeral.quality, name = noteName(root);
+    var seat = q === "minor" ? ciSector(7 * (pc + 3)) : ciSector(7 * pc);
+    return { numeral: numeral.id, deg: numeral.deg, quality: q, pc: pc, root: name, title: name + (q === "minor" ? "m" : q === "diminished" ? "°" : ""),
+      words: name + (q === "minor" ? " minor" : q === "diminished" ? " diminished" : " major"), ring: q === "minor" ? "minor" : "major", sector: seat, hollow: q === "diminished", noSeat: q === "diminished", job: PG_JOBS[numeral.id] || "" };
+  }
+  function pgChords(sector, numerals) { return numerals.map(function (n) { return pgChord(sector, n); }); }
+  /** The move from one chord to the next, by the roots: a root that falls a perfect fifth is the one SOLID arrow (`fifth`), every other move is dashed. */
+  function pgMove(a, b) {
+    var d = scMod(b.pc - a.pc, 12), n = scMod(b.deg - a.deg, 7), what;
+    if (n === 0) what = "the same root";
+    else if (d === 5) what = "down a fifth";
+    else if (d === 7) what = "up a fifth";
+    else if (d === 6) what = "a diminished fifth";
+    else what = n === 1 ? "up a second" : n === 2 ? "up a third" : n === 3 ? "up a fourth" : n === 4 ? "up a fifth" : n === 5 ? "up a sixth" : "down a second";
+    return { from: a.root, to: b.root, fifth: d === 5, same: n === 0, what: what, text: a.root + " to " + b.root + ": " + what };
+  }
+  function pgMoves(chords) { var out = [], i; for (i = 0; i + 1 < chords.length; i++) out.push(pgMove(chords[i], chords[i + 1])); return out; }
+  /** The chords as notes to play, as { midi, when } (seconds): each chord's root in G3..F4 with its third and fifth above it, all together. */
+  function pgPlan(chords) {
+    var plan = [];
+    chords.forEach(function (c, i) {
+      var root = 55 + scMod(c.pc - 7, 12), third = c.quality === "major" ? 4 : 3, fifth = c.quality === "diminished" ? 6 : 7;
+      [0, third, fifth].forEach(function (st) { plan.push({ midi: root + st, when: i * PG_CHORD_SECONDS }); });
+    });
+    return plan;
+  }
+  /** The sentence that says how many moves fall a fifth. */
+  function pgVerdict(moves) {
+    var k = moves.filter(function (m) { return m.fifth; }).length, n = moves.length;
+    if (n === 0) return "One chord: nothing to walk yet.";
+    if (k === n) return n === 1 ? "The move falls a fifth: one step round the wheel." : "Every move falls a fifth: a walk round the wheel.";
+    if (k === 0) return "No move falls a fifth: not a walk round the wheel.";
+    return k + " of " + n + " moves fall a fifth, so this is not a walk round the wheel.";
+  }
+  /** The seat (an index of PG_SEATS) of the key at sector `key` that the wheel's ring and sector are, or -1 when that place is not one of the key's six seats. */
+  function pgSeatAt(key, ring, sector) {
+    var off = scMod(sector - key + 6, 12) - 6, i;
+    for (i = 0; i < PG_SEATS.length; i++) if (PG_SEATS[i].ring === ring && PG_SEATS[i].off === off) return i;
+    return -1;
+  }
+  /** The seat a numeral sits on, or -1 for vii° (it has none). */
+  function pgSeatOf(numeralId) { var i; for (i = 0; i < PG_SEATS.length; i++) if (PG_SEATS[i].numeral === numeralId) return i; return -1; }
+  /** The numeral (an entry of PG_NUMERALS) a seat plays. */
+  function pgNumeralOfSeat(seat) { var i; for (i = 0; i < PG_NUMERALS.length; i++) if (PG_NUMERALS[i].id === PG_SEATS[seat].numeral) return PG_NUMERALS[i]; return null; }
+  /** The seat the right arrow (dir 1) or the left arrow (dir -1) leads to from `seat`; from vii° (seat -1) the right arrow leads to the first seat and the left to the last. */
+  function pgNeighbour(seat, dir) { return seat < 0 ? (dir > 0 ? 0 : PG_SEATS.length - 1) : scMod(seat + dir, PG_SEATS.length); }
+  /** The sentence that names how a progression ends, from its numerals' ids. */
+  function pgCadence(ids) {
+    var n = ids.length, a = ids[n - 2], b = ids[n - 1];
+    if (n < 2) return "One chord: no ending yet.";
+    if (b === "V") return "It stops on V: a half cadence, a pause that asks for more.";
+    if (a === "V" && b === "I") return "It ends V to I: an authentic cadence, the full stop.";
+    if (a === "IV" && b === "I") return "It ends IV to I: a plagal cadence, a softer full stop.";
+    if (a === "V" && b === "vi") return "It ends V to vi: a deceptive cadence, the ending that surprises.";
+    return "It ends " + a + " to " + b + ": not one of the four cadences here.";
+  }
+  // ==== progression core END =====================================================================================================================
+  if (typeof document === "undefined") {           // node test harness
+    module.exports = { PG_NUMERALS: PG_NUMERALS, PG_SEATS: PG_SEATS, PG_JOBS: PG_JOBS, PG_MAX: PG_MAX, pgParse: pgParse, pgChord: pgChord, pgChords: pgChords, pgMove: pgMove, pgMoves: pgMoves, pgPlan: pgPlan, pgVerdict: pgVerdict,
+      pgSeatAt: pgSeatAt, pgSeatOf: pgSeatOf, pgNumeralOfSeat: pgNumeralOfSeat, pgNeighbour: pgNeighbour, pgCadence: pgCadence, ciName: ciName, ciMinorName: ciMinorName, ciPc: ciPc, noteName: noteName, midiToHz: midiToHz };
+    return;
+  }
+  // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
+  var CFG = {"start":"I-IV-V-I","typed":false,"arrows":"plain","moves":false,"verdict":"cadence","jobs":false,"lastHeavy":true,"chordsLine":"full","presets":[{"id":"I-IV-V-I","text":"I IV V I","label":"authentic: I IV V I"},{"id":"I-V-IV-I","text":"I V IV I","label":"plagal: I V IV I"},{"id":"I-IV-V","text":"I IV V","label":"half: I IV V"},{"id":"I-IV-V-vi","text":"I IV V vi","label":"deceptive: I IV V vi"}]};                                                                       // this page's choices; every other line of the script is the same in the four progression gadgets
+  var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); };                 // an injected scheduler for tests
+  var NS = "http://www.w3.org/2000/svg";
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var a in attrs) n.setAttribute(a, attrs[a]); if (parent) parent.appendChild(n); return n; }
+  function say(id, text) { var n = $(id); if (n) n.textContent = text; }
+  // ==== circle wheel BEGIN (2026-11-19-0900) =========================================================================================================
+  // The SAME block is in the explorer and in the two exercises that use the wheel (a test pins them identical). The wheel as SVG: twelve sectors, the major keys on the outer ring (C at the top, clockwise), the relative minors on the inner ring. Nothing here
+  // changes when the pointer rests on it: a sector is a button (click, Enter or Space) and the arrow keys move between sectors. `opts.counts` prints the sharps / flats count in each sector; `opts.onPick(ring, sector)` is told what was chosen.
+  var WHEEL = { size: 300, cx: 150, cy: 150, r0: 144, r1: 100, r2: 60 };
+  function wheelXY(r, deg) { var t = (deg - 90) * Math.PI / 180; return { x: WHEEL.cx + r * Math.cos(t), y: WHEEL.cy + r * Math.sin(t) }; }
+  function wheelPath(rOut, rIn, a0, a1) {
+    var p0 = wheelXY(rOut, a0), p1 = wheelXY(rOut, a1), p2 = wheelXY(rIn, a1), p3 = wheelXY(rIn, a0);
+    return "M" + p0.x.toFixed(1) + " " + p0.y.toFixed(1) + " A" + rOut + " " + rOut + " 0 0 1 " + p1.x.toFixed(1) + " " + p1.y.toFixed(1) + " L" + p2.x.toFixed(1) + " " + p2.y.toFixed(1) + " A" + rIn + " " + rIn + " 0 0 0 " + p3.x.toFixed(1) + " " + p3.y.toFixed(1) + " Z";
+  }
+  function buildWheel(svg, opts) {
+    svg.setAttribute("viewBox", "0 0 " + WHEEL.size + " " + WHEEL.size);
+    var segs = { major: [], minor: [] }, order = [], ring, i;
+    function pick(r, k) { opts.onPick(r, k); }
+    for (ring in segs) (function (r) {
+      for (i = 0; i < 12; i++) (function (k) {
+        var rOut = r === "major" ? WHEEL.r0 : WHEEL.r1, rIn = r === "major" ? WHEEL.r1 : WHEEL.r2, a0 = k * 30 - 15, a1 = k * 30 + 15, mid = (rOut + rIn) / 2;
+        var g = el("g", { "class": "seg " + r, "data-sector": k, "data-ring": r, role: "button", tabindex: "-1" }, svg);
+        el("path", { d: wheelPath(rOut, rIn, a0, a1) }, g);
+        var both = k === 6, name = r === "major" ? (both ? ciName(6, false) + " " + ciName(6, true) : ciName(k, false)) : (both ? ciMinorName(6, false) + " " + ciMinorName(6, true) : ciMinorName(k, false));
+        var lab = r === "major" ? (opts.counts ? wheelXY(mid + 8, k * 30) : wheelXY(mid, k * 30)) : wheelXY(mid, k * 30);
+        var t = el("text", { "class": "name" + (both ? " both" : "") + (r === "minor" ? " small" : ""), x: lab.x.toFixed(1), y: (lab.y + 5).toFixed(1) }, g);
+        if (both) { var t1 = el("tspan", { x: lab.x.toFixed(1), dy: "-3" }, t); t1.textContent = name.split(" ")[0]; var t2 = el("tspan", { x: lab.x.toFixed(1), dy: "11" }, t); t2.textContent = name.split(" ")[1]; } else t.textContent = r === "minor" ? name + "m" : name;
+        if (both && r === "minor") { t1.textContent = name.split(" ")[0] + "m"; t2.textContent = name.split(" ")[1] + "m"; }
+        if (opts.counts && r === "major") { var c = wheelXY(mid - 10, k * 30), ct = el("text", { "class": "count", x: c.x.toFixed(1), y: (c.y + 4).toFixed(1) }, g); ct.textContent = both ? ciCountText(6, false) + " " + ciCountText(6, true) : ciCountText(k, false); }
+        g.addEventListener("click", function () { pick(r, k); try { g.focus({ preventScroll: true }); } catch (_) {} });
+        g.addEventListener("keydown", function (e) {
+          if (e.altKey || e.ctrlKey || e.metaKey) return;
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(r, k); return; }
+          var d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+          if (d === 0) return;
+          e.preventDefault(); var to = segs[r][scMod(k + d, 12)]; segs[r][k].setAttribute("tabindex", "-1"); to.setAttribute("tabindex", "0"); to.focus();
+        });
+        segs[r][k] = g;
+      })(i);
+    })(ring);
+    segs.major[0].setAttribute("tabindex", "0"); segs.minor[0].setAttribute("tabindex", "0");
+    return segs;
+  }
+  // ==== circle wheel END ===========================================================================================================================
+  var MARK_R = 7, HIT_R = 11, MARK_RADIUS = { major: 136, minor: 65.5 }, now = -1, timers = [], ctx = null, shown = [], drag = null;
+  var sector = 0, numerals = [], bad = "";                               // bad: the plain sentence when a written list cannot be read
+  var wheel = $("wheel"), own = $("own"), key = $("key"), prog = $("prog"), more = $("more"), less = $("less"), k;
+  var segs = buildWheel(wheel, { counts: false, onPick: function (ring, k) { sector = k; key.value = String(k); stopSound(); draw(); } });
+  var segWords = { major: [], minor: [] };
+  Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, k) { segWords[r][k] = r === "major" ? ciKeyWords(k, false) + (k === 6 ? " or " + ciKeyWords(6, true) : "") : ciMinorKeyWords(k, false) + (k === 6 ? " or " + ciMinorKeyWords(6, true) : ""); }); });
+  var overlay = el("g", { id: "overlay", "aria-hidden": "true", "pointer-events": "none" }, wheel), arrowLayer = el("g", { id: "arrows" }, overlay), markLayer = el("g", { id: "marks" }, wheel);
+  for (k = 0; k < 12; k++) { var o = document.createElement("option"); o.value = String(k); o.textContent = ciName(k, false) + " major"; key.appendChild(o); }
+  CFG.presets.forEach(function (p) { var o = document.createElement("option"); o.value = p.id; o.textContent = p.label; prog.appendChild(o); });
+  var ownOption = document.createElement("option"); ownOption.value = "own"; ownOption.textContent = own ? "Your own (written below)" : "Your own (dragged)"; prog.appendChild(ownOption);
+  function presetById(id) { return CFG.presets.filter(function (x) { return x.id === id; })[0]; }
+  function presetOfText(text) { return CFG.presets.filter(function (x) { return x.text === text; })[0]; }
+  prog.value = CFG.start; numerals = pgParse(presetById(CFG.start).text).numerals; if (own) own.value = presetById(CFG.start).text; key.value = "0";
+  function markXY(chord, visit, visits) {
+    // one mark sits on its seat; two sit side by side; more than two make a small grid that grows from the seat toward the middle of its ring (every mark stays inside its own seat, up to eight on one)
+    var cols = visits <= 2 ? visits : Math.ceil(Math.sqrt(visits)), row = Math.floor(visit / cols), col = visit % cols, rows = Math.ceil(visits / cols), inRow = row === rows - 1 ? visits - row * cols : cols;
+    var deg = chord.sector * 30, t = (deg - 90) * Math.PI / 180, shift = (col - (inRow - 1) / 2) * 15, p = wheelXY(MARK_RADIUS[chord.ring] + row * 15 * (chord.ring === "major" ? -1 : 1), deg);
+    return { x: p.x - shift * Math.sin(t), y: p.y + shift * Math.cos(t) };
+  }
+  /** Where every mark rests; the dragged one (index `skip`) is at `at` instead, and does not count as a visitor of its old seat. */
+  function positions(chords, skip, at) {
+    var seen = {}, count = {}, pos = [];
+    chords.forEach(function (c, i) { if (i !== skip) { var s = c.ring + c.sector; count[s] = (count[s] || 0) + 1; } });
+    chords.forEach(function (c, i) { if (i === skip) { pos.push(at); return; } var s = c.ring + c.sector, v = seen[s] || 0; seen[s] = v + 1; pos.push(markXY(c, v, count[s])); });
+    return pos;
+  }
+  function clear(layer) { while (layer.firstChild) layer.removeChild(layer.firstChild); }
+  function paintSegs(dropSeg) {
+    Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, j) {
+      var seat = pgSeatAt(sector, r, j), job = CFG.jobs && seat >= 0 ? PG_JOBS[PG_SEATS[seat].numeral] || "" : "", cls = "seg " + r + (r === "major" && j === sector ? " tonic" : "") + (job ? " job-" + (job === "tonic" ? "tonic" : job === "dominant" ? "dom" : "sub") : "") + (dropSeg && dropSeg.ring === r && dropSeg.sector === j ? " drop" : "");
+      g.setAttribute("class", cls); g.setAttribute("aria-label", segWords[r][j] + (job ? ", " + job : ""));
+    }); });
+  }
+  function drawArrows(chords, moves, pos) {
+    clear(arrowLayer);
+    moves.forEach(function (m, idx) {
+      var a = pos[idx], b = pos[idx + 1], dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy), ux, uy, x1, y1, x2, y2, hx, hy, last = CFG.lastHeavy && idx === moves.length - 1, kind = CFG.arrows === "plain" ? "plain" : m.fifth ? "fifth" : "other", hs = last ? 1.5 : 1;
+      if (m.same || len < 2 * MARK_R + 4) return;
+      ux = dx / len; uy = dy / len; x1 = a.x + ux * (MARK_R + 1.5); y1 = a.y + uy * (MARK_R + 1.5); x2 = b.x - ux * (MARK_R + 1.5); y2 = b.y - uy * (MARK_R + 1.5);
+      var g = el("g", { "class": "move" + (last ? " last" : ""), "data-from": String(idx + 1), "data-to": String(idx + 2), "data-kind": kind }, arrowLayer);
+      el("line", { "class": "arrow " + kind + (last ? " last" : ""), x1: x1.toFixed(1), y1: y1.toFixed(1), x2: (x2 - ux * 5 * hs).toFixed(1), y2: (y2 - uy * 5 * hs).toFixed(1) }, g);
+      hx = x2 - ux * 8 * hs; hy = y2 - uy * 8 * hs;
+      el("polygon", { "class": "arrowhead", points: x2.toFixed(1) + "," + y2.toFixed(1) + " " + (hx - uy * 3.5 * hs).toFixed(1) + "," + (hy + ux * 3.5 * hs).toFixed(1) + " " + (hx + uy * 3.5 * hs).toFixed(1) + "," + (hy - ux * 3.5 * hs).toFixed(1) }, g);
+    });
+  }
+  function placeMark(g, p) {
+    var c = g.getElementsByTagName("circle"), t = g.getElementsByTagName("text")[0];
+    c[0].setAttribute("cx", p.x.toFixed(1)); c[0].setAttribute("cy", p.y.toFixed(1)); c[1].setAttribute("cx", p.x.toFixed(1)); c[1].setAttribute("cy", p.y.toFixed(1)); t.setAttribute("x", p.x.toFixed(1)); t.setAttribute("y", (p.y + 3.6).toFixed(1));
+  }
+  function markLabel(c, idx, total) { return "Step " + (idx + 1) + " of " + total + ", " + c.words + (c.noSeat ? ", no seat" : "") + (c.job && CFG.jobs ? ", " + c.job : "") + ". Drag it to another seat, or press the left or right arrow key."; }
+  function drawMarks(chords, pos) {
+    clear(markLayer); shown = [];
+    chords.forEach(function (c, idx) {
+      var g = el("g", { "class": "mark " + c.ring + (c.hollow ? " hollow" : ""), "data-step": String(idx + 1), "data-numeral": c.numeral, "data-root": c.root, "data-ring": c.ring, "data-sector": String(c.sector), "data-hollow": c.hollow ? "true" : "false",
+        role: "button", tabindex: "0", "aria-label": markLabel(c, idx, chords.length), "aria-describedby": "drag" }, markLayer);
+      el("circle", { "class": "dot", cx: pos[idx].x.toFixed(1), cy: pos[idx].y.toFixed(1), r: MARK_R }, g);
+      el("circle", { "class": "hit", cx: pos[idx].x.toFixed(1), cy: pos[idx].y.toFixed(1), r: HIT_R }, g);
+      var t = el("text", { x: pos[idx].x.toFixed(1), y: (pos[idx].y + 3.6).toFixed(1) }, g); t.textContent = String(idx + 1);
+      g.addEventListener("touchstart", function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false });                 // a finger on a mark drags it: the browser must not take the gesture for a scroll
+      g.addEventListener("pointerdown", function (e) { dragStart(idx, g, e); });
+      g.addEventListener("pointermove", function (e) { dragMove(idx, e); });
+      g.addEventListener("pointerup", function (e) { dragEnd(idx, e, false); });
+      g.addEventListener("pointercancel", function (e) { dragEnd(idx, e, true); });
+      g.addEventListener("keydown", function (e) { markKey(idx, e); });
+      shown.push(g);
+    });
+  }
+  function tagOf(c) { var t = []; if (CFG.jobs && c.job) t.push(c.job); if (c.noSeat) t.push("no seat"); return t.length ? " (" + t.join(", ") + ")" : ""; }
+  /** The text under the wheel: the chords, the moves, the sentence. */
+  function readout(chords, moves, ids) {
+    say("chords", CFG.chordsLine === "names" ? chords.map(function (c) { return c.title; }).join(", ") + "." : ciKeyTitle(sector, false) + ": " + chords.map(function (c, idx) { return (idx + 1) + " " + c.title + tagOf(c); }).join(", ") + ".");
+    var list = $("moves"); if (list) { list.textContent = ""; moves.forEach(function (m) { var li = document.createElement("li"); li.textContent = m.text; li.setAttribute("data-kind", m.fifth ? "fifth" : "other"); list.appendChild(li); }); }
+    say("verdict", CFG.verdict === "cadence" ? pgCadence(ids) : CFG.verdict === "fifths" ? pgVerdict(moves) : "");
+  }
+  function ids(nums) { return nums.map(function (n) { return n.id; }); }
+  function draw(announce, focusStep) {
+    var chords, moves, pos;
+    drag = null; paintSegs(null); clear(arrowLayer); clear(markLayer); shown = [];
+    if (bad) { say("chords", bad); say("verdict", ""); if ($("moves")) $("moves").textContent = ""; $("play").disabled = true; more.disabled = true; less.disabled = true; if (announce !== undefined) $("sr").textContent = bad; return; }
+    chords = pgChords(sector, numerals); moves = pgMoves(chords); pos = positions(chords, -1, null);
+    $("play").disabled = false; more.disabled = numerals.length >= PG_MAX; less.disabled = numerals.length <= 1;
+    drawArrows(chords, moves, pos); drawMarks(chords, pos); readout(chords, moves, ids(numerals));
+    if (announce !== undefined) $("sr").textContent = announce + " " + chords.map(function (c) { return c.words; }).join(", then ") + (chords.some(function (c) { return c.noSeat; }) ? ". The diminished chord has no seat on the wheel." : ".") + " " + (CFG.verdict === "cadence" ? pgCadence(ids(numerals)) : pgVerdict(moves));
+    lightNow();
+    if (focusStep !== undefined && shown[focusStep]) { try { shown[focusStep].focus({ preventScroll: true }); } catch (_) {} }
+  }
+  function lightNow() { shown.forEach(function (g, i) { var c = g.getAttribute("class").replace(/ now/g, ""); g.setAttribute("class", c + (i === now ? " now" : "")); }); }
+  /** The steps were changed by hand (a drag, a key, plus or minus): the text field and the select follow, the sound stops, the wheel is drawn again. */
+  function edited(announce, focusStep) {
+    var text = ids(numerals).join(" "), p = presetOfText(text);
+    if (own) own.value = text; prog.value = p ? p.id : "own"; bad = ""; stopSound(); draw(announce, focusStep);
+  }
+  // ---- dragging a mark: pointer events (mouse, touch and pen), the arrows and the move lines follow; a drop on a seat plays that seat's chord, anywhere else the mark snaps back -------------------------
+  function toSvg(e) { var r = wheel.getBoundingClientRect(), s = r.width > 0 ? WHEEL.size / r.width : 1; return { x: (e.clientX - r.left) * s, y: (e.clientY - r.top) * s }; }
+  /** The seat of the key (an index of PG_SEATS) under a point of the wheel, with the ring and sector it is, or null outside the six seats. */
+  function seatUnder(p) {
+    var dx = p.x - WHEEL.cx, dy = p.y - WHEEL.cy, r = Math.sqrt(dx * dx + dy * dy), ring = r <= WHEEL.r0 && r > WHEEL.r1 ? "major" : r <= WHEEL.r1 && r >= WHEEL.r2 ? "minor" : null, ang, sec, seat;
+    if (!ring) return null;
+    ang = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360; sec = Math.round(ang / 30) % 12; seat = pgSeatAt(sector, ring, sec);
+    return seat < 0 ? null : { seat: seat, ring: ring, sector: sec };
+  }
+  function dragStart(idx, g, e) {
+    if (bad || (e.button !== undefined && e.button > 0)) return;
+    e.preventDefault(); stopSound();
+    drag = { i: idx, id: e.pointerId, g: g, at: seatUnder(toSvg(e)), p: null };
+    try { g.setPointerCapture(e.pointerId); } catch (_) {}
+    g.setAttribute("class", g.getAttribute("class") + " drag"); try { g.focus({ preventScroll: true }); } catch (_) {}
+  }
+  function dragMove(idx, e) {
+    if (!drag || drag.i !== idx || e.pointerId !== drag.id) return;
+    var p = toSvg(e), dx = p.x - WHEEL.cx, dy = p.y - WHEEL.cy, r = Math.sqrt(dx * dx + dy * dy), lim = WHEEL.r0 - MARK_R, nums = numerals.slice(), chords, moves, pos, hit;
+    if (r > lim) { p = { x: WHEEL.cx + dx * lim / r, y: WHEEL.cy + dy * lim / r }; }
+    hit = seatUnder(toSvg(e)); drag.p = p; drag.at = hit;
+    if (hit) nums[idx] = pgNumeralOfSeat(hit.seat);
+    chords = pgChords(sector, nums); moves = pgMoves(chords); pos = positions(chords, idx, p);
+    paintSegs(hit); drawArrows(chords, moves, pos); shown.forEach(function (g, i) { placeMark(g, pos[i]); }); readout(chords, moves, ids(nums));
+  }
+  function dragEnd(idx, e, cancelled) {
+    if (!drag || drag.i !== idx || e.pointerId !== drag.id) return;
+    var hit = cancelled ? null : drag.at, moved = drag.p !== null, g = drag.g; drag = null;
+    try { g.releasePointerCapture(e.pointerId); } catch (_) {}
+    if (hit && moved && PG_SEATS[hit.seat].numeral !== numerals[idx].id) { numerals[idx] = pgNumeralOfSeat(hit.seat); var c = pgChord(sector, numerals[idx]); edited("Step " + (idx + 1) + " is now " + c.words + ".", idx); }
+    else draw(undefined, idx);                                                              // snapped back, or dropped where it was
+  }
+  function markKey(idx, e) {
+    if (bad || e.altKey || e.ctrlKey || e.metaKey) return;
+    var d = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0, c;
+    if (d === 0) return;
+    e.preventDefault(); numerals[idx] = pgNumeralOfSeat(pgNeighbour(pgSeatOf(numerals[idx].id), d)); c = pgChord(sector, numerals[idx]);
+    edited("Step " + (idx + 1) + " is now " + c.words + ".", idx);
+  }
+  // ---- sound: the piano voice (the block above, the same as the other gadgets) ------------------------------------------------------------------------------
+  function audio() { if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); } if (ctx.state === "suspended") ctx.resume(); return ctx; }
+  function stopSound() {
+    timers.forEach(function (t) { (window.__unschedule || clearTimeout)(t); }); timers = []; now = -1;
+    if (ctx && ctx.close) { try { ctx.close(); } catch (_) {} ctx = null; }
+    $("stop").disabled = true; lightNow();
+  }
+  function play() {
+    var chords, c, t0;
+    if (bad) return;
+    stopSound(); chords = pgChords(sector, numerals); c = audio();
+    if (c) { t0 = c.currentTime + 0.02; pgPlan(chords).forEach(function (n) { pianoVoice(c, pianoBus(c), midiToHz(n.midi), t0 + n.when, PG_CHORD_LEN, 0.8, 1); }); }
+    chords.forEach(function (ch, i) { timers.push(schedule(function () { now = i; lightNow(); $("sr").textContent = "Chord " + (i + 1) + " of " + chords.length + ", " + ch.words + "."; }, Math.round(i * PG_CHORD_SECONDS * 1000))); });
+    timers.push(schedule(function () { now = -1; lightNow(); $("stop").disabled = true; timers = []; }, Math.round(((chords.length - 1) * PG_CHORD_SECONDS + PG_CHORD_LEN) * 1000)));
+    $("stop").disabled = false;
+  }
+  key.addEventListener("change", function () { sector = +key.value; stopSound(); draw("Key of " + ciKeyWords(sector, false) + "."); });
+  prog.addEventListener("change", function () {
+    var p = presetById(prog.value);
+    if (p) { numerals = pgParse(p.text).numerals; bad = ""; if (own) own.value = p.text; }
+    stopSound(); draw("Progression " + prog.options[prog.selectedIndex].textContent + ".");
+  });
+  if (own) own.addEventListener("input", function () {
+    var parsed = pgParse(own.value); prog.value = "own";
+    if (parsed.ok) { numerals = parsed.numerals; bad = ""; } else bad = parsed.sentence;
+    stopSound(); draw();
+  });
+  more.addEventListener("click", function () { if (bad || numerals.length >= PG_MAX) return; numerals.push(PG_NUMERALS[0]); edited("Step " + numerals.length + " added."); });
+  less.addEventListener("click", function () { if (bad || numerals.length <= 1) return; numerals.pop(); edited("The last step is removed."); });
+  $("play").addEventListener("click", function () { play(); });
+  $("stop").addEventListener("click", function () { stopSound(); $("sr").textContent = "Stopped."; });
+  draw();
+})();
+</script>
+<style>
+/* 2026-11-30-1078: the circle pages follow Obsidian's theme. A sandboxed widget sees it as `prefers-color-scheme` (Obsidian sets `color-scheme` on its dark theme). Appended by the generator as the LAST style of each page, so it wins; the light page is
+   exactly what the other styles say. The piano keys stay a piano: light white keys, dark black keys, dark words on them. */
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --highlight: #75560A; --accent: #FF6B6F; --chip: #2C2C2C; --wrong: #FF6B6F; }
+  select, button { background: #2C2C2C; }
+  button[aria-pressed="true"] { background: var(--highlight); }
+  .key.white rect { fill: #D6D6D6; stroke: #6E6E6E; }
+  .key.black rect { fill: #111111; stroke: #6E6E6E; }
+  .key text { fill: #1E1E1E; }
+  .key.lit.white rect { fill: #F8C54B; stroke: #111111; }
+  .key.lit.black rect { fill: #B07F00; stroke: #DCDCDC; }
+  .key.tonic rect { stroke: var(--accent); }
+  .key.sounding rect { fill: #7FC79F; }
+  #staff path { fill: var(--ink); }
+  .head { fill: var(--paper); }
+  .head.found { fill: #1E5636; }
+  .head.wrong { fill: #6B272B; }
+  .seg path { fill: #2E2E2E; }
+  .seg.minor path { fill: #262626; }
+  .seg.nb path { fill: #4A3E17; }
+  .seg.opp path { fill: #233A5C; }
+  .seg.lit path { fill: var(--highlight); }
+  .seg.found path { fill: #1E5636; }
+  .seg.wrong path { fill: #6B272B; }
+  .seg.second path { fill: #2A456E; }
+  .seg.sounding path { fill: #2F6B48; }
+  .seg.empty path { fill: #232323; }
+  .seg.minor.empty path { fill: #1F1F1F; }
+  .seg.empty.lit path { fill: var(--highlight); }
+  .wrongbtn { background: #6B272B; }
+  .rightbtn { background: #1E5636; }
+  .pair { background: #2C2C2C; }
+  .pair.now { background: #4A3E17; }
+  .ring { background: var(--paper); }
+  .node { background: none; }
+  .node[aria-expanded="true"] .ring { background: #F8C54B; }
+  body .fig-cap .t { color: var(--ink); }
+  body .fig-cap .l { color: var(--muted); }
+  input[type="text"] { background: #2C2C2C; }
+  .mark.now text { fill: #1E1E1E; }
+  .seg.job-tonic path { fill: #1E5636; } .seg.job-sub path { fill: #233A5C; } .seg.job-dom path { fill: #6B3A1B; }
+  .sw.job-tonic { background: #1E5636; } .sw.job-sub { background: #233A5C; } .sw.job-dom { background: #6B3A1B; }
+  .seg.drop path { stroke: var(--accent); }
+}
+</style>
+</body>
+</html>

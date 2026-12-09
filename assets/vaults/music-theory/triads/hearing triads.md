@@ -25,7 +25,7 @@ triads/resources/html/triad_ear_name_the_triad.html
 
 Then the listening task. Three rounds, no peeking until you've said your answer out loud.
 
-1. Press Run on [[build_triad]] with `tonic="C4"` and `quality="major"`, then `"minor"`. Go back and forth until you can hear the third drop.
+1. On the chord widget above, flip between major and minor on the same root. Go back and forth until you can hear the third drop.
 2. Press Run on [[chord_progression]] with `key_name="C"`, `mode_name="major"` and `progression=["I", "vi", "IV", "V"]`. For each of the four chords, say major or minor.
 3. Run it again with `progression=["ii", "V", "I"]`. Three chords, same question.
 

@@ -25,8 +25,11 @@ Guido taught singing in six-note hexachords, built on C, F and G. Find those on 
 Theorists such as Francisco de Salinas and Marin Mersenne drew circles to show intervals and tuning systems. Mostly the notes went round in order, not in fifths. The shape was there. The idea wasn't, yet.
 
 ## 1679 · Diletsky
+Nikolay Diletsky wrote the Idea grammatikii musikiyskoy (Moscow, 1679), a grammar of musical composition, and drew in it what is usually called the first known circle of fifths. No mysticism here: a practical diagram for singers and composers who needed to transpose.
 
-Nikolay Diletsky wrote the Grammatika musikiyskogo peniya, A Grammar of Musical Singing. He is usually credited with the first known circle of fifths. No mysticism here: a practical diagram for singers and composers who needed to transpose.
+![[circle_of_fifths/resources/images/diletsky_circle.jpg|Nikolay Diletsky's circle of fifths, from the Idea grammatikii musikiyskoy, Moscow, 1679|480]]
+
+Diletsky's circle of fifths in the Idea grammatikii musikiyskoy (Moscow, 1679). Image: Wikimedia Commons, public domain.
 
 ## 1713 to 1739 · Mattheson
 
@@ -45,16 +48,13 @@ Well temperaments shaved some of the fifths so the keys could live together. Bac
 Euler drew a lattice of fifths and thirds in 1739, the Tonnetz. Hugo Riemann turned it into a theory: a grid where fifth-based root motion meets third-based chromaticism. The wheel grew a second dimension.
 
 ## 20th century · Coltrane's wheel
-
 John Coltrane drew his own version of the circle of fifths, by hand. It's widely reproduced, and people call it the Coltrane circle. Here it is.
 
 ![[circle_of_fifths/resources/images/coltrane_circle.jpg|Coltrane's hand-drawn version of the circle of fifths: two rings of note names, some boxed or circled, lines through the middle, small numbers in the margin|300]]
 
 This is the drawing as it circulates, with the American Jazz Music Society's mark in the corner.
 
-What you'll see: the twelve note names set around a ring. A second ring inside it. Some notes boxed or circled. Lines running through the middle. Small numbers, 1 to 5, in the margin. Nobody should pretend to give the one true reading of what he meant, and I won't.
-
-What I can tell you is why a player would draw the wheel this way. It's full of patterns, and they're exact.
+What you'll see: the twelve note names set around a ring. A second ring inside it. Some notes boxed or circled. Lines running through the middle. Small numbers, 1 to 5, in the margin. Nobody should pretend to give the one true reading of what he meant, and I won't. What I can tell you is why a player would draw the wheel this way. It's full of patterns, and they're exact.
 
 Seven neighbours in a row, F C G D A E B, are the seven notes of a major scale. Five neighbours in a row, C G D A E, are the five notes of the major pentatonic scale. Take every second position around the ring and you get six notes of a whole-tone scale: C D E F♯ G♯ A♯. The other six notes make the other whole-tone scale. Take every third position and you get the four notes of a diminished seventh chord: C E♭ F♯ A.
 

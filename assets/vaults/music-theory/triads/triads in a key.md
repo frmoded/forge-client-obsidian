@@ -26,9 +26,9 @@ scale: major
 show: piano, staff, diatonic
 ```
 
-Now hear all seven in a row. Press Run on [[chord_progression]] with `key_name="C"`, `mode_name="major"` and `progression=["I", "ii", "iii", "IV", "V", "vi", "vii°"]`. Listen for the three bright ones, the three darker ones, and the one that sounds like it's holding its breath.
+Click through the row of seven and listen for the three bright ones, the three darker ones, and the one that sounds like it's holding its breath.
 
-So a major key hands you three kinds of triad: major, minor and diminished. You didn't pick them; the scale picked the thirds for you. What the numerals in that progression mean is in [[building a triad]]; [[diatonic_chord]] has the same seven chords in reference form.
+So a major key hands you three kinds of triad: major, minor and diminished. You didn't pick them; the scale picked the thirds for you. What the numerals in that row mean is in [[building a triad]]; [[diatonic_chord]] has the same seven chords in reference form.
 
 Every triad gets two names, and they answer different questions.
 

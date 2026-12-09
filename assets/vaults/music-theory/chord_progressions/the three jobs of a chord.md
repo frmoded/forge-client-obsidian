@@ -1,7 +1,7 @@
 ---
 description: "Seven chords in a key do only three jobs: tonic is home, subdominant leaves, dominant pulls back. Here's who does which."
 ---
-Seven chords in a [[what a progression is#^def-key|key]], and only three jobs to go around. That's the closest thing harmony has to a plot.
+Seven chords in a [[building a triad#^def-key|key]], and only three jobs to go around. That's the closest thing harmony has to a plot.
 
 A chord's job is its **harmonic function**: what it does in a [[what a progression is#^def-chord-progression|chord progression]], not which notes it has. ^def-harmonic-function
 

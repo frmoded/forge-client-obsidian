@@ -27,8 +27,6 @@ tonic: C
 show: piano, staff, guitar
 ```
 
-Then press Run on [[build_triad]] with `tonic="C4"` and walk `quality` through `"major"`, `"minor"`, `"diminished"` and `"augmented"`. Listen to the frame wobble on the last two.
-
 A spelling rule, because sloppy spelling is how people get lost. A triad always uses every other letter: root, skip one, third, skip one, fifth. C diminished is C, E♭, G♭, never C, D♯, F♯. On the piano those are the same keys. On paper, only one of them is a triad. Keep the letters skipping and the names take care of themselves.
 
 Why the names? Major and minor come from the size of the third. Diminished and augmented come from the fifth: it's been shrunk or stretched from perfect. The short reference version is [[chord_quality]].

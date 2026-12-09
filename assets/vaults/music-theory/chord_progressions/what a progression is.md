@@ -1,11 +1,11 @@
 ---
 description: "A chord progression is chords in an order, and the order is the music: same four chords, reordered, different tune."
 ---
-You've got seven triads in a key and you know their names. Now put them in a row.
+You've got seven triads in a [[building a triad#^def-key|key]] and you know their names. Now put them in a row.
 
 A **chord progression** is chords in an order: one after another, each held for a while, then the next. That's it. No secret sauce, just order. ^def-chord-progression
 
-A **key** is home base: a note and a kind of scale, here C and major, that hand you seven chords and one of them, the I, to come home to. ^def-key
+A key is home base: a note and a kind of scale, here C and major, that hand you seven chords and one of them, the I, to come home to.
 
 The order is the music. A progression leaves home and comes back, or doesn't, and how it gets there is the tune. Same chords, different order, different song.
 

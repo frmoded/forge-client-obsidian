@@ -12,6 +12,7 @@ Every term defined so far, each linked to the paragraph that defines it; Interva
 - [[the four kinds of triad#^def-augmented-triad|augmented triad]] — two major thirds stacked; the fifth stretched to eight
 - [[triads in a key#^def-chord-symbol|chord symbol]] — the absolute name of a chord: C, Dm, B°
 - [[the four kinds of triad#^def-diminished-triad|diminished triad]] — two minor thirds stacked; the fifth squeezed to six
+- [[building a triad#^def-key|key]] — home base: a note and a scale, seven chords
 - [[the four kinds of triad#^def-major-third|major third]] — a third four half steps wide: C up to E
 - [[the four kinds of triad#^def-major-triad|major triad]] — a major third under a minor third: C, E, G
 - [[the four kinds of triad#^def-minor-third|minor third]] — a third three half steps wide: C up to E♭
@@ -32,7 +33,6 @@ Every term defined so far, each linked to the paragraph that defines it; Interva
 - [[the three jobs of a chord#^def-dominant|dominant]] — the job of pulling home: V and vii°
 - [[how a progression ends#^def-half-cadence|half cadence]] — ends on V: a comma, not a full stop
 - [[the three jobs of a chord#^def-harmonic-function|harmonic function]] — a chord's job in its key, not its notes
-- [[what a progression is#^def-key|key]] — home base: a note and a scale, seven chords
 - [[how a progression ends#^def-plagal-cadence|plagal cadence]] — IV to I, the soft amen ending
 - [[the three jobs of a chord#^def-subdominant|subdominant]] — the job of leaving home: IV and ii
 - [[the three jobs of a chord#^def-tonic|tonic]] — the job of home and rest: I, or vi

@@ -24,7 +24,9 @@ The 5th note is the [[building the circle of fifths (7 half steps)#^def-fifth|fi
 
 One thing doesn't matter: where the notes sit. Spread them across the keyboard, double one, put E on the bottom: still a C major triad. Which note ends up lowest has its own name, [[inversion]], and its own page. For now, keep the root on the bottom.
 
-Same key, one more choice: where you start counting. So far you started on the 1st note, C, and got C, E, G. Nobody said you had to. A note and a kind of scale give you a key, seven notes, and for now they're the only ones you get.
+A note and a kind of scale give you a **key**: here C and major, seven notes, and for now they're the only ones you get. ^def-key
+
+Now one more choice: where you start counting. So far you started on the 1st note, C, and got C, E, G. Nobody said you had to.
 
 Start on the 2nd. D becomes your 1st. Count to the 3rd note of the scale and you land on F. Count to the 5th and you land on A. D, F, A. Same key, same seven notes, no sharp or flat snuck in. The only thing you changed is where you started counting.
 
