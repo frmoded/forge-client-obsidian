@@ -1,6 +1,6 @@
 # Triad
 
-Legacy note. The chapter that replaces it: [[Triads]].
+Legacy note. The chapter that replaces it: [[Triads - basic chords]].
 
 A **triad** is defined by a **scale and a note in that scale**: pick any scale and any note of it, call that note the root, skip a note, take the next, skip another, take the next, and you always get a triad. In C major that gives C, E and G: counting C as 1, those are the 1st, 3rd and 5th notes of the scale (C D E F G), which is why you will hear them called degrees 1, 3 and 5. It is the atom everything else in [[chord]] extends: sevenths add a fourth note, extensions add more, inversions reorder it, voicings dress it up.
 

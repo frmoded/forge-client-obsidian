@@ -50,6 +50,11 @@
       "file": "assets/vaults/music-theory/chord_progressions/resources/html/progression_cadences_on_the_wheel.html",
       "pattern": "g.addEventListener(\"pointermove\", function (e) { dragMove(idx, e); });",
       "reason": "dragging a numbered mark (1130): dragMove() returns at once unless a drag is running (set on pointerdown, with the pointer captured, cleared on pointerup or pointercancel), so a pointer that merely rests or moves over a mark changes nothing; a mark's cursor is a grab hand, nothing lights."
+    },
+    {
+      "file": "assets/vaults/music-theory/chord_progressions/resources/html/progression_free_on_the_wheel.html",
+      "pattern": "g.addEventListener(\"pointermove\", function (e) { dragMove(idx, e); });",
+      "reason": "dragging a numbered mark (1139, the free variant, the same engine as the four of 1130): dragMove() returns at once unless a drag is running (set on pointerdown, with the pointer captured, cleared on pointerup or pointercancel), so a pointer that merely rests or moves over a mark changes nothing; a mark's cursor is a grab hand, nothing lights."
     }
   ]
 }

@@ -12,7 +12,11 @@ import { Window } from 'happy-dom';
 
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
-import { PROGRESSION_FILES, PROGRESSION_GADGETS, buildProgressionGadget } from '../scripts/dev/make-progression-gadget.mjs';
+import { GENERATED_HEADER, PROGRESSION_FILES as ALL_PROGRESSION_FILES, PROGRESSION_GADGETS, buildProgressionGadget } from '../scripts/dev/make-progression-gadget.mjs';
+// 2026-12-10-1139 (deliberate): a fifth, FREE variant has its own Random (src/progression-free-1139.test.ts); this file is about the four KEY variants.
+const PROGRESSION_FILES = ALL_PROGRESSION_FILES.filter((f: string) => (PROGRESSION_GADGETS[f].cfg.scope ?? 'key') === 'key');
+/** 1139 (deliberate): every generated file starts with the one header line after the doctype; the pins below are of the file WITHOUT it (the bytes 1130 / 1132 / 1137 shipped). */
+const unheaded = (h: string): string => h.replace(`${GENERATED_HEADER}\n`, '');
 
 const BUNDLE = process.env.PROG_TEST_BUNDLE ?? path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const DIR = 'chord_progressions/resources/html/';
@@ -65,7 +69,7 @@ test('1137 (a): ONE Random button, in the "Play and reorder" gadget only, in the
 });
 
 test('1137 P3: the other three gadgets are byte for byte what they were, and they are the generator\'s output; the reorder gadget\'s engine is the same text as theirs once its Random block is left out', () => {
-  for (const f of [ON_WHEEL, JOBS, CADENCES]) { assert.equal(sha(read(f)), P3[f], `${f} must not change`); assert.equal(read(f), buildProgressionGadget(BUNDLE, f)); assert.doesNotMatch(read(f), /__random|Math\.random|randomNumerals/); }
+  for (const f of [ON_WHEEL, JOBS, CADENCES]) { assert.equal(sha(unheaded(read(f))), P3[f], `${f} must not change (apart from the 1139 header line)`); assert.equal(read(f), buildProgressionGadget(BUNDLE, f)); assert.doesNotMatch(read(f), /__random|Math\.random|randomNumerals/); }
   assert.equal(read(REORDER), buildProgressionGadget(BUNDLE, REORDER), 'regenerate: node scripts/dev/make-progression-gadget.mjs --also assets/vaults/music-theory');
   const engine = (h: string): string => scriptOf(h).replace(/^ {2}var CFG = .*$/m, '  var CFG = <config>;');
   const without = buildProgressionGadget(BUNDLE, REORDER, { random: false });

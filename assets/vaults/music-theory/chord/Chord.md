@@ -1,10 +1,10 @@
-A **chord** is any set of notes sounding together. That's the whole definition: they don't have to be pretty, and they don't have to be stacked in thirds. C, F and G sounded together make a chord (a suspended one) with no stack of thirds in sight. The kind most Western music runs on is the [[Triads|triad]], a root with thirds stacked on top, and that's where this section starts. It routes into three lenses:
+A **chord** is any set of notes sounding together. That's the whole definition: they don't have to be pretty, and they don't have to be stacked in thirds. C, F and G sounded together make a chord (a suspended one) with no stack of thirds in sight. The kind most Western music runs on is the [[Triads - basic chords|triad]], a root with thirds stacked on top, and that's where this section starts. It routes into three lenses:
 
 - [[construction]] — what a chord is MADE of: triads, quality, root, chord tones, seventh chords, extensions, inversions, voicings.
 - [[notation]] — how a chord gets WRITTEN and NAMED: chord symbols, Roman numerals, slash chords.
 - [[function]] — how chords BEHAVE together over time: diatonic chords, harmonic function, progressions, cadences.
 
-Legacy area. The chapters [[Triads]] and [[Chord progressions]] replace the notes on triads and progressions. The rest of this area stays until it gets chapters of its own.
+Legacy area. The chapters [[Triads - basic chords]] and [[Chord progressions]] replace the notes on triads and progressions. The rest of this area stays until it gets chapters of its own.
 
 Try it: change the quality and watch the name and the notes change.
 
@@ -15,7 +15,7 @@ tonic: C
 show: piano, staff, guitar
 ```
 
-New here? Start with [[Triads]] — every other concept in this section builds outward from it. Already comfortable with triads? [[Chord progressions]] is where the individual-chord concepts turn into music.
+New here? Start with [[Triads - basic chords]] — every other concept in this section builds outward from it. Already comfortable with triads? [[Chord progressions]] is where the individual-chord concepts turn into music.
 
 Press Run on [[build_triad]] right now if you want to hear a chord before reading another word.
 

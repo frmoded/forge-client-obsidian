@@ -3,6 +3,10 @@
     "title": "Four ways to end a progression",
     "line": "Pick an ending to see the last move drawn heavy, drag a mark to change it, and press Play to hear how it closes"
   },
+  "chord_progressions/resources/html/progression_free_on_the_wheel.html": {
+    "title": "Any chords on the wheel",
+    "line": "Pick or write any chords, or press Random: each major chord sits on the outer ring and each minor chord on the inner one; drag a mark to any seat and press Play"
+  },
   "chord_progressions/resources/html/progression_jobs_on_the_wheel.html": {
     "title": "The jobs of the chords on the wheel",
     "line": "Drag the numbered marks to build a progression and watch each chord do its job: home, leaving or pulling; Play sounds it"

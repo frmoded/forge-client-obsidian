@@ -1,7 +1,7 @@
 ---
 description: "Chords in an order: what a progression is, the three jobs a chord can do, how a progression ends, and how the strongest ones walk the circle of fifths."
 ---
-[[Triads]] gave you the seven chords of a [[building a triad#^def-key|key]] and their names. This chapter puts them in a row. That row is a [[what a progression is#^def-chord-progression|chord progression]], and it's where harmony stops being a list and starts being music.
+[[Triads - basic chords]] gave you the seven chords of a [[building a triad#^def-key|key]] and their names. This chapter puts them in a row. That row is a [[what a progression is#^def-chord-progression|chord progression]], and it's where harmony stops being a list and starts being music.
 
 Four notes, one idea each. Play every one: the order is the whole point, and you can't hear order on paper.
 

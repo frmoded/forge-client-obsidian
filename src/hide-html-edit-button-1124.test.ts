@@ -22,7 +22,7 @@ test('1124 css: ONE rule hides `.edit-block-button`, and its selector is scoped 
   assert.doesNotMatch(selector, /cm-preview-code-block|cm-lang|cm-callout|internal-embed|image-embed|math|cm-table-widget|,/, 'not the code blocks, callouts, embeds, images, math or tables, and no selector list');
 });
 test('1124 css: the older rule that hides the button of Forge\'s own code blocks (forge-rhythm, html-embed, forge-scale: 1157, 1185) is still there, unchanged, and names no .cm-html-embed', () => {
-  const old = [...css.matchAll(/([^{}]*edit-block-button[^{}]*)\{([^{}]*)\}/g)].filter((r) => !/cm-html-embed/.test(r[1]));
+  const old = [...css.matchAll(/([^{}]*edit-block-button[^{}]*)\{([^{}]*)\}/g)].filter((r) => !/cm-html-embed|image-embed/.test(r[1]));          // 2026-12-10-1139 (deliberate): the pictures' rule (image-embed) is pinned in src/hide-image-edit-button-1139.test.ts
   assert.equal(old.length, 1); const sels = old[0][1].split(',').map((x) => x.trim()).filter((x) => x.endsWith('.edit-block-button'));
   assert.deepEqual(sels, ['forge-rhythm', 'html-embed', 'forge-scale'].flatMap((l) => [`.cm-preview-code-block.cm-lang-${l} .edit-block-button`, `.block-language-${l} .edit-block-button`])); assert.match(old[0][2], /display:\s*none/);
 });

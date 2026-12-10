@@ -10,7 +10,9 @@ import { Window } from 'happy-dom';
 
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
-import { PROGRESSION_FILES, PROGRESSION_GADGETS, buildProgressionGadget } from '../scripts/dev/make-progression-gadget.mjs';
+import { PROGRESSION_FILES as ALL_PROGRESSION_FILES, PROGRESSION_GADGETS, buildProgressionGadget } from '../scripts/dev/make-progression-gadget.mjs';
+// 2026-12-10-1139 (deliberate): the generator also writes a fifth, FREE variant (no key; src/progression-free-1139.test.ts pins it). Every line of this file is about the KEY variants, so it reads the four of them.
+const PROGRESSION_FILES = ALL_PROGRESSION_FILES.filter((f: string) => (PROGRESSION_GADGETS[f].cfg.scope ?? 'key') === 'key');
 
 const BUNDLE = process.env.PROG_TEST_BUNDLE ?? path.resolve(import.meta.dirname, '../assets/vaults/music-theory');         // a test of the test: PROG_TEST_BUNDLE=<an older bundle> must make these red
 const DIR = 'chord_progressions/resources/html/';

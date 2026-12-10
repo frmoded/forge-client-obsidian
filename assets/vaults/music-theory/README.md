@@ -17,12 +17,12 @@ Concept navigation, if you're starting from theory:
 - [[rhythm]] — how music organizes time: meter, note values, tuplets.
 - [[scales]] — scales as ordered pitch sequences built from interval patterns; hear one, then build one yourself.
 - [[Circle of fifths]] — the twelve keys on one wheel: build it, use it, and where it came from.
-- [[Triads]] — three stacked notes make a chord: build one from a scale, the four kinds, and the seven triads of a key.
+- [[Triads - basic chords]] — three stacked notes make a chord: build one from a scale, the four kinds, and the seven triads of a key.
 - [[Chord progressions]] — chords in a row: what a progression is, the three jobs a chord can do, how one ends, and walking the wheel.
 - [[Tuning]] — why twelve pure fifths never close, and the four systems that hide the gap.
 - [[Music instruments]] — how strings and keys turn pitch into something you can touch.
 - [[melody]] — chord tones vs. decoration, motives, phrases.
-- [[chord]] — legacy reference, being replaced chapter by chapter: [[Triads]] and [[Chord progressions]] already cover triads and progressions. Seventh chords, inversions, voicings, slash chords and symbols are still only here.
+- [[chord]] — legacy reference, being replaced chapter by chapter: [[Triads - basic chords]] and [[Chord progressions]] already cover triads and progressions. Seventh chords, inversions, voicings, slash chords and symbols are still only here.
 - [[voice leading]] — how individual voices move from one chord to the next, and figured bass.
 - [[form]] — phrases combining into sections, and the large-scale forms built from them.
 - [[texture]] — how a chord's notes spread across time and register in actual accompaniment.

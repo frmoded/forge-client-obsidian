@@ -74,6 +74,6 @@ Next: [[triads and the circle of fifths]], where the six main triads sit on the 
   margin:10px 0;
 ">
 <span>&larr; <a class="internal-link" data-href="hearing triads" href="hearing triads" style="color:#1963D1;">hearing triads</a></span>
-<span>&uarr; <a class="internal-link" data-href="Triads" href="Triads" style="color:#1963D1;">Triads</a></span>
+<span>&uarr; <a class="internal-link" data-href="Triads - basic chords" href="Triads - basic chords" style="color:#1963D1;">Triads - basic chords</a></span>
 <span><a class="internal-link" data-href="triads and the circle of fifths" href="triads and the circle of fifths" style="color:#1963D1;">triads and the circle of fifths</a> &rarr;</span>
 </div>

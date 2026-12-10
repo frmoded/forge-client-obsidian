@@ -51,6 +51,6 @@ You can build all four now. Next, play them by ear in [[hearing triads]].
   margin:10px 0;
 ">
 <span>&larr; <a class="internal-link" data-href="building a triad" href="building a triad" style="color:#1963D1;">building a triad</a></span>
-<span>&uarr; <a class="internal-link" data-href="Triads" href="Triads" style="color:#1963D1;">Triads</a></span>
+<span>&uarr; <a class="internal-link" data-href="Triads - basic chords" href="Triads - basic chords" style="color:#1963D1;">Triads - basic chords</a></span>
 <span><a class="internal-link" data-href="hearing triads" href="hearing triads" style="color:#1963D1;">hearing triads</a> &rarr;</span>
 </div>

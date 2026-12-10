@@ -2980,3 +2980,8 @@ body.forge-music-edition .image-embed.forge-has-fig-caption > .forge-fig-caption
   min-width: 100%;
   box-sizing: border-box;
 }
+
+/* 2026-12-10-1139 Part C (the driver, R5: the circle of fifths diagram "shows the embed sign"): in Live Preview Obsidian gives an embedded picture (`div.internal-embed.image-embed`) the SAME `</>` "edit this block" button (`.edit-block-button`,
+   lucide-code-2) that 1124 hid on HTML blocks, and shows it while the picture holds the focus (app.css: `div.image-embed:focus-within .edit-block-button { opacity: 1 }`). The 1124 words were "remove throughout": hidden here for pictures too, in the
+   music edition only and in Live Preview only (Reading view draws no such button). Obsidian's focus frame and its resize corner are not touched. The note is not touched: the cursor moving onto the line still opens its source. */
+body.forge-music-edition .markdown-source-view.mod-cm6 .internal-embed.image-embed .edit-block-button { display: none; }

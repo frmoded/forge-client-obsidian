@@ -23,7 +23,9 @@ const touching = (re: RegExp) => rules.filter((r) => r.selectors.some((s) => re.
 const LANGUAGES = [RHYTHM_EMBED_LANGUAGE, HTML_EMBED_LANGUAGE, SCALE_EXPLORER_LANGUAGE];
 /** 1124: the one rule outside the three languages: the HTML block's button, only under the music edition's body class (set by src/edition-body-class-core.ts). Matched exactly, not by pattern. */
 const HTML_BLOCK_RULE = 'body.forge-music-edition .markdown-source-view.mod-cm6 .cm-html-embed .edit-block-button';
-const scopedToOurs = (sel: string): boolean => sel === HTML_BLOCK_RULE || LANGUAGES.some((l) => new RegExp(`^(?:\\.cm-preview-code-block\\.cm-lang-${l}|\\.block-language-${l})\\s+\\.(?:edit-block-button|embed-actions)$`).test(sel));
+/** 2026-12-10-1139 (deliberate): the same button on an embedded picture, under the same body class (src/hide-image-edit-button-1139.test.ts). Matched exactly. */
+const IMAGE_RULE = 'body.forge-music-edition .markdown-source-view.mod-cm6 .internal-embed.image-embed .edit-block-button';
+const scopedToOurs = (sel: string): boolean => sel === HTML_BLOCK_RULE || sel === IMAGE_RULE || LANGUAGES.some((l) => new RegExp(`^(?:\\.cm-preview-code-block\\.cm-lang-${l}|\\.block-language-${l})\\s+\\.(?:edit-block-button|embed-actions)$`).test(sel));
 
 test('the embed languages the CSS is scoped to are the ones the plugin registers (the html-embed processor registers through the constant the CSS is scoped to)', () => {
   assert.equal(RHYTHM_EMBED_LANGUAGE, 'forge-rhythm');

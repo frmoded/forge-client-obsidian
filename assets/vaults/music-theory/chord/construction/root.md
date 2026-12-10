@@ -1,6 +1,6 @@
 # Root
 
-Legacy note. The chapter that replaces it: [[Triads]].
+Legacy note. The chapter that replaces it: [[Triads - basic chords]].
 
 The **root** is the note a chord is generated from and named after — C major's root is C, F minor's root is F. It's an intrinsic, position-independent property: even when the root isn't the lowest note you hear (see [[inversion]]), the chord is still named for it.
 

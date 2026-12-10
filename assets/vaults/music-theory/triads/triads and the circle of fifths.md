@@ -43,6 +43,6 @@ Next chapter: [[Chord progressions]].
   margin:10px 0;
 ">
 <span>&larr; <a class="internal-link" data-href="triads in a key" href="triads in a key" style="color:#1963D1;">triads in a key</a></span>
-<span>&uarr; <a class="internal-link" data-href="Triads" href="Triads" style="color:#1963D1;">Triads</a></span>
+<span>&uarr; <a class="internal-link" data-href="Triads - basic chords" href="Triads - basic chords" style="color:#1963D1;">Triads - basic chords</a></span>
 <span><a class="internal-link" data-href="Chord progressions" href="Chord progressions" style="color:#1963D1;">Chord progressions</a> &rarr;</span>
 </div>

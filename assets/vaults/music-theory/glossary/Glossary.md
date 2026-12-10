@@ -5,12 +5,13 @@ Every term defined so far, each linked to the paragraph that defines it; Interva
 
 ## Circle of fifths
 
+- [[Circle of fifths#^def-circle-of-fifths|circle of fifths]] — the twelve keys in a ring, each a fifth above the one before it
 - [[building the circle of fifths (7 half steps)#^def-fifth|fifth]] — a jump of five letter names, usually seven half steps
 
 ## Triads
 
 - [[the four kinds of triad#^def-augmented-triad|augmented triad]] — two major thirds stacked; the fifth stretched to eight
-- [[Triads#^def-chord|chord]] — three or more notes sounding together
+- [[Triads - basic chords#^def-chord|chord]] — three or more notes sounding together
 - [[triads in a key#^def-chord-symbol|chord symbol]] — the absolute name of a chord: C, Dm, B°
 - [[the four kinds of triad#^def-diminished-triad|diminished triad]] — two minor thirds stacked; the fifth squeezed to six
 - [[building a triad#^def-key|key]] — home base: a note and a scale, seven chords
