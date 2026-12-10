@@ -19,7 +19,7 @@ export const PROGRESSION_GADGETS = {
   [DIR + 'progression_jobs_on_the_wheel.html']: { title: 'The jobs of the chords on the wheel', cfg: { start: 'I-IV-V-I', typed: false, arrows: 'fifths', moves: true, verdict: 'fifths', jobs: true, lastHeavy: false, chordsLine: 'full',
     presets: [preset('I IV V I'), preset('I ii V I'), preset('I vi IV V')] } },
   [DIR + 'progression_play_and_reorder.html']: { title: 'Play and reorder a progression', cfg: { start: 'I-V-vi-IV', typed: false, arrows: 'plain', moves: false, verdict: 'none', jobs: false, lastHeavy: false, chordsLine: 'names',
-    presets: [preset('I V vi IV'), preset('vi IV I V'), preset('I vi IV V')] } },
+    presets: [preset('I V vi IV'), preset('vi IV I V'), preset('I vi IV V')], random: true } },
   [DIR + 'progression_cadences_on_the_wheel.html']: { title: 'Four ways to end a progression', cfg: { start: 'I-IV-V-I', typed: false, arrows: 'plain', moves: false, verdict: 'cadence', jobs: false, lastHeavy: true, chordsLine: 'full',
     presets: [preset('I IV V I', 'authentic: I IV V I'), preset('I V IV I', 'plagal: I V IV I'), preset('I IV V', 'half: I IV V'), preset('I IV V vi', 'deceptive: I IV V vi')] } },
 };
@@ -32,21 +32,28 @@ const VARIANT_CSS = {
 };
 export const PROGRESSION_FILES = Object.keys(PROGRESSION_GADGETS);
 const rd = (dir, f) => fs.readFileSync(path.join(dir, f), 'utf8').replace(/\n$/, '');
-/** An optional block of the template (between `<!-- name BEGIN -->` and `<!-- name END -->` lines): kept without its two marker lines, or dropped whole. */
+/** An optional block of the template (between `<!-- name BEGIN -->` and `<!-- name END -->` lines): kept without its two marker lines, or dropped whole. A name may mark more than one block (1137: `random` marks the button and the script that answers it); every one of them is kept or dropped, and at least one must exist. */
 function optional(text, name, keep) {
-  const a = text.indexOf(`<!-- ${name} BEGIN -->\n`), e = text.indexOf(`<!-- ${name} END -->\n`);
-  if (a < 0 || e < a) throw new Error(`the template has no "${name}" block`);
-  const endAt = e + `<!-- ${name} END -->\n`.length;
-  return text.slice(0, a) + (keep ? text.slice(a + `<!-- ${name} BEGIN -->\n`.length, e) : '') + text.slice(endAt);
+  const begin = `<!-- ${name} BEGIN -->\n`, end = `<!-- ${name} END -->\n`;
+  let out = text, from = 0, found = 0;
+  for (;;) {
+    const a = out.indexOf(begin, from); if (a < 0) break;
+    const e = out.indexOf(end, a); if (e < 0) throw new Error(`the template has no "${name}" block`);
+    const endAt = e + end.length, kept = keep ? out.slice(a + begin.length, e) : '';
+    out = out.slice(0, a) + kept + out.slice(endAt); from = a + kept.length; found++;
+  }
+  if (found === 0) throw new Error(`the template has no "${name}" block`);
+  return out;
 }
 /** The gadget's text: the template filled from the circle templates and the Scales player, the dark theme last, the caption of captions.json inside the figure. Pure apart from reading its inputs. */
-export function buildProgressionGadget(vaultRoot, file = PROGRESSION_FILE) {
-  const spec = PROGRESSION_GADGETS[file]; if (!spec) throw new Error(`${file} is not a progression gadget`);
+export function buildProgressionGadget(vaultRoot, file = PROGRESSION_FILE, cfgOverride = {}) {   // cfgOverride: a test builds a gadget as if its config said something else (e.g. { random: false })
+  const base = PROGRESSION_GADGETS[file]; if (!base) throw new Error(`${file} is not a progression gadget`);
+  const spec = { ...base, cfg: { ...base.cfg, ...cfgOverride } };
   const player = fs.readFileSync(path.join(vaultRoot, 'scales/resources/html/scale_player.html'), 'utf8');
   const block = (name) => { const a = player.indexOf(`  // ==== ${name} BEGIN`), e = player.indexOf(`  // ==== ${name} END`); if (a < 0 || e < a) throw new Error(`scale_player.html has no "${name}" block`); return player.slice(a, player.indexOf('\n', e)); };
   const prelude = () => { const a = player.indexOf('  var BASE = 60, LOW'), i = player.indexOf('  function isBlack', a); return player.slice(a, player.indexOf('\n', i)); };
   let template = rd(T, 'progression-on-the-wheel.template.html');
-  for (const [name, keep] of [['typed', spec.cfg.typed], ['jobs', spec.cfg.jobs], ['verdict', spec.cfg.verdict !== 'none'], ['moves', spec.cfg.moves]]) template = optional(template, name, keep);
+  for (const [name, keep] of [['typed', spec.cfg.typed], ['jobs', spec.cfg.jobs], ['verdict', spec.cfg.verdict !== 'none'], ['moves', spec.cfg.moves], ['random', spec.cfg.random === true]]) template = optional(template, name, keep);
   const filled = template
     .replace('@@HEAD@@', () => rd(CIRCLE, 'head.html').replace('@@TITLE@@', spec.title))
     .replace('@@VARIANT_CSS@@\n', () => (VARIANT_CSS[file] ? VARIANT_CSS[file] + '\n' : ''))

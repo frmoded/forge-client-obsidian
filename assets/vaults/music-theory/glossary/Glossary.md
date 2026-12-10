@@ -10,6 +10,7 @@ Every term defined so far, each linked to the paragraph that defines it; Interva
 ## Triads
 
 - [[the four kinds of triad#^def-augmented-triad|augmented triad]] — two major thirds stacked; the fifth stretched to eight
+- [[Triads#^def-chord|chord]] — three or more notes sounding together
 - [[triads in a key#^def-chord-symbol|chord symbol]] — the absolute name of a chord: C, Dm, B°
 - [[the four kinds of triad#^def-diminished-triad|diminished triad]] — two minor thirds stacked; the fifth squeezed to six
 - [[building a triad#^def-key|key]] — home base: a note and a scale, seven chords

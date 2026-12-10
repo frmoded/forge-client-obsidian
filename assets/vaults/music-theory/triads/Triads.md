@@ -3,6 +3,8 @@ description: "A first look at triads: how three stacked notes make a chord, whic
 ---
 The circle chapter mentions I, IV and V as if everybody already knew what they meant (see [[using the circle of fifths]] and [[Circle of fifths]]). Time to pay that off. Those are triads: three notes, stacked in thirds, pulled straight out of a scale you already know. They're the bricks most of the music you've heard is built from, and they're simpler than their reputation.
 
+A **chord** is three or more notes sounding together. A triad is the simplest one: three notes stacked in thirds. ^def-chord
+
 This chapter builds them from scratch and shows you which scale degree to start on, sorts them into four kinds, makes your ears do the work, and ends with the seven that live in every major key, names and all.
 
 1. [[building a triad]] — a triad is the 1st, 3rd and 5th notes of a scale; pick a scale degree to start on.

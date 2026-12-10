@@ -25,7 +25,9 @@ test('the four files are the generator\'s output, listed once, and their engine 
   assert.deepEqual(PROGRESSION_FILES, [ON_WHEEL, JOBS, REORDER, CADENCES]);
   for (const f of PROGRESSION_FILES) assert.equal(read(f), buildProgressionGadget(BUNDLE, f), `regenerate: node scripts/dev/make-progression-gadget.mjs --also assets/vaults/music-theory (${f})`);
   const engine = (f: string): string => scriptOf(read(f)).replace(/^ {2}var CFG = .*$/m, '  var CFG = <config>;');
-  for (const f of [JOBS, REORDER, CADENCES]) assert.equal(engine(f), engine(ON_WHEEL), `${f} carries the same engine as the first gadget`);
+  for (const f of [JOBS, CADENCES]) assert.equal(engine(f), engine(ON_WHEEL), `${f} carries the same engine as the first gadget`);
+  // 2026-12-10-1137 (deliberate): the reorder gadget now also carries the optional `random` block (a Random button and its script; src/progression-random-1137.test.ts pins it and pins the other three gadgets byte for byte). Without the flag it is the first gadget's engine again.
+  assert.equal(scriptOf(buildProgressionGadget(BUNDLE, REORDER, { random: false })).replace(/^ {2}var CFG = .*$/m, '  var CFG = <config>;'), engine(ON_WHEEL), `${REORDER} minus its Random block carries the same engine as the first gadget`);
   for (const f of PROGRESSION_FILES) assert.equal([...scriptOf(read(f)).matchAll(/^ {2}var CFG = /gm)].length, 1, 'one config line');
   const titles = PROGRESSION_FILES.map((f) => /<title>([^<]*)<\/title>/.exec(read(f))![1]);
   assert.deepEqual(titles, ['A progression on the wheel', 'The jobs of the chords on the wheel', 'Play and reorder a progression', 'Four ways to end a progression']);

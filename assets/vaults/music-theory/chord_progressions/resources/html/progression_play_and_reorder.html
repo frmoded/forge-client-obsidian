@@ -107,6 +107,7 @@
 <div class="fields">
 <span class="fld"><button type="button" id="play">Play</button><button type="button" id="stop" disabled>Stop</button></span>
 <span class="fld"><button type="button" id="less" class="step" aria-label="Remove the last step">−</button><button type="button" id="more" class="step" aria-label="Add a step">+</button></span>
+<span class="fld"><button type="button" id="random">Random</button></span>
 </div>
 <span id="drag" class="sr">Each numbered mark is one step of the progression. Drag it to another seat of the key, or focus it and press the left or right arrow key.</span>
 <div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: major keys on the outer ring, their relative minors on the inner ring. The numbered marks are the roots of the chords, in order."></svg></div>
@@ -478,7 +479,7 @@
     return;
   }
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
-  var CFG = {"start":"I-V-vi-IV","typed":false,"arrows":"plain","moves":false,"verdict":"none","jobs":false,"lastHeavy":false,"chordsLine":"names","presets":[{"id":"I-V-vi-IV","text":"I V vi IV","label":"I V vi IV"},{"id":"vi-IV-I-V","text":"vi IV I V","label":"vi IV I V"},{"id":"I-vi-IV-V","text":"I vi IV V","label":"I vi IV V"}]};                                                                       // this page's choices; every other line of the script is the same in the four progression gadgets
+  var CFG = {"start":"I-V-vi-IV","typed":false,"arrows":"plain","moves":false,"verdict":"none","jobs":false,"lastHeavy":false,"chordsLine":"names","presets":[{"id":"I-V-vi-IV","text":"I V vi IV","label":"I V vi IV"},{"id":"vi-IV-I-V","text":"vi IV I V","label":"vi IV I V"},{"id":"I-vi-IV-V","text":"I vi IV V","label":"I vi IV V"}],"random":true};                                                                       // this page's choices; every other line of the script is the same in the four progression gadgets
   var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); };                 // an injected scheduler for tests
   var NS = "http://www.w3.org/2000/svg";
   var $ = function (id) { return document.getElementById(id); };
@@ -683,6 +684,16 @@
   });
   more.addEventListener("click", function () { if (bad || numerals.length >= PG_MAX) return; numerals.push(PG_NUMERALS[0]); edited("Step " + numerals.length + " added."); });
   less.addEventListener("click", function () { if (bad || numerals.length <= 1) return; numerals.pop(); edited("The last step is removed."); });
+  // 2026-12-10-1137: RANDOM (only a page whose CFG says "random": true). One press replaces the progression by a new one of the SAME number of steps: each step is one of the key's seven chords, and never the chord of the step before. Silent: nothing is
+  // played, and `edited` stops a sound that is playing; the marks, the readout, the select and the announcement follow as after a drag. The source of chance is `window.__random` (a test injects one), else Math.random; a value that is no number in [0, 1) is clamped.
+  var chance = function () { var r = Number((window.__random || Math.random)()); return r >= 0 ? (r < 1 ? r : 0.999999) : 0; };
+  /** `n` numerals: the first is the floor(r x 7)th of the seven, each later one the floor(r x 6)th of the six others (the index steps over the step before), so n draws and no equal neighbours, with no loop that a poor source could keep spinning. */
+  function randomNumerals(n) {
+    var out = [], prev = -1, i, d;
+    for (i = 0; i < n; i++) { d = Math.floor(chance() * (prev < 0 ? PG_NUMERALS.length : PG_NUMERALS.length - 1)); if (prev >= 0 && d >= prev) d++; out.push(PG_NUMERALS[d]); prev = d; }
+    return out;
+  }
+  $("random").addEventListener("click", function () { numerals = randomNumerals(numerals.length); edited("Random progression."); });
   $("play").addEventListener("click", function () { play(); });
   $("stop").addEventListener("click", function () { stopSound(); $("sr").textContent = "Stopped."; });
   draw();
