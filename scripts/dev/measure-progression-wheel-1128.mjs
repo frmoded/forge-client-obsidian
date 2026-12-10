@@ -114,9 +114,9 @@ for (const width of [328, 400, 640, 800]) {
   const want = [293.66, 349.23, 440, 196, 246.94, 293.66, 261.63, 329.63, 392].map((x) => Math.round(x * 100) / 100);          // Dm, G, C: the first partial of each note
   verdict[`${tag}_playSoundsTheThreeChords`] = want.every((w) => hz.some((x) => Math.abs(x - w) < 0.6)) && hz.length >= 9; numbers[`${tag}_hzCount`] = hz.length;
   await g.press('#play'); await sleep(1500); await g.press('#stop'); const afterStop = await g.probe(`document.querySelectorAll('#marks .mark.now').length + ':' + document.getElementById('stop').disabled`); verdict[`${tag}_stopClearsTheLight`] = afterStop === '0:true';
-  // keys: Tab goes through key, progression, own list, Play (Stop is off), then the two sectors that take the tab stop
-  await g.probe(`(document.getElementById('key').focus(), 1)`); const order = ['key']; for (let i = 0; i < 5; i++) { await g.page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }); await g.page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }); await sleep(60); order.push((await g.probe(LOOK)).focus); }
-  verdict[`${tag}_tabOrder`] = order.slice(0, 5).join(',') === 'key,prog,own,play,major0' || order.slice(0, 5).join(',') === 'key,prog,own,play,minor0'; numbers[`${tag}_tab`] = order;
+  // keys: Tab goes through key, progression, own list, Play (Stop is off), minus and plus (since 1130), then the two sectors that take the tab stop (1141: the expectation said key, prog, own, play, a seat)
+  await g.probe(`(document.getElementById('key').focus(), 1)`); const order = ['key']; for (let i = 0; i < 7; i++) { await g.page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }); await g.page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }); await sleep(60); order.push((await g.probe(LOOK)).focus); }
+  verdict[`${tag}_tabOrder`] = order.slice(0, 8).join(',') === 'key,prog,own,play,less,more,major0,minor0'; numbers[`${tag}_tab`] = order;
   verdict[`${tag}_noNetwork`] = (await g.probe(LOOK)).res === 0; verdict[`${tag}_noPageErrors`] = (await g.errs()).length === 0;
   g.page.close();
 }

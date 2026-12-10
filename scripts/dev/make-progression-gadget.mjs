@@ -12,7 +12,7 @@ const CIRCLE = path.join(ROOT, 'scripts/dev/templates/circle'), T = path.join(RO
 const DIR = 'chord_progressions/resources/html/';
 export const PROGRESSION_FILE = DIR + 'progression_on_the_wheel.html';
 const preset = (text, label = text, id = text.replace(/ /g, '-')) => ({ id, text, label });
-/** The four gadgets: the page's title and the config line (which optional pieces it has). Everything else, the engine, is the same text in all four (a test pins it). */
+/** The progression gadgets (five since 1139): the page's title and the config line (which optional pieces it has). Everything else, the engine, is the same text in all of them (a test pins it). */
 export const PROGRESSION_GADGETS = {
   [PROGRESSION_FILE]: { title: 'A progression on the wheel', cfg: { start: 'ii-V-I', typed: true, arrows: 'fifths', moves: true, verdict: 'fifths', jobs: false, lastHeavy: false, chordsLine: 'full',
     presets: [preset('ii V I'), preset('I IV V I'), preset('I vi IV V'), preset('I V vi IV'), preset('I IV vii° iii vi ii V I', 'the circle progression', 'circle')] } },

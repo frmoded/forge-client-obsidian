@@ -1,5 +1,5 @@
 ---
-description: "The six main triads of a major key fill a block of the circle of fifths, three major on the outer ring over three minor on the inner ring; the diminished one has no seat."
+description: "The six main triads of a major key fill a block of the circle of fifths, three major on the outer ring over three minor on the inner ring; the diminished one sits on a third ring around the outside."
 ---
 The seven triads of a key: where do they live on the wheel of [[Circle of fifths]]? Scattered all over it? Not even close.
 
@@ -9,6 +9,7 @@ Now the six. In C major the three major triads, I, IV and V, are C, F and G: thr
 
 | | F | C | G |
 |---|---|---|---|
+| third ring, diminished | | B° (vii°) | |
 | outer ring, major | F (IV) | C (I) | G (V) |
 | inner ring, minor | Dm (ii) | Am (vi) | Em (iii) |
 
@@ -16,14 +17,14 @@ Six chords, one block, two rings deep.
 
 Why one block? Neighbours on the wheel share six of their seven notes: C major and G major differ only by F♯. So the keys F, C and G are close cousins, and together they hold exactly C's six triads. Each one is the home chord of one of those three keys, or of one key's relative minor.
 
-The seventh doesn't get a seat. B diminished, vii°, is neither major nor minor, and the wheel's two rings only hold major and minor triads. No seat for it, and none for an augmented triad either. That's the oddball again, the same B from [[triads in a key]].
+The seventh doesn't get a seat on those two rings. B diminished, vii°, is neither major nor minor, and two rings only hold major and minor triads. So give it a ring of its own. In the wheel below there is a third ring around the outside, rose coloured, with twelve diminished triads, one over each key. B° sits over C because B is C's vii°, one half step under the home note, and that is why it pulls: B° wants to go home to C. It's the oddball again, the same B from [[triads in a key]]. An augmented triad still has no seat: it belongs to no single key.
 
 Now slide the block. In G major it's C, G, D on the outer ring over Am, Em, Bm on the inner. One step clockwise and the whole block moves one place. Changing key is sliding the block; [[using the circle of fifths]] has the rest of the wheel's tricks.
 
-Tap C on the wheel and find its neighbours F and G, then find the minor under each of the three.
+Tap C on the wheel and find its neighbours F and G, then find the minor under each of the three. Then find the rose B° above C.
 
 ```html-embed
-circle_of_fifths/resources/html/circle_of_fifths.html
+circle_of_fifths/resources/html/circle_of_fifths_with_diminished.html
 746
 ```
 

@@ -18,7 +18,7 @@ Same wheel, any seats, no rules. Listen: some orders go somewhere and some just 
 
 ## Chord progressions within a key
 
-Most of the music you know picks its chords from one [[building a triad#^def-key|key]], and so does the rest of this chapter. You've got seven triads in a key and you know their names. Now put them in a row.
+Most music picks its chords from one [[building a triad#^def-key|key]], and so does the rest of this chapter. You've got seven triads in a key and you know their names. Now put them in a row.
 
 A key is home base: a note and a kind of scale, here C and major, that hand you seven chords and one of them, the I, to come home to.
 

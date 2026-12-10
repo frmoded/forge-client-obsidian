@@ -18,7 +18,7 @@ const DIR = 'chord_progressions/resources/html/';
 const GADGETS = [
   { name: 'on_the_wheel', file: DIR + 'progression_on_the_wheel.html', typed: true, jobs: false, moves: true, last: false, presets: ['ii-V-I', 'I-IV-V-I', 'I-vi-IV-V', 'I-V-vi-IV', 'circle'], start: 'ii V I', worst: [['I IV vii° iii vi ii V I', 7], ['ii ii ii ii ii ii ii ii', 7], ['IV IV IV IV IV IV IV IV', 11], ['vii° vii° vii° vii° vii° vii° vii° vii°', 8]] },
   { name: 'jobs', file: DIR + 'progression_jobs_on_the_wheel.html', typed: false, jobs: true, moves: true, last: false, presets: ['I-IV-V-I', 'I-ii-V-I', 'I-vi-IV-V'], start: 'I IV V I', worst: [['ii ii ii ii ii ii ii ii', 7], ['IV IV IV IV IV IV IV IV', 7], ['vi iii vi iii vi iii vi iii', 10], ['V V V V V V V V', 8]] },
-  { name: 'play_and_reorder', file: DIR + 'progression_play_and_reorder.html', typed: false, jobs: false, moves: false, last: false, presets: ['I-V-vi-IV', 'vi-IV-I-V', 'I-vi-IV-V'], start: 'I V vi IV', worst: [['ii ii ii ii ii ii ii ii', 7], ['vi iii vi iii vi iii vi iii', 10]] },
+  { name: 'play_and_reorder', file: DIR + 'progression_play_and_reorder.html', random: true, typed: false, jobs: false, moves: false, last: false, presets: ['I-V-vi-IV', 'vi-IV-I-V', 'I-vi-IV-V'], start: 'I V vi IV', worst: [['ii ii ii ii ii ii ii ii', 7], ['vi iii vi iii vi iii vi iii', 10]] },
   { name: 'cadences', file: DIR + 'progression_cadences_on_the_wheel.html', typed: false, jobs: false, moves: false, last: true, presets: ['I-IV-V-I', 'I-V-IV-I', 'I-IV-V', 'I-IV-V-vi'], start: 'I IV V I', worst: [['ii ii ii ii ii ii ii ii', 7], ['vi iii vi iii vi iii vi iii', 10], ['V V V V V V V V', 8]] },
 ].filter((x) => x.file.includes(ONLY));
 const INSTRUMENT = `<script>(function () {
@@ -43,8 +43,12 @@ async function mount(file, width) {
   const probe = (js) => page.ev(`window.probe(${JSON.stringify(js)})`);
   const setScheme = async (scheme) => { await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }); await sleep(150); };
   const press = async (sel) => { const c = await probe(`(function () { var e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; var b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`); await page.click(c.x, c.y); await sleep(150); };
+  // 2026-12-10-1141: settle the focus before real keys. A Tab past the page's last stop (the reorder gadget has one more, Random) leaves the frame; a script focus() inside it then
+  // brings the frame back only sometimes, and a real ArrowRight lands outside (1139: 4 of 6 runs red at a random width). Focus the iframe from the host, then the element, and wait
+  // until the frame's document has focus and the element is active (at most 2 s); returns the ms it took, or -1 when it never settled (the key verdicts then fail, as they should).
+  const focusIn = async (sel) => { const t0 = Date.now(); while (Date.now() - t0 < 2000) { await page.ev(`(document.getElementById('f').focus(), 1)`); const ok = await probe(`(function () { var e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.focus(); return document.hasFocus() && document.activeElement === e; })()`); if (ok) return Date.now() - t0; await sleep(50); } return -1; };
   const key = async (k, code, vk) => { await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk }); await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk }); await sleep(60); };
-  return { page, probe, setScheme, press, key, height: () => probe('Math.ceil(document.body.getBoundingClientRect().height)'), hOverflow: () => probe('document.documentElement.scrollWidth - document.documentElement.clientWidth'),
+  return { page, probe, setScheme, press, key, focusIn, height: () => probe('Math.ceil(document.body.getBoundingClientRect().height)'), hOverflow: () => probe('document.documentElement.scrollWidth - document.documentElement.clientWidth'),
     vScroll: () => probe('document.documentElement.scrollHeight - document.documentElement.clientHeight'), setHeight: (h) => page.ev(`document.getElementById('f').style.height = '${h}px'`), errs: () => page.ev('window.__err.slice()'),
     hz: () => page.ev('window.__hz.slice()'), clearHz: () => page.ev('window.__hz.length = 0') };
 }
@@ -140,10 +144,13 @@ for (const G of GADGETS) for (const width of WIDTHS) {
   const twant = look.marks.map((m) => m.numeral); twant[step] = touchTo[2]; numbers[`${tag}_touch`] = { mid: tmid.marks[step].cls, midAt: [Math.round(tmid.marks[step].cx), Math.round(tmid.marks[step].cy)], want: [Math.round(tt.x), Math.round(tt.y)], after: tafter.marks.map((m) => m.numeral).join(' ') }; verdict[`${tag}_touchDrag_followsAndDrops`] = /drag/.test(tmid.marks[step].cls) && near({ x: tmid.marks[step].cx, y: tmid.marks[step].cy }, tt, 4) && tafter.marks.map((m) => m.numeral).join(' ') === twant.join(' ');
   // ---- keys: Tab reaches the marks; the arrow keys move a step; the focus ring shows; plus and minus by real clicks
   await g.probe(PICK(0, G.presets[0])); await g.probe(`(document.getElementById('key').focus(), 1)`); const order = ['key'];
-  for (let i = 0; i < 12; i++) { await g.key('Tab', 'Tab', 9); order.push((await g.probe(LOOK)).active); }
-  numbers[`${tag}_tab`] = order; const nm = (await g.probe(LOOK)).marks.length, expect = ['key', 'prog'].concat(G.typed ? ['own'] : [], ['play', 'less', 'more', 'major0', 'minor0'], Array.from({ length: nm }, (_, i) => `mark${i + 1}`));
+  const nm = (await g.probe(LOOK)).marks.length, expect = ['key', 'prog'].concat(G.typed ? ['own'] : [], ['play', 'less', 'more'], G.random ? ['random'] : [], ['major0', 'minor0'], Array.from({ length: nm }, (_, i) => `mark${i + 1}`));
+  // 1141: exactly as many Tabs as the page has stops after the key, so the focus never leaves the frame (12 fixed Tabs took the reorder gadget, which has one stop more, out of the page; the arrow check after it then lost its focus at a random width)
+  for (let i = 1; i < expect.length; i++) { await g.key('Tab', 'Tab', 9); order.push((await g.probe(LOOK)).active); }
+  numbers[`${tag}_tab`] = order;
   verdict[`${tag}_tabOrder_controlsThenTheWheelThenEveryMark`] = order.slice(0, expect.length).join(',') === expect.join(',');
-  await g.probe(PICK(0, G.presets[0])); await g.probe(`(document.querySelector('#marks .mark').focus(), 1)`); const k0 = (await g.probe(LOOK)); await g.key('ArrowRight', 'ArrowRight', 39); let kl = await g.probe(LOOK);
+  await g.probe(PICK(0, G.presets[0])); const settled = await g.focusIn('#marks .mark'); const k0 = (await g.probe(LOOK)); const f0 = await g.probe('document.hasFocus()'); await g.key('ArrowRight', 'ArrowRight', 39); let kl = await g.probe(LOOK);
+  numbers[`${tag}_arrow`] = { settledMs: settled, before: { active: k0.active, frameHasFocus: f0, numeral: k0.marks[0].numeral }, after: { active: kl.active, numeral: kl.marks[0].numeral, ring: kl.activeRing } };
   const first = k0.marks[0].numeral, order6 = ['IV', 'I', 'V', 'iii', 'vi', 'ii'], nextN = order6[(order6.indexOf(first) + 1) % 6];
   verdict[`${tag}_keys_rightArrowMovesTheStepToTheNextSeat`] = kl.marks[0].numeral === nextN && kl.active === 'mark1' && kl.activeRing >= 3; await g.key('ArrowLeft', 'ArrowLeft', 37); kl = await g.probe(LOOK); verdict[`${tag}_keys_leftArrowMovesItBack`] = kl.marks[0].numeral === first && kl.active === 'mark1';
   await g.press('#more'); let pm = await g.probe(LOOK); const grew = pm.marks.length === nm + 1; await g.press('#less'); pm = await g.probe(LOOK); verdict[`${tag}_plusAndMinusByClick`] = grew && pm.marks.length === nm;
