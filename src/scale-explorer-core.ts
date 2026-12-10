@@ -85,8 +85,8 @@ export interface ScaleShow { piano: boolean; staff: boolean; numbers: boolean; d
 /** What a guitar dot shows: the scale degree / the chord tone's number, or the note name. */
 export type GuitarLabels = 'degrees' | 'names';
 export type ExplorerMode = 'scale' | 'chord' | 'free' | 'triad';
-/** 2026-12-05-1109z: the tokens of the LIST form of `controls:` (mode: triad): each draws one labelled select. */
-export const CONTROL_PICKERS = ['tonic', 'scale', 'instrument', 'degree'] as const;
+/** 2026-12-05-1109z: the tokens of the LIST form of `controls:` (mode: triad): each draws one labelled select. 2026-12-10-1134: `play` (once, any position) draws two buttons, Play arpeggio and Play together, where it is written. */
+export const CONTROL_PICKERS = ['tonic', 'scale', 'instrument', 'degree', 'play'] as const;
 export type ControlPicker = (typeof CONTROL_PICKERS)[number];
 export interface ScaleExplorerOptions { tonic: string; scale: ScaleType; octave: number; show: ScaleShow; controls: boolean; mode: ExplorerMode; chord: ChordQuality; labels: GuitarLabels; tab: boolean; degree: number; title: string | null; caption: string | null;
   /** The list form of `controls:` (mode: triad only): the selects to draw, in the order written. Absent for `controls: yes` and `controls: no`; then `controls` reads false (no Play buttons, no chips). */
@@ -199,6 +199,7 @@ export function parseScaleExplorerSource(source: string): ScaleExplorerParse {
         const tokens = value.toLowerCase().split(',').map((t) => t.trim()).filter((t) => t !== '');
         const unknown = tokens.find((t) => !(CONTROL_PICKERS as readonly string[]).includes(t));
         if (tokens.length === 0 || unknown !== undefined) return bad(`controls must be yes, no, or a list of ${CONTROL_PICKERS.slice(0, -1).join(', ')} and ${CONTROL_PICKERS[CONTROL_PICKERS.length - 1]} (got "${value}"${unknown !== undefined ? `: "${unknown}" is not one of them` : ''}).`);
+        if (tokens.filter((t) => t === 'play').length > 1) return bad(`controls lists "play" once (it draws the two Play buttons in the row of the dropdowns), got it ${tokens.filter((t) => t === 'play').length} times in "${value}".`);   // 2026-12-10-1134
         out.pickers = [...new Set(tokens as ControlPicker[])];
         out.controls = false;
       }

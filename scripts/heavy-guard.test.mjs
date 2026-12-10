@@ -36,7 +36,7 @@ setTimeout(() => process.exit(0), 20000);
 };
 const pidsOf = (dir) => fs.readFileSync(path.join(dir, 'pids'), 'utf8').trim().split('\n').map(Number);
 
-test('REFUSES to start (exit 75, "memory pressure high, wait", the command never runs) on compressed memory over 8 GB, on used swap over 2 GB with a sign of pressure, or on a free percentage under 35', () => {
+test('REFUSES to start (exit 75, "memory pressure high, wait", the command never runs) on compressed memory over 6 GB, on used swap over 2 GB with a sign of pressure, or on a free percentage under 35', () => {
   const dir = mk();
   try {
     const marker = path.join(dir, 'ran');
@@ -48,7 +48,7 @@ test('REFUSES to start (exit 75, "memory pressure high, wait", the command never
     assert.ok(fs.existsSync(marker), 'the command ran'); fs.rmSync(marker);
     // 2026-11-26-1046 (deliberate): refused: the compressor over its start limit (flat swap or not), a low free percentage with flat swap, swap that grows
     const growing = path.join(dir, 'growing.tsv'); fs.writeFileSync(growing, sampleFile([[40, 1500], [20, 1900]], Date.now()));
-    for (const [mem, reason, extra = {}] of [[{ compressedMb: 9000, swapUsedMb: 0, freePct: 90 }, /compressed memory 9000 MB is over 8192 MB/], [{ compressedMb: 8300, swapUsedMb: 2300, freePct: 90 }, /compressed memory 8300 MB is over 8192 MB/], [{ compressedMb: 5000, swapUsedMb: 2300, freePct: 20 }, /swap used 2300 MB is over 2048 MB \(FORGE_HEAVY_SWAP_MB\), and the free percentage 20 % is under 35 %/], [{ compressedMb: 5000, swapUsedMb: 2300, freePct: 90 }, /swap used 2300 MB is over 2048 MB \(FORGE_HEAVY_SWAP_MB\), and it grew \+800 MB in \S+ s/, { FORGE_HEAVY_SAMPLE_LOG: growing, FORGE_HEAVY_SAMPLE_GAP_S: '0.4' }], [{ compressedMb: 100, swapUsedMb: 0, freePct: 20 }, /free percentage 20 % is under 35 %/]]) {
+    for (const [mem, reason, extra = {}] of [[{ compressedMb: 9000, swapUsedMb: 0, freePct: 90 }, /compressed memory 9000 MB is over 6144 MB/], [{ compressedMb: 8300, swapUsedMb: 2300, freePct: 90 }, /compressed memory 8300 MB is over 6144 MB/], [{ compressedMb: 5000, swapUsedMb: 2300, freePct: 20 }, /swap used 2300 MB is over 2048 MB \(FORGE_HEAVY_SWAP_MB\), and the free percentage 20 % is under 35 %/], [{ compressedMb: 5000, swapUsedMb: 2300, freePct: 90 }, /swap used 2300 MB is over 2048 MB \(FORGE_HEAVY_SWAP_MB\), and it grew \+800 MB in \S+ s/, { FORGE_HEAVY_SAMPLE_LOG: growing, FORGE_HEAVY_SAMPLE_GAP_S: '0.4' }], [{ compressedMb: 100, swapUsedMb: 0, freePct: 20 }, /free percentage 20 % is under 35 %/]]) {
       const r = sh(dir, cmd, { FORGE_HEAVY_FAKE_MEM: JSON.stringify(mem), ...extra });
       assert.equal(r.status, 75, r.err);
       assert.match(r.err, /memory pressure high, wait/);
@@ -198,7 +198,7 @@ test('--limits prints the limits in force (the defaults, and what the environmen
   try {
     const r = spawnSync('node', [path.resolve(import.meta.dirname, 'heavy-guard.mjs'), '--limits'], { encoding: 'utf8', env: envFor(dir, { FORGE_HEAVY_RSS_MB: '777', FORGE_HEAVY_SWAP_MB: '3000' }) });
     assert.equal(r.status, 0);
-    assert.match(r.stdout, /^rssMb 777$/m); assert.match(r.stdout, /^swapRefuseMb 3000$/m); assert.match(r.stdout, /^compressedRefuseMb 8192$/m); assert.match(r.stdout, /^compressedKillMb 10240$/m);
+    assert.match(r.stdout, /^rssMb 777$/m); assert.match(r.stdout, /^swapRefuseMb 3000$/m); assert.match(r.stdout, /^compressedRefuseMb 6144$/m); assert.match(r.stdout, /^compressedKillMb 10240$/m);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -227,16 +227,16 @@ test('1037 A: over, then under: one line per wait (the elapsed minutes counted f
   const f = fakes([OVER, OVER, OVER, UNDER]);
   const r = await startOrWait({ env: {}, what: 'job', waitMinutes: 20, intervalMs: 30000, ...f });
   assert.equal(r.refuse, false);
-  assert.deepEqual(f.lines, ['waiting for memory: compressor 8.4 GB, limit 8 GB, 0 of 20 minutes', 'waiting for memory: compressor 8.4 GB, limit 8 GB, 0.5 of 20 minutes', 'waiting for memory: compressor 8.4 GB, limit 8 GB, 1 of 20 minutes']);
+  assert.deepEqual(f.lines, ['waiting for memory: compressor 8.4 GB, limit 6 GB, 0 of 20 minutes', 'waiting for memory: compressor 8.4 GB, limit 6 GB, 0.5 of 20 minutes', 'waiting for memory: compressor 8.4 GB, limit 6 GB, 1 of 20 minutes']);
   assert.deepEqual(f.slept, [30000, 30000, 30000]);
-  assert.equal(r.limits.compressedRefuseMb, 8192, 'a limit is never lowered or raised by waiting');
+  assert.equal(r.limits.compressedRefuseMb, 6144, 'a limit is never lowered or raised by waiting');
 });
 
 test('1037 A: over for the whole wait: refuses as today (the same message, nothing started) after N minutes, having slept exactly N minutes in all', async () => {
   const f = fakes([OVER]);
   const r = await startOrWait({ env: {}, what: 'job', waitMinutes: 2, intervalMs: 30000, ...f });
   assert.equal(r.refuse, true);
-  assert.match(r.text, /heavy-guard: memory pressure high, wait \(job\): compressed memory 8602 MB is over 8192 MB \(FORGE_HEAVY_COMPRESSED_MB\)/);
+  assert.match(r.text, /heavy-guard: memory pressure high, wait \(job\): compressed memory 8602 MB is over 6144 MB \(FORGE_HEAVY_COMPRESSED_MB\)/);
   assert.match(r.text, /nothing was started/);
   assert.equal(f.slept.reduce((a, b) => a + b, 0), 2 * 60_000, 'it waited the whole N minutes and no more');
   assert.equal(f.lines.length, 4); assert.match(f.lines[3], /1\.5 of 2 minutes$/);
@@ -264,7 +264,7 @@ test('1037 A, the real script: --wait-minutes waits until the machine is fine an
     fs.writeFileSync(mem, JSON.stringify(BADM));
     const t0 = Date.now();
     const whole = sh(dir, ['--wait-minutes', '0.02', ...cmd], { FORGE_HEAVY_FAKE_MEM: mem, FORGE_HEAVY_WAIT_POLL_MS: '40' });
-    assert.equal(whole.status, 75, whole.err); assert.match(whole.err, /waiting for memory: compressor 8\.8 GB, limit 8 GB, \S+ of 0\.02 minutes/); assert.match(whole.err, /memory pressure high, wait/); assert.match(whole.err, /nothing was started/);
+    assert.equal(whole.status, 75, whole.err); assert.match(whole.err, /waiting for memory: compressor 8\.8 GB, limit 6 GB, \S+ of 0\.02 minutes/); assert.match(whole.err, /memory pressure high, wait/); assert.match(whole.err, /nothing was started/);
     assert.ok(Date.now() - t0 >= 1000, 'it did wait'); assert.ok(!fs.existsSync(marker));
     // no wait given: at once, no waiting line
     const none = sh(dir, cmd, { FORGE_HEAVY_FAKE_MEM: mem, FORGE_HEAVY_WAIT_POLL_MS: '40' });
@@ -277,7 +277,7 @@ test('1037 A, the real script: --wait-minutes waits until the machine is fine an
     return new Promise((resolve, reject) => {
       let err = ''; child.stderr.on('data', (d) => { err += d; });
       setTimeout(() => fs.writeFileSync(mem, FINE), 400);
-      child.on('close', (code) => { try { assert.equal(code, 0, err); assert.match(err, /waiting for memory: compressor 8\.8 GB, limit 8 GB, \S+ of 1 minutes/); assert.ok(fs.existsSync(marker), 'the command ran once the machine was fine'); assert.match(err, /heavy-guard: .*stops its whole tree/); resolve(); } catch (e) { reject(e); } finally { fs.rmSync(dir, { recursive: true, force: true }); } });
+      child.on('close', (code) => { try { assert.equal(code, 0, err); assert.match(err, /waiting for memory: compressor 8\.8 GB, limit 6 GB, \S+ of 1 minutes/); assert.ok(fs.existsSync(marker), 'the command ran once the machine was fine'); assert.match(err, /heavy-guard: .*stops its whole tree/); resolve(); } catch (e) { reject(e); } finally { fs.rmSync(dir, { recursive: true, force: true }); } });
     });
   } catch (e) { fs.rmSync(dir, { recursive: true, force: true }); throw e; }
 });
@@ -320,7 +320,7 @@ test('1042z (1): the 2026-11-25 case (swap 2279 MB flat, compressed 2426 MB, fre
 test('1042z (2): the 2026-11-20 freeze (compressed 10738 MB, free 42 %) is REFUSED at once, with no second reading, whatever the swap says', () => {
   for (const swapUsedMb of [null, 0, 2279]) {
     const r = look([{ compressedMb: 10738, swapUsedMb, freePct: 42 }]);
-    assert.equal(r.refuse, true); assert.match(r.text, /compressed memory 10738 MB is over 8192 MB \(FORGE_HEAVY_COMPRESSED_MB\)/);
+    assert.equal(r.refuse, true); assert.match(r.text, /compressed memory 10738 MB is over 6144 MB \(FORGE_HEAVY_COMPRESSED_MB\)/);
     assert.deepEqual([r.slept, r.reads, r.lines], [[], 1, []]);
   }
 });
@@ -341,7 +341,7 @@ test('1042z (3): swap 2300 MB climbing +600 MB in 60 s is REFUSED (from the log,
   assert.equal(look([{ ...QUIET, swapUsedMb: 2200 }, { ...QUIET, swapUsedMb: 2300 }], { env: { FORGE_HEAVY_SWAP_WINDOW_S: '20' } }).refuse, false, '256 MB per 20 s: 128 MB in 10 s');
 });
 
-// 2026-11-26-1046 (deliberate): until then 5000 MB (over half of the 8192 MB start limit) refused here with no second reading
+// 2026-11-26-1046 (deliberate): until then 5000 MB (over half of the 6144 MB start limit) refused here with no second reading
 test('1042z (4): swap 2300 MB flat with the compressor at 5000 MB STARTS and is printed as flat; at 8300 MB the compressor start limit REFUSES at once; growth or a low free percentage still refuse at 5000 MB', () => {
   const over = { ...QUIET, swapUsedMb: 2300, compressedMb: 5000 };
   const half = look([over]);
@@ -350,7 +350,7 @@ test('1042z (4): swap 2300 MB flat with the compressor at 5000 MB STARTS and is 
   assert.deepEqual(half.lines, ['heavy-guard: swap 2300 MB is over 2048 MB but flat (+0 MB in 10 s), compressed 5000 MB: starting']);
   const full = look([{ ...over, compressedMb: 8300 }]);
   assert.equal(full.refuse, true, 'the start limit');
-  assert.deepEqual(full.reasons, ['compressed memory 8300 MB is over 8192 MB (FORGE_HEAVY_COMPRESSED_MB)'], 'the flat swap is not a second reason');
+  assert.deepEqual(full.reasons, ['compressed memory 8300 MB is over 6144 MB (FORGE_HEAVY_COMPRESSED_MB)'], 'the flat swap is not a second reason');
   assert.deepEqual([full.slept, full.reads, full.lines], [[], 1, []]);
   const grows = look([{ ...over, swapUsedMb: 2200 }, over]);
   assert.equal(grows.refuse, true); assert.match(grows.text, /swap used 2300 MB is over 2048 MB \(FORGE_HEAVY_SWAP_MB\), and it grew \+100 MB in 10 s/);
@@ -400,7 +400,7 @@ test('1042z: swap-ins: over 200 pages/s between the two readings REFUSES; under 
 
 test('1042z: the SECOND reading is judged: a compressor that jumped over its limit during the gap refuses; swap that fell under the level starts with no line', () => {
   const jumped = look([QUIET, { ...QUIET, compressedMb: 9000 }]);
-  assert.equal(jumped.refuse, true); assert.match(jumped.text, /compressed memory 9000 MB is over 8192 MB/);
+  assert.equal(jumped.refuse, true); assert.match(jumped.text, /compressed memory 9000 MB is over 6144 MB/);
   const fell = look([QUIET, { ...QUIET, swapUsedMb: 1500 }]);
   assert.deepEqual([fell.refuse, fell.lines], [false, []]);
 });

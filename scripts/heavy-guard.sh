@@ -10,7 +10,7 @@
 # WHAT IT DOES
 #   1. takes the heavy lock ($TMPDIR/forge-heavy.lock, scripts/dev/heavy-lock.mjs: the SAME lock the matrix, the mutation runner and the real-Chrome helper use; a command started by a lock holder, FORGE_HEAVY_LOCK_HELD, does not wait for
 #      it) - one heavy thing at a time on this Mac;
-#   2. REFUSES to start (exit 75, "memory pressure high, wait", nothing was started) when ANY of these holds: the memory compressor holds more than 8192 MB, `memory_pressure` says the free percentage is under 35, or more than 2048 MB of
+#   2. REFUSES to start (exit 75, "memory pressure high, wait", nothing was started) when ANY of these holds: the memory compressor holds more than 6144 MB, `memory_pressure` says the free percentage is under 35, or more than 2048 MB of
 #      swap is used WITH a sign of pressure (see SWAP below: a swap level alone does not refuse). The refusal also lists what else is big ("also running: Google Chrome (59 processes, 5969 MB), wrangler/workerd [dev server] ..." every program or family over 500 MB): a REPORT, never a reason to refuse on
 #      its own. The free percentage is only one signal: on 2026-11-20 it said 42 % at the moment the compressor held 10.7 GB and the Mac froze, so the compressor and the swap are the gate;
 #   3. while the command runs, looks every 500 ms and kills the command's WHOLE process tree (its group and every descendant, frozen first so nothing forks on the way out) when the tree's total RSS passes 6144 MB, or the compressor
@@ -18,19 +18,19 @@
 #
 # SWAP (2026-11-26-1042z)   WHY: after about a day of refusals (2026-11-25 and 26) the level alone still refused a quiet machine on 11-26: 2279 MB used, flat, the compressor at 2.4 GB (macOS gives swap back late). NOW swap over 2048 MB refuses a start only when at least one holds:
 #      (a) it grew by more than 256 MB over 60 s (the latest figure minus the lowest one; a shorter history scales the 256 MB down, 10 s: 42 MB); (b) more than 200 pages/s are swapped back in (`Swapins:` of vm_stat; without the counter this
-#      sign is skipped and the start line says so); (c) the free percentage is under 35. When (c) holds, or the compressor is over its start limit (8192 MB, which refuses on its own), it refuses at once; otherwise it reads the machine twice, 10 s
+#      sign is skipped and the start line says so); (c) the free percentage is under 35. When (c) holds, or the compressor is over its start limit (6144 MB, which refuses on its own), it refuses at once; otherwise it reads the machine twice, 10 s
 #      apart. (2026-11-26-1046 dropped one sign, the compressor over HALF of its start limit: on 2026-11-25 it was over 4096 MB in every logged minute.) FORGE_HEAVY_SAMPLE_LOG=<file> (optional, no default) adds a longer history: the file of `scripts/dev/sample-memory.sh <file>`, used when it has 2 or more samples inside the window. With neither a log history nor a second swap figure
 #      the level refuses, as before, and says why. A start that passes over the level prints: `heavy-guard: swap 2279 MB is over 2048 MB but flat (+0 MB in 60 s), compressed 2426 MB: starting`. The STOP limits did not change: a start with
 #      flat swap above the 4096 MB stop limit is let in and then stopped at the first look (exit 76).
 #
 # WAITING (2026-11-24-1037)   `--wait-minutes N` (or FORGE_HEAVY_WAIT_MIN=N; the flag wins) turns the refusal of step 2 into a wait: every 30 s (FORGE_HEAVY_WAIT_POLL_MS, for tests) the machine is read again, one line per wait is printed,
-#      `waiting for memory: compressor 8.4 GB, limit 8 GB, 3 of 20 minutes`, and the command starts the moment every figure is under its limit. When N minutes pass it refuses exactly as before (exit 75, the same message). Default 0: refuse
+#      `waiting for memory: compressor 6.4 GB, limit 6 GB, 3 of 20 minutes`, and the command starts the moment every figure is under its limit. When N minutes pass it refuses exactly as before (exit 75, the same message). Default 0: refuse
 #      at once, as every caller always did. Waiting never lowers or raises a limit; the heavy lock is held while it waits (one heavy thing at a time). drain-matrix.sh passes 20 (FORGE_MATRIX_WAIT_MIN), the real-Chrome helper too (FORGE_MEASURE_WAIT_MIN).
 #      Every re-read applies the whole start rule, the SWAP one too; the 10 s between its two readings count as waiting.
 #
 # THE NUMBERS (defaults; the variable beside each one changes it; they live in scripts/heavy-mem-core.mjs DEFAULT_LIMITS, and scripts/heavy-guard.test.mjs fails if this header and that table disagree)
 #   tree cap                 6144 MB   FORGE_HEAVY_RSS_MB              (--rss-mb is a caller's default for ITS tree: the matrix 12288 via FORGE_MATRIX_RSS_MB, a mutation pass its memory budget; FORGE_HEAVY_RSS_MB, when set, wins)
-#   refuse: compressed       8192 MB   FORGE_HEAVY_COMPRESSED_MB
+#   refuse: compressed       6144 MB   FORGE_HEAVY_COMPRESSED_MB       (2026-12-10-1134: was 8192; only the START limit moved, the stop limits below are what they were)
 #   refuse: swap used        2048 MB   FORGE_HEAVY_SWAP_MB             (only with a sign of pressure, or with no history: see SWAP)
 #   refuse: swap growth      256 MB    FORGE_HEAVY_SWAP_GROW_MB        (a sign: more growth than this over the window)
 #   swap growth window       60 s      FORGE_HEAVY_SWAP_WINDOW_S

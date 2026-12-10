@@ -132,7 +132,7 @@ test('formatReport: the peak in MB, the five biggest at the peak, the tail verdi
 // ---- the guard's rules ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 test('the limits: the defaults, each overridden by its variable, a caller\'s tree cap below the user\'s FORGE_HEAVY_RSS_MB, junk ignored, a stop limit never under its refuse limit', () => {
   // 2026-11-26-1042z (deliberate): four numbers more (the signs that make a swap level refuse)
-  assert.deepEqual(limitsFromEnv({}), { rssMb: 6144, compressedRefuseMb: 8192, swapRefuseMb: 2048, freePctMin: 35, compressedKillMb: 10240, swapKillMb: 4096, pollMs: 500, sysEveryMs: 2000, alsoRunningMb: 500, swapGrowMb: 256, swapWindowS: 60, swapinPagesPerS: 200, sampleGapS: 10 });
+  assert.deepEqual(limitsFromEnv({}), { rssMb: 6144, compressedRefuseMb: 6144, swapRefuseMb: 2048, freePctMin: 35, compressedKillMb: 10240, swapKillMb: 4096, pollMs: 500, sysEveryMs: 2000, alsoRunningMb: 500, swapGrowMb: 256, swapWindowS: 60, swapinPagesPerS: 200, sampleGapS: 10 });   // 2026-12-10-1134 (deliberate, driver "[6] Accept"): the compressor START limit is 6144, was 8192; the STOP limits (10240, 4096) are exactly what they were
   assert.equal(limitsFromEnv({}, { rssMb: 12288 }).rssMb, 12288, 'a caller\'s own default for its tree');
   assert.equal(limitsFromEnv({ FORGE_HEAVY_RSS_MB: '150' }, { rssMb: 12288 }).rssMb, 150, 'the user\'s word wins');
   const all = limitsFromEnv({ FORGE_HEAVY_RSS_MB: '1', FORGE_HEAVY_COMPRESSED_MB: '2', FORGE_HEAVY_SWAP_MB: '3', FORGE_HEAVY_FREE_PCT: '4', FORGE_HEAVY_KILL_COMPRESSED_MB: '5', FORGE_HEAVY_KILL_SWAP_MB: '6', FORGE_HEAVY_POLL_MS: '7', FORGE_HEAVY_SYS_MS: '8', FORGE_HEAVY_ALSO_MB: '9', FORGE_HEAVY_SWAP_GROW_MB: '10', FORGE_HEAVY_SWAP_WINDOW_S: '11', FORGE_HEAVY_SWAPIN_PPS: '12', FORGE_HEAVY_SAMPLE_GAP_S: '0.5' });
@@ -144,14 +144,14 @@ test('the limits: the defaults, each overridden by its variable, a caller\'s tre
 });
 
 // 2026-11-26-1042z (deliberate): "swap over 2 GB alone refuses" now holds only WITHOUT a history of the swap (the call has none here); with a history that is flat it does not (the 1042z tests below)
-test('refusalReasons without a swap history: compressed over 8 GB, swap over 2 GB, free percentage under 35 - each alone refuses; an unknown figure never does; the free percentage alone is NOT what decides when the compressor says otherwise', () => {
+test('refusalReasons without a swap history: compressed over 6 GB, swap over 2 GB, free percentage under 35 - each alone refuses; an unknown figure never does; the free percentage alone is NOT what decides when the compressor says otherwise', () => {
   const lim = limitsFromEnv({});
   assert.deepEqual(refusalReasons({ compressedMb: 4000, swapUsedMb: 100, freePct: 72 }, lim), []);
-  assert.match(refusalReasons({ compressedMb: 9000, swapUsedMb: 0, freePct: 90 }, lim).join(), /compressed memory 9000 MB is over 8192 MB/);
+  assert.match(refusalReasons({ compressedMb: 9000, swapUsedMb: 0, freePct: 90 }, lim).join(), /compressed memory 9000 MB is over 6144 MB/);
   assert.match(refusalReasons({ compressedMb: 100, swapUsedMb: 2500, freePct: 90 }, lim).join(), /swap used 2500 MB is over 2048 MB/);
   assert.match(refusalReasons({ compressedMb: 100, swapUsedMb: 0, freePct: 34 }, lim).join(), /free percentage 34 % is under 35 %/);
   assert.deepEqual(refusalReasons({ compressedMb: 100, swapUsedMb: 0, freePct: 35 }, lim), [], '35 is not under 35');
-  assert.deepEqual(refusalReasons({ compressedMb: 8192, swapUsedMb: 2048, freePct: 35 }, lim), [], 'exactly on a limit is not over it');
+  assert.deepEqual(refusalReasons({ compressedMb: 6144, swapUsedMb: 2048, freePct: 35 }, lim), [], 'exactly on a limit is not over it');
   assert.equal(refusalReasons({ compressedMb: 10738, swapUsedMb: null, freePct: 42 }, lim).length, 1, 'the 2026-11-20 13:29 reading: free 42 % would have passed a free-percentage gate; the compressor refuses');
   assert.deepEqual(refusalReasons({ compressedMb: null, swapUsedMb: null, freePct: null }, lim), [], 'nothing known: nothing refused');
 });
@@ -281,21 +281,21 @@ test('1042z: refusalReasons with a history: a swap level refuses only with a sig
   const mem = { compressedMb: 2426, swapUsedMb: 2300, freePct: 81 };
   assert.deepEqual(refusalReasons(mem, lim, flat), []);
   assert.deepEqual(refusalReasons(mem, lim, { ...flat, growMb: 256, swapinsPerS: 200 }), [], 'exactly on the growth and swap-in limits');
-  assert.deepEqual(refusalReasons({ ...mem, compressedMb: 8192, freePct: 35 }, lim, flat), [], 'exactly the compressor start limit, exactly the free minimum');   // 2026-11-26-1046 (deliberate): was 4096, half of the limit
+  assert.deepEqual(refusalReasons({ ...mem, compressedMb: 6144, freePct: 35 }, lim, flat), [], 'exactly the compressor start limit, exactly the free minimum');   // 2026-11-26-1046 (deliberate): was 4096, half of the limit
   assert.deepEqual(refusalReasons(mem, lim, { ...flat, growMb: 257 }), ['swap used 2300 MB is over 2048 MB (FORGE_HEAVY_SWAP_MB), and it grew +257 MB in 60 s (more than +256 MB: FORGE_HEAVY_SWAP_GROW_MB per FORGE_HEAVY_SWAP_WINDOW_S)']);
   assert.deepEqual(refusalReasons(mem, lim, { ...flat, swapinsPerS: 200.2 }), ['swap used 2300 MB is over 2048 MB (FORGE_HEAVY_SWAP_MB), and swap-ins run at 201 pages/s (more than 200: FORGE_HEAVY_SWAPIN_PPS)']);
-  // 2026-11-26-1046 (deliberate): flat swap with the compressor at 5000 MB starts (until then it refused: over 4096 MB, half of the limit); at 8300 MB the compressor START limit refuses, and only it
-  const full = 'compressed memory 8300 MB is over 8192 MB (FORGE_HEAVY_COMPRESSED_MB)';
+  // 2026-11-26-1046 (deliberate): flat swap with the compressor at 5000 MB starts (until then it refused: over 4096 MB, half of the limit); at 6300 MB the compressor START limit (6144 since 2026-12-10-1134, was 8192) refuses, and only it
+  const full = 'compressed memory 6300 MB is over 6144 MB (FORGE_HEAVY_COMPRESSED_MB)';
   assert.deepEqual(refusalReasons({ ...mem, compressedMb: 5000 }, lim, flat), []);
-  assert.deepEqual(refusalReasons({ ...mem, compressedMb: 8300 }, lim, flat), [full]);
-  assert.deepEqual(refusalReasons({ ...mem, compressedMb: 8300 }, lim), [full], 'refused at once, the swap never looked at twice: its level is not listed');
+  assert.deepEqual(refusalReasons({ ...mem, compressedMb: 6300 }, lim, flat), [full]);
+  assert.deepEqual(refusalReasons({ ...mem, compressedMb: 6300 }, lim), [full], 'refused at once, the swap never looked at twice: its level is not listed');
   assert.deepEqual(refusalReasons({ ...mem, compressedMb: 5000, freePct: 20 }, lim, flat), ['swap used 2300 MB is over 2048 MB (FORGE_HEAVY_SWAP_MB), and the free percentage 20 % is under 35 %', 'memory_pressure free percentage 20 % is under 35 % (FORGE_HEAVY_FREE_PCT)']);
   assert.deepEqual(refusalReasons({ ...mem, compressedMb: 5000 }, lim, { ...flat, growMb: 600 }), ['swap used 2300 MB is over 2048 MB (FORGE_HEAVY_SWAP_MB), and it grew +600 MB in 60 s (more than +256 MB: FORGE_HEAVY_SWAP_GROW_MB per FORGE_HEAVY_SWAP_WINDOW_S)']);
   assert.deepEqual(refusalReasons({ ...mem, freePct: 34 }, lim, flat), ['swap used 2300 MB is over 2048 MB (FORGE_HEAVY_SWAP_MB), and the free percentage 34 % is under 35 %', 'memory_pressure free percentage 34 % is under 35 % (FORGE_HEAVY_FREE_PCT)']);
   // the compressor limit IN FORCE
-  assert.deepEqual(refusalReasons({ ...mem, compressedMb: 8300 }, limitsFromEnv({ FORGE_HEAVY_COMPRESSED_MB: '9000' }), flat), []);
+  assert.deepEqual(refusalReasons({ ...mem, compressedMb: 6300 }, limitsFromEnv({ FORGE_HEAVY_COMPRESSED_MB: '9000' }), flat), []);
   // a second reading is wanted only when the first one settles nothing
-  assert.deepEqual([5000, 8192, 8300].map((compressedMb) => core.swapNeedsHistory({ ...mem, compressedMb }, lim)), [true, true, false]);
+  assert.deepEqual([5000, 6144, 6300].map((compressedMb) => core.swapNeedsHistory({ ...mem, compressedMb }, lim)), [true, true, false]);
   assert.equal(core.swapNeedsHistory({ ...mem, freePct: 34 }, lim), false);
   // two signs, both named (2026-11-26-1046 (deliberate): growth with swap-ins; was growth with the compressor over half)
   assert.match(refusalReasons(mem, lim, { ...flat, growMb: 600, swapinsPerS: 300 }).join(), /it grew \+600 MB in 60 s .*, and swap-ins run at 300 pages\/s/);
@@ -307,7 +307,7 @@ test('1042z (8): every KILL limit is what it was: tree 6144, compressor 10240, s
   for (const env of [{}, { FORGE_HEAVY_SWAP_GROW_MB: '9999', FORGE_HEAVY_SWAP_WINDOW_S: '1', FORGE_HEAVY_SWAPIN_PPS: '999999', FORGE_HEAVY_SAMPLE_GAP_S: '1' }, { FORGE_HEAVY_SWAP_MB: '3072' }]) {
     const lim = limitsFromEnv(env);
     assert.deepEqual([lim.rssMb, lim.compressedKillMb, lim.swapKillMb], [6144, 10240, 4096], JSON.stringify(env));
-    assert.deepEqual([lim.compressedRefuseMb, lim.freePctMin], [8192, 35]);
+    assert.deepEqual([lim.compressedRefuseMb, lim.freePctMin], [6144, 35]);
     assert.equal(stopReason({ treeMb: 6144, mem: { compressedMb: 10240, swapUsedMb: 4096 } }, lim), null);
     assert.match(stopReason({ treeMb: 6145, mem: {} }, lim), /over the 6144 MB cap/);
     assert.match(stopReason({ treeMb: 1, mem: { compressedMb: 10241 } }, lim), /over 10240 MB/);

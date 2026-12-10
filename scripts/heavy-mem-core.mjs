@@ -9,7 +9,7 @@ import { parsePs, parseSwapUsage, parseMemoryPressure, parseVmStat } from './dev
 
 export const DEFAULT_LIMITS = Object.freeze({
   rssMb: 6144,                // FORGE_HEAVY_RSS_MB            stop the run when its whole process tree holds more than this (6 GB)
-  compressedRefuseMb: 8192,   // FORGE_HEAVY_COMPRESSED_MB     do not START while the memory compressor holds more than this (8 GB)
+  compressedRefuseMb: 6144,   // FORGE_HEAVY_COMPRESSED_MB     do not START while the memory compressor holds more than this (6 GB; 2026-12-10-1134, driver "[6] Accept": was 8192; the STOP limits below did not change)
   swapRefuseMb: 2048,         // FORGE_HEAVY_SWAP_MB           more swap than this (2 GB) refuses a START only with a sign of pressure (2026-11-26-1042z, swapCauses below) or when nothing says whether it is growing
   freePctMin: 35,             // FORGE_HEAVY_FREE_PCT          do not START while `memory_pressure` says the free percentage is under this (one extra signal, never the only one)
   compressedKillMb: 10240,    // FORGE_HEAVY_KILL_COMPRESSED_MB stop the run when the compressor passes this (10 GB: the freeze of 2026-11-20 happened at 10.7 to 11.2 GB, so a limit of 12 GB would never have fired)

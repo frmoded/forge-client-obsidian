@@ -42,6 +42,9 @@ const PLAYS: readonly { mode: PlayMode | 'scale'; label: string }[] = [
   { mode: 'scale', label: 'Play scale' },
 ];
 
+/** 2026-12-10-1134: the buttons of the list form's `play` token, in the order drawn. */
+const LIST_PLAYS = ['arpeggio', 'together'] as const;
+
 /** 2026-12-05-1109z: the words of the list form's selects. */
 const INSTRUMENT_WORDS: Readonly<Record<'piano' | Instrument, string>> = { piano: 'Piano', guitar: 'Guitar', mandolin: 'Mandolin', lute: 'Lute' };
 
@@ -111,7 +114,7 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
     root.appendChild(bar);
     fillTonics();
   } else if (pickers) {
-    // 2026-12-05-1109z: the LIST form of `controls:`: one labelled native select per token, in the order written; silent (no Play buttons) and without chips. The key's two selects are the ones above (tonic, scale type), the labels in plain words.
+    // 2026-12-05-1109z: the LIST form of `controls:`: one labelled native select per token, in the order written; silent (no Play buttons) and without chips, UNLESS the block writes the token `play` (1134: two buttons in this row). The key's two selects are the ones above (tonic, scale type), the labels in plain words.
     const bar = h('div', 'forge-scale-controls forge-triad-pickers');
     const field = (text: string, select: HTMLSelectElement, name: string, key: string): void => {
       const l = h('label', `forge-scale-field forge-triad-field-${key}`, `${text} `);   // 2026-12-09-1129z: a class per field, the width each takes in the row (styles.css)
@@ -132,6 +135,17 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
         sel.value = String(degree);
         degreeSelect = sel;
         field('Scale degree', sel, 'Scale degree', 'degree');
+      } else if (token === 'play') {
+        // 2026-12-10-1134: the chip form's own two buttons (class forge-scale-play, the same onPlayPressed / playEvents / deps.sound path), drawn in this row where the token is written: Play arpeggio, then Play together (not the scale).
+        for (const mode of LIST_PLAYS) {
+          const b = h('button', 'forge-scale-play', PLAYS.find((p) => p.mode === mode)!.label);
+          b.type = 'button';
+          b.setAttribute('data-mode', mode);
+          b.setAttribute('aria-pressed', 'false');
+          b.addEventListener('click', () => { onPlayPressed(mode); });
+          playButtons.set(mode, b);
+          bar.appendChild(b);
+        }
       } else if (shown.length > 1) {          // a block that lists one instrument draws no instrument select
         const sel = h('select', 'forge-triad-instrument');
         for (const i of shown) { const o = h('option', undefined, INSTRUMENT_WORDS[i]); o.value = i; sel.appendChild(o); }

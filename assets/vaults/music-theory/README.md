@@ -7,7 +7,7 @@ A Forge vault for composing music with music21 in your Obsidian-based snippet wo
 
 ## What's inside
 
-Two halves. The **theory** half is prose-and-practice: what a note, an interval, a scale, a chord, a rhythm, a melody, a texture, a piece of counterpoint or jazz or twentieth-century harmony actually is, each concept note explained so you build or hear it yourself rather than just read about it — a note that doesn't make you press Run at least once has skipped the point. The **composition** half is a library of action and data snippets — currently centered on **Slow Burn**, a fully-worked 12-bar blues in `slow_burn/`, plus a percussion section in `percussion/` (with percussion primitives imported cross-vault from `music-core/percussion_lab/`). Graded practice for the theory concepts and general widget demos both live together in `exercises/`. Each snippet is a Forge action that returns a `music21.stream.Score` (or a list of pitches, for the scale helpers); the plugin renders the result via Verovio in the Forge panel.
+Two halves. The **theory** half is prose-and-practice: what a note, an interval, a scale, a chord, a rhythm, a melody, a texture, a piece of counterpoint or jazz or twentieth-century harmony actually is, each concept note explained so you build or hear it yourself rather than just read about it — a note that doesn't make you play or build something at least once has skipped the point. The **composition** half is a library of action and data snippets — currently centered on **Slow Burn**, a fully-worked 12-bar blues in `slow_burn/`, plus a percussion section in `percussion/` (with percussion primitives imported cross-vault from `music-core/percussion_lab/`). Graded practice for the theory concepts and general widget demos both live together in `exercises/`. Each snippet is a Forge action that returns a `music21.stream.Score` (or a list of pitches, for the scale helpers); the plugin renders the result via Verovio in the Forge panel.
 
 Concept navigation, if you're starting from theory:
 
@@ -16,8 +16,13 @@ Concept navigation, if you're starting from theory:
 - [[intervals]] — the distance between two pitches: numeric size plus quality.
 - [[rhythm]] — how music organizes time: meter, note values, tuplets.
 - [[scales]] — scales as ordered pitch sequences built from interval patterns; hear one, then build one yourself.
+- [[Circle of fifths]] — the twelve keys on one wheel: build it, use it, and where it came from.
+- [[Triads]] — three stacked notes make a chord: build one from a scale, the four kinds, and the seven triads of a key.
+- [[Chord progressions]] — chords in a row: what a progression is, the three jobs a chord can do, how one ends, and walking the wheel.
+- [[Tuning]] — why twelve pure fifths never close, and the four systems that hide the gap.
+- [[Music instruments]] — how strings and keys turn pitch into something you can touch.
 - [[melody]] — chord tones vs. decoration, motives, phrases.
-- [[chord]] — chords built by stacking thirds: triads, seventh chords, inversions, voicings, chord symbols and Roman numerals, and how chords function together in progressions and cadences.
+- [[chord]] — legacy reference, being replaced chapter by chapter: [[Triads]] and [[Chord progressions]] already cover triads and progressions. Seventh chords, inversions, voicings, slash chords and symbols are still only here.
 - [[voice leading]] — how individual voices move from one chord to the next, and figured bass.
 - [[form]] — phrases combining into sections, and the large-scale forms built from them.
 - [[texture]] — how a chord's notes spread across time and register in actual accompaniment.
@@ -40,8 +45,13 @@ music-theory/
 ├── intervals/          # concept: interval size and quality
 ├── rhythm/             # concept: meter, note values, tuplets
 ├── scales/             # concept: scales, interval patterns
+├── circle_of_fifths/    # chapter: the wheel of keys, with widgets
+├── triads/              # chapter: building triads, the four kinds, triads in a key
+├── chord_progressions/  # chapter: what a progression is, jobs, endings, the wheel
+├── tuning/              # concept: tuning systems and temperaments
+├── music_instruments/   # the instruments behind the notes
 ├── melody/             # concept: non-chord tones, motives, phrases
-├── chord/              # concept: chords (construction, notation, function)
+├── chord/              # legacy: chords (construction, notation, function), replaced chapter by chapter
 ├── voice_leading/       # concept: voice motion, figured bass
 ├── form/                # concept: phrase relationships, sectional forms
 ├── texture/             # concept: accompanimental textures
@@ -50,6 +60,8 @@ music-theory/
 ├── jazz/                # concept: jazz harmony and improvisation vocabulary
 ├── modern/              # concept: 20th-century post-tonal practice
 ├── exercises/          # graded theory practice + general widget demos (see [[exercises/Exercises]])
+├── glossary/            # every defined term, linked to its definition
+├── rhythm_data/         # rhythm patterns as data snippets
 ├── percussion/         # percussion notation + fully-worked percussion pieces
 └── slow_burn/
     ├── twelve_bar_blues_progression.md  # I IV I I IV IV I I V IV I V (data)

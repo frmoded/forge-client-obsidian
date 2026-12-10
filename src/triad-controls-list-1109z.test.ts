@@ -33,13 +33,14 @@ test('1109z parse: a list form has no Play buttons and no chips (controls reads 
   const o = ok('mode: triad\ncontrols: tonic');
   assert.equal(o.controls, false);
 });
+// 2026-12-10-1134 (deliberate): the options named in these two sentences now end "... degree and play" (the list is built from CONTROL_PICKERS, which gained `play`); the sentences' style is unchanged.
 test('1109z parse: an unknown token is refused with the options named', () => {
-  assert.equal(msg('mode: triad\ncontrols: tonic, volume'), 'controls must be yes, no, or a list of tonic, scale, instrument and degree (got "tonic, volume": "volume" is not one of them).');
+  assert.equal(msg('mode: triad\ncontrols: tonic, volume'), 'controls must be yes, no, or a list of tonic, scale, instrument, degree and play (got "tonic, volume": "volume" is not one of them).');
   assert.match(msg('mode: triad\ncontrols: yes, tonic'), /"yes" is not one of them/);
-  assert.match(msg('mode: triad\ncontrols: ,'), /^controls must be yes, no, or a list of tonic, scale, instrument and degree/);
+  assert.match(msg('mode: triad\ncontrols: ,'), /^controls must be yes, no, or a list of tonic, scale, instrument, degree and play/);
 });
 test('1109z parse: a list needs mode: triad, said in one sentence', () => {
-  assert.equal(msg('controls: tonic'), '"controls" with a list of tonic, scale, instrument and degree is for mode: triad; the other modes take controls: yes or no.');
+  assert.equal(msg('controls: tonic'), '"controls" with a list of tonic, scale, instrument, degree and play is for mode: triad; the other modes take controls: yes or no.');
   assert.match(msg('mode: chord\ncontrols: scale'), /is for mode: triad/);
 });
 test('1109z parse: instrument needs an instrument in show (piano, guitar, mandolin or lute)', () => {

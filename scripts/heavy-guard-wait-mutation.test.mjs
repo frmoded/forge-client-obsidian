@@ -43,7 +43,7 @@ test('1037 mutation: a wait that is not a whole number of looks ends EXACTLY at 
   const r = await startOrWait({ env: {}, what: 'job', waitMinutes: 0.75, intervalMs: 30_000, ...f });
   assert.equal(r.refuse, true);
   assert.deepEqual(f.slept, [30_000, 15_000]);
-  assert.deepEqual(f.lines, ['waiting for memory: compressor 8.4 GB, limit 8 GB, 0 of 0.75 minutes', 'waiting for memory: compressor 8.4 GB, limit 8 GB, 0.5 of 0.75 minutes']);
+  assert.deepEqual(f.lines, ['waiting for memory: compressor 8.4 GB, limit 6 GB, 0 of 0.75 minutes', 'waiting for memory: compressor 8.4 GB, limit 6 GB, 0.5 of 0.75 minutes']);   // 2026-12-10-1134 (deliberate): the default start limit is 6 GB now (was 8 GB)
 });
 
 test('1037 mutation: the wait ENDS (survivor 3, the one that timed out): over for the whole wait, the loop stops after N minutes with the refusal; a sleep that throws after 100 looks turns a loop that never ends into a failure here, not a hang', async () => {
@@ -80,7 +80,7 @@ test('1037 mutation, the real CLI: on a fine machine `--wait-minutes 0.5` runs t
 
 test('1037 mutation, the real CLI: FORGE_HEAVY_WAIT_MIN alone waits (a short wait, bad machine the whole time) and refuses 75 at the end', () => {
   const r = run(['--what', 'probe', '--', process.execPath, '-e', '0'], OVER, { FORGE_HEAVY_WAIT_MIN: '0.01', FORGE_HEAVY_WAIT_POLL_MS: '100' });
-  assert.equal(r.status, 75, r.err); assert.match(r.err, /waiting for memory: compressor 8\.4 GB, limit 8 GB, \S+ of 0\.01 minutes/); assert.match(r.err, /memory pressure high, wait \(probe\)/);
+  assert.equal(r.status, 75, r.err); assert.match(r.err, /waiting for memory: compressor 8\.4 GB, limit 6 GB, \S+ of 0\.01 minutes/); assert.match(r.err, /memory pressure high, wait \(probe\)/);
 });
 
 // ---- main()'s own checks of the flag and the usage (heavy-guard.sh never lets these reach it) ---------------------------------------------------------------------------------------------------------------

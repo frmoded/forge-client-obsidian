@@ -3,6 +3,8 @@ description: "Twenty-five centuries of fifths: Pythagoras, ancient Chinese tuner
 ---
 Stack fifths and you walk through all twelve notes. Draw that walk and you get a wheel. The catch: twelve pure fifths overshoot seven octaves, so the circle never truly closes. The whole story below is people dealing with that gap.
 
+![[circle_of_fifths/resources/images/diletsky_circle.jpg|Nikolay Diletsky's circle of fifths, from the Idea grammatikii musikiyskoy, Moscow, 1679|300]] ![[circle_of_fifths/resources/images/coltrane_circle.jpg|Coltrane's hand-drawn version of the circle of fifths: two rings of note names, some boxed or circled, lines through the middle, small numbers in the margin|300]]
+
 ```html-embed
 circle_of_fifths/resources/html/circle_history_timeline.html
 181
@@ -25,11 +27,7 @@ Guido taught singing in six-note hexachords, built on C, F and G. Find those on 
 Theorists such as Francisco de Salinas and Marin Mersenne drew circles to show intervals and tuning systems. Mostly the notes went round in order, not in fifths. The shape was there. The idea wasn't, yet.
 
 ## 1679 · Diletsky
-Nikolay Diletsky wrote the Idea grammatikii musikiyskoy (Moscow, 1679), a grammar of musical composition, and drew in it what is usually called the first known circle of fifths. No mysticism here: a practical diagram for singers and composers who needed to transpose.
-
-![[circle_of_fifths/resources/images/diletsky_circle.jpg|Nikolay Diletsky's circle of fifths, from the Idea grammatikii musikiyskoy, Moscow, 1679|480]]
-
-Diletsky's circle of fifths in the Idea grammatikii musikiyskoy (Moscow, 1679). Image: Wikimedia Commons, public domain.
+Nikolay Diletsky wrote the Idea grammatikii musikiyskoy (Moscow, 1679), a grammar of musical composition, and drew in it what is usually called the first known circle of fifths. No mysticism here: a practical diagram for singers and composers who needed to transpose. His circle is the left picture at the top of this page.
 
 ## 1713 to 1739 · Mattheson
 
@@ -48,11 +46,7 @@ Well temperaments shaved some of the fifths so the keys could live together. Bac
 Euler drew a lattice of fifths and thirds in 1739, the Tonnetz. Hugo Riemann turned it into a theory: a grid where fifth-based root motion meets third-based chromaticism. The wheel grew a second dimension.
 
 ## 20th century · Coltrane's wheel
-John Coltrane drew his own version of the circle of fifths, by hand. It's widely reproduced, and people call it the Coltrane circle. Here it is.
-
-![[circle_of_fifths/resources/images/coltrane_circle.jpg|Coltrane's hand-drawn version of the circle of fifths: two rings of note names, some boxed or circled, lines through the middle, small numbers in the margin|300]]
-
-This is the drawing as it circulates, with the American Jazz Music Society's mark in the corner.
+John Coltrane drew his own version of the circle of fifths, by hand. It's widely reproduced, and people call it the Coltrane circle. It is the right picture at the top of this page.
 
 What you'll see: the twelve note names set around a ring. A second ring inside it. Some notes boxed or circled. Lines running through the middle. Small numbers, 1 to 5, in the margin. Nobody should pretend to give the one true reading of what he meant, and I won't. What I can tell you is why a player would draw the wheel this way. It's full of patterns, and they're exact.
 

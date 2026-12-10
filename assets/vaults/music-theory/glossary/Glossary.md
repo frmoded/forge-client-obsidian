@@ -20,6 +20,7 @@ Every term defined so far, each linked to the paragraph that defines it; Interva
 - [[triads in a key#^def-primary-chords|primary chords]] — I, IV and V: together they cover the scale
 - [[triads in a key#^def-roman-numeral|Roman numeral]] — a chord's place in the key: number plus mark
 - [[building a triad#^def-root|root]] — the 1st note of a triad, which names it
+- [[building a triad#^def-scale-degree|scale degree]] — a note's place in the scale, counted from where you start
 - [[building a triad#^def-third|third]] — the 3rd note of a triad; it sets the mood
 - [[building a triad#^def-triad|triad]] — three notes: a scale's 1st, 3rd and 5th
 

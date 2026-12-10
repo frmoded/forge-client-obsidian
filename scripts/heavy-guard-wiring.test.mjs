@@ -50,7 +50,7 @@ test('the mutation runner REFUSES to start on a bad machine (exit 75, "memory pr
     const mem = writeMem(root, BAD);
     const refused = spawnSync(process.execPath, [MUTATE, '--root', proj, '--hand', hand, '--jobs', '1', '--timeout', '60'], { encoding: 'utf8', timeout: 120_000, env: envFor(root, mem, { TMPDIR: root }) });
     assert.equal(refused.status, 75, refused.stdout + refused.stderr);
-    assert.match(refused.stderr, /memory pressure high, wait \(mutation pass\): compressed memory 11000 MB is over 8192 MB/);
+    assert.match(refused.stderr, /memory pressure high, wait \(mutation pass\): compressed memory 11000 MB is over 6144 MB/);
     assert.ok(!fs.readdirSync(root).some((n) => /^forge-mutate-(?!cache)/.test(n)), 'no scratch directory was made');
     const mem2 = writeMem(root, FINE);
     const ok = spawnSync(process.execPath, [MUTATE, '--root', proj, '--hand', hand, '--jobs', '1', '--timeout', '60'], { encoding: 'utf8', timeout: 120_000, env: envFor(root, mem2, { TMPDIR: root }) });
@@ -173,7 +173,7 @@ test('1037 A: the matrix waits for memory (a fake bad machine, FORGE_MATRIX_WAIT
     const base = envFor(dir, writeMem(dir, BAD), { PROJECTS: path.join(dir, 'projects'), TMPDIR: dir, FORGE_POWER_GUARD: 'off', FORGE_CAFFEINATE: 'off', FORGE_MATRIX_SELF_COPY: 'off', FORGE_MATRIX_WAIT_MIN: '0.02', FORGE_HEAVY_WAIT_POLL_MS: '40' });
     const r = spawnSync('bash', [path.join(scripts, 'drain-matrix.sh'), '--no-forge'], { encoding: 'utf8', timeout: 60_000, env: base });
     assert.equal(r.status, 75, r.stdout + r.stderr);
-    assert.match(r.stderr, /waiting for memory: compressor 10\.7 GB, limit 8 GB, \S+ of 0\.02 minutes/);
+    assert.match(r.stderr, /waiting for memory: compressor 10\.7 GB, limit 6 GB, \S+ of 0\.02 minutes/);
     assert.match(r.stderr, /memory pressure high, wait \(drain-matrix\)/);
     assert.ok(!fs.readdirSync(dir).some((n) => n.startsWith('drain-matrix.')), 'no worktree directory was made');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
@@ -195,7 +195,7 @@ test('1037 A: cdp.mjs openPage waits for memory (the measure scripts: 20 minutes
     assert.ok(!fs.existsSync(path.join(dir, 'chrome.pid')), 'Chrome waits while the machine is bad');
     writeMem(dir, FINE);
     assert.ok(await until(() => fs.existsSync(path.join(dir, 'chrome.pid'))), `the Chrome stand-in started once the machine was fine: ${o.err}`);
-    assert.match(o.err, /waiting for memory: compressor 10\.7 GB, limit 8 GB, \S+ of 1 minutes/);
+    assert.match(o.err, /waiting for memory: compressor 10\.7 GB, limit 6 GB, \S+ of 1 minutes/);
     const chromePid = Number(fs.readFileSync(path.join(dir, 'chrome.pid'), 'utf8'));
     child.kill('SIGKILL');
     try { process.kill(chromePid, 'SIGKILL'); } catch { /* gone */ }
