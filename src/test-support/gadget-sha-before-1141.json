@@ -1,0 +1,20 @@
+{
+ "chord_progressions/resources/html/progression_cadences_on_the_wheel.html": "900af58875e619cc931d72bec0ff15f82724b1be0bf26ab02f2909c0fbc62044",
+ "chord_progressions/resources/html/progression_free_on_the_wheel.html": "7798915042a1176f5c34b28804cd20c17f24297430b834a2b846e0ee4c2c4937",
+ "chord_progressions/resources/html/progression_jobs_on_the_wheel.html": "088458a9b05c4510b4a6d2e26b0a415e22e2e22fa7465e0612f0203b96bb7ec6",
+ "chord_progressions/resources/html/progression_on_the_wheel.html": "f2a2112122ed20144ea55fd157c251d81c419bda2c159a12d9285e6037bda91e",
+ "chord_progressions/resources/html/progression_play_and_reorder.html": "57d78e47f4c712c11f8343057e5647d584278f1b61ab6c9b2b4b1bc4c1f589a1",
+ "circle_of_fifths/resources/html/circle_exercise_hear_distance.html": "c4c2a9b5a1d3806b2980d31e897aba6481637c1a30c67313b6e0e3ea215ef3f5",
+ "circle_of_fifths/resources/html/circle_exercise_inner_ring.html": "2d1dc9bf72dd918d2254daf7fc361bfaa4910dd33de2d0b6ddb1de28cb4230f0",
+ "circle_of_fifths/resources/html/circle_exercise_key_to_signature.html": "198be6aa4dfa68fcc028ffb452c695d87ef5541f62cfe65326987e53cf0fcb24",
+ "circle_of_fifths/resources/html/circle_exercise_neighbours.html": "8f43c268eaecb5d3b7e17d3e780176114ce4a1cbdf21049efa6c133e2b561192",
+ "circle_of_fifths/resources/html/circle_exercise_outer_ring.html": "2540757906e29be937e997edc29ab70cbca6b950c06ba31943be0bac38396e13",
+ "circle_of_fifths/resources/html/circle_exercise_signature_counts.html": "1c08193ce9313d7f8fae59ddb526030c2d619b9774300c069c0e2b19fa1be87e",
+ "circle_of_fifths/resources/html/circle_exercise_signature_to_key.html": "7ec78dcd527d78a5faaaa169ed2ddeae57fc428c4a4f183cea33149a5e98a097",
+ "circle_of_fifths/resources/html/circle_history_timeline.html": "aeac064c415ccd601e2e63a1f8a39d90bf3852e8d51b47b4c68222ba3e46a081",
+ "circle_of_fifths/resources/html/circle_of_fifths.html": "828233fe210da9632d507309a42d71a6b5c8a3d9237fa5187cd656c7b7dc9620",
+ "circle_of_fifths/resources/html/circle_of_fifths_with_diminished.html": "e03c4e5a5424ae59271cd898a55309bfa62cd630b83d29fd9fbac1abb0570480",
+ "triads/resources/html/triad_build_a_triad.html": "356715ee1ce5081073c4db6bd43a48a82e21c76be2199323b295008adfca661c",
+ "triads/resources/html/triad_build_the_triads_of_a_key.html": "8071f5c733d612e129fb9034390c87cc97270c6d1a884e6829991d287c1a2805",
+ "triads/resources/html/triad_ear_name_the_triad.html": "59eaed4ff3eb22c6952d5cb2b987675e5cbd8f05cb54bdfac62b35652c42640c"
+}

@@ -419,8 +419,8 @@ const LOOK = `(function () {
     var ink = rgb(tag === 'text' ? s.fill : s.color), back = tag === 'text' && e.closest('.seg') ? rgb(getComputedStyle(e.closest('.seg').querySelector('path')).fill) : behind(e);
     if (ink && back) { var a = lum(ink), b = lum(back), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); if (ratio < 3) faint.push(who + ' ' + ratio.toFixed(1)); }
   });
-  var wrap = document.querySelector('.wrap').getBoundingClientRect(), cap = document.querySelector('.fig-cap').getBoundingClientRect(), W = document.documentElement.clientWidth;
-  return { page: lum(rgb(getComputedStyle(document.body).backgroundColor) || [255, 255, 255]), light: light.slice(0, 6), faint: faint.slice(0, 6), left: Math.round(wrap.left), right: Math.round(W - wrap.right), wide: Math.round(wrap.width), capLeft: Math.round(cap.left) };
+  var wrap = document.querySelector('.wrap').getBoundingClientRect(), cap = document.querySelector('.fig-cap'), W = document.documentElement.clientWidth;
+  return { page: lum(rgb(getComputedStyle(document.body).backgroundColor) || [255, 255, 255]), light: light.slice(0, 6), faint: faint.slice(0, 6), left: Math.round(wrap.left), right: Math.round(W - wrap.right), wide: Math.round(wrap.width), capLeft: cap ? Math.round(cap.getBoundingClientRect().left) : null };   // 2026-12-10-1141: no baked caption since 1132 (the page draws it under the frame), so .fig-cap is optional; the probe threw on every file before
 })()`;
 if (!only || only.split(',').some((o) => '1078'.includes(o) && o === '1078')) {
   const heights1078 = {};
@@ -435,7 +435,7 @@ if (!only || only.split(',').some((o) => '1078'.includes(o) && o === '1078')) {
     verdict[`${tag}_darkPageAndNoLightBlock`] = d.page < 0.05 && d.light.length === 0; if (d.light.length) numbers[`${tag}_lightBlocks`] = d.light;
     verdict[`${tag}_darkWordsReadable`] = d.faint.length === 0; if (d.faint.length) numbers[`${tag}_faint`] = d.faint;
     verdict[`${tag}_lightStaysLight`] = l.page > 0.9;
-    verdict[`${tag}_offTheEdgesCentredAtMost460`] = l.left >= (width <= 400 ? 6 : 10) && Math.abs(l.left - l.right) <= 1 && l.wide <= 460 && l.capLeft === l.left;
+    verdict[`${tag}_offTheEdgesCentredAtMost460`] = l.left >= (width <= 400 ? 6 : 10) && Math.abs(l.left - l.right) <= 1 && l.wide <= 460 && (l.capLeft === null || l.capLeft === l.left);
     verdict[`${tag}_sameHeightInBothThemesNoScroll`] = got.light.h === got.dark.h && got.light.over <= 0 && got.dark.over <= 0 && got.light.side <= 0 && got.dark.side <= 0;
     verdict[`${tag}_noErrors`] = (await g.errs()).length === 0;
     g.page.close();

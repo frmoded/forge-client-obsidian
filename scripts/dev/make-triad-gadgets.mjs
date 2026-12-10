@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { readCaptions, withCaption } from './apply-captions.mjs';
+import { playerBlocks, withGeneratedHeader } from './gadget-template-core.mjs';   // 2026-12-10-1141: the one generator core (player blocks, header)
 
 const args = process.argv.slice(2);
 const take = (name) => { const out = []; for (let i = 0; i < args.length; i++) if (args[i] === name) { out.push(args[i + 1]); args.splice(i, 2); i--; } return out; };
@@ -14,6 +15,8 @@ const vault = expand(take('--vault')[0] ?? '~/projects/music-theory');
 const also = take('--also').map(expand);
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const T = path.join(ROOT, 'scripts/dev/templates/triads');
+/** 2026-12-10-1141: this script's path as every file's header names it. */
+export const TRIAD_SCRIPT = 'scripts/dev/make-triad-gadgets.mjs';
 export const TRIAD_FILES = [
   { file: 'triads/resources/html/triad_ear_name_the_triad.html', template: 'name-the-triad.template.html' },                // the note `hearing triads`
   { file: 'triads/resources/html/triad_build_the_triads_of_a_key.html', template: 'triads-of-a-key.template.html' },       // 2026-12-03-1091: the note `triads of a key`
@@ -23,9 +26,8 @@ const CIRCLE = path.join(ROOT, 'scripts/dev/templates/circle');
 /** The gadget's text from its template: the piano voice of the Scales player in, the caption of captions.json in. Pure apart from reading the two inputs. */
 export function buildTriadGadget(vaultRoot, f) {
   const player = fs.readFileSync(path.join(vaultRoot, 'scales/resources/html/scale_player.html'), 'utf8');
-  const blockOf = (name) => { const a = player.indexOf(`  // ==== ${name} BEGIN`), e = player.indexOf(`  // ==== ${name} END`); if (a < 0 || e < a) throw new Error(`scale_player.html has no "${name}" block`); return player.slice(a, player.indexOf('\n', e)); };
+  const { block: blockOf, prelude } = playerBlocks(player);
   // 2026-12-03-1091: the staff exercises also take the Scales player's prelude, scale core and scale view, and the circle exercises' circle core and staff block (scripts/dev/templates/circle), as make-circle-gadgets.mjs copies them
-  const prelude = () => { const a = player.indexOf('  var BASE = 60, LOW'), i = player.indexOf('  function isBlack', a); return player.slice(a, player.indexOf('\n', i)); };
   const earCore = () => { const t = fs.readFileSync(path.join(T, 'name-the-triad.template.html'), 'utf8'), a = t.indexOf('  // ==== triad ear core BEGIN'), e = t.indexOf('  // ==== triad ear core END'); if (a < 0 || e < a) throw new Error('name-the-triad.template.html has no "triad ear core" block'); return t.slice(a, t.indexOf('\n', e)); };
   const circle = (name) => fs.readFileSync(path.join(CIRCLE, name), 'utf8').replace(/\n$/, '');
   const filled = fs.readFileSync(path.join(T, f.template), 'utf8')
@@ -38,7 +40,7 @@ export function buildTriadGadget(vaultRoot, f) {
     .replace('@@TRIAD_EAR_CORE@@', () => earCore());                                              // 2026-12-03-1092: "Play and name the triad"'s spelling core, byte for byte
   if (/@@\w+@@/.test(filled)) throw new Error(`${f.file}: a placeholder is left`);
   const captions = readCaptions(vaultRoot); if (!captions[f.file]) throw new Error(`captions.json has no entry for ${f.file}`);
-  return withCaption(vaultRoot, f.file, filled, captions);
+  return withGeneratedHeader(withCaption(vaultRoot, f.file, filled, captions), TRIAD_SCRIPT, `scripts/dev/templates/triads/${f.template}`);   // 1141: the header line after the doctype
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
   for (const f of TRIAD_FILES) {

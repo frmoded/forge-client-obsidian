@@ -14,6 +14,7 @@ import { Window } from 'happy-dom';
 
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { pureOf, seeded } from './test-support/interval-ear-core-checks.ts';
+import { withoutGeneratedHeader } from '../scripts/dev/gadget-template-core.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const VAULT = path.join(ROOT, 'assets/vaults/music-theory');
@@ -317,12 +318,13 @@ test('the generator writes the ring files, the explorer and the new gadget exact
 // 2026-11-24-1038: the four older circle gadgets are byte for byte what they were before the ring exercises lost their levels (their SHA-256, taken from the files of 0.11.131): this drain touches only the three ring files.
 // 2026-12-09-1132 (deliberate, reversing 2026-11-19 "the caption lives inside the figure" and 1129/1131): ALL SEVEN pins below moved: the baked caption block is taken out of every gadget (the page draws the caption under the frame; src/captions-outside-figure-1132.test.ts).
 // 2026-11-30-1078 (deliberate): every pin moved: the circle pages follow the theme, keep off the edge and sit centred.
+// 2026-12-10-1141 (deliberate): every circle file has the generator core's header line after the doctype: the pins are taken of the file MINUS that line, and the four numbers stay.
 // 2026-12-03-1090 (deliberate): the EXPLORER's pin moved again: the instrument switch (piano, guitar, mandolin, lute); the other three are unchanged.
 // 2026-11-25-1041 (deliberate): the EXPLORER's pin moved on purpose (Part B, it lost its two step buttons): the new SHA is that of what the generator writes now; the bundle may still hold the old explorer until the driver's sync (OLD_EXPLORER_SHA). The three exercises are as 1038 left them.
 test('the four older circle gadgets are byte for byte what they were, except the explorer which lost its step buttons on purpose: SHA-256 in the bundle, in the live vault and in what the generator writes', () => {
   const SHA: Record<string, string> = { [EXPLORER]: '828233fe210da9632d507309a42d71a6b5c8a3d9237fa5187cd656c7b7dc9620', [EX1]: '198be6aa4dfa68fcc028ffb452c695d87ef5541f62cfe65326987e53cf0fcb24', [EX2]: '7ec78dcd527d78a5faaaa169ed2ddeae57fc428c4a4f183cea33149a5e98a097', [EX3]: '8f43c268eaecb5d3b7e17d3e780176114ce4a1cbdf21049efa6c133e2b561192' };
   for (const dir of [DIR, generatedDir(), path.join(os.homedir(), 'projects/music-theory/circle_of_fifths/resources/html')]) for (const f of FILES) if (fs.existsSync(path.join(dir, f))) {
-    const got = shaOf(fs.readFileSync(path.join(dir, f)));
+    const got = shaOf(withoutGeneratedHeader(fs.readFileSync(path.join(dir, f), 'utf8')));
     if (f === EXPLORER && dir === DIR && got === OLD_EXPLORER_SHA) continue;                                       // the bundle before the sync: the explorer of 0.11.133
     assert.equal(got, SHA[f], `${dir}/${f} changed`);
   }
@@ -700,5 +702,5 @@ test('hear the distance: only a Play button makes a sound (never a tap, a pick, 
 // 2026-11-30-1067z (deliberate): ALL THREE ring pins moved on purpose (no Start over; no "Or type it"; no sentence under the strip; src/circle-removals-and-figure-caption-1067z.test.ts).
 test('the three ring exercises are pinned byte for byte (SHA-256: as 2026-11-30-1068z left them: the counts lose the typed field, the two ring exercises two unused input style lines) in the bundle, in the live vault and in what the generator writes', () => {
   const SHA: Record<string, string> = { [OUTER]: '2540757906e29be937e997edc29ab70cbca6b950c06ba31943be0bac38396e13', [INNER]: '2d1dc9bf72dd918d2254daf7fc361bfaa4910dd33de2d0b6ddb1de28cb4230f0', [COUNTS]: '1c08193ce9313d7f8fae59ddb526030c2d619b9774300c069c0e2b19fa1be87e' };          // 2026-12-09-1129 (deliberate): the three files move with the polish (the standing line hidden, #feedback, the note row above the wheel, the transparent page with the exercise as the panel, the outer ring's caption line); the old hashes were as 2026-11-30-1068z left them
-  for (const dir of [DIR, generatedDir(), path.join(os.homedir(), 'projects/music-theory/circle_of_fifths/resources/html')]) for (const f of RING_FILES) if (fs.existsSync(path.join(dir, f))) assert.equal(shaOf(fs.readFileSync(path.join(dir, f))), SHA[f], `${dir}/${f} changed`);
+  for (const dir of [DIR, generatedDir(), path.join(os.homedir(), 'projects/music-theory/circle_of_fifths/resources/html')]) for (const f of RING_FILES) if (fs.existsSync(path.join(dir, f))) assert.equal(shaOf(withoutGeneratedHeader(fs.readFileSync(path.join(dir, f), 'utf8'))), SHA[f], `${dir}/${f} changed`);   // 1141 (deliberate): minus the generator core's header line; the numbers stay
 });

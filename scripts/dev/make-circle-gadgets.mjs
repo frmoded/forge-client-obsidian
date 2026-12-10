@@ -6,25 +6,15 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { readCaptions, withCaption } from './apply-captions.mjs';
-import { optional } from './make-progression-gadget.mjs';                                               // 2026-12-10-1140: the one block helper (whole-line `<!-- name BEGIN/END -->` blocks)
+import { darkTheme, optional, playerBlocks, withDarkTheme, withGeneratedHeader } from './gadget-template-core.mjs';   // 2026-12-10-1140: the one block helper (whole-line `<!-- name BEGIN/END -->` blocks); 2026-12-10-1141: the one generator core
 
-const args = process.argv.slice(2);
-const take = (name) => { const out = []; for (let i = 0; i < args.length; i++) if (args[i] === name) { out.push(args[i + 1]); args.splice(i, 2); i--; } return out; };
-const expand = (p) => p.replace(/^~(?=$|\/)/, os.homedir());
-const vault = expand(take('--vault')[0] ?? '~/projects/music-theory');
-const also = take('--also').map(expand);
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const T = path.join(ROOT, 'scripts/dev/templates/circle');
 const rd = (f) => fs.readFileSync(path.join(T, f), 'utf8').replace(/\n$/, '');
-const player = fs.readFileSync(path.join(vault, 'scales/resources/html/scale_player.html'), 'utf8');
-function block(name) {
-  const a = player.indexOf(`  // ==== ${name} BEGIN`); const e = player.indexOf(`  // ==== ${name} END`);
-  if (a < 0 || e < a) throw new Error(`scale_player.html has no "${name}" block`);
-  return player.slice(a, player.indexOf('\n', e) + 1).replace(/\n$/, '');
-}
-const prelude = (() => { const a = player.indexOf('  var BASE = 60, LOW'); const i = player.indexOf('  function isBlack', a); return player.slice(a, player.indexOf('\n', i)); })();
-const CAPTIONS = readCaptions(vault);                                                                                  // the caption inside the figure (2026-11-19-0940)
-const FILES = [
+/** 2026-12-10-1141: this script's path as every file's header names it (the generator core's header line). */
+export const CIRCLE_SCRIPT = 'scripts/dev/make-circle-gadgets.mjs';
+/** The circle gadgets: the file (in circle_of_fifths/resources/html/), its template (in scripts/dev/templates/circle/) and its title. */
+export const CIRCLE_FILES = [
   { file: 'circle_of_fifths.html', template: 'explorer.template.html', title: 'The circle of fifths' },
   { file: 'circle_of_fifths_with_diminished.html', template: 'explorer.template.html', title: 'The circle of fifths with the diminished chords', dim: true },   // 2026-12-10-1140: the explorer's template with its `dim` blocks kept
   { file: 'circle_exercise_key_to_signature.html', template: 'ex1.template.html', title: 'Exercise: key to signature' },
@@ -39,13 +29,13 @@ const FILES = [
 // 2026-11-30-1066: the three ring exercises (the templates with ring.css) leave out the shared head's red focus rule: there red marks the asked key alone, and ring.css gives the keyboard's place its own look.
 const RED_FOCUS = '  .seg:focus path { stroke: var(--accent); stroke-width: 3; }\n';
 const headFor = (t) => { const head = rd('head.html'); if (!t.includes('@@RING_CSS@@')) return head; if (!head.includes(RED_FOCUS)) throw new Error('head.html: the red focus rule the ring files leave out is gone'); return head.replace(RED_FOCUS, ''); };
-const fill = (t, f) => t
+const fill = (t, f, p) => t                                                                                       // p: the Scales player's blocks (the generator core's reader)
   .replace('@@HEAD@@', () => headFor(t))
   .replace('@@TITLE@@', () => f.title)
-  .replace('@@PRELUDE@@', () => prelude)
-  .replace('@@SCALE_CORE@@', () => block('scale core'))
-  .replace('@@PIANO_VOICE@@', () => block('piano voice'))
-  .replace('@@SCALE_VIEW@@', () => block('scale view'))
+  .replace('@@PRELUDE@@', () => p.prelude())
+  .replace('@@SCALE_CORE@@', () => p.block('scale core'))
+  .replace('@@PIANO_VOICE@@', () => p.block('piano voice'))
+  .replace('@@SCALE_VIEW@@', () => p.block('scale view'))
   .replace('@@CIRCLE_CORE@@', () => rd('circle-core.js'))
   .replace('@@CIRCLE_EXERCISE_CORE@@', () => rd('circle-exercise-core.js'))
   .replace('@@CIRCLE_WHEEL@@', () => rd('circle-wheel-view.js'))
@@ -66,9 +56,24 @@ const fill = (t, f) => t
 const blocks = (t, f) => (t.includes('<!-- dim BEGIN -->') ? optional(t, 'dim', f.dim === true) : t);
 // 2026-11-30-1078: the dark theme is the last style of every page, after the caption's own (which the caption step puts into the body): it goes in just before </body>.
 // A line of dark.css marked /*ring*/ is only for the pages with ring.css (their keyboard place is blue, not red); /*strip*/ only for the pages with the note strip. 1140: /*dim*/ only for the page whose template, with its blocks applied, keeps the diminished ring (one dark block per file, widget-theme-1081).
-const withDark = (html, file, template) => { if (html.split('</body>').length !== 2) throw new Error(`${file}: expected one </body>`); const css = rd('dark.css').split('\n').filter((l) => [['/*ring*/', '@@RING_CSS@@'], ['/*strip*/', '@@STRIP_CSS@@'], ['/*neck*/', '@@NECK_VIEW@@'], ['/*dim*/', '@@CIRCLE_DIM_VIEW@@']].every(([mark, part]) => !l.endsWith(mark) || template.includes(part))).join('\n'); return html.replace('</body>', () => `<style>\n${css}\n</style>\n</body>`); };
-for (const root of [vault, ...also]) {
-  const dir = path.join(root, 'circle_of_fifths/resources/html');
-  fs.mkdirSync(dir, { recursive: true });
-  for (const f of FILES) { const out = withDark(withCaption(vault, `circle_of_fifths/resources/html/${f.file}`, fill(blocks(rd(f.template), f), f) + '\n', CAPTIONS), f.file, blocks(rd(f.template), f)); if (/@@\w+@@/.test(out)) throw new Error(`${f.file}: a placeholder is left`); fs.writeFileSync(path.join(dir, f.file), out); console.log(`wrote ${path.join(dir, f.file)} (${out.length} bytes)`); }
+const PART_OF = { '/*ring*/': '@@RING_CSS@@', '/*strip*/': '@@STRIP_CSS@@', '/*neck*/': '@@NECK_VIEW@@', '/*dim*/': '@@CIRCLE_DIM_VIEW@@' };
+const withDark = (html, template) => withDarkTheme(html, darkTheme(rd('dark.css'), (mark) => template.includes(PART_OF[mark])));
+/** 2026-12-10-1141: one circle gadget's text from its template: the shared blocks in, the caption of captions.json inside the figure, the dark theme last, the header line after the doctype. Pure apart from reading its inputs. */
+export function buildCircleGadget(vaultRoot, f) {
+  const p = playerBlocks(fs.readFileSync(path.join(vaultRoot, 'scales/resources/html/scale_player.html'), 'utf8'));
+  const t = blocks(rd(f.template), f);
+  const out = withDark(withCaption(vaultRoot, `circle_of_fifths/resources/html/${f.file}`, fill(t, f, p) + '\n', readCaptions(vaultRoot)), t);   // the caption inside the figure (2026-11-19-0940)
+  if (/@@\w+@@/.test(out)) throw new Error(`${f.file}: a placeholder is left`);
+  return withGeneratedHeader(out, CIRCLE_SCRIPT, `scripts/dev/templates/circle/${f.template}`);
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {   // 2026-12-10-1141: importing this file writes nothing; running it writes the files
+  const args = process.argv.slice(2);
+  const take = (name) => { const out = []; for (let i = 0; i < args.length; i++) if (args[i] === name) { out.push(args[i + 1]); args.splice(i, 2); i--; } return out; };
+  const expand = (p) => p.replace(/^~(?=$|\/)/, os.homedir());
+  const vault = expand(take('--vault')[0] ?? '~/projects/music-theory'), also = take('--also').map(expand);
+  for (const root of [vault, ...also]) {
+    const dir = path.join(root, 'circle_of_fifths/resources/html');
+    fs.mkdirSync(dir, { recursive: true });
+    for (const f of CIRCLE_FILES) { const out = buildCircleGadget(vault, f); fs.writeFileSync(path.join(dir, f.file), out); console.log(`wrote ${path.join(dir, f.file)} (${out.length} bytes)`); }
+  }
 }

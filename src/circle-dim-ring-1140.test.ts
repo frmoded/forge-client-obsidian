@@ -14,6 +14,7 @@ import { Window } from 'happy-dom';
 
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
+import { withoutGeneratedHeader } from '../scripts/dev/gadget-template-core.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const VAULT = path.join(ROOT, 'assets/vaults/music-theory');
@@ -34,8 +35,10 @@ const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![
 const plain = (x: unknown): unknown => JSON.parse(JSON.stringify(x));
 
 // The nine circle gadgets as shipped (music-theory 44c07cc), SHA-256 of the whole file.
+// 2026-12-10-1141 (deliberate): every circle file now has the generator core's header line after the doctype, so the pins are taken of the file MINUS that line (the numbers stay); ex7 (`hear the distance`) moved:
+// its `hear the distance core` block opener gained the BEGIN it lacked (one line; src/gadget-template-core-1141.test.ts proves that line is the only other change).
 const SHIPPED: Record<string, string> = {
-  'circle_exercise_hear_distance.html': 'c4c2a9b5a1d3806b2980d31e897aba6481637c1a30c67313b6e0e3ea215ef3f5',
+  'circle_exercise_hear_distance.html': 'b14eebc926d92842425f6bea891d8654344222dfd4e48586ec42a8e396c35742',   // 1141: was c4c2a9b5a1d3… (the BEGIN marker)
   'circle_exercise_inner_ring.html': '2d1dc9bf72dd918d2254daf7fc361bfaa4910dd33de2d0b6ddb1de28cb4230f0',
   'circle_exercise_key_to_signature.html': '198be6aa4dfa68fcc028ffb452c695d87ef5541f62cfe65326987e53cf0fcb24',
   'circle_exercise_neighbours.html': '8f43c268eaecb5d3b7e17d3e780176114ce4a1cbdf21049efa6c133e2b561192',
@@ -53,7 +56,7 @@ const SEATS = [
 ];
 
 test('1140 P3: with the ring off, every circle gadget is byte for byte as shipped (SHA-256 of the whole file), the wheel block is the same text in every file that carries it, and only the variant has the ring', () => {
-  for (const [f, want] of Object.entries(SHIPPED)) assert.equal(sha(read(f)), want, `${f} changed`);
+  for (const [f, want] of Object.entries(SHIPPED)) assert.equal(sha(withoutGeneratedHeader(read(f))), want, `${f} changed`);
   const wheel = (h: string) => { const a = h.indexOf('// ==== circle wheel BEGIN'), e = h.indexOf('// ==== circle wheel END'); assert.ok(a > 0 && e > a); return h.slice(a, e); };
   const ref = wheel(read('circle_of_fifths.html'));
   assert.equal(wheel(read(DIM)), ref, 'the variant carries the same wheel block');
