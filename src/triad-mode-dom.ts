@@ -42,8 +42,11 @@ const PLAYS: readonly { mode: PlayMode | 'scale'; label: string }[] = [
   { mode: 'scale', label: 'Play scale' },
 ];
 
-/** 2026-12-10-1134: the buttons of the list form's `play` token, in the order drawn. */
-const LIST_PLAYS = ['arpeggio', 'together'] as const;
+/** 2026-12-10-1134: the buttons of the list form's `play` token, in the order drawn. 2026-12-10-1135: their VISIBLE labels are short (the second widget of `building a triad` has four dropdowns, so the buttons must fit its row); the accessible name stays the long words, and `PLAYS` (the chip form) is untouched. */
+const LIST_PLAYS: readonly { mode: 'arpeggio' | 'together'; text: string; name: string }[] = [
+  { mode: 'arpeggio', text: '▶ Arpeggio', name: 'Play arpeggio' },
+  { mode: 'together', text: '▶ Together', name: 'Play together' },
+];
 
 /** 2026-12-05-1109z: the words of the list form's selects. */
 const INSTRUMENT_WORDS: Readonly<Record<'piano' | Instrument, string>> = { piano: 'Piano', guitar: 'Guitar', mandolin: 'Mandolin', lute: 'Lute' };
@@ -81,6 +84,8 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
   /** The list form with an `instrument` token draws ONLY the picked instrument (default: the first listed, the piano if listed); every other form draws all it lists. */
   let pickedInstrument: 'piano' | Instrument | null = pickers?.includes('instrument') && shown.length > 0 ? shown[0] : null;
   const playButtons = new Map<PlayMode | 'scale', HTMLButtonElement>();
+  /** 2026-12-10-1135: the list form's buttons: idle visible text and accessible name (the chip form's are in `PLAYS` and carry no hidden name). */
+  const listNames = new Map<PlayMode | 'scale', { text: string; name: string; host: HTMLElement; key: string }>();
   const fillTonics = (): void => {
     if (!tonicSelect) return;
     const names = tonicNamesFor(scale);
@@ -137,11 +142,14 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
         field('Scale degree', sel, 'Scale degree', 'degree');
       } else if (token === 'play') {
         // 2026-12-10-1134: the chip form's own two buttons (class forge-scale-play, the same onPlayPressed / playEvents / deps.sound path), drawn in this row where the token is written: Play arpeggio, then Play together (not the scale).
-        for (const mode of LIST_PLAYS) {
-          const b = h('button', 'forge-scale-play', PLAYS.find((p) => p.mode === mode)!.label);
+        for (const { mode, text, name } of LIST_PLAYS) {
+          const b = h('button', 'forge-scale-play', text);
           b.type = 'button';
           b.setAttribute('data-mode', mode);
           b.setAttribute('aria-pressed', 'false');
+          const key = `play-${mode}`;
+          setSrLabel(b, name, { host: bar, key });      // 1135: the visible text is short, the name is the full words, in a hidden span the button points at (sr-label-core: the name never goes in the attribute Obsidian turns into a tooltip); the span lives in the ROW so refreshButtons' `textContent =` does not take it away; no title either
+          listNames.set(mode, { text, name, host: bar, key });
           b.addEventListener('click', () => { onPlayPressed(mode); });
           playButtons.set(mode, b);
           bar.appendChild(b);
@@ -468,7 +476,9 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
       const b = playButtons.get(mode);
       if (!b) continue;
       const on = playing === mode;
-      b.textContent = on ? 'Stop' : label;
+      const own = listNames.get(mode);                 // 1135: a list-form button keeps its own short text and name when idle
+      b.textContent = on ? 'Stop' : own ? own.text : label;
+      if (own) setSrLabel(b, on ? own.name.replace(/^Play/, 'Stop') : own.name, { host: own.host, key: own.key });   // "Stop arpeggio" / "Stop together": the name contains the visible word (the same hidden span, new text)
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
   };

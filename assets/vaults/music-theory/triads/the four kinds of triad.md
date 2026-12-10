@@ -14,7 +14,7 @@ A triad is two thirds stacked, so you get two slots and two sizes. Four combinat
 - **Diminished**: two minor thirds. 3 + 3. C, E♭, G♭. ^def-diminished-triad
 - **Augmented**: two major thirds. 4 + 4. C, E, G♯. ^def-augmented-triad
 
-So where does augmented come from? Not from a major scale. Harmonic minor has one, and so does ascending melodic minor, on the 3rd note: in A harmonic minor (A B C D E F G♯), start counting on the 3rd note and you get C, E, G♯, a major third and then another major third. Try it in the widget of [[building a triad]]: Note A, Scale Harmonic minor, start counting at the 3rd note.
+So where does augmented come from? Not from a major scale. Harmonic minor has one, and so does ascending melodic minor, on the 3rd note: in A harmonic minor (A B C D E F G♯), start on the 3rd scale degree and you get C, E, G♯, a major third and then another major third. Try it in the widget of [[building a triad]]: Note A, Scale Harmonic minor, Scale degree 3rd degree.
 
 Now look at the outside edge, root to fifth. Major and minor both add up to 7 half steps: a perfect fifth, the sturdy frame. Diminished squeezes the frame to 6. Augmented stretches it to 8. So the fifth is the frame and the third is the mood. Major and minor share the frame and differ by one note, E against E♭, a single half step. That one half step is the difference between a wedding and a funeral, give or take.
 

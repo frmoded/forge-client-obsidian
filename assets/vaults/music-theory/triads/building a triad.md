@@ -11,7 +11,7 @@ tonic: C
 scale: major
 degree: 1
 show: piano, staff, guitar, mandolin, lute
-controls: tonic, scale, instrument
+controls: tonic, scale, instrument, play
 numerals: no
 caption: Try it: pick a note, pick a kind of scale, pick an instrument.
 ```
@@ -32,7 +32,7 @@ A **scale degree** is a note's place in the scale, counted from the note the sca
 
 Now one more choice: which scale degree to start on. So far you started on the 1st scale degree, C, and got C, E, G. Nobody said you had to.
 
-Start on the 2nd scale degree. D becomes your 1st. Count to the 3rd note of the scale and you land on F. Count to the 5th and you land on A. D, F, A. Same key, same seven notes, no sharp or flat snuck in. The only thing you changed is the scale degree you started on.
+Start on the 2nd scale degree. D becomes your root. Count to the 3rd note of the scale and you land on F. Count to the 5th and you land on A. D, F, A. Same key, same seven notes, no sharp or flat snuck in. The only thing you changed is the scale degree you started on.
 
 ```forge-scale
 mode: triad
@@ -40,7 +40,7 @@ tonic: C
 scale: major
 degree: 2
 show: piano, staff, guitar, mandolin, lute
-controls: tonic, scale, instrument, degree
+controls: tonic, scale, instrument, degree, play
 title: Same key, a different start
 caption: Try it: pick a note, a scale, an instrument and a scale degree to start on.
 ```

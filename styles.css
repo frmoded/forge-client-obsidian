@@ -1585,6 +1585,11 @@
   /* The label turns into "Stop" while it plays: the button must keep its width, or a second click at the same spot lands beside it (measured: 104.6 px -> 52.2 px without this). */
   min-width: 8.5em;
 }
+/* 2026-12-10-1135: the list form's two Play buttons (`controls: ..., play`) have SHORT labels ("▶ Arpeggio", "▶ Together"), so the chip form's 8.5em floor (110.5 px) would keep them as wide as the long labels. Their own floor is the idle width of the wider label, measured 93.2 px at 13 px (7.2em = 93.6 px): the button still keeps its width when the text turns into "Stop" (52.2 px), and the two buttons are the same width. Scoped to the list form's row: the chip form's rule above is untouched. */
+.forge-triad-pickers .forge-scale-play {
+  min-width: 7.2em;
+  white-space: nowrap;
+}
 
 .forge-scale-chord-name {
   margin: 2px 0 0;
