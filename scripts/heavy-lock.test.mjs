@@ -8,10 +8,11 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { acquire, clearStale, decide, describeHolder, status } from './dev/heavy-lock.mjs';
+import { cleanEnv } from './test-support/clean-env.mjs';   // 2026-12-10-1138: no FORGE_HEAVY_* of the shell reaches a child
 
 const LOCKJS = path.join(import.meta.dirname, 'dev', 'heavy-lock.mjs');
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'forge-heavylock-'));
-const envFor = (dir, extra = {}) => ({ ...process.env, FORGE_HEAVY_LOCK: path.join(dir, 'forge-heavy.lock'), FORGE_HEAVY_LOCK_HELD: '', ...extra });
+const envFor = (dir, extra = {}) => (cleanEnv({ FORGE_HEAVY_LOCK: path.join(dir, 'forge-heavy.lock'), FORGE_HEAVY_LOCK_HELD: '', ...extra }));
 const waitFor = async (pred, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (pred()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };
 
 test('decide: no file / garbage is free; a live holder is held; a dead holder and dead child is stale; a LIVE CHILD of a dead holder keeps it held; a reused pid (other start time) is stale', () => {

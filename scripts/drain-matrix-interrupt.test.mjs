@@ -9,6 +9,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { CALM_MACHINE, REPOS, SCRIPT, git, powerEnv, projects, skip } from './test-support/matrix-stubs.mjs';
+import { cleanEnv } from './test-support/clean-env.mjs';   // 2026-12-10-1138: no FORGE_HEAVY_* of the shell reaches a child
 
 const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
@@ -37,7 +38,7 @@ async function interrupt(how, { slowRemoveSeconds = 0, env = {} } = {}) {
   const p = projects();
   const PATH = slowRemoveSeconds > 0 ? slowRemoval(p.dir, slowRemoveSeconds) : process.env.PATH;
   const calm = path.join(p.dir, '.calm-machine.json'); fs.writeFileSync(calm, JSON.stringify(CALM_MACHINE));       // 2026-11-05-1176: both editions are expected to run AT ONCE; on a thrashing machine the matrix rightly runs them one after the other
-  const matrix = spawn('bash', [SCRIPT, '--no-forge'], { cwd: p.client, detached: true, stdio: 'ignore', env: { ...process.env, PATH, PROJECTS: p.dir, TMPDIR: p.dir, LOGKEEP: p.dir, MARKS: p.marks, TEST_MS: '60000', FORGE_MACHINE_READ_FILE: calm, ...env, ...powerEnv(p.dir) } });
+  const matrix = spawn('bash', [SCRIPT, '--no-forge'], { cwd: p.client, detached: true, stdio: 'ignore', env: cleanEnv({ PATH, PROJECTS: p.dir, TMPDIR: p.dir, LOGKEEP: p.dir, MARKS: p.marks, TEST_MS: '60000', FORGE_MACHINE_READ_FILE: calm, ...env, ...powerEnv(p.dir) }) });
   const mine = new Map();
   try {
     assert.ok(await until(() => { for (const r of descendants(matrix.pid)) mine.set(r.pid, r.cmd); return [...mine.values()].filter((c) => /scripts\/test\.mjs/.test(c)).length >= 2; }, 120000), 'the matrix never reached its test step (both editions)');

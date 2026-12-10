@@ -10,6 +10,7 @@ import { test } from 'node:test';
 
 import { startOrWait, waitIntervalMs } from './heavy-guard.mjs';
 import { waitingLine } from './heavy-mem-core.mjs';
+import { cleanEnv } from './test-support/clean-env.mjs';   // 2026-12-10-1138: no FORGE_HEAVY_* of the shell reaches a child
 
 const GUARD_MJS = path.resolve(import.meta.dirname, 'heavy-guard.mjs');
 const FINE = { compressedMb: 1000, swapUsedMb: 0, freePct: 80 }, OVER = { compressedMb: 8602, swapUsedMb: 0, freePct: 80 };
@@ -21,9 +22,7 @@ function run(args, mem = FINE, extra = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'heavy-guard-wait-mut-'));
   try {
     const memFile = path.join(dir, 'mem.json'); fs.writeFileSync(memFile, JSON.stringify(mem));
-    const env = { ...process.env };
-    for (const k of Object.keys(env)) if (k.startsWith('FORGE_HEAVY_')) delete env[k];   // 2026-12-10-1136 (the 1135 finding): NO FORGE_HEAVY_* variable of the driver's shell reaches the guard under test (a raised FORGE_HEAVY_COMPRESSED_MB turned "the real CLI: FORGE_HEAVY_WAIT_MIN alone" red: the fake 8,602 MB machine was no longer over the limit); the test sets its own below
-    Object.assign(env, { FORGE_HEAVY_FAKE_MEM: memFile }, extra);
+    const env = cleanEnv({ FORGE_HEAVY_FAKE_MEM: memFile, ...extra }, { keep: [] });   // 2026-12-10-1136, one helper since 1138: NO FORGE_HEAVY_* variable of the driver's shell reaches the guard under test (not even the nesting markers: this guard must run as a guard)
     const t0 = Date.now();
     const r = spawnSync(process.execPath, [GUARD_MJS, ...args], { encoding: 'utf8', env, timeout: 20_000 });
     return { status: r.status, out: r.stdout, err: r.stderr, ms: Date.now() - t0, dir };

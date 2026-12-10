@@ -9,12 +9,13 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { defaultTsvPath } from './heavy-mem-report.mjs';
+import { cleanEnv } from './test-support/clean-env.mjs';   // 2026-12-10-1138: no FORGE_HEAVY_* of the shell reaches a child
 
 const REPORT = path.resolve(import.meta.dirname, 'heavy-mem-report.mjs');
 const FAKE = JSON.stringify({ memsizeMb: 24576, swapTotalMb: 4096, swapUsedMb: 2389, compressedMb: 4076, freePct: 72, freeMb: 971, activeMb: 8026, inactiveMb: 7933, wiredMb: 2423, pages: { free: 62137, active: 513673, inactive: 507704, wired: 155083, compressor: 260891 } });
 const mk = () => fs.mkdtempSync(path.join(os.tmpdir(), 'heavy-mem-report-test-'));
 const run = (dir, script, extra = []) => {
-  const env = { ...process.env, FORGE_HEAVY_FAKE_MEM: FAKE, FORGE_HEAVY_REPORT_DIR: dir }; delete env.NODE_TEST_CONTEXT;
+  const env = cleanEnv({ FORGE_HEAVY_FAKE_MEM: FAKE, FORGE_HEAVY_REPORT_DIR: dir }); delete env.NODE_TEST_CONTEXT;
   const f = path.join(dir, 'cmd.mjs'); fs.writeFileSync(f, script);
   const tsv = path.join(dir, 'samples.tsv');
   const r = spawnSync(process.execPath, [REPORT, '--out', tsv, '--interval-ms', '100', ...extra, '--', process.execPath, f], { encoding: 'utf8', env, timeout: 60_000 });
@@ -71,7 +72,7 @@ test('no command is a usage error (2); a command that cannot be started is 127; 
   try {
     const none = spawnSync(process.execPath, [REPORT], { encoding: 'utf8' });
     assert.equal(none.status, 2); assert.match(none.stderr, /usage/);
-    const env = { ...process.env, FORGE_HEAVY_FAKE_MEM: FAKE, FORGE_HEAVY_REPORT_DIR: dir };
+    const env = cleanEnv({ FORGE_HEAVY_FAKE_MEM: FAKE, FORGE_HEAVY_REPORT_DIR: dir });
     const missing = spawnSync(process.execPath, [REPORT, '--', 'definitely-not-a-command-1001z'], { encoding: 'utf8', env });
     assert.equal(missing.status, 127); assert.match(missing.stderr, /could not start/);
     assert.equal(path.dirname(defaultTsvPath({}, new Date(2026, 10, 20, 13, 29, 5))), path.join(os.homedir(), 'forge-logs', 'heavy-mem'));

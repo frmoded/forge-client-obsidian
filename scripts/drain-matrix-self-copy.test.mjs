@@ -9,6 +9,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { CALM_MACHINE, SCRIPT, projects, powerEnv, skip } from './test-support/matrix-stubs.mjs';
+import { cleanEnv } from './test-support/clean-env.mjs';   // 2026-12-10-1138: no FORGE_HEAVY_* of the shell reaches a child
 
 const REAL_SCRIPTS = path.dirname(SCRIPT);
 const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -19,7 +20,7 @@ async function runAndEdit(extraEnv) {
   const p = projects(); const scratch = path.join(fs.realpathSync(p.dir), 'scripts-copy');  /* the REAL path: heavy-lock.mjs decides it is the main module by comparing paths, and macOS's tmpdir is a symlink */ fs.cpSync(REAL_SCRIPTS, scratch, { recursive: true, filter: (s) => !/node_modules|\/scratch(\/|$)/.test(s) });
   const calm = path.join(p.dir, '.calm-machine.json'); fs.writeFileSync(calm, JSON.stringify(CALM_MACHINE));
   const script = path.join(scratch, 'drain-matrix.sh');
-  const child = spawn('bash', [script, '--no-forge'], { cwd: p.client, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PROJECTS: p.dir, TMPDIR: p.dir, LOGKEEP: p.dir, MARKS: p.marks, TEST_MS: '3500', FORGE_MACHINE_READ_FILE: calm, ...powerEnv(p.dir), ...extraEnv } });
+  const child = spawn('bash', [script, '--no-forge'], { cwd: p.client, stdio: ['ignore', 'pipe', 'pipe'], env: cleanEnv({ PROJECTS: p.dir, TMPDIR: p.dir, LOGKEEP: p.dir, MARKS: p.marks, TEST_MS: '3500', FORGE_MACHINE_READ_FILE: calm, ...powerEnv(p.dir), ...extraEnv }) });
   let out = ''; child.stdout.on('data', (d) => { out += d; }); child.stderr.on('data', (d) => { out += d; });
   const ended = new Promise((r) => child.on('close', (code) => r(code)));
   try {
@@ -55,7 +56,7 @@ test('the copy is made once (a re-exec under the heavy lock does not copy again)
   try {
     const flat = path.join(p.dir, 'flat.txt'); fs.writeFileSync(flat, "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=1)\t10%; discharging; 0:40 remaining present: true\n");
     const calm = path.join(p.dir, '.calm-machine.json'); fs.writeFileSync(calm, JSON.stringify(CALM_MACHINE));
-    const code = await new Promise((resolve) => { const c = spawn('bash', [SCRIPT, '--no-forge'], { cwd: p.client, stdio: 'ignore', env: { ...process.env, PROJECTS: p.dir, TMPDIR: p.dir, LOGKEEP: p.dir, MARKS: p.marks, FORGE_MACHINE_READ_FILE: calm, ...powerEnv(p.dir), FORGE_POWER_READ_FILE: flat } }); c.on('close', resolve); });
+    const code = await new Promise((resolve) => { const c = spawn('bash', [SCRIPT, '--no-forge'], { cwd: p.client, stdio: 'ignore', env: cleanEnv({ PROJECTS: p.dir, TMPDIR: p.dir, LOGKEEP: p.dir, MARKS: p.marks, FORGE_MACHINE_READ_FILE: calm, ...powerEnv(p.dir), FORGE_POWER_READ_FILE: flat }) }); c.on('close', resolve); });
     assert.notEqual(code, 0); assert.deepEqual(copies(p.dir), [], 'the refusal removed the copy too');
   } finally { p.done(); }
 });

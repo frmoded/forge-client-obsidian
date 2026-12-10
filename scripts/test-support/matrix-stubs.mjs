@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { cleanEnv } from './clean-env.mjs';   // 2026-12-10-1138: no FORGE_HEAVY_* of the shell reaches a child
 
 export const SCRIPT = path.resolve(import.meta.dirname, '..', 'drain-matrix.sh');
 export const REAL_VENV = path.join(os.homedir(), 'projects', 'forge', '.venv');
@@ -12,7 +13,7 @@ export const skip = fs.existsSync(path.join(REAL_VENV, 'bin', 'python')) ? false
 export const REPOS = ['forge-client-obsidian', 'music-theory', 'forge-tutorial', 'forge-moda', 'music-core', 'forge', 'music-playground', 'forge-transpile'];
 
 export const git = (cwd, ...args) => {
-  const r = spawnSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8', env: cleanEnv({ GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }) });
   if (r.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${r.stderr}`);
   return r.stdout;
 };
@@ -113,7 +114,7 @@ export function matrix(p, args = [], env = {}) {
   const r = spawnSync('bash', [SCRIPT, ...args], {
     encoding: 'utf8', timeout: 240_000,
     // 2026-11-23-1022: the driver's own FORGE_MATRIX_FILE_CONC (set to run the REAL matrix lighter) must not reach these stub matrices: it turned the compressor-default test red ("1 test files per leg"). A test that wants one passes it in `env`.
-    env: { ...process.env, FORGE_MATRIX_FILE_CONC: undefined, PROJECTS: p.dir, TMPDIR: p.dir, LOGKEEP: p.dir, MARKS: p.marks, FORGE_MACHINE_READ_FILE: calm, ...powerEnv(p.dir), ...env },
+    env: cleanEnv({ FORGE_MATRIX_FILE_CONC: undefined, PROJECTS: p.dir, TMPDIR: p.dir, LOGKEEP: p.dir, MARKS: p.marks, FORGE_MACHINE_READ_FILE: calm, ...powerEnv(p.dir), ...env }),
   });
   const strip = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
   return { status: r.status, out: strip(r.stdout ?? ''), err: strip(r.stderr ?? '') };

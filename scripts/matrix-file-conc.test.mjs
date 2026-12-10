@@ -7,6 +7,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { matrixFileConcOverride, plan, MATRIX_FILES_DEFAULT_MAX } from './dev/mem-plan.mjs';
+import { cleanEnv } from './test-support/clean-env.mjs';   // 2026-12-10-1138: no FORGE_HEAVY_* of the shell reaches a child
 
 const PLAN = path.resolve(import.meta.dirname, 'dev', 'mem-plan.mjs');
 const GIB = 1024 ** 3;
@@ -30,7 +31,7 @@ test('plan(): the override replaces the computed number whatever the budget says
 });
 
 test('the CLI the matrix calls: `matrix-files` prints just the number, the override wins; the plain line says where the number came from', () => {
-  const run = (extra, ...args) => { const e = { ...process.env, FORGE_MEM_READ_FILE: '', ...extra }; delete e.NODE_TEST_CONTEXT; return spawnSync(process.execPath, [PLAN, ...args], { encoding: 'utf8', env: e }); };
+  const run = (extra, ...args) => { const e = cleanEnv({ FORGE_MEM_READ_FILE: '', ...extra }); delete e.NODE_TEST_CONTEXT; return spawnSync(process.execPath, [PLAN, ...args], { encoding: 'utf8', env: e }); };
   assert.equal(run({ FORGE_MATRIX_FILE_CONC: '3' }, 'matrix-files', '--legs', '2').stdout, '3\n');
   assert.equal(run({ FORGE_MATRIX_FILE_CONC: '3' }, 'matrix-files', '--legs', '1').stdout, '3\n', 'one leg (--serial): the same');
   const computed = run({ FORGE_MATRIX_FILE_CONC: '' }, 'matrix-files', '--legs', '2').stdout.trim();

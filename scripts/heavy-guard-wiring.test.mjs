@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { cleanEnv } from './test-support/clean-env.mjs';   // 2026-12-10-1138: no FORGE_HEAVY_* of the shell reaches a child
 
 const SCRIPTS = import.meta.dirname;
 const MUTATE = path.join(SCRIPTS, 'dev', 'mutate.mjs');
@@ -20,9 +21,7 @@ const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { retu
 const until = async (cond, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (cond()) return true; await new Promise((r) => setTimeout(r, 50)); } return cond(); };
 /** The environment of a guarded tool: the guard ON, not in a test run, not under another guard, the machine faked from `mem` (a file), a lock of its own, the mutation runner's own memory gate told the machine has room. */
 function envFor(dir, mem, extra = {}) {
-  const e = { ...process.env };
-  for (const k of ['NODE_TEST_CONTEXT', 'FORGE_HEAVY_GUARDED', 'FORGE_HEAVY_LOCK_HELD', 'FORGE_HEAVY_RSS_MB', 'FORGE_HEAVY_WAIT_MIN', 'FORGE_MATRIX_WAIT_MIN', 'FORGE_MEASURE_WAIT_MIN']) delete e[k];   // 2026-11-24-1037: the wait variables of the driver's shell never reach a test
-  for (const k of Object.keys(e)) if (k.startsWith('FORGE_HEAVY_')) delete e[k];   // 2026-12-10-1135 (the 1133 / 1134 finding): NO FORGE_HEAVY_* limit of the driver's shell (a raised FORGE_HEAVY_KILL_COMPRESSED_MB, FORGE_HEAVY_COMPRESSED_MB, ...) reaches a child: each test sets the ones it needs itself (below and in `extra`), so a raised limit can no longer turn the matrix red on these tests
+  const e = cleanEnv({}, { keep: [], drop: ['NODE_TEST_CONTEXT', 'FORGE_MATRIX_WAIT_MIN', 'FORGE_MEASURE_WAIT_MIN'] });   // 2026-11-24-1037 / 2026-12-10-1135, one helper since 1138: NO FORGE_HEAVY_* of the driver's shell (limits, waits, the nesting markers: this test starts guards of its own) and none of the wait variables reaches a child
   const room = path.join(dir, 'room.json'); fs.writeFileSync(room, JSON.stringify({ availableMb: 9000, freePercent: 60 }));
   return { ...e, FORGE_HEAVY_GUARD: 'on', FORGE_HEAVY_FAKE_MEM: mem, FORGE_HEAVY_LOCK: path.join(dir, 'forge-heavy.lock'), FORGE_HEAVY_SYS_MS: '100', FORGE_HEAVY_POLL_MS: '100', FORGE_MEM_READ_FILE: room, FORGE_MEM_BUDGET_MB: '', FORGE_TEST_HEAP_MB: '', ...extra };
 }

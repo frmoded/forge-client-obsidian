@@ -9,6 +9,7 @@ import { spawnSync } from 'node:child_process';
 
 import { COMPRESSED_SERIAL_MB, compressorHeavy, compressorSentence, parseVmStat } from './dev/mem-core.mjs';
 import { matrix, projects, skip } from './test-support/matrix-stubs.mjs';
+import { cleanEnv } from './test-support/clean-env.mjs';   // 2026-12-10-1138: no FORGE_HEAVY_* of the shell reaches a child
 
 const PLAN = path.resolve(import.meta.dirname, 'dev/mem-plan.mjs');
 /** vm_stat text with the given compressor pages (16384-byte pages: 65,536 pages are 1 GB). */
@@ -22,13 +23,13 @@ test('the limit is 5 GB compressed, strictly over; a missing reading is never he
   for (const m of [{}, { compressedMb: null }, { compressedMb: NaN }, { compressedMb: 'x' }]) assert.equal(compressorHeavy(m), false, JSON.stringify(m));
   assert.match(compressorSentence({ compressedMb: 11483 }), sentence); assert.match(compressorSentence({ compressedMb: 11483 }), /holds 11\.2 GB/);
 });
-const plan = (dir, gb, extra = {}) => { const f = path.join(dir, 'vm_stat.txt'); fs.writeFileSync(f, vmStat(gb)); return spawnSync(process.execPath, [PLAN, 'compressor'], { encoding: 'utf8', env: { ...process.env, FORGE_VM_STAT_FILE: f, ...extra } }); };
+const plan = (dir, gb, extra = {}) => { const f = path.join(dir, 'vm_stat.txt'); fs.writeFileSync(f, vmStat(gb)); return spawnSync(process.execPath, [PLAN, 'compressor'], { encoding: 'utf8', env: cleanEnv({ FORGE_VM_STAT_FILE: f, ...extra }) }); };
 test('mem-plan compressor: the sentence over 5 GB, nothing at or under it; always exit 0', () => {
   const tmp = fs.mkdtempSync(path.join(process.env.TMPDIR ?? '/tmp', 'comp-'));
   try {
     const heavy = plan(tmp, 6.5); assert.equal(heavy.status, 0); assert.match(heavy.stdout.trim(), sentence);
     for (const gb of [5, 2, 0.1]) { const r = plan(tmp, gb); assert.equal(r.status, 0); assert.equal(r.stdout.trim(), '', `${gb} GB: nothing to say`); }
-    const unreadable = spawnSync(process.execPath, [PLAN, 'compressor'], { encoding: 'utf8', env: { ...process.env, FORGE_VM_STAT_FILE: path.join(tmp, 'missing.txt') } }); assert.equal(unreadable.status, 0); assert.equal(unreadable.stdout.trim(), '', 'a vm_stat that cannot be read says nothing');
+    const unreadable = spawnSync(process.execPath, [PLAN, 'compressor'], { encoding: 'utf8', env: cleanEnv({ FORGE_VM_STAT_FILE: path.join(tmp, 'missing.txt') }) }); assert.equal(unreadable.status, 0); assert.equal(unreadable.stdout.trim(), '', 'a vm_stat that cannot be read says nothing');
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 test('the matrix with the compressor over 5 GB: the FIRST output line says so, the legs run one after the other WITHOUT --serial, 2 files per leg, green all the same', { skip }, () => {
