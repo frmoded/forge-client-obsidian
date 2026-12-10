@@ -1,9 +1,24 @@
 ---
 description: "A chord progression is chords in an order, and the order is the music: same four chords, reordered, different tune."
 ---
+## What is a progression
+
 A **chord progression** is [[Triads - basic chords#^def-chord|chords]] in an order: one after another, each held for a while, then the next. That's it. No secret sauce, just order. ^def-chord-progression
 
-A progression doesn't need a key. Any chords in any order make one: C, E♭, B♭, F is a progression, and so is the twelve-bar blues. Most of the music you know, though, picks its chords from one [[building a triad#^def-key|key]], and so does this chapter. You've got seven triads in a key and you know their names. Now put them in a row.
+A progression doesn't need a key. Any chords in any order make one: C, E♭, B♭, F is a progression, and so is the twelve-bar blues.
+
+On the wheel every chord is a seat: the outer ring is major, the inner ring is minor. Drag a numbered mark to any seat, type chord symbols such as C Am F G, or press Random, then press Play.
+
+```html-embed
+chord_progressions/resources/html/progression_free_on_the_wheel.html
+460
+```
+
+Same wheel, any seats, no rules. Listen: some orders go somewhere and some just wander. Most of the music you know goes somewhere, because it keeps its chords inside one key.
+
+## Chord progressions within a key
+
+Most of the music you know picks its chords from one [[building a triad#^def-key|key]], and so does the rest of this chapter. You've got seven triads in a key and you know their names. Now put them in a row.
 
 A key is home base: a note and a kind of scale, here C and major, that hand you seven chords and one of them, the I, to come home to.
 

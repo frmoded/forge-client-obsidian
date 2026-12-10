@@ -14,6 +14,16 @@
   .ndot { fill: var(--highlight); stroke: var(--ink); stroke-width: 1; }
   .ndot.tonic { stroke: var(--accent); stroke-width: 2.4; }
   .ndot.sounding { fill: #9DD9B5; }
+<!-- dim BEGIN -->
+  /* 2026-12-10-1140: the diminished ring (circle_of_fifths_with_diminished.html only): pale rose seats outside the major ring; the chosen key's own vii° in a deeper rose, apart from its six chords; a press on a seat outlines it with its key. */
+  .seg.dim path { fill: #F8E6E9; }
+  .seg.dim.vii path { fill: #E8B2BC; stroke: var(--ink); stroke-width: 1.5; }
+  .seg.dim.picked path { stroke: var(--accent); stroke-width: 2.5; }
+  .seg text.name.dim { font-size: 12px; font-weight: 600; }
+  .seg text.name.dim.both { font-size: 10px; }
+  .dimlink { fill: none; stroke: var(--accent); stroke-width: 1.5; pointer-events: none; }
+  .dimlink.off { display: none; }
+<!-- dim END -->
 </style>
 </head>
 <body>
@@ -27,6 +37,9 @@
 <div class="chg" id="change">Choose a key on the wheel.</div>
 <div id="detail"></div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
+<!-- dim BEGIN -->
+<div id="dimwords" class="sr"></div>
+<!-- dim END -->
 </div>
 <script>
 (function () {
@@ -39,6 +52,9 @@
   @@PRELUDE@@
 @@SCALE_CORE@@
 @@CIRCLE_CORE@@
+<!-- dim BEGIN -->
+@@CIRCLE_DIM_CORE@@
+<!-- dim END -->
 @@NECK_CORE@@
 @@PIANO_VOICE@@
   if (typeof document === "undefined") {           // node test harness
@@ -46,6 +62,9 @@
       CIRCLE_TONICS: CIRCLE_TONICS, ciPc: ciPc, ciMinorPc: ciMinorPc, ciTonic: ciTonic, ciScale: ciScale, ciSigned: ciSigned, ciSignature: ciSignature, ciName: ciName, ciWords: ciWords, ciMinorName: ciMinorName, ciMinorWords: ciMinorWords, ciKeyTitle: ciKeyTitle, ciKeyWords: ciKeyWords, ciMinorTitle: ciMinorTitle, ciMinorKeyWords: ciMinorKeyWords,
       ciCountText: ciCountText, ciCountWords: ciCountWords, ciNeighbours: ciNeighbours, ciOpposite: ciOpposite, ciSteps: ciSteps, ciShared: ciShared, ciSharedByPitch: ciSharedByPitch, ciChange: ciChange, ciChangeText: ciChangeText, ciChangeWords: ciChangeWords, ciSharedText: ciSharedText, ciRelations: ciRelations,
       NK_TUNINGS: NK_TUNINGS, NK_INSTRUMENTS: NK_INSTRUMENTS, NK_LABELS: NK_LABELS, NK_FRETS: NK_FRETS, nkPositions: nkPositions, nkOpenNames: nkOpenNames };
+<!-- dim BEGIN -->
+    Object.assign(module.exports, { ciDimRoot: ciDimRoot, ciDimPc: ciDimPc, ciDimName: ciDimName, ciDimWords: ciDimWords, ciDimMidis: ciDimMidis, ciDimText: ciDimText, ciDimSpoken: ciDimSpoken, ciDimSeatWords: ciDimSeatWords });
+<!-- dim END -->
     return;
   }
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
@@ -56,8 +75,29 @@
 @@CIRCLE_STAFF@@
 @@CIRCLE_WHEEL@@
 @@NECK_VIEW@@
+<!-- dim BEGIN -->
+@@CIRCLE_DIM_VIEW@@
+<!-- dim END -->
   var segs = buildWheel($("wheel"), { counts: true, onPick: function (ring, k) { choose(k, k === 6 && k === cur ? !curAlt : false); } });
   Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, k) { g.setAttribute("aria-label", r === "major" ? ciKeyWords(k, false) + (k === 6 ? " or " + ciKeyWords(6, true) : "") + ", " + ciCountWords(k, false) + (k === 6 ? " or " + ciCountWords(6, true) : "") : ciMinorKeyWords(k, false) + (k === 6 ? " or " + ciMinorKeyWords(6, true) : "") + ", the relative minor of " + ciKeyWords(k, false)); }); });
+<!-- dim BEGIN -->
+  // 2026-12-10-1140: the diminished ring (this variant only). A press on a seat chooses its key, as a press on the key would, sounds the diminished triad and says whose vii° it is. `fromDim` tells render() the
+  // choice came from the ring (the seat and its key's seat are outlined together); a choice on the major or minor ring clears it. It is set before the seat's own handler runs (capture on the wheel).
+  var fromDim = false;
+  function dimPress(e) { return !!(e.target && e.target.closest && e.target.closest(".seg.dim")); }
+  $("wheel").addEventListener("click", function (e) { fromDim = dimPress(e); }, true);
+  $("wheel").addEventListener("keydown", function (e) { if (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "Enter" || e.key === " ")) fromDim = dimPress(e); }, true);
+  var dimRing = buildDimRing($("wheel"), { words: $("dimwords"), onPick: function (k) { choose(k, k === 6 && k === cur ? !curAlt : false); dimSound(); } });
+  function paintDim() {
+    dimRing.segs.forEach(function (g, k) { g.setAttribute("class", "seg dim" + (chosen && k === cur ? " vii" : "") + (chosen && k === cur && fromDim ? " picked" : "")); });
+    dimRing.link(chosen && fromDim ? cur : -1);
+    if (!(chosen && fromDim)) $("change").textContent = "Choose a key on the wheel.";
+  }
+  function dimSound() {
+    var c = audio(), alt = cur === 6 && curAlt; $("change").textContent = ciDimText(cur, alt); $("sr").textContent = ciDimSpoken(cur, alt);
+    if (c) { var t0 = c.currentTime + 0.02; ciDimMidis(cur).forEach(function (mm) { pianoVoice(c, pianoBus(c), midiToHz(mm), t0, NOTE_LEN * 2, 0.8, 1); }); }
+  }
+<!-- dim END -->
   function midisOf() { return scaleMidis(ciPc(cur), "major", "up", BASE); }
   var instBtns = [].slice.call(document.querySelectorAll("#inst button"));
   function drawInstrument() {                                                          // 2026-12-03-1090: the strip for the piano, the neck for a fretted instrument; the same box either way
@@ -72,6 +112,9 @@
     var nb = ciNeighbours(cur), op = ciOpposite(cur), r, k, g;
     $("play").disabled = !chosen;
     drawInstrument();
+<!-- dim BEGIN -->
+    paintDim();
+<!-- dim END -->
     if (!chosen) {                                                                      // the bare wheel, staff and keys, as the line under them says: choose a key
       for (r in segs) for (k = 0; k < 12; k++) segs[r][k].setAttribute("class", "seg " + r);
       for (k in keys) keys[k].setAttribute("class", "key " + (isBlack(+k) ? "black" : "white"));

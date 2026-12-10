@@ -55,6 +55,10 @@
     "title": "The circle of fifths",
     "line": "Click a key to see its signature, its scale on the keys and its neighbours; Play sounds the scale"
   },
+  "circle_of_fifths/resources/html/circle_of_fifths_with_diminished.html": {
+    "title": "The circle of fifths with the diminished chords",
+    "line": "Click a key, or a diminished chord on the outer ring: each sits right above the key whose seventh chord it is; Play sounds the scale"
+  },
   "circle_of_fifths/resources/images/circle_of_fifths_wheel.svg": {
     "title": "The circle of fifths",
     "line": "Twelve keys, a fifth apart, closing into a ring"

@@ -27,6 +27,8 @@
   .seg.empty path { fill: #232323; }
   .seg.minor.empty path { fill: #1F1F1F; }
   .seg.empty.lit path { fill: var(--highlight); }
+  .seg.dim path { fill: #3B2A2E; }   /*dim*/
+  .seg.dim.vii path { fill: #7C4753; stroke: var(--ink); }   /*dim*/
   .seg:focus-visible path, .seg.empty.lit:focus-visible path { stroke: #6AA8FF; }   /*ring*/
   .wrongbtn { background: #6B272B; }
   .rightbtn { background: #1E5636; }

@@ -39,7 +39,7 @@ const VARIANT_CSS = {
 export const PROGRESSION_FILES = Object.keys(PROGRESSION_GADGETS);
 const rd = (dir, f) => fs.readFileSync(path.join(dir, f), 'utf8').replace(/\n$/, '');
 /** An optional block of the template (between `<!-- name BEGIN -->` and `<!-- name END -->` lines): kept without its two marker lines, or dropped whole. A name may mark more than one block (1137: `random` marks the button and the script that answers it); every one of them is kept or dropped, and at least one must exist. */
-function optional(text, name, keep) {
+export function optional(text, name, keep) {
   const begin = `<!-- ${name} BEGIN -->\n`, end = `<!-- ${name} END -->\n`;
   let out = text, from = 0, found = 0;
   for (;;) {
@@ -72,8 +72,8 @@ export function buildProgressionGadget(vaultRoot, file = PROGRESSION_FILE, cfgOv
   const captions = readCaptions(vaultRoot); if (!captions[file]) throw new Error(`captions.json has no entry for ${file}`);
   const withCap = withCaption(vaultRoot, file, filled, captions);
   if (withCap.split('</body>').length !== 2) throw new Error('expected one </body>');
-  // the dark theme is the last style of the page (after the caption's own): the circle pages' dark.css, the lines for the pieces this page has not (/*ring*/ /*strip*/ /*neck*/) left out, this page's own lines before the closing brace
-  const mark = ['/*ring*/', '/*strip*/', '/*neck*/'];
+  // the dark theme is the last style of the page (after the caption's own): the circle pages' dark.css, the lines for the pieces this page has not (/*ring*/ /*strip*/ /*neck*/ /*dim*/) left out, this page's own lines before the closing brace
+  const mark = ['/*ring*/', '/*strip*/', '/*neck*/', '/*dim*/'];   // 1140: /*dim*/ = the circle explorer's diminished ring, which no progression page has
   const dark = rd(CIRCLE, 'dark.css').split('\n').filter((l) => !mark.some((m) => l.endsWith(m))).join('\n');
   const extra = rd(T, 'dark-extra.css'); const close = dark.lastIndexOf('\n}'); if (close < 0) throw new Error('dark.css: no closing brace');
   const css = dark.slice(0, close) + '\n' + extra + dark.slice(close);

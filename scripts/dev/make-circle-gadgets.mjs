@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { readCaptions, withCaption } from './apply-captions.mjs';
+import { optional } from './make-progression-gadget.mjs';                                               // 2026-12-10-1140: the one block helper (whole-line `<!-- name BEGIN/END -->` blocks)
 
 const args = process.argv.slice(2);
 const take = (name) => { const out = []; for (let i = 0; i < args.length; i++) if (args[i] === name) { out.push(args[i + 1]); args.splice(i, 2); i--; } return out; };
@@ -25,6 +26,7 @@ const prelude = (() => { const a = player.indexOf('  var BASE = 60, LOW'); const
 const CAPTIONS = readCaptions(vault);                                                                                  // the caption inside the figure (2026-11-19-0940)
 const FILES = [
   { file: 'circle_of_fifths.html', template: 'explorer.template.html', title: 'The circle of fifths' },
+  { file: 'circle_of_fifths_with_diminished.html', template: 'explorer.template.html', title: 'The circle of fifths with the diminished chords', dim: true },   // 2026-12-10-1140: the explorer's template with its `dim` blocks kept
   { file: 'circle_exercise_key_to_signature.html', template: 'ex1.template.html', title: 'Exercise: key to signature' },
   { file: 'circle_exercise_signature_to_key.html', template: 'ex2.template.html', title: 'Exercise: signature to key' },
   { file: 'circle_exercise_neighbours.html', template: 'ex3.template.html', title: 'Exercise: neighbours on the circle' },
@@ -57,12 +59,16 @@ const fill = (t, f) => t
   .replace('@@STRIP_CSS@@', () => rd('strip.css'))
   .replace('@@STRIP_HTML@@', () => rd('strip.html'))
   .replace('@@NECK_CORE@@', () => rd('circle-neck-core.js'))                                                    // 2026-12-03-1090: the explorer's instrument switch
-  .replace('@@NECK_VIEW@@', () => rd('circle-neck-view.js'));
+  .replace('@@NECK_VIEW@@', () => rd('circle-neck-view.js'))
+  .replace('@@CIRCLE_DIM_CORE@@', () => rd('circle-dim-core.js'))                                              // 2026-12-10-1140: the diminished ring, in the variant only
+  .replace('@@CIRCLE_DIM_VIEW@@', () => rd('circle-dim-view.js'));
+// 2026-12-10-1140: a template's `dim` blocks are kept for a record with `dim: true` and dropped whole (marker lines and all) for every other, so the explorer is byte for byte what it was.
+const blocks = (t, f) => (t.includes('<!-- dim BEGIN -->') ? optional(t, 'dim', f.dim === true) : t);
 // 2026-11-30-1078: the dark theme is the last style of every page, after the caption's own (which the caption step puts into the body): it goes in just before </body>.
-// A line of dark.css marked /*ring*/ is only for the pages with ring.css (their keyboard place is blue, not red); /*strip*/ only for the pages with the note strip.
-const withDark = (html, file, template) => { if (html.split('</body>').length !== 2) throw new Error(`${file}: expected one </body>`); const css = rd('dark.css').split('\n').filter((l) => [['/*ring*/', '@@RING_CSS@@'], ['/*strip*/', '@@STRIP_CSS@@'], ['/*neck*/', '@@NECK_VIEW@@']].every(([mark, part]) => !l.endsWith(mark) || template.includes(part))).join('\n'); return html.replace('</body>', () => `<style>\n${css}\n</style>\n</body>`); };
+// A line of dark.css marked /*ring*/ is only for the pages with ring.css (their keyboard place is blue, not red); /*strip*/ only for the pages with the note strip. 1140: /*dim*/ only for the page whose template, with its blocks applied, keeps the diminished ring (one dark block per file, widget-theme-1081).
+const withDark = (html, file, template) => { if (html.split('</body>').length !== 2) throw new Error(`${file}: expected one </body>`); const css = rd('dark.css').split('\n').filter((l) => [['/*ring*/', '@@RING_CSS@@'], ['/*strip*/', '@@STRIP_CSS@@'], ['/*neck*/', '@@NECK_VIEW@@'], ['/*dim*/', '@@CIRCLE_DIM_VIEW@@']].every(([mark, part]) => !l.endsWith(mark) || template.includes(part))).join('\n'); return html.replace('</body>', () => `<style>\n${css}\n</style>\n</body>`); };
 for (const root of [vault, ...also]) {
   const dir = path.join(root, 'circle_of_fifths/resources/html');
   fs.mkdirSync(dir, { recursive: true });
-  for (const f of FILES) { const out = withDark(withCaption(vault, `circle_of_fifths/resources/html/${f.file}`, fill(rd(f.template), f) + '\n', CAPTIONS), f.file, rd(f.template)); if (/@@\w+@@/.test(out)) throw new Error(`${f.file}: a placeholder is left`); fs.writeFileSync(path.join(dir, f.file), out); console.log(`wrote ${path.join(dir, f.file)} (${out.length} bytes)`); }
+  for (const f of FILES) { const out = withDark(withCaption(vault, `circle_of_fifths/resources/html/${f.file}`, fill(blocks(rd(f.template), f), f) + '\n', CAPTIONS), f.file, blocks(rd(f.template), f)); if (/@@\w+@@/.test(out)) throw new Error(`${f.file}: a placeholder is left`); fs.writeFileSync(path.join(dir, f.file), out); console.log(`wrote ${path.join(dir, f.file)} (${out.length} bytes)`); }
 }
