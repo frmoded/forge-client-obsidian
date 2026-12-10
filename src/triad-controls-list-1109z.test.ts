@@ -1,5 +1,6 @@
+// 2026-12-10-1133 (deliberate, the wizard's TASK bg + the driver's R1: the thing is a SCALE DEGREE): the fourth dropdown says "Scale degree" (was "Start counting at") and its options "1st degree" ... (were "1st note" ...); the pins below moved with it, nothing else in this file changed.
 // 2026-12-05-1109z (R1, R3, Observation 1, Q1/R4): `controls:` takes a LIST in mode: triad - `controls: tonic, scale, instrument, degree` (any subset, any order) - and each token draws ONE labelled native <select>: "Note" (the 12 pitch names the Tonic select
-// always offered, spelled for the scale), "Scale", "Instrument" (one entry per instrument in `show`; only the picked one is drawn, default the piano) and "Start counting at" (1st note .. 7th note). In the list form NO chips and NO Play buttons are drawn.
+// always offered, spelled for the scale), "Scale", "Instrument" (one entry per instrument in `show`; only the picked one is drawn, default the piano) and "Scale degree" (1st degree .. 7th degree). In the list form NO chips and NO Play buttons are drawn.
 // `controls: yes` and `controls: no` stay exactly as they were (the pinned tests of every mode stay green).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -67,8 +68,8 @@ const SHOW5 = 'show: piano, staff, guitar, mandolin, lute';
 test('1109z dom: one labelled select per token, in the order written; plain words as labels; no title attribute anywhere', () => {
   const w = world(`mode: triad\ncontrols: instrument, tonic, scale, degree\n${SHOW5}`);
   const selects = w.q<HTMLSelectElement>('select');
-  assert.deepEqual(selects.map((s) => w.nameOf(s)), ['Instrument', 'Note', 'Scale', 'Start counting at']);
-  assert.deepEqual(w.q('label.forge-scale-field').map((l) => (l.firstChild as Text).textContent?.trim()), ['Instrument', 'Note', 'Scale', 'Start counting at']);
+  assert.deepEqual(selects.map((s) => w.nameOf(s)), ['Instrument', 'Note', 'Scale', 'Scale degree']);
+  assert.deepEqual(w.q('label.forge-scale-field').map((l) => (l.firstChild as Text).textContent?.trim()), ['Instrument', 'Note', 'Scale', 'Scale degree']);
   assert.equal(w.q('[title]').length, 0, 'zero tooltips: no title attribute');
   assert.equal(w.q('[aria-label]').length, 0, 'and no aria-label (Obsidian draws a tooltip from it): the names are aria-labelledby');
 });
@@ -82,11 +83,11 @@ test('1109z dom: Note offers ALL 12 pitch names (the spelling the old Tonic sele
   assert.deepEqual([...scale.options].map((o) => o.textContent), SCALE_TYPES.map((t) => SCALE_TYPE_LABELS[t]));
   assert.equal(scale.value, 'dorian');
 });
-test('1109z dom: Start counting at: 1st note .. 7th note, selected = the block\'s degree (default 1st)', () => {
+test('1109z dom: Scale degree: 1st degree .. 7th degree, selected = the block\'s degree (default 1st)', () => {
   const a = world('mode: triad\ncontrols: degree\ndegree: 3'), b = world('mode: triad\ncontrols: degree');
-  assert.deepEqual([...a.select('Start counting at')!.options].map((o) => o.textContent), ['I · 1st note', 'ii · 2nd note', 'iii · 3rd note', 'IV · 4th note', 'V · 5th note', 'vi · 6th note', 'vii° · 7th note']);          // 2026-12-07-1123 (deliberate): with numerals on (the default) each option carries its Roman numeral; `numerals: no` keeps the plain words (triad-degree-numerals-1123.test.ts)
-  assert.equal(a.select('Start counting at')!.value, '3');
-  assert.equal(b.select('Start counting at')!.value, '1');
+  assert.deepEqual([...a.select('Scale degree')!.options].map((o) => o.textContent), ['I · 1st degree', 'ii · 2nd degree', 'iii · 3rd degree', 'IV · 4th degree', 'V · 5th degree', 'vi · 6th degree', 'vii° · 7th degree']);          // 2026-12-07-1123 (deliberate): with numerals on (the default) each option carries its Roman numeral; `numerals: no` keeps the plain words (triad-degree-numerals-1123.test.ts)
+  assert.equal(a.select('Scale degree')!.value, '3');
+  assert.equal(b.select('Scale degree')!.value, '1');
 });
 test('1109z dom: no chips and no Play buttons in the list form; yes and no still draw what they drew', () => {
   const list = world('mode: triad\ncontrols: tonic, degree');
@@ -131,10 +132,10 @@ test('1109z dom: the staff stays when show lists it, whatever instrument is pick
   w.change(w.select('Instrument')!, 'piano');
   assert.deepEqual(w.marked(), triadOfDegree('C', 'major', 2, 4).midis, 'back on the piano the triad is marked again');
 });
-test('1109z dom: everything updates live - Note, Scale and Start counting at change the readout, the caption, the data attributes and the piano', () => {
+test('1109z dom: everything updates live - Note, Scale and Scale degree change the readout, the caption, the data attributes and the piano', () => {
   const w = world('mode: triad\ntonic: C\nscale: major\ncontrols: tonic, scale, degree');
   const root = w.q('.forge-scale')[0];
-  w.change(w.select('Start counting at')!, '2');
+  w.change(w.select('Scale degree')!, '2');
   assert.equal(root.getAttribute('data-degree'), '2');
   assert.deepEqual(w.marked(), triadOfDegree('C', 'major', 2, 4).midis);
   assert.match(w.q('.forge-triad-readout')[0].textContent ?? '', /D minor/);
@@ -146,12 +147,12 @@ test('1109z dom: everything updates live - Note, Scale and Start counting at cha
   assert.equal(w.select('Note')!.options.length, 12);
   assert.equal(w.select('Note')!.value, root.getAttribute('data-tonic'));
 });
-test('1109z dom: a notehead click on the staff moves the Start counting at select too', async () => {
+test('1109z dom: a notehead click on the staff moves the Scale degree select too', async () => {
   const w = world('mode: triad\ncontrols: degree');
   const staff = w.q('.forge-triad-scale-staff')[0];
   const notes = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map(() => { const g = w.doc.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'note'); staff.appendChild(g); return g; });
   notes[4].dispatchEvent(new w.win.Event('click', { bubbles: true }));
-  assert.equal(w.select('Start counting at')!.value, '5');
+  assert.equal(w.select('Scale degree')!.value, '5');
 });
 test('1109z dom: nothing sounds (a list form is silent), and destroy leaves nothing behind', () => {
   const w = world(`mode: triad\ncontrols: tonic, instrument\n${SHOW5}`);

@@ -1,5 +1,5 @@
 // 2026-12-09-1129z (driver, about the two widgets of `triads/building a triad`: "[R1] put all the dropdowns in the same row. [R2] have both scores in the same row. [R3] the caption (Try it: ...) should be under the widget, not inside the gray area. [R4] same for widget 2."):
-//   PART 1  the dropdown form of mode: triad draws its selects (Note, Scale, Instrument, Start counting at) in ONE horizontal row, not the column beside the staff that 1126 made; below a measured width they wrap (flex-wrap), never clip.
+//   PART 1  the dropdown form of mode: triad draws its selects (Note, Scale, Instrument, Scale degree; 2026-12-10-1133: it was "Start counting at") in ONE horizontal row, not the column beside the staff that 1126 made; below a measured width they wrap (flex-wrap), never clip.
 //   PART 2  the two staves (the scale staff and the triad's own staff) sit side by side in ONE row (`.forge-triad-staves`, below the dropdown row, a container query on the frame's own width) when each has a legible width, stacked below it;
 //           the instrument pane (piano, necks) is below the staves. This REPLACES 1126's layout (the dropdowns in a column on the left, the scale staff on the right): the 1126 pins that said so are changed on purpose in
 //           triad-dropdown-form-1126.test.ts.

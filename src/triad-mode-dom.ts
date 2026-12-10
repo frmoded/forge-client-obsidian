@@ -131,7 +131,7 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
         DEGREE_WORDS.forEach((w, i) => { const o = h('option', undefined, w); o.value = String(i + 1); sel.appendChild(o); });
         sel.value = String(degree);
         degreeSelect = sel;
-        field('Start counting at', sel, 'Start counting at', 'degree');
+        field('Scale degree', sel, 'Scale degree', 'degree');
       } else if (shown.length > 1) {          // a block that lists one instrument draws no instrument select
         const sel = h('select', 'forge-triad-instrument');
         for (const i of shown) { const o = h('option', undefined, INSTRUMENT_WORDS[i]); o.value = i; sel.appendChild(o); }
@@ -397,7 +397,7 @@ export function mountTriadMode(el: HTMLElement, options: ScaleExplorerOptions, d
     root.setAttribute('data-degree', String(degree));
     caption.textContent = `${tonic} ${SCALE_TYPE_LABELS[scale]}: ${scaleNotes(tonic, scale, options.octave).map((n) => n.name.replace(/\d+$/, '')).join(' ')}`;
     readout.textContent = triadReadout(t, tonic, scale, numerals);
-    if (degreeSelect) {          // 2026-12-07-1123: "Start counting at" says the numeral of each start in THIS key ("I · 1st note"), so a new Note or Scale rewrites the seven labels (the values and the pick stay)
+    if (degreeSelect) {          // 2026-12-07-1123: "Scale degree" (1133; was "Start counting at") says the numeral of each start in THIS key ("I · 1st degree"), so a new Note or Scale rewrites the seven labels (the values and the pick stay)
       const labels = degreeOptionLabels(tonic, scale, numerals);
       Array.from(degreeSelect.options).forEach((o, i) => { if (o.textContent !== labels[i]) o.textContent = labels[i]; });
     }

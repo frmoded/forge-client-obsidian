@@ -70,12 +70,12 @@ export function scaleStaffIndexes(degree: number): [number, number, number] {
 /** The degree a clicked notehead of the scale staff picks: its index 0..7 (the octave note, index 7, is degree 1 again). */
 export const degreeOfStaffIndex = (index: number): number => wrap7(index + 1);
 
-/** The count words of the "Start counting at" select (1109z). */
-export const DEGREE_WORDS = ['1st note', '2nd note', '3rd note', '4th note', '5th note', '6th note', '7th note'] as const;
+/** The count words of the "Scale degree" select (1109z; 2026-12-10-1133: "1st degree" ..., they said "1st note", the label said "Start counting at": the thing is a scale degree, a defined term). */
+export const DEGREE_WORDS = ['1st degree', '2nd degree', '3rd degree', '4th degree', '5th degree', '6th degree', '7th degree'] as const;
 
 /**
- * 2026-12-07-1123: the options of "Start counting at" (7, one per degree). With `numerals` on each says the Roman numeral of the triad that starting there gives in THIS key, then the count: "I · 1st note", "ii° · 2nd note", "III+ · 3rd note"
- * (the numerals are `triadOfDegree`'s own: capital major, small minor, ° diminished, + augmented); with `numerals: no` the plain words 1109z had, so a block that opts out reads exactly as before.
+ * 2026-12-07-1123: the options of "Scale degree" (7, one per degree; 1133). With `numerals` on each says the Roman numeral of the triad that starting there gives in THIS key, then the count: "I · 1st degree", "ii° · 2nd degree", "III+ · 3rd degree"
+ * (the numerals are `triadOfDegree`'s own: capital major, small minor, ° diminished, + augmented); with `numerals: no` the plain words ("1st degree" ...; 1109z had "1st note" ...).
  */
 export function degreeOptionLabels(tonic: string, type: ScaleType, numerals: boolean): string[] {
   return DEGREE_WORDS.map((w, i) => (numerals ? `${triadOfDegree(tonic, type, i + 1).numeral} · ${w}` : w));

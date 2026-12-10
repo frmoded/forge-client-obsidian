@@ -1,4 +1,4 @@
-// 2026-12-07-1123 in real headless Chrome (the harness of 1109z/1119: Obsidian's app.css, the plugin's styles.css, the DOM Obsidian builds for a code-block widget): the "Start counting at" select with the Roman numerals in its options, at 328, 400, 500, 640 and 800 px
+// 2026-12-07-1123 in real headless Chrome (the harness of 1109z/1119: Obsidian's app.css, the plugin's styles.css, the DOM Obsidian builds for a code-block widget): the "Scale degree" select with the Roman numerals in its options, at 328, 400, 500, 640 and 800 px
 // (and the narrower real columns of 1119: padding 32, 64, 80), light and dark. C major (numerals on), A harmonic minor (the longest labels), `numerals: no`. Verdicts that can fail: the select sits inside the frame and its text is not clipped; the labels are exactly the
 // expected seven; they follow Note and Scale through the real selects and the select stays inside the frame; no title / aria-label; contrast; no page errors. Also dumps the innerHTML of three shapes that must NOT change (P3: no degree control, the chips form, numerals: no)
 // to <dir>/degree-1123-measurements.json (`p3`), to be compared between the build before and after.
@@ -15,13 +15,13 @@ const SHOW = 'show: piano, staff, guitar, mandolin, lute';
 const HEAD = 'mode: triad\ntonic: C\nscale: major\ndegree: 2\n';
 const TITLE = '\ntitle: Pick a note, get a triad\ncaption: Choose a note and a kind of scale; a triad is its 1st, 3rd and 5th notes.';
 const SHAPES: Record<string, string> = {
-  c: `mode: triad\ntonic: C\nscale: major\ndegree: 2\nshow: piano, staff\ncontrols: tonic, scale, degree${TITLE}`,                 // numerals on (the default): "I · 1st note" ...
-  d: `mode: triad\ntonic: A\nscale: harmonic minor\ndegree: 3\nshow: piano, staff\ncontrols: tonic, scale, degree${TITLE}`,       // the longest labels: "III+ · 3rd note", "ii° · 2nd note"
+  c: `mode: triad\ntonic: C\nscale: major\ndegree: 2\nshow: piano, staff\ncontrols: tonic, scale, degree${TITLE}`,                 // numerals on (the default): "I · 1st degree" ...
+  d: `mode: triad\ntonic: A\nscale: harmonic minor\ndegree: 3\nshow: piano, staff\ncontrols: tonic, scale, degree${TITLE}`,       // the longest labels: "III+ · 3rd degree", "ii° · 2nd degree"
   e: `mode: triad\ntonic: C\nscale: major\ndegree: 2\nshow: piano, staff\ncontrols: tonic, scale, degree\nnumerals: no${TITLE}`,  // opted out: the plain words as before
   f: `${HEAD}${SHOW}\ncontrols: tonic, scale, instrument${TITLE}`,                                                                        // P3: no degree control
   g: `mode: triad\ntonic: C\nscale: major\ndegree: 2\nshow: piano, staff, guitar\ncontrols: yes${TITLE}`,                              // P3: chips form
 };
-const WANT: Record<string, string> = { c: 'I · 1st note|ii · 2nd note|iii · 3rd note|IV · 4th note|V · 5th note|vi · 6th note|vii° · 7th note', d: 'i · 1st note|ii° · 2nd note|III+ · 3rd note|iv · 4th note|V · 5th note|VI · 6th note|vii° · 7th note', e: '1st note|2nd note|3rd note|4th note|5th note|6th note|7th note' };
+const WANT: Record<string, string> = { c: 'I · 1st degree|ii · 2nd degree|iii · 3rd degree|IV · 4th degree|V · 5th degree|vi · 6th degree|vii° · 7th degree', d: 'i · 1st degree|ii° · 2nd degree|III+ · 3rd degree|iv · 4th degree|V · 5th degree|VI · 6th degree|vii° · 7th degree', e: '1st degree|2nd degree|3rd degree|4th degree|5th degree|6th degree|7th degree' };
 const WIDTHS = [328, 400, 500, 640, 800];
 const PADS = [12, 32, 64, 80];      // 2026-12-06-1119: the harness's padding, Obsidian's real one (the text column is the pane minus 2 x 32 px), and two NARROWER columns (200 and 168 px at a 328 px pane: the real app's column was narrower than the harness's, the Scale select clipped there); the narrow ones only at 328 and 400 px
 const page = (w: number, theme: string, pad = 12) => `<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href="app.css"><link rel=stylesheet href="plugin-styles.css"><style>body{margin:0}</style></head><body class="${theme} mod-macos">
@@ -56,7 +56,7 @@ const READ = (id: string) => `(() => {
 })()`;
 
 
-const DEG = (id: string) => `(() => { const s = [...document.querySelectorAll('#blk-${id} select')].find((x) => document.getElementById(x.getAttribute('aria-labelledby'))?.textContent === 'Start counting at'); if (!s) return null; const b = s.getBoundingClientRect(), root = document.querySelector('#blk-${id} .forge-scale').getBoundingClientRect(); return { labels: [...s.options].map((o) => o.textContent), values: [...s.options].map((o) => o.value), picked: s.value, w: b.width, l: b.left, r: b.right, rootL: root.left, rootR: root.right, clipped: s.scrollWidth > s.clientWidth + 1, textFits: (() => { const cs = getComputedStyle(s), c = document.createElement('canvas').getContext('2d'); c.font = cs.font; const widest = Math.max(...[...s.options].map((o) => c.measureText(o.textContent).width)); const own = c.measureText(s.selectedOptions[0].textContent).width; return { widest: Math.round(widest), picked: Math.round(own), selectWidth: Math.round(s.getBoundingClientRect().width) }; })(), titles: s.querySelectorAll('[title]').length + (s.hasAttribute('title') ? 1 : 0) }; })()`;
+const DEG = (id: string) => `(() => { const s = [...document.querySelectorAll('#blk-${id} select')].find((x) => document.getElementById(x.getAttribute('aria-labelledby'))?.textContent === 'Scale degree'); if (!s) return null; const b = s.getBoundingClientRect(), root = document.querySelector('#blk-${id} .forge-scale').getBoundingClientRect(); return { labels: [...s.options].map((o) => o.textContent), values: [...s.options].map((o) => o.value), picked: s.value, w: b.width, l: b.left, r: b.right, rootL: root.left, rootR: root.right, clipped: s.scrollWidth > s.clientWidth + 1, textFits: (() => { const cs = getComputedStyle(s), c = document.createElement('canvas').getContext('2d'); c.font = cs.font; const widest = Math.max(...[...s.options].map((o) => c.measureText(o.textContent).width)); const own = c.measureText(s.selectedOptions[0].textContent).width; return { widest: Math.round(widest), picked: Math.round(own), selectWidth: Math.round(s.getBoundingClientRect().width) }; })(), titles: s.querySelectorAll('[title]').length + (s.hasAttribute('title') ? 1 : 0) }; })()`;
 const out: any = { p3: {} }; const verdicts: Record<string, boolean> = {}; const widthsOf: Record<string, Record<string, number>> = {};
 const P3_ONLY = process.env.P3_ONLY === '1';          // one page only (light, 640, padding 12): the innerHTML dump of the P3 shapes, run on the build before and the build after
 for (const theme of P3_ONLY ? ['theme-light'] : ['theme-light', 'theme-dark']) {
@@ -80,7 +80,7 @@ for (const theme of P3_ONLY ? ['theme-light'] : ['theme-light', 'theme-dark']) {
         if (WANT[id]) {
           const d = (m[`${id}-degree`] = await p.ev(DEG(id)));
           verdicts[`${tag}: the options read ${d.labels[2]} ... ${d.labels[6]}`] = d.labels.join('|') === WANT[id] && d.values.join('') === '1234567';
-          verdicts[`${tag}: the "Start counting at" select (${Math.round(d.w)} px) is inside the frame and its text is not clipped`] = d.l >= d.rootL - 0.5 && d.r <= d.rootR + 0.5 && !d.clipped && d.titles === 0;
+          verdicts[`${tag}: the "Scale degree" select (${Math.round(d.w)} px) is inside the frame and its text is not clipped`] = d.l >= d.rootL - 0.5 && d.r <= d.rootR + 0.5 && !d.clipped && d.titles === 0;
           (widthsOf[`${theme.replace('theme-', '')}${pad === 12 ? '' : ` pad${pad}`} ${id}`] ??= {})[width] = Math.round(d.w);
         }
       }

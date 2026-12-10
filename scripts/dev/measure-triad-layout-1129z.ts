@@ -13,6 +13,7 @@ import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 
 const here = process.argv[2];
+const DEGREE_LABEL = process.env.DEGREE_LABEL ?? 'Scale degree';       // 2026-12-10-1133: the fourth dropdown says "Scale degree"; DEGREE_LABEL='Start counting at' measures a build from before 1133
 const BEFORE = process.env.BEFORE ? JSON.parse(fs.readFileSync(path.join(process.env.BEFORE, 'layout-1129z.json'), 'utf8')) : null;
 const SHOTS = path.join(here, 'shots'); fs.mkdirSync(SHOTS, { recursive: true });
 const SHOW = 'show: piano, staff, guitar, mandolin, lute';
@@ -122,7 +123,7 @@ for (const theme of P3_ONLY ? ['theme-light'] : ['theme-light', 'theme-dark']) {
       if (P3_ONLY) { for (const id of Object.keys(SHAPES).filter((k) => k.startsWith('p3'))) out.p3[id] = await p.ev(`document.querySelector('#blk-${id}').innerHTML`); }
       else {
         // the options follow Note and Scale through the real selects (w2): the staves are redrawn and stay where they are
-        await p.ev(PICK('w2', 'Scale', 'natural minor')); await p.ev(PICK('w2', 'Note', 'A')); await p.ev(PICK('w2', 'Start counting at', '3')); await sleep(900);
+        await p.ev(PICK('w2', 'Scale', 'natural minor')); await p.ev(PICK('w2', 'Note', 'A')); await p.ev(PICK('w2', DEGREE_LABEL, '3')); await sleep(900);
         const a = (m['w2-after'] = await p.ev(READ('w2', CAP2)));
         verdicts[`${key} w2: after Note A, natural minor, 3rd note both staves are redrawn (${a.scaleStaff?.drawn}, ${a.triadStaff?.drawn} notes) and nothing leaves the frame`] = a.scaleStaff?.drawn > 0 && a.triadStaff?.drawn > 0 && a.selects.every((s: any) => s.rect.r <= a.root.r + 0.5) && a.stavesSameRow === m.w2.stavesSameRow;
         if (process.env.SHOTS_ALL || width === 328 || width === 500 || width === 640 || (width === 800 && pad === 12)) for (const id of TARGETS) {

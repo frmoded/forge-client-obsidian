@@ -1,6 +1,7 @@
-// 2026-12-07-1123 (the driver, R1: "in where do we start counting (roman numerals) / widget, use a roman numeral when counting at note dropdown"): in `mode: triad` with the `degree` control (1109z) the options of "Start counting at" read "I · 1st note" ... "vii° · 7th note"
+// 2026-12-10-1133 (deliberate, the wizard's TASK bg + the driver's R1: the thing is a SCALE DEGREE): the fourth dropdown says "Scale degree" (was "Start counting at") and its options "1st degree" ... (were "1st note" ...); the pins below moved with it, nothing else in this file changed.
+// 2026-12-07-1123 (the driver, R1: "in where do we start counting (roman numerals) / widget, use a roman numeral when counting at note dropdown"): in `mode: triad` with the `degree` control (1109z) the options of "Scale degree" read "I · 1st degree" ... "vii° · 7th degree"
 // (the numeral of the triad that starting there gives, in the chosen scale: capital major, small minor, ° diminished, + augmented, from the same `diatonicChords` the readout and the chips use), and the options UPDATE when Note or Scale change.
-// With `numerals: no` they stay "1st note" ... "7th note" exactly as 1109z had them. The select keeps its values (1..7), its hidden name "Start counting at" and has no `title` (no tooltips in Forge).
+// With `numerals: no` they stay "1st degree" ... "7th degree" exactly as 1109z had them. The select keeps its values (1..7), its hidden name "Scale degree" and has no `title` (no tooltips in Forge).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Window } from 'happy-dom';
@@ -9,9 +10,9 @@ import { parseScaleExplorerSource, type ScaleExplorerOptions } from './scale-exp
 import { mountScaleExplorer, type ScaleExplorerDeps } from './scale-explorer-dom.ts';
 import { degreeOptionLabels, triadOfDegree } from './triad-mode-core.ts';
 
-const PLAIN = ['1st note', '2nd note', '3rd note', '4th note', '5th note', '6th note', '7th note'];
-const C_MAJOR = ['I · 1st note', 'ii · 2nd note', 'iii · 3rd note', 'IV · 4th note', 'V · 5th note', 'vi · 6th note', 'vii° · 7th note'];
-const A_HARMONIC = ['i · 1st note', 'ii° · 2nd note', 'III+ · 3rd note', 'iv · 4th note', 'V · 5th note', 'VI · 6th note', 'vii° · 7th note'];
+const PLAIN = ['1st degree', '2nd degree', '3rd degree', '4th degree', '5th degree', '6th degree', '7th degree'];
+const C_MAJOR = ['I · 1st degree', 'ii · 2nd degree', 'iii · 3rd degree', 'IV · 4th degree', 'V · 5th degree', 'vi · 6th degree', 'vii° · 7th degree'];
+const A_HARMONIC = ['i · 1st degree', 'ii° · 2nd degree', 'III+ · 3rd degree', 'iv · 4th degree', 'V · 5th degree', 'VI · 6th degree', 'vii° · 7th degree'];
 
 test('1123 core: the labels are the triad numeral, " · ", the count word; the numerals are the ones triadOfDegree gives (C major, A harmonic minor with its augmented III+)', () => {
   assert.deepEqual(degreeOptionLabels('C', 'major', true), C_MAJOR);
@@ -33,21 +34,21 @@ function world(src: string) {
   const nameOf = (s: Element): string | null => { const id = s.getAttribute('aria-labelledby'); return id ? (doc.getElementById(id)?.textContent ?? null) : null; };
   const select = (label: string) => q<HTMLSelectElement>('select').find((s) => nameOf(s) === label) ?? null;
   const change = (s: HTMLSelectElement, value: string) => { s.value = value; s.dispatchEvent(new win.Event('change', { bubbles: true })); };
-  const labels = () => [...select('Start counting at')!.options].map((o) => o.textContent);
+  const labels = () => [...select('Scale degree')!.options].map((o) => o.textContent);
   return { el, q, select, change, labels, nameOf };
 }
 
 test('1123 dom: with the degree control and numerals on (the default) the options carry the numeral; values 1..7 and the picked degree are unchanged', () => {
   const w = world('mode: triad\ncontrols: tonic, scale, degree\ndegree: 3');
   assert.deepEqual(w.labels(), C_MAJOR);
-  const s = w.select('Start counting at')!; assert.deepEqual([...s.options].map((o) => o.value), ['1', '2', '3', '4', '5', '6', '7']); assert.equal(s.value, '3');
+  const s = w.select('Scale degree')!; assert.deepEqual([...s.options].map((o) => o.value), ['1', '2', '3', '4', '5', '6', '7']); assert.equal(s.value, '3');
 });
 test('1123 dom: the options follow the Note and the Scale (A harmonic minor: i, ii°, III+, iv, V, VI, vii°), and back; the picked degree stays picked', () => {
   const w = world('mode: triad\ncontrols: tonic, scale, degree\ndegree: 3');
   w.change(w.select('Note')!, 'A'); w.change(w.select('Scale')!, 'harmonic minor');
-  assert.deepEqual(w.labels(), A_HARMONIC); assert.equal(w.select('Start counting at')!.value, '3', 'the pick is not reset by a new key');
+  assert.deepEqual(w.labels(), A_HARMONIC); assert.equal(w.select('Scale degree')!.value, '3', 'the pick is not reset by a new key');
   w.change(w.select('Scale')!, 'major'); w.change(w.select('Note')!, 'C'); assert.deepEqual(w.labels(), C_MAJOR);
-  w.change(w.select('Start counting at')!, '5'); assert.deepEqual(w.labels(), C_MAJOR, 'picking a degree does not rewrite the labels');
+  w.change(w.select('Scale degree')!, '5'); assert.deepEqual(w.labels(), C_MAJOR, 'picking a degree does not rewrite the labels');
 });
 test('1123 dom: numerals: no keeps the plain words, also after the key changes (1117)', () => {
   const w = world('mode: triad\ncontrols: tonic, scale, degree\nnumerals: no');
@@ -55,8 +56,8 @@ test('1123 dom: numerals: no keeps the plain words, also after the key changes (
 });
 test('1123 dom: the select keeps its hidden name, has no title attribute (nor its options), and a block without the degree control draws no such select and no "·" option', () => {
   const w = world('mode: triad\ncontrols: tonic, scale, degree');
-  const s = w.select('Start counting at')!; assert.equal(w.nameOf(s), 'Start counting at');
+  const s = w.select('Scale degree')!; assert.equal(w.nameOf(s), 'Scale degree');
   assert.equal(s.getAttribute('title'), null); assert.ok([...s.options].every((o) => o.getAttribute('title') === null)); assert.equal(s.getAttribute('aria-label'), null);
-  const none = world('mode: triad\ncontrols: tonic, scale'); assert.equal(none.select('Start counting at'), null); assert.ok(none.q('option').every((o) => !/·/.test(o.textContent ?? '')));
-  const chips = world('mode: triad\ncontrols: yes'); assert.equal(chips.select('Start counting at'), null); assert.ok(chips.q('option').every((o) => !/·/.test(o.textContent ?? '')));
+  const none = world('mode: triad\ncontrols: tonic, scale'); assert.equal(none.select('Scale degree'), null); assert.ok(none.q('option').every((o) => !/·/.test(o.textContent ?? '')));
+  const chips = world('mode: triad\ncontrols: yes'); assert.equal(chips.select('Scale degree'), null); assert.ok(chips.q('option').every((o) => !/·/.test(o.textContent ?? '')));
 });

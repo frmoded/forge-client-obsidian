@@ -1,4 +1,4 @@
-// 2026-12-05-1109z STEP 2 in real headless Chrome: the LIST form of `controls:` of mode: triad (selects for Note, Scale, Instrument, Start counting at) under Obsidian's own app.css and the plugin's styles.css, in the DOM Obsidian builds for a code-block widget, at
+// 2026-12-05-1109z STEP 2 in real headless Chrome: the LIST form of `controls:` of mode: triad (selects for Note, Scale, Instrument, Scale degree) under Obsidian's own app.css and the plugin's styles.css, in the DOM Obsidian builds for a code-block widget, at
 // 328, 400, 500, 640 and 800 px, light and dark, for the two shapes the prompt names: (a) `controls: tonic, scale, instrument` and (b) `controls: tonic, scale, instrument, degree`, each with each instrument picked (piano, guitar, mandolin, lute). Each verdict can fail:
 //   * the selects sit in the widget's frame, none clipped, the row WRAPS rather than scrolls (no sideways scroll of the widget, the row or the page);
 //   * the caption is the last thing in the widget, inside its frame; the widget's height is reported for every shape, width and instrument (the wizard needs them);
@@ -83,7 +83,7 @@ for (const theme of ['theme-light', 'theme-dark']) {
           verdicts[`${tag}: the caption is the last thing in the widget, inside its frame`] = x.last && inside;
           verdicts[`${tag}: ${x.selects.length} selects (${x.labels.join(' | ')}) inside the frame, none clipped; the row wraps (${x.selectRows} row${x.selectRows === 1 ? '' : 's'}); nothing scrolls sideways`] =
             x.selects.length === (id === 'a' ? 3 : 4) && x.selects.every((s: any) => s.rect.l >= x.root.l - 0.5 && s.rect.r <= x.root.r + 0.5 && !s.clipped) && !x.rootScrolls && !x.barScrolls && !x.page;
-          verdicts[`${tag}: labels are the plain words`] = x.labels.join('|') === (id === 'a' ? 'Note|Scale|Instrument' : 'Note|Scale|Instrument|Start counting at');
+          verdicts[`${tag}: labels are the plain words`] = x.labels.join('|') === (id === 'a' ? 'Note|Scale|Instrument' : 'Note|Scale|Instrument|Scale degree');
           const picked = inst === 'piano' ? x.pianos === 1 && x.necks === 0 : x.pianos === 0 && x.necks === 1;
           verdicts[`${tag}: only the picked instrument is drawn (pianos ${x.pianos}, necks ${x.necks})`] = picked;
           verdicts[`${tag}: no Play button, no chip, no title, no aria-label`] = x.plays === 0 && x.chips === 0 && x.titles === 0 && x.ariaLabels === 0;

@@ -92,7 +92,7 @@ for (const theme of P3_ONLY ? ['theme-light'] : ['theme-light', 'theme-dark']) {
       if (P3_ONLY) { for (const id of Object.keys(SHAPES).filter((k) => k.startsWith('p3'))) out.p3[id] = await p.ev(`document.querySelector('#blk-${id}').innerHTML`); }
       else {
         // the options follow Note and Scale through the real selects (w2), the readout follows, the staff stays in its row
-        await p.ev(PICK('w2', 'Scale', 'natural minor')); await p.ev(PICK('w2', 'Note', 'A')); await p.ev(PICK('w2', 'Start counting at', '3')); await sleep(900);
+        await p.ev(PICK('w2', 'Scale', 'natural minor')); await p.ev(PICK('w2', 'Note', 'A')); await p.ev(PICK('w2', 'Scale degree', '3')); await sleep(900);
         const a = (m['w2-after'] = await p.ev(READ('w2')));
         verdicts[`${key} w2: after Note A, natural minor, 3rd note the key line follows ("${a.readout.text.slice(0, 40)}") and the staff is redrawn`] = /of A (natural )?minor/.test(a.readout.text) && a.staffSvg.drawn > 0 && a.selects.every((s: any) => s.rect.r <= a.root.r + 0.5);
         if (process.env.SHOTS_ALL || width === 328 || width === 500 || width === 640 || (width === 800 && pad === 12)) for (const id of TARGETS) {
