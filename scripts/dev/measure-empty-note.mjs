@@ -18,6 +18,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { build } from 'esbuild';
 import { openPage, sleep } from './cdp.mjs';
+import { countVerdicts } from './verdict-count.mjs';
+countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
 const OUT = arg('--out', path.join(os.homedir(), '.forge-mem-evidence/measure/empty-note')).replace(/^~/, os.homedir());

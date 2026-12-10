@@ -6,6 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore
 import { openPage, sleep } from './cdp.mjs';
+import { countVerdicts } from './verdict-count.mjs';
+countVerdicts(() => Object.fromEntries(Object.entries(out).filter(([k]) => k !== "__trace").map(([k, v]: [string, any]) => [k, v?.ok === true]))); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const here = process.argv[2];
 const page = `<!doctype html><html><head><meta charset=utf-8></head><body class="theme-light"><div id="host" style="height:2000px"></div><script src="harness-blob.js"></script></body></html>`;

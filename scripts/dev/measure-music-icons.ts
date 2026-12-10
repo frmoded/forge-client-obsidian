@@ -6,6 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { MUSIC_ICONS, MUSIC_RIBBON } from '../../src/music-ribbon-core.ts';
+import { countVerdicts } from './verdict-count.mjs';
+countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const arg = (name: string, dflt: string): string => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
 const OUT = arg('--out', path.join(os.homedir(), '.forge-mem-evidence/0901-shots')).replace(/^~/, os.homedir());

@@ -13,6 +13,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore
 import { openPage, sleep } from './cdp.mjs';
+import { countVerdicts } from './verdict-count.mjs';
+countVerdicts(() => verdicts); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 // 2026-12-04-1103: NEW is the driver's choice of the measured words; the CONTROL measures both earlier texts (the original legend, and 1101's words that still wrapped).
 const NEW = 'I major, i minor, i° diminished, I+ augmented';

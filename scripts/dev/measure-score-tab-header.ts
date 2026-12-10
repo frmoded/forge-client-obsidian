@@ -10,6 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore
 import { openPage, sleep } from './cdp.mjs';
+import { countVerdicts } from './verdict-count.mjs';
+countVerdicts(() => verdicts); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const dir = process.argv[2];
 const SVG = {

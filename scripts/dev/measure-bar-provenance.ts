@@ -17,6 +17,8 @@ import { refreshBarNoteText } from '../../src/phrase-notes-core.ts';
 import { formatRhythmJson } from '../../src/rhythm-edit-core.ts';
 // @ts-ignore
 import { openPage, sleep } from './cdp.mjs';
+import { countVerdicts } from './verdict-count.mjs';
+countVerdicts(() => Object.fromEntries(results.flatMap((r, i) => Object.entries(r.verdicts ?? r.verdict ?? {}).map(([k, v]) => [`${i}:${k}`, v])))); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const root = process.argv[2];
 const SHOTS = path.join(root, 'shots'); fs.mkdirSync(SHOTS, { recursive: true });

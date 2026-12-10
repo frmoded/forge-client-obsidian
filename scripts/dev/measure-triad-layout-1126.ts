@@ -9,6 +9,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore
 import { openPage, sleep } from './cdp.mjs';
+import { countVerdicts } from './verdict-count.mjs';
+countVerdicts(() => out.verdicts); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const here = process.argv[2];
 const BEFORE = process.env.BEFORE ? JSON.parse(fs.readFileSync(path.join(process.env.BEFORE, 'layout-1126.json'), 'utf8')) : null;

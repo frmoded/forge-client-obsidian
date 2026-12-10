@@ -46,6 +46,15 @@ const BEFORE: Record<string, string> = {
   'triads/resources/html/triad_build_the_triads_of_a_key.html': '8071f5c733d6',
   'triads/resources/html/triad_ear_name_the_triad.html': '59eaed4ff3eb',
 };
+// 2026-12-10-1142 (deliberate): the five progression files changed on purpose in 1142 (B, C.1, C.2 in the one template); FULL_BEFORE keeps the bytes 1141 proved, this table the
+// bytes after 1142 (whole files, header included). The circle and triad files are untouched by 1142.
+const AFTER_1142: Record<string, string> = {
+  'chord_progressions/resources/html/progression_on_the_wheel.html': '4b196ee6b66bc761b53c9419ca4deb5ba95ae37b2ea850d230f46c76e5e2f720',
+  'chord_progressions/resources/html/progression_jobs_on_the_wheel.html': '4d98d13ab926c78cb32f05d77b2e60b6ace8495a0a95add5fdd6a9c26190d4a2',
+  'chord_progressions/resources/html/progression_play_and_reorder.html': 'b81d0f40beeb3d50ad42d7639c88a433bb9495c81164a142fb0ffa1ed932cded',
+  'chord_progressions/resources/html/progression_cadences_on_the_wheel.html': '21a7ded2e18fa13d55546eed6223102abc891f99f22639f16287c6151034aa19',
+  'chord_progressions/resources/html/progression_free_on_the_wheel.html': 'd76a5855c21a822e40adb71bd9f8f8a03b2fa25ada6a0e005eec8be389aca2f1',
+};
 const FULL_BEFORE: Record<string, string> = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'test-support/gadget-sha-before-1141.json'), 'utf8'));
 
 const circlePath = (f: { file: string }): string => `${CIRCLE_DIR}${f.file}`;
@@ -120,7 +129,7 @@ test('1141 C: the proof: every file minus its header line is byte for byte today
   for (const [f, short] of Object.entries(BEFORE)) assert.ok(FULL_BEFORE[f].startsWith(short), `${f}: the two tables agree`);
   for (const g of ALL) {
     const now = read(BUNDLE, g.file);
-    if (g.file.startsWith('chord_progressions/')) { assert.equal(sha(now), FULL_BEFORE[g.file], `${g.file}: unchanged, header and all`); continue; }
+    if (g.file.startsWith('chord_progressions/')) { assert.equal(sha(now), AFTER_1142[g.file] ?? FULL_BEFORE[g.file], `${g.file}: unchanged, header and all (since 1142: 1142's bytes)`); continue; }
     let body = withoutGeneratedHeader(now);
     if (g.file === EX7) { assert.equal(body.split(EX7_NEW_OPENER).length, 2, 'ex7 opens its block with BEGIN once'); body = body.replace(EX7_NEW_OPENER, EX7_OLD_OPENER); }
     assert.equal(sha(body), FULL_BEFORE[g.file], `${g.file}: today's bytes apart from the header`);

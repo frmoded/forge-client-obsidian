@@ -2,7 +2,7 @@
 // BEFORE = the gadget as it was (--before <vault root with the old file>, from git: `git show 65a862d:<path>`), AFTER = the new one (--vault, default ~/projects/music-theory). At 328 / 360 / 400 / 500 / 640 / 700 / 800 px, light and dark:
 //  - the Random button sits in the control row (the row of Play, Stop, minus, plus): at the width it wraps or not (rows before and after), the page's height before and after (the plugin sizes the frame to the content; the note's declared 505 is
 //    only the first paint), nothing scrolls sideways, no title and no aria-label, the word is "Random", it looks like its neighbours (font, size, colours) and its words have contrast >= 4.5;
-//  - 40 REAL presses: the number of steps stays, every step one of the seven chords, no equal neighbours, every mark drawn in the ring and sector the page says, the readout names the chords the marks show, the select says a preset or "Your own (dragged)",
+//  - 40 REAL presses: the number of steps stays, every step one of the seven chords, no equal neighbours, every mark drawn in the ring and sector the page says, the readout names the chords the marks show, the select says a preset or "Your own" (1142 C.1; before 1142 "Your own (dragged)"),
 //    the key is untouched, the page's height after each press (the set of heights), a worst case of 8 steps; silent (no oscillator started by any press); a press while a chord sounds stops it (Stop off, no mark lit, nothing more started).
 //   node scripts/dev/measure-progression-random-1137.mjs --before <dir> [--vault ~/projects/music-theory] [--out <dir>] [--widths 328,700]        exit 0 = every verdict true
 // A heavy run (cdp.mjs takes the heavy lock and the memory guard): one at a time. Shots: <out>/random-<width>-<theme>.png.
@@ -10,6 +10,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
+import { countVerdicts } from './verdict-count.mjs';
+countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
 const expand = (p) => p.replace(/^~(?=$|\/)/, os.homedir());
@@ -89,7 +91,7 @@ for (const width of WIDTHS) {
       if (ns.length !== 4) ok.steps = false; if (ns.some((n) => !SEVEN.includes(n))) ok.seven = false; for (let j = 1; j < ns.length; j++) if (ns[j] === ns[j - 1]) ok.neigh = false;
       if (L.marks.some((m) => m.says !== m.drawn)) ok.seats = false; if (L.marks.some((m) => !m.inside)) ok.inside = false;
       if (L.chords !== L.marks.map(titleOf).join(', ') + '.') ok.readout = false;
-      const text = ns.join(' '), presetIds = { 'I V vi IV': 'I-V-vi-IV', 'vi IV I V': 'vi-IV-I-V', 'I vi IV V': 'I-vi-IV-V' }; if (L.prog !== (presetIds[text] ?? 'own') || (!presetIds[text] && L.progText !== 'Your own (dragged)')) ok.select = false;
+      const text = ns.join(' '), presetIds = { 'I V vi IV': 'I-V-vi-IV', 'vi IV I V': 'vi-IV-I-V', 'I vi IV V': 'I-vi-IV-V' }; if (L.prog !== (presetIds[text] ?? 'own') || (!presetIds[text] && L.progText !== 'Your own')) ok.select = false;   // 1142 C.1 (deliberate)
       if (L.key !== '0') ok.key = false; if (text !== prev) ok.differs = true; prev = text; ns.forEach((n) => seen.add(n)); starts.add(ns[0]);
     }
     verdict[`${T}_40presses_stepsStayFour`] = ok.steps; verdict[`${T}_40presses_everyStepIsOneOfTheSeven`] = ok.seven && seen.size >= 6; verdict[`${T}_40presses_noEqualNeighbours`] = ok.neigh;

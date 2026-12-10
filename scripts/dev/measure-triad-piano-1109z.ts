@@ -7,6 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore
 import { openPage, sleep } from './cdp.mjs';
+import { countVerdicts } from './verdict-count.mjs';
+countVerdicts(() => out.verdicts); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const here = process.argv[2];
 const LATER = Number(process.env.ATTACH_AFTER_MS ?? -1);   // >= 0: mount into a DETACHED div (as a live-preview widget may be) and attach it that many ms later

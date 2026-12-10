@@ -28,6 +28,8 @@ import * as L from '../../src/sentence-list-core.ts';
 import { noteContentFor } from '../../src/phrase-core.ts';
 import { writeListNote } from '../../src/sentence-list-note-core.ts';
 import { openPage, sleep } from './cdp.mjs';
+import { countVerdicts } from './verdict-count.mjs';
+countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
 const HOME = os.homedir();

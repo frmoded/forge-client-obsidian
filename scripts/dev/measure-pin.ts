@@ -9,6 +9,8 @@ import path from 'node:path';
 import { engine, computePhrase } from '../../src/test-support/real-rhythm-engine.ts';
 // @ts-ignore
 import { openPage, sleep } from './cdp.mjs';
+import { countVerdicts } from './verdict-count.mjs';
+countVerdicts(() => out.verdicts); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const here = process.argv[2];
 const BAR = fs.readFileSync(new URL('../../test/fixtures/score-first/bar_005.md', import.meta.url), 'utf8');

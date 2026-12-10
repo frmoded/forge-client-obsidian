@@ -51,8 +51,10 @@ const lcg = (seed: number): (() => number) => { let s = seed >>> 0; return () =>
 const SEVEN = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°'];
 
 // P3: the three other gadgets are byte for byte what 1130 / 1132 wrote (the SHA-256 of the file as it was in the vault at 65a862d and in the bundle at 7fe9b3a). A deliberate change of the engine moves these three numbers, in the same commit, said so.
+// 2026-12-10-1142 (deliberate): B (two marks on one seat 18 apart, was 15), C.1 ("Your own", "(dragged)" only after a drag) and C.2 (the panel spans the frame) change
+// the one template, so every progression file moved; the values below are 1142's bytes (minus the header line). Before 1142: ON_WHEEL b805a0f7e252, JOBS f4e6138eee65, CADENCES 6df174ef29da.
 const P3: Record<string, string> = {
-  [ON_WHEEL]: 'b805a0f7e2521f1e549366e82f3e66a49a35bc64cea6cfc348e4902a3fbb1f50', [JOBS]: 'f4e6138eee65c4b30a5dfa72a4688706e115ca9d102261f147c1777637400290', [CADENCES]: '6df174ef29da20d3c30f71254f2f6f7ebd0c943fd1d4fd820318753cc3754c5e',
+  [ON_WHEEL]: '66da1bdb03586e15e32651f7c957344454a07e2ec24899492e57365c6ec6eba8', [JOBS]: 'f7e1b8d5a501b751134375536e1f66802ded7acac4edbfc936675ead0d9ebd73', [CADENCES]: '76833392d6d3a7f669515d6050f4e256cfa1b98009d0dae0386f1025b9f5b219',
 };
 
 test('1137 (a): ONE Random button, in the "Play and reorder" gadget only, in the control row with Play and the step buttons, named by its visible word (no title, no aria-label); the config says so in that gadget only', () => {
@@ -113,7 +115,7 @@ test('1137 (c): the press is silent and stops a sound that is playing: nothing i
   assert.equal(audio.osc.length, notes, 'and the press played nothing'); assert.deepEqual(errors, []);
 });
 
-test('1137: the page follows the new progression as it follows a drag: the marks, their seats in the key, the readout of chord names, the select (a preset when it is one, else "Your own (dragged)"), the announcement; Play, plus and minus then use the new steps', () => {
+test('1137: the page follows the new progression as it follows a drag: the marks, their seats in the key, the readout of chord names, the select (a preset when it is one, else "Your own": 1142 C.1, nothing was dragged), the announcement; Play, plus and minus then use the new steps', () => {
   const c = g(); const { win, doc, audio, timers } = page(REORDER, seq(0, 0.55, 0.7, 0.55));
   change(win, doc.getElementById('key'), '1');                                                          // G major
   click(win, doc.getElementById('random')); const ids = numeralsOf(doc); assert.deepEqual(ids, ['I', 'V', 'vi', 'IV']);
@@ -121,7 +123,7 @@ test('1137: the page follows the new progression as it follows a drag: the marks
   const want = plain(c.pgChords(1, c.pgParse(ids.join(' ')).numerals)); assert.deepEqual(markEls(doc).map((m: any) => [m.getAttribute('data-ring'), +m.getAttribute('data-sector'), m.getAttribute('data-root')]), want.map((x: any) => [x.ring, x.sector, x.root]));
   assert.match(doc.getElementById('sr').textContent, /^Random progression\. G major, then D major, then E minor, then C major\./);
   const r2 = page(REORDER, seq(0.5)); click(r2.win, r2.doc.getElementById('random')); assert.deepEqual(numeralsOf(r2.doc), ['IV', 'V', 'IV', 'V']);
-  assert.equal(r2.doc.getElementById('prog').value, 'own'); assert.equal(r2.doc.getElementById('prog').options[r2.doc.getElementById('prog').selectedIndex].textContent, 'Your own (dragged)'); assert.equal(r2.doc.getElementById('chords').textContent, 'F, G, F, G.');
+  assert.equal(r2.doc.getElementById('prog').value, 'own'); assert.equal(r2.doc.getElementById('prog').options[r2.doc.getElementById('prog').selectedIndex].textContent, 'Your own');   // 1142 C.1 (deliberate): was "Your own (dragged)" after Random assert.equal(r2.doc.getElementById('chords').textContent, 'F, G, F, G.');
   click(r2.win, r2.doc.getElementById('more')); assert.deepEqual(numeralsOf(r2.doc), ['IV', 'V', 'IV', 'V', 'I']); click(r2.win, r2.doc.getElementById('less')); click(r2.win, r2.doc.getElementById('less')); assert.equal(numeralsOf(r2.doc).length, 3);
   const n = r2.audio.osc.length; click(r2.win, r2.doc.getElementById('play')); const plan = plain(c.pgPlan(c.pgChords(0, c.pgParse(numeralsOf(r2.doc).join(' ')).numerals)));
   assert.deepEqual(r2.audio.osc.slice(n).map((hz) => Math.round(hz * 100) / 100), plan.map((x: any) => Math.round(c.midiToHz(x.midi) * 100) / 100), 'Play sounds the random progression');

@@ -21,6 +21,8 @@ import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { scaleNotes } from '../../src/scale-explorer-core.ts';
 import { chordNotes } from '../../src/chord-names-core.ts';
+import { countVerdicts } from './verdict-count.mjs';
+countVerdicts(() => verdicts); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const here = process.argv[2];
 const SHOTS = path.join(here, 'shots'); fs.mkdirSync(SHOTS, { recursive: true });

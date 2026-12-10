@@ -11,6 +11,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore
 import { openPage, sleep } from './cdp.mjs';
+import { countVerdicts } from './verdict-count.mjs';
+countVerdicts(() => out.verdicts); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const here = process.argv[2];
 const DEGREE_LABEL = process.env.DEGREE_LABEL ?? 'Scale degree';       // 2026-12-10-1133: the fourth dropdown says "Scale degree"; DEGREE_LABEL='Start counting at' measures a build from before 1133

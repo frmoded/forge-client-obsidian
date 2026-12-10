@@ -69,6 +69,11 @@
   #prog, #key { min-width: 0; max-width: 100%; }
   button.step { padding: 4px 0; min-width: 30px; font-size: 16px; line-height: 1; }
   .wheelbox { max-width: 300px; margin: 6px auto 0; }
+  /* 2026-12-10-1142 C.2: the panel spans the whole frame and its rows stay centred at most 460 wide (as they were). Before, .wrap itself stopped at 460, so the plugin's frame measure
+     (1132) saw content narrower than the column and narrowed the frame: white bands each side of the key gadgets. The free gadget filled its block only by accident (its
+     hidden mark names, an .sr box's children, were measured as content far to the right). */
+  .wrap { max-width: none; }
+  .wrap > .fields, .wrap > .legend, .wrap > #chords, .wrap > #moves, .wrap > #verdict { max-width: 460px; margin-left: auto; margin-right: auto; }
   #chords { min-height: 34px; margin: 6px 0 0; font-size: 13px; line-height: 17px; color: var(--ink); }
   #moves { margin: 4px 0 0; padding: 0; list-style: none; min-height: 126px; font-size: 13px; line-height: 18px; color: var(--ink); }
   #moves li { margin: 0; padding: 0; }
@@ -537,14 +542,15 @@
   var overlay = el("g", { id: "overlay", "aria-hidden": "true", "pointer-events": "none" }, wheel), arrowLayer = el("g", { id: "arrows" }, overlay), markLayer = el("g", { id: "marks" }, wheel);
   for (k = 0; k < 12; k++) { var o = document.createElement("option"); o.value = String(k); o.textContent = ciName(k, false) + " major"; key.appendChild(o); }
   CFG.presets.forEach(function (p) { var o = document.createElement("option"); o.value = p.id; o.textContent = p.label; prog.appendChild(o); });
-  var ownOption = document.createElement("option"); ownOption.value = "own"; ownOption.textContent = own ? "Your own (written below)" : "Your own (dragged)"; prog.appendChild(ownOption);
+  var ownOption = document.createElement("option"); ownOption.value = "own"; ownOption.textContent = own ? "Your own (written below)" : "Your own"; prog.appendChild(ownOption);   // 1142: "(dragged)" only once a mark was moved (ownWords)
   function presetById(id) { return CFG.presets.filter(function (x) { return x.id === id; })[0]; }
   function presetOfText(text) { return CFG.presets.filter(function (x) { return x.text === text; })[0]; }
   prog.value = CFG.start; numerals = pgParse(presetById(CFG.start).text).numerals; if (own) own.value = presetById(CFG.start).text; key.value = "0";
   function markXY(chord, visit, visits) {
     // one mark sits on its seat; two sit side by side; more than two make a small grid that grows from the seat toward the middle of its ring (every mark stays inside its own seat, up to eight on one)
+    // 2026-12-10-1142 B: side by side ALONG the ring 18 apart (was 15: a mark is 7 with a 1.5 stroke, so two outlines touched and the later mark covered the edge of the earlier)
     var cols = visits <= 2 ? visits : Math.ceil(Math.sqrt(visits)), row = Math.floor(visit / cols), col = visit % cols, rows = Math.ceil(visits / cols), inRow = row === rows - 1 ? visits - row * cols : cols;
-    var deg = chord.sector * 30, t = (deg - 90) * Math.PI / 180, shift = (col - (inRow - 1) / 2) * 15, p = wheelXY(MARK_RADIUS[chord.ring] + row * 15 * (chord.ring === "major" ? -1 : 1), deg);
+    var deg = chord.sector * 30, t = (deg - 90) * Math.PI / 180, shift = (col - (inRow - 1) / 2) * 18, p = wheelXY(MARK_RADIUS[chord.ring] + row * 15 * (chord.ring === "major" ? -1 : 1), deg);
     return { x: p.x - shift * Math.sin(t), y: p.y + shift * Math.cos(t) };
   }
   /** Where every mark rests; the dragged one (index `skip`) is at `at` instead, and does not count as a visitor of its old seat. */
@@ -616,10 +622,13 @@
   }
   function lightNow() { shown.forEach(function (g, i) { var c = g.getAttribute("class").replace(/ now/g, ""); g.setAttribute("class", c + (i === now ? " now" : "")); }); }
   /** The steps were changed by hand (a drag, a key, plus or minus): the text field and the select follow, the sound stops, the wheel is drawn again. */
-  function edited(announce, focusStep) {
+  function edited(announce, focusStep, dragged) {
     var text = ids(numerals).join(" "), p = presetOfText(text);
-    if (own) own.value = text; prog.value = p ? p.id : "own"; bad = ""; stopSound(); draw(announce, focusStep);
+    if (own) own.value = text; else ownWords(dragged); prog.value = p ? p.id : "own"; bad = ""; stopSound(); draw(announce, focusStep);
   }
+  /** 2026-12-10-1142 C.1: a page without the text field names its last option by how the steps came: `Your own (dragged)` after a mark was moved (a drag, or an arrow key
+   *  on a mark), `Your own` after Random, plus or minus (CCQA saw "(dragged)" after Random, when nothing was dragged). Picking a preset leaves the words as they are. */
+  function ownWords(dragged) { ownOption.textContent = dragged ? "Your own (dragged)" : "Your own"; }
   // ---- dragging a mark: pointer events (mouse, touch and pen), the arrows and the move lines follow; a drop on a seat plays that seat's chord, anywhere else the mark snaps back -------------------------
   function toSvg(e) { var r = wheel.getBoundingClientRect(), s = r.width > 0 ? WHEEL.size / r.width : 1; return { x: (e.clientX - r.left) * s, y: (e.clientY - r.top) * s }; }
   /** The seat of the key (an index of PG_SEATS) under a point of the wheel, with the ring and sector it is, or null outside the six seats. */
@@ -649,7 +658,7 @@
     if (!drag || drag.i !== idx || e.pointerId !== drag.id) return;
     var hit = cancelled ? null : drag.at, moved = drag.p !== null, g = drag.g; drag = null;
     try { g.releasePointerCapture(e.pointerId); } catch (_) {}
-    if (hit && moved && PG_SEATS[hit.seat].numeral !== numerals[idx].id) { numerals[idx] = pgNumeralOfSeat(hit.seat); var c = pgChord(sector, numerals[idx]); edited("Step " + (idx + 1) + " is now " + c.words + ".", idx); }
+    if (hit && moved && PG_SEATS[hit.seat].numeral !== numerals[idx].id) { numerals[idx] = pgNumeralOfSeat(hit.seat); var c = pgChord(sector, numerals[idx]); edited("Step " + (idx + 1) + " is now " + c.words + ".", idx, true); }
     else draw(undefined, idx);                                                              // snapped back, or dropped where it was
   }
   function markKey(idx, e) {
@@ -657,7 +666,7 @@
     var d = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0, c;
     if (d === 0) return;
     e.preventDefault(); numerals[idx] = pgNumeralOfSeat(pgNeighbour(pgSeatOf(numerals[idx].id), d)); c = pgChord(sector, numerals[idx]);
-    edited("Step " + (idx + 1) + " is now " + c.words + ".", idx);
+    edited("Step " + (idx + 1) + " is now " + c.words + ".", idx, true);
   }
   // ---- sound: the piano voice (the block above, the same as the other gadgets) ------------------------------------------------------------------------------
   function audio() { if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); } if (ctx.state === "suspended") ctx.resume(); return ctx; }

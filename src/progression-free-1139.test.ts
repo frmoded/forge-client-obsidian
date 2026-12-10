@@ -27,9 +27,11 @@ const g = (f: string = FREE): any => pureOf(scriptOf(read(f)));
 const OUTER = ['C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'D♭', 'A♭', 'E♭', 'B♭', 'F'], INNER = ['Am', 'Em', 'Bm', 'F♯m', 'C♯m', 'G♯m', 'D♯m', 'B♭m', 'Fm', 'Cm', 'Gm', 'Dm'];   // the wheel's seats, sector 0..11
 
 // P3: the SHA-256 of the four key variants as they were shipped (bundle at db43842, vault at e871ad7). The only change 1139 makes to them is the header line.
+// 2026-12-10-1142 (deliberate): B (two marks on one seat 18 apart, was 15), C.1 ("Your own", "(dragged)" only after a drag) and C.2 (the panel spans the frame) change
+// the one template, so every progression file moved; the values below are 1142's bytes (minus the header line). Before 1142: ON_WHEEL b805a0f7e252, JOBS f4e6138eee65, REORDER 92f30d19cacc, CADENCES 6df174ef29da.
 const SHIPPED: Record<string, string> = {
-  [ON_WHEEL]: 'b805a0f7e2521f1e549366e82f3e66a49a35bc64cea6cfc348e4902a3fbb1f50', [JOBS]: 'f4e6138eee65c4b30a5dfa72a4688706e115ca9d102261f147c1777637400290',
-  [REORDER]: '92f30d19caccb960c0bd2fd3d134c492d347224f7142247c68ccd646a2ad8614', [CADENCES]: '6df174ef29da20d3c30f71254f2f6f7ebd0c943fd1d4fd820318753cc3754c5e',
+  [ON_WHEEL]: '66da1bdb03586e15e32651f7c957344454a07e2ec24899492e57365c6ec6eba8', [JOBS]: 'f7e1b8d5a501b751134375536e1f66802ded7acac4edbfc936675ead0d9ebd73',
+  [REORDER]: '5c75ba69fa5956df56907caae0ba0cd9f0ce7124a851e12a73e8168df5201328', [CADENCES]: '76833392d6d3a7f669515d6050f4e256cfa1b98009d0dae0386f1025b9f5b219',
 };
 const withoutHeader = (h: string): string => h.replace(`${GENERATED_HEADER}\n`, '');
 

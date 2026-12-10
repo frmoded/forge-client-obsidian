@@ -12,6 +12,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { stripSvgCaption } from './caption-core.mjs';
+import { countVerdicts } from './verdict-count.mjs';
+countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
 const VAULT = arg('--vault', path.join(os.homedir(), 'projects/music-theory')).replace(/^~/, os.homedir());
@@ -164,7 +166,11 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       await g.press('.seg.major[data-sector="3"]');
       numbers[`${tag}_sectorClick`] = { title: await text('#title'), sig: await count('.acc.sig'), lit: await count('.key.lit'), seg: await count('.seg.lit'), nb: await count('.seg.nb'), opp: await count('.seg.opp') };
       verdict[`${tag}_realClickSectorSetsKey`] = /^A major/.test(await text('#title')) && (await count('.acc.sig')) === 3 && (await count('.key.lit')) === 8 && (await count('.seg.lit')) === 2 && (await count('.seg.nb')) === 4 && (await count('.seg.opp')) === 2;
-      verdict[`${tag}_noStepButtons`] = (await count('#cw, #ccw')) === 0 && JSON.stringify(await g.probe(`Array.prototype.map.call(document.querySelectorAll('button'), function (b) { return b.textContent.trim(); })`)) === JSON.stringify(['Play']) && (await text('#change')) === 'Choose a key on the wheel.' && !/Clockwise/.test(await g.probe('document.body.innerText'));
+      // 2026-12-10-1142 A.1: since 1090 the explorer also has the four instrument switches (`data-inst`: Piano, Guitar, Mandolin, Lute); the verdict is still that it has NO step buttons: Play
+      // and the instrument switches are the only buttons, no #cw/#ccw, no "Clockwise" (before 1142 it expected Play alone, so it was false since 1090).
+      const buttons = await g.probe(`JSON.stringify(Array.prototype.map.call(document.querySelectorAll('button'), function (b) { return [b.textContent.trim(), b.hasAttribute('data-inst')]; }))`), change = await text('#change');
+      numbers[`${tag}_buttons`] = { buttons, change };
+      verdict[`${tag}_noStepButtons`] = (await count('#cw, #ccw')) === 0 && JSON.parse(buttons).every(([label, inst]) => label === 'Play' ? !inst : inst) && JSON.parse(buttons).filter(([label]) => label === 'Play').length === 1 && change === 'Choose a key on the wheel.' && !/Clockwise/.test(await g.probe('document.body.innerText'));
       await g.press('.seg.major[data-sector="4"]'); verdict[`${tag}_realSecondTapSetsTheKeyToo`] = /^E major/.test(await text('#title')) && (await count('.acc.sig')) === 4;
       await g.press('.seg.major[data-sector="8"]'); verdict[`${tag}_flatKeyShowsFlats`] = (await count('.acc.sig')) === 4 && /^A♭ major/.test(await text('#title'));
       await g.clearHz(); await g.press('#play'); await sleep(4600); const hz = await g.hz();
@@ -369,8 +375,12 @@ if (!only || only.split(',').some((o) => 'fifths_on_a_line'.includes(o) || o.inc
       const c = await page.ev(`(function () { var d = document.getElementById('f').contentDocument, s = d.documentElement, scale = ${shown} / s.viewBox.baseVal.width, texts = Array.prototype.slice.call(s.querySelectorAll('text'), -2), r = function (n) { return Math.round(n * 100) / 100; };
         return { rows: texts.map(function (e) { var b = e.getBoundingClientRect(); return { text: e.textContent, px: r(parseFloat(getComputedStyle(e).fontSize) * scale), left: r(b.left), right: r(b.right), top: r(b.top), bottom: r(b.bottom), family: getComputedStyle(e).fontFamily }; }), drawingBottom: r(336 * scale), shown: ${shown}, high: ${high}, wide: window.innerWidth }; })()`);
       numbers.svgCaption[column] = c; const [title, line] = c.rows, exact = column === 360 || column >= 600;
-      verdict[`svg_caption${column}_titleAndOneLineSized`] = title.text === 'Fifths on a line' && (exact ? Math.abs(title.px - 15) < 0.2 && Math.abs(line.px - 12) < 0.2 : line.px >= 11 && line.px <= 13.5);
-      verdict[`svg_caption${column}_rowsInsideAndApart`] = c.rows.every((t) => t.left >= 6 && t.right <= c.shown - 6 && t.bottom <= c.high + 0.5) && title.top >= c.drawingBottom && line.top >= title.bottom - 3;
+      // 2026-12-10-1142 A.1: since 1132 the caption is drawn by the PAGE, below the figure (captions.json; measured by measure-figures-1132.mjs), and every baked caption was stripped
+      // from the svgs. The two verdicts here expected the baked title `Fifths on a line` as the last two rows, so they were false since 1132 (the last two rows are now
+      // `1st octave` / `2nd octave`). They now say what is true of the drawing: NO caption is baked in, and its bottom row of labels sits inside the picture, apart.
+      void exact; void line;
+      verdict[`svg_caption${column}_noCaptionBakedIn`] = !/Fifths on a line/.test(withCap) && !/class="(?:fig-)?cap/.test(withCap) && title.text !== 'Fifths on a line';
+      verdict[`svg_caption${column}_bottomRowsInsideAndApart`] = c.rows.length === 2 && c.rows.every((t) => t.left >= 6 && t.right <= c.shown - 6 && t.bottom <= c.high + 0.5) && (c.rows[0].right <= c.rows[1].left || c.rows[1].right <= c.rows[0].left);
       page.close();
     }
   }
@@ -420,7 +430,8 @@ const LOOK = `(function () {
     if (ink && back) { var a = lum(ink), b = lum(back), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); if (ratio < 3) faint.push(who + ' ' + ratio.toFixed(1)); }
   });
   var wrap = document.querySelector('.wrap').getBoundingClientRect(), cap = document.querySelector('.fig-cap'), W = document.documentElement.clientWidth;
-  return { page: lum(rgb(getComputedStyle(document.body).backgroundColor) || [255, 255, 255]), light: light.slice(0, 6), faint: faint.slice(0, 6), left: Math.round(wrap.left), right: Math.round(W - wrap.right), wide: Math.round(wrap.width), capLeft: cap ? Math.round(cap.getBoundingClientRect().left) : null };   // 2026-12-10-1141: no baked caption since 1132 (the page draws it under the frame), so .fig-cap is optional; the probe threw on every file before
+  var panelBg = rgb(getComputedStyle(document.querySelector('.wrap')).backgroundColor);
+  return { page: lum(rgb(getComputedStyle(document.body).backgroundColor) || [255, 255, 255]), pageClear: !rgb(getComputedStyle(document.body).backgroundColor) && !rgb(getComputedStyle(document.documentElement).backgroundColor), panel: panelBg ? lum(panelBg) : null, light: light.slice(0, 6), faint: faint.slice(0, 6), left: Math.round(wrap.left), right: Math.round(W - wrap.right), wide: Math.round(wrap.width), capLeft: cap ? Math.round(cap.getBoundingClientRect().left) : null };   // 2026-12-10-1141: no baked caption since 1132 (the page draws it under the frame), so .fig-cap is optional; the probe threw on every file before
 })()`;
 if (!only || only.split(',').some((o) => '1078'.includes(o) && o === '1078')) {
   const heights1078 = {};
@@ -432,7 +443,11 @@ if (!only || only.split(',').some((o) => '1078'.includes(o) && o === '1078')) {
       await g.setHeight(got[scheme].h); await sleep(100); got[scheme].over = await g.vScroll(); await g.page.shot(path.join(OUT, `look1078-${name}-${width}-${scheme}.png`), { x: 0, y: 0, width, height: got[scheme].h }); await g.setHeight(900);
     }
     const d = got.dark.look, l = got.light.look; (heights1078[name] ??= {})[width] = got.light.h;
-    verdict[`${tag}_darkPageAndNoLightBlock`] = d.page < 0.05 && d.light.length === 0; if (d.light.length) numbers[`${tag}_lightBlocks`] = d.light;
+    // 2026-12-10-1142 A.1: since 1129 the three ring exercises make html and body TRANSPARENT on purpose (the exercise, .wrap, is the panel; the caption below it sits on
+    // whatever is behind the frame, the note's own page in Obsidian), so the body has no colour and `page` read as white: false since 1129 for those three. A
+    // transparent page is judged by its panel, which must be dark; a page with a colour still must be dark itself.
+    verdict[`${tag}_darkPageAndNoLightBlock`] = (d.page < 0.05 || (d.pageClear && d.panel !== null && d.panel < 0.05)) && d.light.length === 0; if (d.light.length) numbers[`${tag}_lightBlocks`] = d.light;
+    numbers[`${tag}_darkPage`] = { page: Math.round(d.page * 1000) / 1000, pageClear: d.pageClear, panel: d.panel === null ? null : Math.round(d.panel * 1000) / 1000 };
     verdict[`${tag}_darkWordsReadable`] = d.faint.length === 0; if (d.faint.length) numbers[`${tag}_faint`] = d.faint;
     verdict[`${tag}_lightStaysLight`] = l.page > 0.9;
     verdict[`${tag}_offTheEdgesCentredAtMost460`] = l.left >= (width <= 400 ? 6 : 10) && Math.abs(l.left - l.right) <= 1 && l.wide <= 460 && (l.capLeft === null || l.capLeft === l.left);

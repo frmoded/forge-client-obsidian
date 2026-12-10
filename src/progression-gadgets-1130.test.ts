@@ -143,7 +143,7 @@ test('each page starts as its config says: C major, the start preset, one number
     assert.equal(doc.getElementById('key').value, '0', f); assert.equal(doc.getElementById('key').options.length, 12); assert.equal(numeralsOf(doc), text, f); assert.equal(doc.getElementById('chords').textContent, chords, f);
     assert.equal(doc.getElementById('verdict')?.textContent ?? '', verdict, f); assert.equal(doc.querySelectorAll('#wheel .seg').length, 24);
     assert.equal(doc.querySelectorAll('#marks .mark[role="button"][tabindex="0"]').length, text.split(' ').length, 'every mark takes focus');
-    assert.equal(doc.getElementById('prog').value, PROGRESSION_GADGETS[f].cfg.start); assert.equal([...doc.getElementById('prog').options].at(-1).textContent, f === ON_WHEEL ? 'Your own (written below)' : 'Your own (dragged)');
+    assert.equal(doc.getElementById('prog').value, PROGRESSION_GADGETS[f].cfg.start); assert.equal([...doc.getElementById('prog').options].at(-1).textContent, f === ON_WHEEL ? 'Your own (written below)' : 'Your own');   // 1142 C.1 (deliberate): "(dragged)" only after a drag
     assert.equal(doc.querySelectorAll('#overlay[aria-hidden="true"]').length, 1, 'the drawn arrows are hidden from a screen reader; the marks are not (they are the controls)'); assert.equal(doc.querySelectorAll('#overlay .mark').length, 0);
   }
 });
@@ -161,7 +161,7 @@ test('the cadence gadget: each preset\'s readout says how it ends, half stops on
   change(win, doc.getElementById('prog'), 'I-V-IV-I'); assert.equal(say(), 'It ends IV to I: a plagal cadence, a softer full stop.'); assert.equal(numeralsOf(doc), 'I V IV I');
   change(win, doc.getElementById('prog'), 'I-IV-V'); assert.equal(say(), 'It stops on V: a half cadence, a pause that asks for more.'); assert.equal(markEls(doc).length, 3);
   change(win, doc.getElementById('prog'), 'I-IV-V-vi'); assert.equal(say(), 'It ends V to vi: a deceptive cadence, the ending that surprises.');
-  assert.deepEqual([...doc.getElementById('prog').options].map((o: any) => o.textContent), ['authentic: I IV V I', 'plagal: I V IV I', 'half: I IV V', 'deceptive: I IV V vi', 'Your own (dragged)']);
+  assert.deepEqual([...doc.getElementById('prog').options].map((o: any) => o.textContent), ['authentic: I IV V I', 'plagal: I V IV I', 'half: I IV V', 'deceptive: I IV V vi', 'Your own']);   // 1142 C.1 (deliberate): "(dragged)" only after a drag
 });
 
 test('the reorder gadget: the readout is the chord names in order (C, G, Am, F; reordered: Am, F, C, G), in every key; no move lines, no verdict', () => {

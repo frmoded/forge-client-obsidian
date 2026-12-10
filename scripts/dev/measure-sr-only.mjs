@@ -8,6 +8,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { build } from 'esbuild';
 import { openPage } from './cdp.mjs';
+import { countVerdicts } from './verdict-count.mjs';
+countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const bundle = (await build({

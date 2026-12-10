@@ -14,6 +14,8 @@ const entry = `
 import { mountChatPanel } from './src/chat-panel-dom.ts';
 import { drawDescription } from './src/description-list-dom.ts';
 import { drawPrompts } from './src/group-prompts-dom.ts';
+import { countVerdicts } from './verdict-count.mjs';
+countVerdicts(() => verdicts); // 1142 A.2: the verdict count is printed on every exit, a crash included
 window.__mount = (host, lines, groups, log) => {
   const store = { entries: () => [], setEntries: () => {}, ratio: () => undefined, setRatio: () => {} };
   const chat = mountChatPanel(host, { store, box: { preview: async () => ({ ok: false, message: 'x' }), apply: async () => ({ ok: true, disk: '' }), cancel: () => {}, discard: () => {}, history: { get: () => [], set: () => {} } } }, '');

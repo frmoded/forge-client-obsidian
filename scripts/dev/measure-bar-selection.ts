@@ -33,6 +33,8 @@ import { mountPhrase } from './src/phrase-dom.ts';
 import { mountPromptBox } from './src/prompt-box-dom.ts';
 import { registerBarSelectionHost } from './src/bar-selection-bus.ts';
 import { noteContentFor } from './src/phrase-core.ts';
+import { countVerdicts } from './verdict-count.mjs';
+countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every exit, a crash included
 declare const CFG: any;
 const w = window as any;
 w.__log = [] as string[]; w.__made = [] as unknown[]; w.__written = [] as string[];
