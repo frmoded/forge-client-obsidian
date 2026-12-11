@@ -42,13 +42,17 @@ export function frameMeasureScript(): string {
   return `(function () {
   if (window.__forgeFrameBox) return; window.__forgeFrameBox = 1;
   var last = '', queued = false;
+  // 2026-12-10-1143: a box of 2 px or less that clips what it holds (the gadgets' .sr: 1 px, overflow hidden, clip) draws none of it: everything inside is skipped. Before,
+  // only the box itself was, and its spans kept their text's width (the free progression gadget's hidden mark names at x = 1919..2033 made its frame the column's width).
+  function clips(cs) { return (!!cs.overflow && cs.overflow !== 'visible') || (!!cs.overflowX && cs.overflowX !== 'visible') || (!!cs.overflowY && cs.overflowY !== 'visible') || (!!cs.clip && cs.clip !== 'auto') || (!!cs.clipPath && cs.clipPath !== 'none'); }
   function box() {
-    var L = 1e9, R = -1e9, B = 0, els = document.body ? document.body.querySelectorAll('*') : [];
+    var L = 1e9, R = -1e9, B = 0, els = document.body ? document.body.querySelectorAll('*') : [], hiders = [];
     for (var i = 0; i < els.length; i++) {
       var e = els[i], tag = e.tagName; if (/^(SCRIPT|STYLE|LINK|META|TEMPLATE|NOSCRIPT)$/.test(tag)) continue;
       if (e.closest && e.closest('svg') && String(tag).toLowerCase() !== 'svg') continue;
+      var inside = false; for (var k = 0; k < hiders.length; k++) if (hiders[k].contains(e)) { inside = true; break; } if (inside) continue;
       var cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') continue;
-      var r = e.getBoundingClientRect(); if (r.width <= 2 || r.height <= 2) continue;
+      var r = e.getBoundingClientRect(); if (r.width <= 2 || r.height <= 2) { if (clips(cs)) hiders.push(e); continue; }
       if (r.left < L) L = r.left; if (r.right > R) R = r.right; if (r.bottom > B) B = r.bottom;
     }
     if (L > R) { L = 0; R = document.documentElement.clientWidth || 0; B = 0; }
