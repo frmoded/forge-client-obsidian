@@ -8,6 +8,7 @@
 //   heightFollows   the frame is its content's bottom edge plus at most 12 px (no empty band under the widget), and the document has no vertical scroll inside it
 //   centred         the figure (frame) is centred in the column (+-1.5 px); a content as wide as the column fills it
 //   captionBelow    the caption element is OUTSIDE the iframe, its top at or under the frame's bottom (within 14 px), centred (+-1.5 px) on the frame, no wider than the frame; no `.fig-cap` inside the gadget
+//   settled         (1145) before a row is taken, two readings 300 ms apart agree (frame height and width within 0.5 px)
 //   stable          two readings 600 ms apart give the same height (the frame is a fixpoint, no growth loop)
 //   noErrors        no page error, no console error
 // Images: two embedded pictures in ONE paragraph, in Reading view and in Live Preview, at columns 800, 640, 500, 400, 360, 328: an equal-width row, centred, at 640 and 800; wrapped and each centred at 328 to 400; a caption under each, centred on it, as wide as it.
@@ -87,13 +88,15 @@ const hostHtml = `<!doctype html><html><head><meta charset="utf-8"><link rel="st
     document.getElementById('mode').className = kind === 'reading' ? 'markdown-reading-view' : 'markdown-source-view mod-cm6 is-live-preview';
     var mk = function (tag, src) { var e = document.createElement(tag); e.className = 'internal-embed image-embed is-loaded' + (kind === 'lp' ? ' cm-widget' : ''); e.setAttribute('src', src); e.setAttribute('alt', src.split('/').pop()); e.setAttribute('width', String(width)); if (kind === 'lp') { var w = document.createElement('div'); w.className = 'image-wrapper'; var i = document.createElement('img'); i.src = '/' + src; i.setAttribute('width', String(width)); w.appendChild(i); e.appendChild(w); } else { var i2 = document.createElement('img'); i2.src = '/' + src; i2.setAttribute('width', String(width)); e.appendChild(i2); } return e; };
     var tag = kind === 'reading' ? 'span' : 'div';
-    if (kind === 'reading') { var el = document.createElement('div'); el.className = 'el-p'; var p = document.createElement('p'); p.appendChild(mk(tag, a)); p.appendChild(document.createTextNode(' ')); p.appendChild(mk(tag, b)); el.appendChild(p); col.appendChild(el); }
-    else { var cm = document.createElement('div'); cm.className = 'cm-editor'; var sc = document.createElement('div'); sc.className = 'cm-scroller'; var sz = document.createElement('div'); sz.className = 'cm-sizer'; var cc = document.createElement('div'); cc.className = 'cm-contentContainer'; var ct = document.createElement('div'); ct.className = 'cm-content cm-lineWrapping'; var line = document.createElement('div'); line.className = 'cm-line'; line.appendChild(mk(tag, a)); line.appendChild(document.createTextNode(' ')); line.appendChild(mk(tag, b)); ct.appendChild(line); cc.appendChild(ct); sz.appendChild(cc); sc.appendChild(sz); cm.appendChild(sc); col.appendChild(cm); }
+    if (kind === 'reading') { var el = document.createElement('div'); el.className = 'el-p'; var p = document.createElement('p'); p.appendChild(mk(tag, a)); if (b) { p.appendChild(document.createTextNode(' ')); p.appendChild(mk(tag, b)); } el.appendChild(p); col.appendChild(el); }
+    else { var cm = document.createElement('div'); cm.className = 'cm-editor'; var sc = document.createElement('div'); sc.className = 'cm-scroller'; var sz = document.createElement('div'); sz.className = 'cm-sizer'; var cc = document.createElement('div'); cc.className = 'cm-contentContainer'; var ct = document.createElement('div'); ct.className = 'cm-content cm-lineWrapping'; var line = document.createElement('div'); line.className = 'cm-line'; line.appendChild(mk(tag, a)); if (b) { line.appendChild(document.createTextNode(' ')); line.appendChild(mk(tag, b)); } ct.appendChild(line); cc.appendChild(ct); sz.appendChild(cc); sc.appendChild(sz); cm.appendChild(sc); col.appendChild(cm); }
     return true;
   };
+  // 2026-12-11-1145 (R5): the A/B for 'one picture alone is unchanged': the same embeds with the old rule (vertical-align: top) set inline.
+  window.vAlign = function (v) { Array.prototype.forEach.call(document.querySelectorAll('#col .image-embed'), function (e) { e.style.verticalAlign = v; }); return true; };
   window.measureImages = function () {
     var col = document.getElementById('col'), embeds = Array.prototype.slice.call(col.querySelectorAll('.image-embed')), c = R(col);
-    return { col: c, items: embeds.map(function (e) { var img = e.querySelector('img'), cap = e.querySelector(':scope > .forge-fig-caption'); return { embed: R(e), img: R(img), cap: R(cap), capText: cap ? cap.textContent : null, loaded: img ? img.complete && img.naturalWidth > 0 : false }; }) };
+    return { col: c, para: R(col.querySelector('p, .cm-line')), items: embeds.map(function (e) { var img = e.querySelector('img'), cap = e.querySelector(':scope > .forge-fig-caption'); return { embed: R(e), img: R(img), cap: R(cap), capText: cap ? cap.textContent : null, loaded: img ? img.complete && img.naturalWidth > 0 : false }; }) };
   };
 </script></body></html>`;
 
@@ -113,8 +116,13 @@ if (process.env.FIG_DEBUG_LP) { await J('window.setMusic(true)'); await J('windo
 async function embedCase(label, file, declared, col, dark, third = null) {
   await J(`window.setTheme(${dark})`); await J(`window.setColumn(${col})`); await J('window.setMusic(true)');
   await J(`window.renderEmbed(${JSON.stringify(file)}, ${declared}, ${JSON.stringify(third)}).then(function () { return 1; })`); await sleep(900);
-  const m1 = await J('window.measureEmbed()'); await sleep(600); const m2 = await J('window.measureEmbed()');
+  // 2026-12-11-1145 C.3 (1143 recommendation 1: the sweep read rows while a frame was still resizing after load): wait until TWO readings 300 ms apart agree (frame height and width within 0.5 px; at most 20 tries = 6 s), THEN take the row: the `stable_` check below compares that settled reading with one 600 ms later.
+  const sameBox = (x, y) => x.frame && y.frame && Math.abs(x.frame.h - y.frame.h) <= 0.5 && Math.abs(x.frame.w - y.frame.w) <= 0.5;
+  let prev = await J('window.measureEmbed()'), settled = false, tries = 0, cur = prev;
+  for (; tries < 20; tries++) { await sleep(300); cur = await J('window.measureEmbed()'); if (sameBox(prev, cur)) { settled = true; break; } prev = cur; }
+  const m1 = cur; await sleep(600); const m2 = await J('window.measureEmbed()');
   const k = `${label}_${col}_${dark ? 'dark' : 'light'}`, f = m2.frame, c = m2.col, cap = m2.cap, g = m2.inner;
+  v(`settled_${k}`, settled, { tries, prev: prev.frame, cur: cur.frame });
   v(`heightFollows_${k}`, g && f && f.h >= g.B - 1 && f.h - g.B <= 12 && g.noScroll && g.sh - g.ch <= 40, { frameH: f?.h, contentBottom: g?.B, scrollH: g?.sh, clientH: g?.ch, noScroll: g?.noScroll });
   const colMid = (c.l + c.r) / 2;
   v(`centred_${k}`, f && (approx((f.l + f.r) / 2, colMid, 1.5) || false), { frame: f, col: c });
@@ -138,15 +146,23 @@ if (SWEEP) for (const file of GADGETS) { if (EXERCISES.some(([f]) => f === file)
 // ---- images -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 const A = 'circle_of_fifths/resources/images/diletsky_circle.jpg', B = 'circle_of_fifths/resources/images/coltrane_circle.jpg';
 const imgRows = [];
-for (const kind of ['reading', 'lp']) for (const col of [800, 640, 500, 400, 360, 328]) for (const dark of [false, true]) {
+for (const kind of ['reading', 'lp']) for (const col of [800, 700, 640, 500, 400, 360, 328]) for (const dark of [false, true]) {
   await J(`window.setTheme(${dark})`); await J('window.setMusic(true)'); await J(`window.setColumn(${col})`); await J(`window.imageNote(${JSON.stringify(kind)}, ${JSON.stringify(A)}, ${JSON.stringify(B)}, 300)`); await sleep(1100);
   const m = await J('window.measureImages()'), k = `${kind}_${col}_${dark ? 'dark' : 'light'}`, c = m.col, mid = (c.l + c.r) / 2, [a, b] = m.items;
+  const overlap = (x, y) => x.t < y.b - 1 && y.t < x.b - 1;                       // 2026-12-11-1145: pictures of different heights share a row when they overlap vertically (before, their tops were level)
   v(`imagesLoaded_${k}`, a.loaded && b.loaded, m.items.map((i) => i.loaded));
   v(`imageCaptions_${k}`, a.cap && b.cap && /Diletsky/.test(a.capText) && /Coltrane/.test(b.capText) && [a, b].every((i) => i.cap.t >= i.img.b - 1 && approx((i.cap.l + i.cap.r) / 2, (i.img.l + i.img.r) / 2, 1.5) && i.cap.w <= i.img.w + 1), { a, b });
-  const sameRow = approx(a.img.t, b.img.t, 2);
+  const sameRow = overlap(a.img, b.img);
+  if (sameRow) v(`bottomsShareAnEdge_${k}`, approx(a.img.b, b.img.b, 1.5), { a: a.img, b: b.img });          // 2026-12-11-1145 (driver R5): pictures that share a row are aligned at the BOTTOM
   if (col >= 640) { v(`oneCentredRow_${k}`, sameRow && approx(a.img.w, b.img.w, 1) && approx((a.img.l + b.img.r) / 2, mid, 2) && b.img.l - a.img.r <= 40, { a: a.img, b: b.img, mid }); }
   else { v(`wrapsEachCentred_${k}`, !sameRow ? [a, b].every((i) => approx((i.img.l + i.img.r) / 2, mid, 1.5) && i.img.r <= c.r + 1 && i.img.l >= c.l - 1) : [a, b].every((i) => i.img.r <= c.r + 1) && approx((a.img.l + b.img.r) / 2, mid, 2), { a: a.img, b: b.img, mid, sameRow }); }
   imgRows.push({ k, a: a.img, b: b.img, sameRow });
+}
+// 2026-12-11-1145 (R5): ONE picture alone is unchanged: the embed with the new rule against the same embed with the old rule (vertical-align: top) set inline: the paragraph's box and the picture's place are the same (0.5 px).
+for (const kind of ['reading', 'lp']) for (const col of [800, 700, 500, 360]) {
+  await J('window.setTheme(false)'); await J('window.setMusic(true)'); await J(`window.setColumn(${col})`); await J(`window.imageNote(${JSON.stringify(kind)}, ${JSON.stringify(A)}, null, 300)`); await sleep(1100);
+  const nu = await J('window.measureImages()'); await J("window.vAlign('top')"); await sleep(300); const old = await J('window.measureImages()');
+  v(`aloneUnchanged_${kind}_${col}`, nu.items.length === 1 && old.items.length === 1 && approx(nu.para.h, old.para.h, 0.5) && approx(nu.items[0].img.t, old.items[0].img.t, 0.5) && approx(nu.items[0].img.l, old.items[0].img.l, 0.5) && approx(nu.items[0].cap.b, old.items[0].cap.b, 0.5), { nu: nu.para, old: old.para, nuImg: nu.items[0].img, oldImg: old.items[0].img });
 }
 // ---- P3: the lean edition is as it was ----------------------------------------------------------------------------------------------------------------------------------------------------
 { await J('window.setTheme(false)'); await J('window.setMusic(false)'); await J('window.setColumn(700)'); await J(`window.renderEmbed(${JSON.stringify(EXERCISES[0][0])}, 506).then(function () { return 1; })`); await sleep(1000); const m = await J('window.measureEmbed()');

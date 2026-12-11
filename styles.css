@@ -2965,7 +2965,7 @@ body.forge-music-edition :is(.markdown-preview-view, .markdown-reading-view, .ma
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  vertical-align: top;
+  vertical-align: baseline;      /* 2026-12-11-1145 (driver R5): pictures that share a row sit on ONE bottom edge (before: vertical-align: top, tops level). The embed's baseline is its picture's bottom edge (the picture is its first item), so the pictures stand on a common line and each caption hangs under its own picture, whatever its height. */
   max-width: 100%;
   margin: 0 6px 8px;
 }

@@ -88,7 +88,9 @@ for (const width of WIDTHS) {
     // the height: unchanged, or ONE row of fields (34 px) less where C.1's shorter words ("Your own", was "Your own (dragged)") let the Key and Progression selects share a row
     // (a narrow frame, a key gadget without the text field); any other change is false.
     const oneRowLess = row.before.height - row.after.height === 34 && !/progression_on_the_wheel|free/.test(name);
-    verdict[`${tag}_heightUnchangedOrOneFieldsRowLessByTheShorterSelect`] = row.before.height === row.after.height || oneRowLess; if (oneRowLess) numbers[`${tag}_oneFieldsRowLess`] = [row.before.height, row.after.height];
+    // 2026-12-11-1145 C.1 (deliberate): the two gadgets with a moves list (A progression on the wheel, the jobs gadget) no longer reserve the list's height (min-height: 126px was an empty band), so, against files from before 1145, they are SHORTER, by at most 126 px (and the third of the three moves they open with shows the band: 72 px) - never taller.
+    const movesGadget = /progression_on_the_wheel|progression_jobs_on_the_wheel/.test(name), shorterByTheBand = movesGadget && row.after.height < row.before.height && row.before.height - row.after.height <= 126 + 34;
+    verdict[`${tag}_heightUnchangedOrOneFieldsRowLessByTheShorterSelect`] = row.before.height === row.after.height || oneRowLess || shorterByTheBand; if (shorterByTheBand) numbers[`${tag}_shorterByTheEmptyBand1145`] = [row.before.height, row.after.height]; if (oneRowLess) numbers[`${tag}_oneFieldsRowLess`] = [row.before.height, row.after.height];
     verdict[`${tag}_C2_frameFillsTheColumn`] = row.after.frameWidth === width;
     verdict[`${tag}_C2_rowsAtMost460AndCentred`] = row.after.rows.every((r) => r.w <= 460.5 && Math.abs(r.left - (width - r.right)) <= 1);
   }

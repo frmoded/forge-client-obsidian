@@ -76,6 +76,11 @@
   #strip > li.gap { width: 60px; }
   #strip > li.gap::before { border-top-style: dotted; }
   .gap span { display: block; padding: 22px 2px 0; font-size: 11px; line-height: 14px; color: var(--muted); text-align: center; }
+  /* 2026-12-11-1145 (driver R7): the left and right margins are a third of what they were, at every width. Before: the shared head's body padding (10 px; 6 px up to 400 px) and its 460 px cap on .wrap, so a margin of (width - 460) / 2 in a wide frame (700 px: 120 each side; 500: 20; 360: 6). Now the strip fills the frame and the body keeps off its edge by a third of that: (100vw - 460px) / 6 (700 px: 40; 500: 6.7), never under 3 px, and 2 px on a phone (up to 400 px: was 6), 0 in the narrowest embeds (as the shared head). Only this gadget: the shared head is untouched, so every other gadget is as it was. A date is a 96 x 76 px button, so no tap target shrinks. */
+  body { padding: 0 max(3px, calc((100vw - 460px) / 6)); }
+  @media (max-width: 400px) { body { padding: 0 2px; } }
+  @media (max-width: 219px) { body { padding: 0; } }                              /* as the shared head: the narrowest embeds */
+  .wrap { max-width: none; }
 </style>
 </head>
 <body>

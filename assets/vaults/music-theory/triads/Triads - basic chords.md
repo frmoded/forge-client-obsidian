@@ -1,9 +1,11 @@
 ---
 description: "A first look at triads: how three stacked notes make a chord, which scale degree to start on, the four kinds, how they sound, and the seven triads of a key with their names, and where they sit on the circle of fifths."
 ---
-The circle chapter mentions I, IV and V as if everybody already knew what they meant (see [[using the circle of fifths]] and [[Circle of fifths]]). Time to pay that off. Those are [[building a triad#^def-triad|triads]]: three notes, stacked in thirds, pulled straight out of a scale you already know. They're the bricks most of the music you've heard is built from, and they're simpler than their reputation.
+The circle of fifths gave you the wheel of keys. Now put chords on it. The simplest chord is the [[building a triad#^def-triad|triad]]: three notes, stacked in thirds, pulled straight out of a scale you already know. Triads are the bricks most of the music you've heard is built from, and they're simpler than their reputation.
 
-A **chord** is three or more notes sounding together. A triad is a chord of three notes stacked in thirds. ^def-chord
+A **chord** is three or more notes sounding together. ^def-chord
+
+A [[building a triad#^def-triad|triad]] is a chord of three notes stacked in thirds.
 
 This chapter builds them from scratch and shows you which scale degree to start on, sorts them into four kinds, makes your ears do the work, and ends with the seven that live in every major [[building a triad#^def-key|key]], names and all.
 

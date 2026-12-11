@@ -23,6 +23,7 @@ const INSTRUMENT = `<script>(function () {
   window.addEventListener('message', function (e) { if (e.data && e.data.q) { var r; try { r = (0, eval)(e.data.q); } catch (x) { r = 'ERR ' + x; } parent.postMessage({ a: e.data.id, r: r }, '*'); } });
 })();</script>
 `;
+const BAND_1145 = `(function () { var m = document.getElementById('moves'); if (!m) return 0; var li = m.querySelectorAll('li'), mb = m.getBoundingClientRect().bottom; return li.length ? Math.round((mb - li[li.length - 1].getBoundingClientRect().bottom) * 10) / 10 : Math.round(m.getBoundingClientRect().height * 10) / 10; })()`;       // 2026-12-11-1145 C.1: the empty band under the moves list (0 when the page has none): the list reserves no height any more, the frame follows the moves
 async function mount(width) {
   const served = fs.readFileSync(path.join(VAULT, FILE), 'utf8').replace('<script>', INSTRUMENT + '<script>');
   const host = `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff">
@@ -82,12 +83,12 @@ const FALL = { 'ii-V-I': 'SS', 'I-IV-V-I': 'SDS', 'I-vi-IV-V': 'DDD', 'I-V-vi-IV
 const PRESETS = ['ii-V-I', 'I-IV-V-I', 'I-vi-IV-V', 'I-V-vi-IV', 'circle'], verdict = {}, numbers = { heights: {}, embed: {} };
 const near = (a, b, t) => Math.hypot(a.x - b.x, a.y - b.y) <= t;
 for (const width of [328, 400, 640, 800]) {
-  const g = await mount(width); const tag = `w${width}`; const hs = new Set(), byState = {}; let worstContrast = { ratio: 99 }, hscroll = 0;
+  const g = await mount(width); const tag = `w${width}`; const hs = new Set(), byState = {}; let worstContrast = { ratio: 99 }, hscroll = 0, bandMax = 0; const sampleH = async () => { const h = await g.height(); hs.add(h); bandMax = Math.max(bandMax, await g.probe(BAND_1145)); return h; };
   verdict[`${tag}_loadsWithoutErrors`] = (await g.errs()).length === 0;
   for (const scheme of ['light', 'dark']) {
     await g.setScheme(scheme); const T = `${tag}_${scheme}`; let placeOk = true, seatOk = true, arrowOk = true, hollowOk = true, markOk = true, ends = true, words = true, fell = [];
     for (const keyIdx of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) for (const p of PRESETS) {
-      await g.probe(PICK(keyIdx, p, null)); const look = await g.probe(LOOK), h = await g.height(); hs.add(h); byState[`${scheme}-${keyIdx}-${p}`] = h; hscroll = Math.max(hscroll, await g.hOverflow());
+      await g.probe(PICK(keyIdx, p, null)); const look = await g.probe(LOOK), h = await sampleH(); byState[`${scheme}-${keyIdx}-${p}`] = h; hscroll = Math.max(hscroll, await g.hOverflow());
       if (look.marks.some((m) => m.says !== m.drawn)) { placeOk = false; fell.push(`${keyIdx}-${p}: ${look.marks.map((m) => m.says + '/' + m.drawn).join(' ')}`); }
       const key = keyIdx === 0 ? 'C' : keyIdx === 1 ? 'G' : null; if (key && look.marks.map((m) => m.says).join(' ') !== SEATS[key][p]) seatOk = false;
       const kinds = look.arrows.map((a) => (a.dash === 'none' ? 'S' : 'D')).join(''); if (keyIdx === 0 || keyIdx === 1) { if (kinds !== FALL[p] || look.arrows.map((a) => (a.kind === 'fifth' ? 'S' : 'D')).join('') !== FALL[p]) arrowOk = false; }
@@ -101,15 +102,15 @@ for (const width of [328, 400, 640, 800]) {
     verdict[`${T}_handWrittenSeatsOfCAndG`] = seatOk; verdict[`${T}_arrowsSolidOnlyForAFallingFifth`] = arrowOk; verdict[`${T}_arrowsRunFromMarkToMark`] = ends; verdict[`${T}_marksInsideTheWheelNumbersInsideTheirMark`] = markOk;
     verdict[`${T}_viiHollowMarkAndNoSeatWords`] = hollowOk; verdict[`${T}_contrastAtLeast4_5`] = words;
     // an own list, and one that cannot be read
-    await g.probe(PICK(null, null, 'I-V-vi-IV-I')); let look = await g.probe(LOOK); verdict[`${T}_ownListDrawn`] = look.marks.length === 5 && look.moves.length === 4; hs.add(await g.height());
-    await g.probe(PICK(null, null, 'I V7 IV')); look = await g.probe(LOOK); hs.add(await g.height()); verdict[`${T}_unreadableIsOnePlainSentence`] = look.marks.length === 0 && /^I could not read/.test(look.chords) && (await g.probe(`document.querySelectorAll('[role="alert"], .error').length`)) === 0 && look.words.every((w) => w.ratio >= (w.min ?? 4.5));
+    await g.probe(PICK(null, null, 'I-V-vi-IV-I')); let look = await g.probe(LOOK); verdict[`${T}_ownListDrawn`] = look.marks.length === 5 && look.moves.length === 4; await sampleH();
+    await g.probe(PICK(null, null, 'I V7 IV')); look = await g.probe(LOOK); await sampleH(); verdict[`${T}_unreadableIsOnePlainSentence`] = look.marks.length === 0 && /^I could not read/.test(look.chords) && (await g.probe(`document.querySelectorAll('[role="alert"], .error').length`)) === 0 && look.words.every((w) => w.ratio >= (w.min ?? 4.5));
     await g.probe(PICK(0, 'ii-V-I', null));
     if (width === 328 || width === 640) for (const [name, key, p] of [['iiVI', 0, 'ii-V-I'], ['circle', 0, 'circle'], ['circleG', 1, 'circle'], ['fourFive', 0, 'I-IV-V-I']]) { await g.probe(PICK(key, p, null)); const h = await g.height(); await g.page.shot(path.join(OUT, `${name}-${width}-${scheme}.png`), { x: 0, y: 0, width, height: h }); }
     await g.probe(PICK(0, 'ii-V-I', null));
   }
   await g.setScheme('light');
-  numbers.heights[tag] = [...hs].sort((a, b) => a - b); verdict[`${tag}_oneHeightInEveryState`] = hs.size === 1; verdict[`${tag}_noHorizontalScroll`] = hscroll <= 0; numbers[`${tag}_worstContrast`] = worstContrast;
-  const h0 = [...hs][0]; await g.setHeight(h0); const vs = await g.vScroll(); numbers[`${tag}_vScrollAtItsOwnHeight`] = vs; verdict[`${tag}_noVerticalScrollAtItsOwnHeight`] = vs <= 0; await g.setHeight(900);
+  numbers.heights[tag] = [...hs].sort((a, b) => a - b); { const hasMoves = await g.probe(`!!document.getElementById('moves')`); numbers[`${tag}_emptyBandUnderTheMovesMax`] = bandMax; verdict[hasMoves ? `${tag}_frameFollowsTheMovesNoEmptyBandUnderThem` : `${tag}_oneHeightInEveryState`] = hasMoves ? bandMax <= 1 : hs.size === 1; } verdict[`${tag}_noHorizontalScroll`] = hscroll <= 0; numbers[`${tag}_worstContrast`] = worstContrast;
+  const h0 = Math.max(...hs); await g.setHeight(h0); const vs = await g.vScroll(); numbers[`${tag}_vScrollAtItsOwnHeight`] = vs; verdict[`${tag}_noVerticalScrollAtItsOwnHeight`] = vs <= 0; await g.setHeight(900);
   // a real click on Play: the notes heard, the mark that sounds lit in order; Stop ends it
   await g.probe(PICK(0, 'ii-V-I', null)); await g.clearHz(); await g.press('#play'); const seen = []; for (let i = 0; i < 40; i++) { await sleep(100); const s = await g.probe(`(function(){ var m = document.querySelector('#marks .mark.now'); return m ? m.getAttribute('data-step') : ''; })()`); if (s && seen[seen.length - 1] !== s) seen.push(s); }
   const hz = await g.hz(); verdict[`${tag}_playLightsTheMarksInOrder`] = seen.join('') === '123'; numbers[`${tag}_lit`] = seen;

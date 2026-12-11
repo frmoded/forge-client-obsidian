@@ -54,7 +54,7 @@ const SEVEN = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°'];
 // 2026-12-10-1142 (deliberate): B (two marks on one seat 18 apart, was 15), C.1 ("Your own", "(dragged)" only after a drag) and C.2 (the panel spans the frame) change
 // the one template, so every progression file moved; the values below are 1142's bytes (minus the header line). Before 1142: ON_WHEEL b805a0f7e252, JOBS f4e6138eee65, CADENCES 6df174ef29da.
 const P3: Record<string, string> = {
-  [ON_WHEEL]: '66da1bdb03586e15e32651f7c957344454a07e2ec24899492e57365c6ec6eba8', [JOBS]: 'f7e1b8d5a501b751134375536e1f66802ded7acac4edbfc936675ead0d9ebd73', [CADENCES]: '76833392d6d3a7f669515d6050f4e256cfa1b98009d0dae0386f1025b9f5b219',
+  [ON_WHEEL]: '66b953edb114260212eb6e5175d075bb5967ddbb79e910d56cac2add058e7349', [JOBS]: '0274366d8129570b1329b91197b65a70d06573ddf7ea3eb9009773caf144604d', [CADENCES]: '12fd7c4d6a5dc9bde32f77af22c9af6b2903d33744182b7e6cac6c18295a0bb7',
 };
 
 test('1137 (a): ONE Random button, in the "Play and reorder" gadget only, in the control row with Play and the step buttons, named by its visible word (no title, no aria-label); the config says so in that gadget only', () => {

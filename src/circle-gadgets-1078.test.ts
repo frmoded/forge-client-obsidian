@@ -61,8 +61,11 @@ for (const name of GADGETS) {
     const h = read(name); const { light, darkAt, lastLightAt } = styles(h);
     assert.ok(darkAt > lastLightAt, 'later rules win: the dark block is last');
     const of = (selector: string): Map<string, string> => new Map(light.filter((r) => r.selectors.includes(selector)).flatMap((r) => [...r.decls]));
-    assert.match(h, /\n  body \{ padding: 0 10px; \}[^\n]*\n  @media \(max-width: 400px\) \{ body \{ padding: 0 6px; \} \}[^\n]*\n  @media \(max-width: 219px\) \{ body \{ padding: 0; \} \}/, '10 px, 6 on a phone, none in the narrowest embeds');
-    assert.equal(of('.wrap').get('max-width'), '460px', 'the width the embed heights were measured at: wider grows them'); assert.equal(of('.wrap').get('margin'), '0 auto');
+    const timeline = name.includes('circle_history_timeline');          // 2026-12-11-1145 (R7, deliberate): the timeline's margins are a third of what they were; the pin below is every other gadget's, and they are unchanged
+    if (timeline) { assert.match(h, /\n  body \{ padding: 0 max\(3px, calc\(\(100vw - 460px\) \/ 6\)\); \}[^\n]*\n  @media \(max-width: 400px\) \{ body \{ padding: 0 2px; \} \}[^\n]*\n  @media \(max-width: 219px\) \{ body \{ padding: 0; \} \}/, 'a third of the old margin, 2 px on a phone, none in the narrowest embeds'); assert.equal(of('.wrap').get('max-width'), 'none', 'the strip fills the frame'); }
+    else { assert.match(h, /\n  body \{ padding: 0 10px; \}[^\n]*\n  @media \(max-width: 400px\) \{ body \{ padding: 0 6px; \} \}[^\n]*\n  @media \(max-width: 219px\) \{ body \{ padding: 0; \} \}/, '10 px, 6 on a phone, none in the narrowest embeds');
+      assert.equal(of('.wrap').get('max-width'), '460px', 'the width the embed heights were measured at: wider grows them'); }
+    assert.equal(of('.wrap').get('margin'), '0 auto');
     assert.equal(of('body .fig-cap').get('max-width'), '460px'); assert.equal(of('body .fig-cap').get('margin-left'), 'auto'); assert.equal(of('body .fig-cap').get('margin-right'), 'auto');
   });
 }

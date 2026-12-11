@@ -45,7 +45,7 @@ const SHIPPED: Record<string, string> = {
   'circle_exercise_outer_ring.html': '2540757906e29be937e997edc29ab70cbca6b950c06ba31943be0bac38396e13',
   'circle_exercise_signature_counts.html': '1c08193ce9313d7f8fae59ddb526030c2d619b9774300c069c0e2b19fa1be87e',
   'circle_exercise_signature_to_key.html': '7ec78dcd527d78a5faaaa169ed2ddeae57fc428c4a4f183cea33149a5e98a097',
-  'circle_history_timeline.html': 'aeac064c415ccd601e2e63a1f8a39d90bf3852e8d51b47b4c68222ba3e46a081',
+  'circle_history_timeline.html': '23b4941b99109c91651a5da3e8be1095565f374b8ee7be162de96cf7c0fad81d',          // 2026-12-11-1145 (deliberate: the margins, R7)
   'circle_of_fifths.html': '828233fe210da9632d507309a42d71a6b5c8a3d9237fa5187cd656c7b7dc9620',
 };
 // The twelve seats: the leading tone of the major key of each sector, spelled as the scale core spells the key's 7th degree. Sector 6 has both spellings, like its key (F♯ major: E♯; G♭ major: F).

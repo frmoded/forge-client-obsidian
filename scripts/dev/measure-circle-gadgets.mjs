@@ -409,6 +409,17 @@ if (!only || only.split(',').some((o) => 'circle_history_timeline'.includes(o)))
     verdict[`${tag}_realKeysMoveChooseAndPost`] = [a, b, c, d].map((x) => `${x.focus}:${x.pressed.join()}`).join(' ') === '1:1 9:9 8:8 0:0' && (await sections()).join() === '1,9,8,0'; numbers[`${tag}_keys`] = [a, b, c, d].map((x) => `${x.focus}:${x.pressed.join()}`).join(' ');
     numbers.heights.circle_history_timeline[width] = [...hs]; verdict[`${tag}_oneHeightInEveryState`] = hs.size === 1; verdict[`${tag}_namesInAtMostTwoRows`] = (await st()).names <= 2; verdict[`${tag}_noTextUnder11px`] = (await st()).small >= 11;
     const h = Math.max(...hs); await g.setHeight(h); await sleep(120); verdict[`${tag}_noScrollInsideTheFrameEitherWay`] = (await g.vScroll()) <= 0 && (await g.hOverflow()) <= 0;
+    // 2026-12-11-1145 B (driver R6, R7): the margins are a third of what they were (old: body padding 10 px, 6 up to 400, 0 up to 219, and the shared 460 px cap on the strip), a date stays a 44 px target, the first and the last date mark are inside the frame at the two ends of the scroll,
+    // the caption line is not in the gadget (the page draws it, from captions.json), and the frame is the strip's bottom plus at most 12 px (no empty band under it). The numbers are kept in numbers.timelineMargins.
+    { const oldPad = width <= 219 ? 0 : width <= 400 ? 6 : 10, oldMargin = oldPad + Math.max(0, (width - 2 * oldPad - 460) / 2);
+      const q = await g.probe(`(function () { function R(e) { var b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; } var s = document.getElementById('strip'), w = document.querySelector('.wrap'), nodes = Array.prototype.slice.call(document.querySelectorAll('#strip .node')), rings = document.querySelectorAll('#strip .ring'); var out = { wrap: R(w), strip: R(s), nodeMin: Math.min.apply(null, nodes.map(function (n) { var b = n.getBoundingClientRect(); return Math.min(b.width, b.height); })), bodyH: document.body.getBoundingClientRect().height, text: document.body.innerText, vw: document.documentElement.clientWidth };
+        s.scrollLeft = 0; out.first = R(rings[0]); s.scrollLeft = 1e6; out.last = R(rings[rings.length - 1]); s.scrollLeft = 0; return JSON.stringify(out); })()`); const m = JSON.parse(q);
+      const left = m.wrap.l, right = m.vw - m.wrap.r; numbers.timelineMargins = { ...(numbers.timelineMargins ?? {}), [width]: { old: oldMargin, left: +left.toFixed(1), right: +right.toFixed(1), firstMarkLeft: +m.first.l.toFixed(1), lastMarkRight: +m.last.r.toFixed(1), nodeMin: Math.round(m.nodeMin), bodyH: Math.round(m.bodyH) } };
+      verdict[`${tag}_marginsAreAThirdOfTheOldOnes`] = left <= oldMargin / 3 + 1.5 && right <= oldMargin / 3 + 1.5 && Math.abs(left - right) <= 1;
+      verdict[`${tag}_everyDateIsAtLeast44px`] = m.nodeMin >= 44;
+      verdict[`${tag}_firstAndLastMarkInsideTheFrame`] = m.first.l >= left - 0.5 && m.first.r <= m.vw && m.last.l >= 0 && m.last.r <= m.vw - right + 0.5;
+      verdict[`${tag}_noCaptionLineInTheGadget`] = !/not to scale|Tap a date to read more/i.test(m.text);
+      verdict[`${tag}_frameIsTheStripPlusAtMost12px`] = m.bodyH - m.strip.b >= -0.5 && m.bodyH - m.strip.b <= 12; }
     step('shot'); await g.shot(`circle_history_timeline-${width}`, h);
     verdict[`${tag}_noErrors`] = (await g.errs()).length === 0;
     g.page.close();

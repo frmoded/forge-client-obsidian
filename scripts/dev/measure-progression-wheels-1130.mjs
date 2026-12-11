@@ -30,6 +30,7 @@ const INSTRUMENT = `<script>(function () {
   window.addEventListener('message', function (e) { if (e.data && e.data.q) { var r; try { r = (0, eval)(e.data.q); } catch (x) { r = 'ERR ' + x; } parent.postMessage({ a: e.data.id, r: r }, '*'); } });
 })();</script>
 `;
+const BAND_1145 = `(function () { var m = document.getElementById('moves'); if (!m) return 0; var li = m.querySelectorAll('li'), mb = m.getBoundingClientRect().bottom; return li.length ? Math.round((mb - li[li.length - 1].getBoundingClientRect().bottom) * 10) / 10 : Math.round(m.getBoundingClientRect().height * 10) / 10; })()`;       // 2026-12-11-1145 C.1: the empty band under the moves list (0 when the page has none): the list reserves no height any more, the frame follows the moves
 async function mount(file, width) {
   const served = fs.readFileSync(path.join(VAULT, file), 'utf8').replace('<script>', INSTRUMENT + '<script>');
   const host = `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff">
@@ -97,19 +98,19 @@ const near = (a, b, t) => Math.hypot(a.x - b.x, a.y - b.y) <= t;
 const seatXY = (look, ring, sector) => { const r = ring === 'major' ? 122 : 80, t = (sector * 30 - 90) * Math.PI / 180; return { x: look.wheel.left + (150 + r * Math.cos(t)) * look.wheel.k, y: look.wheel.top + (150 + r * Math.sin(t)) * look.wheel.k }; };
 const verdict = {}, numbers = { heights: {}, embed: {} };
 for (const G of GADGETS) for (const width of WIDTHS) {
-  const g = await mount(G.file, width), tag = `${G.name}_w${width}`, hs = new Set(), hsFirst = {}; let hscroll = 0, worstContrast = { ratio: 99 };
+  const g = await mount(G.file, width), tag = `${G.name}_w${width}`, hs = new Set(), hsFirst = {}; let hscroll = 0, worstContrast = { ratio: 99 }, bandMax = 0; const sampleH = async () => { const h = await g.height(); hs.add(h); bandMax = Math.max(bandMax, await g.probe(BAND_1145)); return h; };
   verdict[`${tag}_loadsWithoutErrors`] = (await g.errs()).length === 0;
   for (const scheme of ['light', 'dark']) {
     await g.setScheme(scheme); const T = `${tag}_${scheme}`; let placeOk = true, markOk = true, words = true, arrowOk = true, themeOk = true;
     for (let keyIdx = 0; keyIdx < 12; keyIdx++) for (const p of G.presets) {
-      await g.probe(PICK(keyIdx, p)); const look = await g.probe(LOOK), h = await g.height(); hs.add(h); hsFirst[h] ??= `${scheme} key${keyIdx} ${p}`; hscroll = Math.max(hscroll, await g.hOverflow());
+      await g.probe(PICK(keyIdx, p)); const look = await g.probe(LOOK), h = await sampleH(); hsFirst[h] ??= `${scheme} key${keyIdx} ${p}`; hscroll = Math.max(hscroll, await g.hOverflow());
       if (look.marks.some((m) => m.says !== m.drawn)) placeOk = false;
       look.marks.forEach((m) => { if (!m.insideWheel || !m.textOk) markOk = false; });
       look.arrows.forEach((a) => { const m1 = look.marks[a.from - 1], m2 = look.marks[a.to - 1]; if (!near({ x: a.x1, y: a.y1 }, { x: m1.cx, y: m1.cy }, m1.rr + 5) || !near({ x: a.x2, y: a.y2 }, { x: m2.cx, y: m2.cy }, m2.rr + 12)) arrowOk = false; });
       look.words.forEach((w) => { if (w.ratio < (w.min ?? 4.5)) { words = false; if (w.ratio < worstContrast.ratio) worstContrast = { ...w, scheme, keyIdx, p }; } });
       if (scheme === 'dark' ? look.pageLum > 0.05 : look.pageLum < 0.9) themeOk = false;
     }
-    for (const [list, keyIdx] of G.worst) { await g.probe(SET(list, keyIdx)); const look = await g.probe(LOOK), h = await g.height(); hs.add(h); hsFirst[h] ??= `${scheme} worst ${list} key${keyIdx}`; hscroll = Math.max(hscroll, await g.hOverflow()); if (look.marks.some((m) => m.says !== m.drawn)) placeOk = false; look.words.forEach((w) => { if (w.ratio < (w.min ?? 4.5)) { words = false; if (w.ratio < worstContrast.ratio) worstContrast = { ...w, scheme, list }; } }); }
+    for (const [list, keyIdx] of G.worst) { await g.probe(SET(list, keyIdx)); const look = await g.probe(LOOK), h = await sampleH(); hsFirst[h] ??= `${scheme} worst ${list} key${keyIdx}`; hscroll = Math.max(hscroll, await g.hOverflow()); if (look.marks.some((m) => m.says !== m.drawn)) placeOk = false; look.words.forEach((w) => { if (w.ratio < (w.min ?? 4.5)) { words = false; if (w.ratio < worstContrast.ratio) worstContrast = { ...w, scheme, list }; } }); }
     verdict[`${T}_everyMarkDrawnInTheSectorThePageSays`] = placeOk; verdict[`${T}_marksInsideTheWheelNumbersInsideTheirMark`] = markOk; verdict[`${T}_arrowsRunFromMarkToMark`] = arrowOk; verdict[`${T}_contrastAtLeast4_5`] = words; verdict[`${T}_theme`] = themeOk;
     if (G.jobs) {   // the jobs gadget: the six seats of C wear their job's colour, iii none, in this theme
       await g.probe(PICK(0, G.presets[0])); const f = (await g.probe(LOOK)).fills, kinds = ['major0', 'minor0', 'major11', 'minor11', 'major1'].map((s) => f[s].split(':')[0]).join(',');
@@ -118,8 +119,8 @@ for (const G of GADGETS) for (const width of WIDTHS) {
     if (G.last) { await g.probe(PICK(0, 'I-IV-V-I')); const l = await g.probe(LOOK); const w = l.arrows.map((a) => a.w); verdict[`${T}_lastArrowHeavier`] = w.length === 3 && w[2] > w[1] * 1.5 && w[0] === w[1]; await g.probe(PICK(0, 'I-IV-V')); const l2 = await g.probe(LOOK); verdict[`${T}_halfCadenceSaysItStopsOnV`] = /stops on V/.test(l2.verdict) && l2.arrows.at(-1).w > l2.arrows[0].w * 1.5; }
     if (width === 328 || width === 640) { await g.probe(PICK(0, G.presets[0])); await g.page.shot(path.join(OUT, `${G.name}-${width}-${scheme}.png`)); }
   }
-  await g.setScheme('light'); numbers.heights[tag] = [...hs].sort((a, b) => a - b); if (hs.size > 1) numbers[`${tag}_heightFirstSeenIn`] = hsFirst; verdict[`${tag}_oneHeightInEveryState`] = hs.size === 1; verdict[`${tag}_noHorizontalScroll`] = hscroll <= 0; numbers[`${tag}_worstContrast`] = worstContrast;
-  const h0 = [...hs][0]; await g.setHeight(h0); const vs = await g.vScroll(); verdict[`${tag}_noVerticalScrollAtItsOwnHeight`] = vs <= 0; await g.setHeight(900);
+  await g.setScheme('light'); numbers.heights[tag] = [...hs].sort((a, b) => a - b); if (hs.size > 1) numbers[`${tag}_heightFirstSeenIn`] = hsFirst; { const hasMoves = await g.probe(`!!document.getElementById('moves')`); numbers[`${tag}_emptyBandUnderTheMovesMax`] = bandMax; verdict[hasMoves ? `${tag}_frameFollowsTheMovesNoEmptyBandUnderThem` : `${tag}_oneHeightInEveryState`] = hasMoves ? bandMax <= 1 : hs.size === 1; } verdict[`${tag}_noHorizontalScroll`] = hscroll <= 0; numbers[`${tag}_worstContrast`] = worstContrast;
+  const h0 = Math.max(...hs); await g.setHeight(h0); const vs = await g.vScroll(); verdict[`${tag}_noVerticalScrollAtItsOwnHeight`] = vs <= 0; await g.setHeight(900);
   // ---- real mouse: press the mark of step 2 (or 1), drag it over the seat of another chord, look BEFORE the drop, drop; then drag onto no seat
   await g.probe(PICK(0, G.presets[0])); let look = await g.probe(LOOK); const s0 = look.marks.map((m) => m.numeral).join(' '), step = look.marks.length > 2 ? 2 : 1, from = look.marks[step], P = g.page;
   const mouseTo = from.numeral === 'vi' ? ['minor', 11, 'ii'] : ['minor', 0, 'vi'], to = seatXY(look, mouseTo[0], mouseTo[1]);                // the vi seat (Am under C), or ii when the step is vi already

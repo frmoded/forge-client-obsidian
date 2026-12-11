@@ -74,8 +74,9 @@
      hidden mark names, an .sr box's children, were measured as content far to the right). */
   .wrap { max-width: none; }
   .wrap > .fields, .wrap > .legend, .wrap > #chords, .wrap > #moves, .wrap > #verdict { max-width: 460px; margin-left: auto; margin-right: auto; }
+  /* 2026-12-11-1145 C.1 (CCQA on c5eb26e: about 150 px of empty beige under the jobs gadget's moves list): #moves had `min-height: 126px` (seven lines, the longest progression) so that the frame never changed height; the list takes the room of its moves only, the frame is its content (style guide 26: room is kept only for a line the widget shows anyway; #chords and #verdict are such lines and keep theirs). */
   #chords { min-height: 34px; margin: 6px 0 0; font-size: 13px; line-height: 17px; color: var(--ink); }
-  #moves { margin: 4px 0 0; padding: 0; list-style: none; min-height: 126px; font-size: 13px; line-height: 18px; color: var(--ink); }
+  #moves { margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 18px; color: var(--ink); }
   #moves li { margin: 0; padding: 0; }
   #verdict { min-height: 18px; margin: 2px 0 0; font-size: 12px; line-height: 18px; color: var(--muted); }
   @media (max-width: 420px) { #chords { min-height: 51px; } #verdict { min-height: 36px; } }                                                     /* a narrow frame wraps the readout onto more lines: the room is kept in every state (measured at 328) */
@@ -566,12 +567,26 @@
       g.setAttribute("class", cls); g.setAttribute("aria-label", segWords[r][j] + (job ? ", " + job : ""));
     }); });
   }
+  /** 2026-12-11-1145 C.2 (CCQA on c5eb26e: with marks 2 and 4 on one seat the 1 to 2 arrowhead was under mark 4): where move `idx` ends. The head sits on the circle of its target mark (the point facing the mark it comes from, as always); when another mark of the wheel would cover the head, the point turns round the target's circle by 15 degrees at a time, to the nearest side that is clear (up to a quarter turn each way), and the line runs from the source mark's edge to it. `ux`, `uy`: the direction the arrow travels. */
+  function arrowTip(pos, idx, hs) {
+    var a = pos[idx], b = pos[idx + 1], dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy), R = MARK_R + 1.5, steps = [0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90], first = null;
+    for (var s = 0; s < steps.length; s++) {
+      var th = steps[s] * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th), px = (-dx / len) * c + (dy / len) * sn, py = (-dx / len) * sn - (dy / len) * c;
+      var tx = b.x + px * R, ty = b.y + py * R, vx = tx - a.x, vy = ty - a.y, vl = Math.sqrt(vx * vx + vy * vy), ux = vx / vl, uy = vy / vl, bx = tx - ux * 8 * hs, by = ty - uy * 8 * hs;
+      var pts = [[tx, ty], [bx - uy * 3.5 * hs, by + ux * 3.5 * hs], [bx + uy * 3.5 * hs, by - ux * 3.5 * hs], [(tx + bx) / 2, (ty + by) / 2]], clear = true;
+      for (var k = 0; k < pos.length && clear; k++) { if (k === idx + 1) continue; for (var q = 0; q < pts.length; q++) if (Math.sqrt((pts[q][0] - pos[k].x) * (pts[q][0] - pos[k].x) + (pts[q][1] - pos[k].y) * (pts[q][1] - pos[k].y)) < MARK_R + 2) { clear = false; break; } }
+      var res = { x: tx, y: ty, ux: ux, uy: uy };
+      if (s === 0) first = res;
+      if (clear) return res;
+    }
+    return first;
+  }
   function drawArrows(chords, moves, pos) {
     clear(arrowLayer);
     moves.forEach(function (m, idx) {
       var a = pos[idx], b = pos[idx + 1], dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy), ux, uy, x1, y1, x2, y2, hx, hy, last = CFG.lastHeavy && idx === moves.length - 1, kind = CFG.arrows === "plain" ? "plain" : m.fifth ? "fifth" : "other", hs = last ? 1.5 : 1;
       if (m.same || len < 2 * MARK_R + 4) return;
-      ux = dx / len; uy = dy / len; x1 = a.x + ux * (MARK_R + 1.5); y1 = a.y + uy * (MARK_R + 1.5); x2 = b.x - ux * (MARK_R + 1.5); y2 = b.y - uy * (MARK_R + 1.5);
+      var tip = arrowTip(pos, idx, hs); ux = tip.ux; uy = tip.uy; x1 = a.x + ux * (MARK_R + 1.5); y1 = a.y + uy * (MARK_R + 1.5); x2 = tip.x; y2 = tip.y;
       var g = el("g", { "class": "move" + (last ? " last" : ""), "data-from": String(idx + 1), "data-to": String(idx + 2), "data-kind": kind }, arrowLayer);
       el("line", { "class": "arrow " + kind + (last ? " last" : ""), x1: x1.toFixed(1), y1: y1.toFixed(1), x2: (x2 - ux * 5 * hs).toFixed(1), y2: (y2 - uy * 5 * hs).toFixed(1) }, g);
       hx = x2 - ux * 8 * hs; hy = y2 - uy * 8 * hs;
