@@ -1,0 +1,39 @@
+// 2026-12-13-1147 A: mechanism pins for the repairs of the measures that were false or crashed for weeks. The measures themselves need real Chrome (run under the guard); these pins keep the repairs from being undone by a tidy-up.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+
+const DEV = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'dev');
+const src = (f: string) => fs.readFileSync(path.join(DEV, f), 'utf8');
+
+test('1147 A.1: the progression-wheel measure judges a mark by the seat rule, not by rounding its centre; its height verdict is about the chord row (`.fields`) wrapping, not one height', () => {
+  const s = src('measure-progression-wheels-1130.mjs');
+  assert.match(s, /import \{ markInOwnSeat \} from '\.\/mark-seat-core\.mjs'/);
+  assert.equal((s.match(/markInOwnSeat\(m\)/g) ?? []).length >= 2, true, 'both the presets loop and the worst-state loop use it');
+  assert.doesNotMatch(s, /m\.says !== m\.drawn\)\) placeOk = false/, 'the old rounding rule is not the placement verdict any more');
+  assert.match(s, /frameFollowsItsContentOnlyTheChordRowMovesIt/);
+  assert.doesNotMatch(s, /\$\{tag\}_oneHeightInEveryState/);
+});
+
+test('1147 A.1: the circle-gadgets measure moves off the key on screen before it seeds the key it wants (a new question never repeats the key shown)', () => {
+  const s = src('measure-circle-gadgets.mjs');
+  assert.match(s, /await seed\(5, false\); await g\.press\('#again'\); await seed\(2, false\); await g\.press\('#again'\);/);
+  assert.match(s, /seededKeyIsTheOneOnScreen/);
+  assert.match(s, /FILLS_ITS_BLOCK = \['circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_history_timeline'\]/);
+  assert.match(s, /offTheEdgesCentredAndFillsItsBlock/);
+  assert.match(s, /_lookBox/);
+});
+
+test('1147 A.1: the captions measure says false for a figure with no caption rows, it does not crash on it', () => {
+  assert.match(src('measure-captions.mjs'), /_typeSizes`\] = r\.rows\.length > 0 && /);
+});
+
+test('1147 A.4: the ring-captions measure has a fixed seed (default 1147, `--seed random` to vary) and the recorded worst-state embed heights as verdicts', () => {
+  const s = src('measure-ring-captions-1129.mjs');
+  assert.match(s, /--seed/);
+  assert.match(s, /seededRandom\(/);
+  assert.match(s, /RECORDED_WORST = \{/);
+  assert.match(s, /worstStateEmbedHeightIsTheRecorded/);
+});

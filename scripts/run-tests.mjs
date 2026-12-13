@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { LOAD_SENSITIVE_FILES, defaultTestFiles, isLoadSensitive, partitionTestFiles } from './test-groups.mjs';
 import { machineStrain, readMachine, readingsLine } from './dev/mem-core.mjs';
+import { isMain } from './dev/is-main.mjs';
 import { killTree as killWholeTree } from './dev/proc-tree.mjs';
 import { checkStart, guardWanted } from './heavy-guard.mjs';
 import { createGuard, limitsFromEnv } from './heavy-mem-core.mjs';
@@ -204,7 +205,7 @@ export async function main(argv = process.argv.slice(2), { root = ROOT, out = pr
   return needsQuiet > 0 ? 3 : 0;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {   // 2026-12-13-1147 C: real paths (a symlinked checkout path made `path.resolve(argv[1]) === fileURLToPath(import.meta.url)` false: the runner exited 0 having run no tests)
   let memGuard = null;
   if (guardWanted(process.env)) {
     const start = checkStart({ env: process.env, what: 'npm test' });

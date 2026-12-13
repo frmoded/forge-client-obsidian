@@ -25,24 +25,7 @@ const BEFORE_RING: Record<string, { sha: string; oldTemplate: string }> = {
   [DIR + 'circle_exercise_outer_ring.html']: { sha: '8f72ca3faee1cec326cb2fb1a020448964349d470813c12ef5864148711b87ec', oldTemplate: 'ex4.template.html' },
   [DIR + 'circle_exercise_inner_ring.html']: { sha: '7005bdf8b48be1ec3a2aed0cdc338729bf83f56c2fbfd96098cd9c5a904c0a71', oldTemplate: 'ex5.template.html' },
 };
-const BEFORE_OTHERS: Record<string, string> = {
-  'chord_progressions/resources/html/progression_cadences_on_the_wheel.html': '0e780001d1f11a2e2efdf55c4d5b033320eae7fe06a9afa41a891d63e3f4e209',
-  'chord_progressions/resources/html/progression_free_on_the_wheel.html': 'b1a8ca9706f8d176ef72dd2eaed5e34e750b14b1f602e908f166249b98a6aab3',
-  'chord_progressions/resources/html/progression_jobs_on_the_wheel.html': '1f23a32d383c0c30e72e9732fa9e9763cb9a513ed67386944d005ce4200ba495',
-  'chord_progressions/resources/html/progression_on_the_wheel.html': 'e8c2d2c22009bb119d05c911ead8e230209ae52c54dfc5f4e5d576f0ece5f316',
-  'chord_progressions/resources/html/progression_play_and_reorder.html': '8483714144f212d575f95b88bd294c7d128b1e97b3e6e0ccd83e2e649ae1b8f2',
-  'circle_of_fifths/resources/html/circle_exercise_hear_distance.html': '234b891dd81e06dff9ee427564d21e476c2d0d7a5d7a87bb247804b7876641ff',
-  'circle_of_fifths/resources/html/circle_exercise_key_to_signature.html': 'ec0a9af9dec0686530279e3b1f76ec6d12d077df5e0c48fe356057336a418a09',
-  'circle_of_fifths/resources/html/circle_exercise_neighbours.html': 'c2c9c52694e518efff7e237f72b8068c92790dfbf3b36ace2dfdd02a4f7e6d71',
-  'circle_of_fifths/resources/html/circle_exercise_signature_counts.html': '47576cfc20d1d1db6c4f0bb4cc2b2baa815e14b35dbf746d38460504a4bd7b86',
-  'circle_of_fifths/resources/html/circle_exercise_signature_to_key.html': 'c73ff3ec1a18b5a507b67685d296f305bff098647383c8baa61f161b36f48332',
-  'circle_of_fifths/resources/html/circle_history_timeline.html': 'a8e5b6366e66cf121b91bef87e864d394a900fbaeb36876e0185bb0bf7482f07',
-  'circle_of_fifths/resources/html/circle_of_fifths.html': 'b61e496acace3f961c65d5c4275def766fb6e4d402b99529694c9e0a3dff8292',
-  'circle_of_fifths/resources/html/circle_of_fifths_with_diminished.html': '809915924a080b935c613efec07cf0cc7f855d15d312a9bc60781df407144165',
-  'triads/resources/html/triad_build_a_triad.html': 'f6f925d31fdafb1c303e21a8f6842adfba24daa568536c744ef630991c3e8f4d',
-  'triads/resources/html/triad_build_the_triads_of_a_key.html': '4469de006a6f2678f24ad12e8fead36087b57e618bc14c3b87d0aaec333733f9',
-  'triads/resources/html/triad_ear_name_the_triad.html': '834dcf57fb93a0664035d28a25cee354afb85d909982cc91147689b27ad59e8c',
-};
+// 2026-12-13-1147 (B): the other 16 gadgets' pins (whole files, as after 1145) were a private table here; they are rows of the ONE table src/test-support/gadget-shas.json now (src/gadget-sha-table-1147.test.ts reads every file against it).
 const FILL_LINES = [
   '  .wrap { max-width: none; }',
   '  .wrap > #notestrip, .wrap > #bank, .wrap > #feedback { max-width: 460px; margin-left: auto; margin-right: auto; }',
@@ -83,10 +66,7 @@ test('1146.3: the bytes moved by the expected lines only: the header line (the n
   }
 });
 
-test('1146.4: every other circle, progression and triad gadget is byte for byte what it was before this step', () => {
-  for (const [file, expected] of Object.entries(BEFORE_OTHERS)) assert.equal(sha(read(file)), expected, file);
-  assert.equal(Object.keys(BEFORE_OTHERS).length, 16);
-});
+// 1146.4 (every other gadget unchanged by this step) was a proof for that drain; the ONE table (src/gadget-sha-table-1147.test.ts) now pins every gadget, whole file and minus-header, so a private copy is not kept here.
 
 test('1146.5: the template owns the page frame: no long line of it is written again in an exercise\'s files; the sources are smaller than the two old templates (132 + 124 lines)', () => {
   const tplLines = fs.readFileSync(path.join(T, 'circle-exercise.template.html'), 'utf8').split('\n');

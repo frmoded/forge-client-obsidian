@@ -9,6 +9,7 @@
 //  Heights: the page height of all five gadgets at each width, BEFORE and AFTER (a change of a height is reported).
 //   node scripts/dev/measure-progression-marks-1142.mjs --before <vault root with the files as they were> [--vault ~/projects/music-theory] [--out <dir>] [--widths 360,500,700]
 // exit 0 = every verdict true. A heavy run (cdp.mjs takes the heavy lock): one at a time. Shots: <out>/<file>-<width>-<tag>.png.
+import { resolveBefore } from './before-vault.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -19,9 +20,10 @@ import { frameMeasureScript, frameSize } from '../../src/frame-measure-core.ts';
 const verdict = countVerdicts({}), numbers = {};
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
 const expand = (p) => p.replace(/^~(?=$|\/)/, os.homedir());
-const AFTER = expand(arg('--vault', '~/projects/music-theory')), BEFORE = expand(arg('--before', ''));
+const AFTER = expand(arg('--vault', '~/projects/music-theory')), BEFORE_ARG = arg('--before', '');
 const OUT = expand(arg('--out', '~/.forge-mem-evidence/measure/progression-marks-1142')), WIDTHS = arg('--widths', '360,500,700').split(',').map(Number);
-if (!BEFORE) { console.error('--before <a vault root that holds the five gadgets as they were> is required'); process.exit(2); }
+// 2026-12-13-1147 A.3: --before is a directory OR a commit of the vault (the commit before the drain under test): scripts/dev/before-vault.mjs
+let BEFORE; try { BEFORE = resolveBefore(BEFORE_ARG, { vault: AFTER }); } catch (e) { console.error(e.message); process.exit(2); }
 fs.mkdirSync(OUT, { recursive: true });
 const DIR = 'chord_progressions/resources/html/';
 const FILES = ['progression_on_the_wheel', 'progression_jobs_on_the_wheel', 'progression_play_and_reorder', 'progression_cadences_on_the_wheel', 'progression_free_on_the_wheel'];

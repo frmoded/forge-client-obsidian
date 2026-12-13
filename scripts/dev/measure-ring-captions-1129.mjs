@@ -6,7 +6,9 @@
 //   - the row of note names is above the wheel (outer, inner) and starts at the top edge of the page;
 //   - the caption block is BELOW the panel (.wrap): its box starts at or under .wrap's bottom, and the pixel in the caption block's blank bottom padding is the HOST's colour (the page is transparent there), while a pixel in the panel's own blank margin (800 and 700 px: the panel is 460 px wide) is the paper colour;
 //   - nothing is clipped: every tile and count button's text fits its box.
-//   bash scripts/heavy-guard.sh --what ring-captions-measure -- node scripts/dev/measure-ring-captions-1129.mjs [--vault ~/projects/music-theory] [--out <dir>] [--report]
+//   bash scripts/heavy-guard.sh --what ring-captions-measure -- node scripts/dev/measure-ring-captions-1129.mjs [--vault ~/projects/music-theory] [--out <dir>] [--report] [--seed <n>|random]
+//   --seed (2026-12-13-1147 A.4): the order of the tiles is drawn from window.__earRandom, which the measure sets to a seeded generator (default seed 1147; `--seed random` is the page's own Math.random, as before 1147). The wrong tap takes the first tile of the bank, so a random order
+//   made a different wrong-answer sentence, and one extra line, from run to run (1146: inner ring, 328 px, dark: 472 then 490): with a fixed seed a height that moved is the change, not the sentence.
 //   --report: print every number and verdict and exit 0 (the BEFORE run: the new design's verdicts are false there on purpose); without it exit 0 = every verdict true.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,6 +22,8 @@ const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0
 const VAULT = arg('--vault', path.join(os.homedir(), 'projects/music-theory')).replace(/^~/, os.homedir());
 const OUT = arg('--out', path.join(os.homedir(), '.forge-mem-evidence/measure/ring-captions-1129')).replace(/^~/, os.homedir());
 const REPORT = process.argv.includes('--report');
+const SEED_ARG = arg('--seed', '1147'), SEED = SEED_ARG === 'random' ? null : Number(SEED_ARG);
+if (SEED !== null && !Number.isFinite(SEED)) { console.error('--seed needs a number or the word random'); process.exit(2); }
 fs.mkdirSync(OUT, { recursive: true });
 const DIR = 'circle_of_fifths/resources/html/';
 const GADGETS = ['circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_exercise_signature_counts'];
@@ -31,6 +35,13 @@ const INSTRUMENT = `<script>(function () {
   window.addEventListener('message', function (e) { if (e.data && e.data.q) { var r; try { r = (0, eval)(e.data.q); } catch (x) { r = 'ERR ' + x; } parent.postMessage({ a: e.data.id, r: r }, '*'); } });
 })();</script>
 `;
+/** 2026-12-13-1147 A.4: a script that sets the page's injected random source (`window.__earRandom`, read by the exercise template's rng) to mulberry32(seed): the same tiles in the same order in every run. */
+const seededRandom = (seed) => `<script>window.__earRandom = (function (a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })(${seed});</script>\n`;
+/**
+ * 2026-12-13-1147 A.4: the worst-state embed height (the tallest of the quiet, wrong-tap and finished states) of each circle exercise at 360, 500 and 700 px, as the plugin shows it today (music-theory 0.11.182, light and dark alike); a measure that only
+ * checked its own invariants passed 684 verdicts while every embed of 1146's first build was 16 to 160 px taller. A deliberate change of height moves THIS table in the same commit, said so. Recorded with the default seed.
+ */
+const RECORDED_WORST = { outer_ring: { 360: 444, 500: 418, 700: 418 }, inner_ring: { 360: 462, 500: 436, 700: 436 }, signature_counts: { 360: 476, 500: 445, 700: 445 } };
 /** The pixel (x, y) of a PNG (8-bit, colour type 2 or 6, not interlaced) as [r, g, b]. */
 function pixelOf(png, x, y) {
   let p = 8, w = 0, h = 0, ct = 0; const idat = [];
@@ -48,7 +59,7 @@ function pixelOf(png, x, y) {
 const near = (a, b, tol = 3) => a.every((v, i) => Math.abs(v - b[i]) <= tol);
 
 async function mount(file, width, scheme) {
-  const served = fs.readFileSync(path.join(VAULT, DIR + file + '.html'), 'utf8').replace('<script>', INSTRUMENT + '<script>');
+  const served = fs.readFileSync(path.join(VAULT, DIR + file + '.html'), 'utf8').replace('<script>', INSTRUMENT + (SEED === null ? '' : seededRandom(SEED)) + '<script>');
   const host = `<!doctype html><html style="color-scheme:${scheme};background:${HOST[scheme]}"><meta charset="utf-8"><body style="margin:0;background:${HOST[scheme]}">
 <iframe id="f" sandbox="allow-scripts" style="width:${width}px;height:1400px;border:0;display:block"></iframe>
 <script>
@@ -126,6 +137,7 @@ for (const scheme of ['light', 'dark']) for (const width of WIDTHS) for (const f
   verdict[`${tag}_finishedKeepsTheWholeAnswerHiddenForAScreenReader`] = !!fin && fin.promptText.startsWith('Exercise done. ') && fin.promptText.length > 150 && fin.prompt.h <= 1.5;
   numbers[`${tag}_finished`] = fin && { body: fin.body, line: fin.feedbackText, lineH: Math.round(fin.feedback.h), look: finLook && { body: finLook.body, words: finLook.feedbackText, lineH: Math.round(finLook.feedback.h) } };
   numbers[`${tag}_worstStateBody`] = Math.max(quiet.body, wrong.body, fin ? fin.body : 0, finLook ? finLook.body : 0);
+  { const want = RECORDED_WORST[f.replace('circle_exercise_', '')]?.[width]; if (want !== undefined) verdict[`${tag}_worstStateEmbedHeightIsTheRecorded${want}`] = numbers[`${tag}_worstStateBody`] === want; }
   await g.page.close?.();
 }
 const bad = Object.entries(verdict).filter(([, v]) => v !== true);

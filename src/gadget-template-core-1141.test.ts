@@ -14,6 +14,7 @@ import { DARK_MARKS, darkTheme, generatedHeader, optional, playerBlocks, withDar
 import { CIRCLE_FILES, CIRCLE_SCRIPT, buildCircleGadget } from '../scripts/dev/make-circle-gadgets.mjs';
 import { GENERATED_HEADER, PROGRESSION_FILES, buildProgressionGadget } from '../scripts/dev/make-progression-gadget.mjs';
 import { TRIAD_FILES, TRIAD_SCRIPT, buildTriadGadget } from '../scripts/dev/make-triad-gadgets.mjs';
+import { gadgetSha } from './test-support/gadget-shas.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const BUNDLE = path.join(ROOT, 'assets/vaults/music-theory');
@@ -21,8 +22,7 @@ const read = (root: string, f: string): string => fs.readFileSync(path.join(root
 const sha = (s: string): string => crypto.createHash('sha256').update(s).digest('hex');
 const CIRCLE_DIR = 'circle_of_fifths/resources/html/';
 const EX7 = `${CIRCLE_DIR}circle_exercise_hear_distance.html`;
-// ex7's block opener before 1141 (no BEGIN) and after: the same line length, so only the words move.
-const EX7_OLD_OPENER = '  // ==== hear the distance core (2026-11-25-1041) ======';
+// ex7's block opener since 1141 (it gained the BEGIN its `hear the distance core` block lacked; the line is the only other change 1141 made).
 const EX7_NEW_OPENER = '  // ==== hear the distance core BEGIN (2026-11-25-1041) ';
 
 // Today's bytes: the SHA-256 of every generated file in music-theory at 2482269 (vault, working tree and bundle identical; ~/.forge-mem-evidence/1141c/sha-before.json).
@@ -46,27 +46,8 @@ const BEFORE: Record<string, string> = {
   'triads/resources/html/triad_build_the_triads_of_a_key.html': '8071f5c733d6',
   'triads/resources/html/triad_ear_name_the_triad.html': '59eaed4ff3eb',
 };
-// 2026-12-10-1142 (deliberate): the five progression files changed on purpose in 1142 (B, C.1, C.2 in the one template); FULL_BEFORE keeps the bytes 1141 proved, this table the
-// bytes after 1142 (whole files, header included). The circle and triad files are untouched by 1142.
-const AFTER_1142: Record<string, string> = {
-  'chord_progressions/resources/html/progression_on_the_wheel.html': '4b196ee6b66bc761b53c9419ca4deb5ba95ae37b2ea850d230f46c76e5e2f720',
-  'chord_progressions/resources/html/progression_jobs_on_the_wheel.html': '4d98d13ab926c78cb32f05d77b2e60b6ace8495a0a95add5fdd6a9c26190d4a2',
-  'chord_progressions/resources/html/progression_play_and_reorder.html': 'b81d0f40beeb3d50ad42d7639c88a433bb9495c81164a142fb0ffa1ed932cded',
-  'chord_progressions/resources/html/progression_cadences_on_the_wheel.html': '21a7ded2e18fa13d55546eed6223102abc891f99f22639f16287c6151034aa19',
-  'chord_progressions/resources/html/progression_free_on_the_wheel.html': 'd76a5855c21a822e40adb71bd9f8f8a03b2fa25ada6a0e005eec8be389aca2f1',
-};
-// 2026-12-11-1145 (deliberate): the five progression files changed again (the moves list reserves no height; an arrowhead keeps clear of other marks: the one template) and the history timeline's margins are a third of what they were. Whole files for the progression files (as AFTER_1142), the body (apart from the header) for the timeline.
-const AFTER_1145: Record<string, string> = {
-  'chord_progressions/resources/html/progression_on_the_wheel.html': 'e8c2d2c22009bb119d05c911ead8e230209ae52c54dfc5f4e5d576f0ece5f316',
-  'chord_progressions/resources/html/progression_jobs_on_the_wheel.html': '1f23a32d383c0c30e72e9732fa9e9763cb9a513ed67386944d005ce4200ba495',
-  'chord_progressions/resources/html/progression_play_and_reorder.html': '8483714144f212d575f95b88bd294c7d128b1e97b3e6e0ccd83e2e649ae1b8f2',
-  'chord_progressions/resources/html/progression_cadences_on_the_wheel.html': '0e780001d1f11a2e2efdf55c4d5b033320eae7fe06a9afa41a891d63e3f4e209',
-  'chord_progressions/resources/html/progression_free_on_the_wheel.html': 'b1a8ca9706f8d176ef72dd2eaed5e34e750b14b1f602e908f166249b98a6aab3',
-  'circle_of_fifths/resources/html/circle_history_timeline.html': '23b4941b99109c91651a5da3e8be1095565f374b8ee7be162de96cf7c0fad81d',
-};
-// 2026-12-11-1146 (deliberate): the outer and inner ring exercises are built from the one circle-exercise template and their panel fills its block in a wide column (the header names the new template: the pin is of the file minus its header line, so the move is the three added lines).
-AFTER_1145['circle_of_fifths/resources/html/circle_exercise_outer_ring.html'] = 'ffc5562cdc1378b096d268a779b275e468af6beac3df6645afb12e9b83a84b7c';
-AFTER_1145['circle_of_fifths/resources/html/circle_exercise_inner_ring.html'] = '679131acc9f29b2b564251893983558e90ca6de79944271c0fafc93ede423fab';
+// 2026-12-13-1147 (B): the bytes AFTER 1142, 1145 and 1146 (the tables AFTER_1142 / AFTER_1145 and the two ring lines added to it) are in the ONE table src/test-support/gadget-shas.json now (gadgetSha): a step moves that file once. FULL_BEFORE keeps
+// the bytes 1141 proved (a record of that drain, never moved).
 const FULL_BEFORE: Record<string, string> = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'test-support/gadget-sha-before-1141.json'), 'utf8'));
 
 const circlePath = (f: { file: string }): string => `${CIRCLE_DIR}${f.file}`;
@@ -141,10 +122,10 @@ test('1141 C: the proof: every file minus its header line is byte for byte today
   for (const [f, short] of Object.entries(BEFORE)) assert.ok(FULL_BEFORE[f].startsWith(short), `${f}: the two tables agree`);
   for (const g of ALL) {
     const now = read(BUNDLE, g.file);
-    if (g.file.startsWith('chord_progressions/')) { assert.equal(sha(now), AFTER_1145[g.file], `${g.file}: header and all (since 1145: 1145's bytes; 1142's are AFTER_1142)`); continue; }
+    if (g.file.startsWith('chord_progressions/')) { assert.equal(sha(now), gadgetSha(g.file).whole, `${g.file}: header and all (the table's whole-file pin)`); continue; }
     let body = withoutGeneratedHeader(now);
-    if (g.file === EX7) { assert.equal(body.split(EX7_NEW_OPENER).length, 2, 'ex7 opens its block with BEGIN once'); body = body.replace(EX7_NEW_OPENER, EX7_OLD_OPENER); }
-    assert.equal(sha(body), AFTER_1145[g.file] ?? FULL_BEFORE[g.file], `${g.file}: today's bytes apart from the header`);
+    if (g.file === EX7) assert.equal(body.split(EX7_NEW_OPENER).length, 2, 'ex7 opens its block with BEGIN once');                 // 1141's one marker line; 2026-12-13-1147: the table's pin is of the file as it is now, so nothing is swapped back
+    assert.equal(sha(body), gadgetSha(g.file).minusHeader, `${g.file}: today's bytes apart from the header (the table's minus-header pin)`);
   }
 });
 

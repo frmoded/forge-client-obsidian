@@ -7,7 +7,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
-import { pathToFileURL } from 'node:url';
+import { runAsEntry } from './dev/is-main.mjs';
 import { killTree } from './dev/proc-tree.mjs';
 import { EXIT_REFUSED, EXIT_STOPPED, alsoRunning, alsoRunningLine, createGuard, limitsFromEnv, refusalReasons, refusalText, sampleLogPoints, swapNeedsHistory, swapStartLine, swapTrend, treeRows, waitingLine } from './heavy-mem-core.mjs';
 import { readMachine, readProcesses, readProcessesForNaming } from './heavy-mem-read.mjs';
@@ -193,4 +193,5 @@ export async function main(argv, env = process.env) {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2)).then((code) => process.exit(code), (e) => { console.error(e.stack ?? e); process.exit(1); });
+// 2026-12-13-1147 C: see scripts/dev/is-main.mjs (a symlinked checkout path made the old test false and the guard exit 0 having run nothing).
+runAsEntry(import.meta.url, 'heavy-guard.mjs', () => main(process.argv.slice(2)).then((code) => process.exit(code), (e) => { console.error(e.stack ?? e); process.exit(1); }));

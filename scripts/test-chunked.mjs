@@ -14,6 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defaultTestFiles } from './test-groups.mjs';
+import { isMain } from './dev/is-main.mjs';
 import { parseSummary } from './run-tests.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -115,6 +116,6 @@ export async function main(argv = process.argv.slice(2), { root = ROOT, out = pr
   return code;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {   // 2026-12-13-1147 C: real paths (a symlinked checkout path made `path.resolve(argv[1]) === fileURLToPath(import.meta.url)` false: the runner exited 0 having run no tests)
   main().then((code) => process.exit(code), (e) => { console.error('test:chunked failed', e); process.exit(1); });
 }

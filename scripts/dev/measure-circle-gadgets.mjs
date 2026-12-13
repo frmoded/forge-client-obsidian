@@ -176,7 +176,9 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       await g.clearHz(); await g.press('#play'); await sleep(4600); const hz = await g.hz();
       verdict[`${tag}_realPlaySoundsTheScale`] = hz.length >= 8 && hz.length % 8 === 0 && JSON.stringify(hz.filter((_, i) => i % (hz.length / 8) === 0).map((x) => (Math.round(69 + 12 * Math.log2(x / 440)) + 1200) % 12)) === JSON.stringify([8, 10, 0, 1, 3, 5, 7, 8]);
     } else if (f === 'circle_exercise_key_to_signature') {
-      await g.press('#level-easy'); await seed(2, false); await g.press('#again');
+      // 2026-12-13-1147 A.1: a new question never repeats the key on screen (exRandomKey's `not`, since 1025), so seeding D (i = 2) when D was already showing drew a second, unseeded key (B major) and the flow crashed at the F-sharp pick. Move to B first, then seed D: D can never be the key on screen.
+      await g.press('#level-easy'); await seed(5, false); await g.press('#again'); await seed(2, false); await g.press('#again');
+      verdict[`${tag}_seededKeyIsTheOneOnScreen`] = /^Exercise: D major\./.test(await text('#prompt'));
       await g.press('#count-s2'); await g.press('.pick[data-letter="3"]'); await g.press('.pick[data-letter="0"]');
       verdict[`${tag}_realFlowBuildsTheSignature`] = /^Exercise done: D major has 2 sharps: F♯, C♯\./.test(await text('#prompt')) && /1\/1/.test(await text('#board'));
     } else if (f === 'circle_exercise_signature_to_key') {
@@ -461,7 +463,11 @@ if (!only || only.split(',').some((o) => '1078'.includes(o) && o === '1078')) {
     numbers[`${tag}_darkPage`] = { page: Math.round(d.page * 1000) / 1000, pageClear: d.pageClear, panel: d.panel === null ? null : Math.round(d.panel * 1000) / 1000 };
     verdict[`${tag}_darkWordsReadable`] = d.faint.length === 0; if (d.faint.length) numbers[`${tag}_faint`] = d.faint;
     verdict[`${tag}_lightStaysLight`] = l.page > 0.9;
-    verdict[`${tag}_offTheEdgesCentredAtMost460`] = l.left >= (width <= 400 ? 6 : 10) && Math.abs(l.left - l.right) <= 1 && l.wide <= 460 && (l.capLeft === null || l.capLeft === l.left);
+    numbers[`${tag}_lookBox`] = { left: l.left, right: l.right, wide: l.wide, capLeft: l.capLeft };   // 2026-12-13-1147: the numbers behind the verdict below, so a false one can be read
+    // 2026-12-13-1147 A.1: "at most 460" was true of every gadget in 1078 and is false, on purpose, for three: the outer and inner ring exercises fill their block since 1146 (driver: "fill the block", `.wrap { max-width: none }`, its rows stay 460), and the history
+    // timeline is a strip as wide as the column since 1085. For those the verdict is "centred and fills the block": the panel's two margins are equal and it is the frame width less them (2 px of rounding). The other gadgets keep the 460 cap.
+    const FILLS_ITS_BLOCK = ['circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_history_timeline'].includes(name);
+    verdict[FILLS_ITS_BLOCK ? `${tag}_offTheEdgesCentredAndFillsItsBlock` : `${tag}_offTheEdgesCentredAtMost460`] = l.left >= (width <= 400 ? (name === 'circle_history_timeline' ? 2 : 6) : 10) && Math.abs(l.left - l.right) <= 1 && (FILLS_ITS_BLOCK ? Math.abs(l.wide - (width - l.left - l.right)) <= 2 : l.wide <= 460) && (l.capLeft === null || l.capLeft === l.left);
     verdict[`${tag}_sameHeightInBothThemesNoScroll`] = got.light.h === got.dark.h && got.light.over <= 0 && got.dark.over <= 0 && got.light.side <= 0 && got.dark.side <= 0;
     verdict[`${tag}_noErrors`] = (await g.errs()).length === 0;
     g.page.close();

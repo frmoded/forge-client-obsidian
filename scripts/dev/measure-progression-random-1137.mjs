@@ -6,6 +6,7 @@
 //    the key is untouched, the page's height after each press (the set of heights), a worst case of 8 steps; silent (no oscillator started by any press); a press while a chord sounds stops it (Stop off, no mark lit, nothing more started).
 //   node scripts/dev/measure-progression-random-1137.mjs --before <dir> [--vault ~/projects/music-theory] [--out <dir>] [--widths 328,700]        exit 0 = every verdict true
 // A heavy run (cdp.mjs takes the heavy lock and the memory guard): one at a time. Shots: <out>/random-<width>-<theme>.png.
+import { resolveBefore } from './before-vault.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,9 +16,10 @@ countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
 const expand = (p) => p.replace(/^~(?=$|\/)/, os.homedir());
-const AFTER = expand(arg('--vault', '~/projects/music-theory')), BEFORE = expand(arg('--before', ''));
+const AFTER = expand(arg('--vault', '~/projects/music-theory')), BEFORE_ARG = arg('--before', '');
 const OUT = expand(arg('--out', '~/.forge-mem-evidence/measure/progression-random-1137')), WIDTHS = arg('--widths', '328,360,400,500,640,700,800').split(',').map(Number);
-if (!BEFORE) { console.error('--before <a vault root that holds the gadget as it was> is required'); process.exit(2); }
+// 2026-12-13-1147 A.3: --before is a directory OR a commit of the vault (the commit before the drain under test): scripts/dev/before-vault.mjs
+let BEFORE; try { BEFORE = resolveBefore(BEFORE_ARG, { vault: AFTER }); } catch (e) { console.error(e.message); process.exit(2); }
 fs.mkdirSync(OUT, { recursive: true });
 const FILE = 'chord_progressions/resources/html/progression_play_and_reorder.html';
 const SEVEN = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°'];

@@ -11,7 +11,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { runAsEntry } from './is-main.mjs';
 
 export const lockPath = (env = process.env) => (env.FORGE_HEAVY_LOCK && env.FORGE_HEAVY_LOCK !== 'off' ? env.FORGE_HEAVY_LOCK : path.join(env.TMPDIR || os.tmpdir(), 'forge-heavy.lock'));
 export const lockDisabled = (env = process.env) => env.FORGE_HEAVY_LOCK === 'off';
@@ -131,4 +131,5 @@ async function main(argv) {
   console.error('usage: heavy-lock.mjs run [--what label] -- <command...> | status | clear-stale');
   process.exit(2);
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2)).catch((e) => { console.error(e.message); process.exit(1); });
+// 2026-12-13-1147 C: through a symlinked path the old test (`import.meta.url === pathToFileURL(process.argv[1]).href`) was false: main() never ran, nothing printed, exit 0. runAsEntry compares real paths and refuses (exit 127) when the guard started this as its entry point and it still does not recognise itself.
+runAsEntry(import.meta.url, 'heavy-lock.mjs', () => main(process.argv.slice(2)).catch((e) => { console.error(e.message); process.exit(1); }));

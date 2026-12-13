@@ -12,6 +12,7 @@ import { Window } from 'happy-dom';
 
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
+import { gadgetSha } from './test-support/gadget-shas.ts';
 import { GENERATED_HEADER, PROGRESSION_FILES, PROGRESSION_GADGETS, buildProgressionGadget } from '../scripts/dev/make-progression-gadget.mjs';
 
 const BUNDLE = process.env.PROG_TEST_BUNDLE ?? path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
@@ -30,8 +31,7 @@ const OUTER = ['C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'D♭', 'A♭', 'E♭', 'B�
 // 2026-12-10-1142 (deliberate): B (two marks on one seat 18 apart, was 15), C.1 ("Your own", "(dragged)" only after a drag) and C.2 (the panel spans the frame) change
 // the one template, so every progression file moved; the values below are 1142's bytes (minus the header line). Before 1142: ON_WHEEL b805a0f7e252, JOBS f4e6138eee65, REORDER 92f30d19cacc, CADENCES 6df174ef29da.
 const SHIPPED: Record<string, string> = {
-  [ON_WHEEL]: '66b953edb114260212eb6e5175d075bb5967ddbb79e910d56cac2add058e7349', [JOBS]: '0274366d8129570b1329b91197b65a70d06573ddf7ea3eb9009773caf144604d',
-  [REORDER]: 'af6051ae6f55fb5ff0ac91920677a499c3a2a997c833682f29c40e6d93d955ed', [CADENCES]: '12fd7c4d6a5dc9bde32f77af22c9af6b2903d33744182b7e6cac6c18295a0bb7',
+  [ON_WHEEL]: gadgetSha(ON_WHEEL).minusHeader, [JOBS]: gadgetSha(JOBS).minusHeader, [REORDER]: gadgetSha(REORDER).minusHeader, [CADENCES]: gadgetSha(CADENCES).minusHeader,   // 2026-12-13-1147 (B): the pins are rows of the ONE table src/test-support/gadget-shas.json (minus-header), not numbers kept here
 };
 const withoutHeader = (h: string): string => h.replace(`${GENERATED_HEADER}\n`, '');
 

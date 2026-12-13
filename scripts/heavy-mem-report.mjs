@@ -14,7 +14,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isMain } from './dev/is-main.mjs';
 import { TSV_HEADER, formatReport, machineLines, sampleOf, tsvLine } from './heavy-mem-core.mjs';
 import { readMachine, readProcesses } from './heavy-mem-read.mjs';
 
@@ -68,4 +68,5 @@ export async function main(argv, env = process.env) {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2)).then((code) => process.exit(code), (e) => { console.error(e.stack ?? e); process.exit(1); });
+// 2026-12-13-1147 C: real paths, so a symlinked checkout path runs it (scripts/dev/is-main.mjs)
+if (isMain(import.meta.url)) main(process.argv.slice(2)).then((code) => process.exit(code), (e) => { console.error(e.stack ?? e); process.exit(1); });

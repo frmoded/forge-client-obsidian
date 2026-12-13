@@ -145,7 +145,7 @@ test('the matrix starts through heavy-guard.sh with its own tree cap (FORGE_MATR
   assert.match(m, /exec bash "\$SCRIPT_DIR\/heavy-guard\.sh" --what drain-matrix --rss-mb "\$\{FORGE_MATRIX_RSS_MB:-12288\}" --wait-minutes "\$\{FORGE_MATRIX_WAIT_MIN:-20\}" -- bash "\$0" "\$@"/);
   assert.match(m, /\[ -z "\$\{FORGE_HEAVY_LOCK_HELD:-\}" \] && \[ "\$\{FORGE_HEAVY_LOCK:-\}" != "off" \]/, 'the same condition as before: not when a holder started it, not with the lock off');
   const g = fs.readFileSync(path.join(SCRIPTS, 'heavy-guard.sh'), 'utf8');
-  assert.match(g, /exec node "\$DIR\/dev\/heavy-lock\.mjs" run --what "\$WHAT" -- "\$\{CMD\[@\]\}"/, 'the SAME lock, scripts/dev/heavy-lock.mjs');
+  assert.match(g, /exec env FORGE_HEAVY_ENTRY="\$ENTRY" node "\$DIR\/dev\/heavy-lock\.mjs" run --what "\$WHAT" -- "\$\{CMD\[@\]\}"/, 'the SAME lock, scripts/dev/heavy-lock.mjs (2026-12-13-1147 C: with FORGE_HEAVY_ENTRY in front, so a script that did not start refuses instead of exiting 0)');
   assert.match(g, /\*\) \[ -z "\$\{NODE_TEST_CONTEXT:-\}" \] \|\| guard_on=0 ;;/, 'inside a test run: only the lock (the matrix tests run the real script)');
 });
 

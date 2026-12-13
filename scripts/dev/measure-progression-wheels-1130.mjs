@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
+import { markInOwnSeat } from './mark-seat-core.mjs';   // 2026-12-13-1147 A.1
 countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
@@ -62,7 +63,7 @@ const LOOK = `(function () {
   Array.prototype.forEach.call(document.querySelectorAll('#marks .mark'), function (g) {
     var c = g.querySelector('.dot'), b = c.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2, dx = cx - (wr.left + wr.width / 2), dy = cy - (wr.top + wr.height / 2), r = Math.sqrt(dx * dx + dy * dy) / k;
     var ang = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360, cs = getComputedStyle(c), tb = g.querySelector('text').getBoundingClientRect();
-    out.marks.push({ step: +g.getAttribute('data-step'), numeral: g.getAttribute('data-numeral'), root: g.getAttribute('data-root'), says: g.getAttribute('data-ring') + g.getAttribute('data-sector'), drawn: (r > 100 ? 'major' : 'minor') + (Math.round(ang / 30) % 12), hollow: g.getAttribute('data-hollow') === 'true',
+    out.marks.push({ step: +g.getAttribute('data-step'), numeral: g.getAttribute('data-numeral'), root: g.getAttribute('data-root'), says: g.getAttribute('data-ring') + g.getAttribute('data-sector'), drawn: (r > 100 ? 'major' : 'minor') + (Math.round(ang / 30) % 12), ring: g.getAttribute('data-ring'), sector: +g.getAttribute('data-sector'), r: r, ang: ang, rrUnits: (b.width / 2) / k, hollow: g.getAttribute('data-hollow') === 'true',
       cx: cx, cy: cy, rr: b.width / 2, insideWheel: r + 7.5 <= 144.5, textOk: tb.left >= b.left - 0.5 && tb.right <= b.right + 0.5 && tb.top >= b.top - 0.5 && tb.bottom <= b.bottom + 0.5, strokeW: parseFloat(cs.strokeWidth), cls: g.getAttribute('class'), hitR: g.querySelector('.hit').getBoundingClientRect().width / 2 });
   });
   Array.prototype.forEach.call(document.querySelectorAll('#arrows .move'), function (g) {
@@ -98,19 +99,19 @@ const near = (a, b, t) => Math.hypot(a.x - b.x, a.y - b.y) <= t;
 const seatXY = (look, ring, sector) => { const r = ring === 'major' ? 122 : 80, t = (sector * 30 - 90) * Math.PI / 180; return { x: look.wheel.left + (150 + r * Math.cos(t)) * look.wheel.k, y: look.wheel.top + (150 + r * Math.sin(t)) * look.wheel.k }; };
 const verdict = {}, numbers = { heights: {}, embed: {} };
 for (const G of GADGETS) for (const width of WIDTHS) {
-  const g = await mount(G.file, width), tag = `${G.name}_w${width}`, hs = new Set(), hsFirst = {}; let hscroll = 0, worstContrast = { ratio: 99 }, bandMax = 0; const sampleH = async () => { const h = await g.height(); hs.add(h); bandMax = Math.max(bandMax, await g.probe(BAND_1145)); return h; };
+  const g = await mount(G.file, width), tag = `${G.name}_w${width}`, hs = new Set(), hsFirst = {}, readouts = []; let hscroll = 0, worstContrast = { ratio: 99 }, bandMax = 0; const sampleH = async () => { const h = await g.height(); hs.add(h); readouts.push([h, await g.probe(`Math.ceil(document.querySelector('.fields').getBoundingClientRect().height)`)]); bandMax = Math.max(bandMax, await g.probe(BAND_1145)); return h; };
   verdict[`${tag}_loadsWithoutErrors`] = (await g.errs()).length === 0;
   for (const scheme of ['light', 'dark']) {
     await g.setScheme(scheme); const T = `${tag}_${scheme}`; let placeOk = true, markOk = true, words = true, arrowOk = true, themeOk = true;
     for (let keyIdx = 0; keyIdx < 12; keyIdx++) for (const p of G.presets) {
       await g.probe(PICK(keyIdx, p)); const look = await g.probe(LOOK), h = await sampleH(); hsFirst[h] ??= `${scheme} key${keyIdx} ${p}`; hscroll = Math.max(hscroll, await g.hOverflow());
-      if (look.marks.some((m) => m.says !== m.drawn)) placeOk = false;
+      if (look.marks.some((m) => !markInOwnSeat(m))) placeOk = false;
       look.marks.forEach((m) => { if (!m.insideWheel || !m.textOk) markOk = false; });
       look.arrows.forEach((a) => { const m1 = look.marks[a.from - 1], m2 = look.marks[a.to - 1]; if (!near({ x: a.x1, y: a.y1 }, { x: m1.cx, y: m1.cy }, m1.rr + 5) || !near({ x: a.x2, y: a.y2 }, { x: m2.cx, y: m2.cy }, m2.rr + 12)) arrowOk = false; });
       look.words.forEach((w) => { if (w.ratio < (w.min ?? 4.5)) { words = false; if (w.ratio < worstContrast.ratio) worstContrast = { ...w, scheme, keyIdx, p }; } });
       if (scheme === 'dark' ? look.pageLum > 0.05 : look.pageLum < 0.9) themeOk = false;
     }
-    for (const [list, keyIdx] of G.worst) { await g.probe(SET(list, keyIdx)); const look = await g.probe(LOOK), h = await sampleH(); hsFirst[h] ??= `${scheme} worst ${list} key${keyIdx}`; hscroll = Math.max(hscroll, await g.hOverflow()); if (look.marks.some((m) => m.says !== m.drawn)) placeOk = false; look.words.forEach((w) => { if (w.ratio < (w.min ?? 4.5)) { words = false; if (w.ratio < worstContrast.ratio) worstContrast = { ...w, scheme, list }; } }); }
+    for (const [list, keyIdx] of G.worst) { await g.probe(SET(list, keyIdx)); const look = await g.probe(LOOK), h = await sampleH(); hsFirst[h] ??= `${scheme} worst ${list} key${keyIdx}`; hscroll = Math.max(hscroll, await g.hOverflow()); if (look.marks.some((m) => !markInOwnSeat(m))) placeOk = false; look.words.forEach((w) => { if (w.ratio < (w.min ?? 4.5)) { words = false; if (w.ratio < worstContrast.ratio) worstContrast = { ...w, scheme, list }; } }); }
     verdict[`${T}_everyMarkDrawnInTheSectorThePageSays`] = placeOk; verdict[`${T}_marksInsideTheWheelNumbersInsideTheirMark`] = markOk; verdict[`${T}_arrowsRunFromMarkToMark`] = arrowOk; verdict[`${T}_contrastAtLeast4_5`] = words; verdict[`${T}_theme`] = themeOk;
     if (G.jobs) {   // the jobs gadget: the six seats of C wear their job's colour, iii none, in this theme
       await g.probe(PICK(0, G.presets[0])); const f = (await g.probe(LOOK)).fills, kinds = ['major0', 'minor0', 'major11', 'minor11', 'major1'].map((s) => f[s].split(':')[0]).join(',');
@@ -119,7 +120,10 @@ for (const G of GADGETS) for (const width of WIDTHS) {
     if (G.last) { await g.probe(PICK(0, 'I-IV-V-I')); const l = await g.probe(LOOK); const w = l.arrows.map((a) => a.w); verdict[`${T}_lastArrowHeavier`] = w.length === 3 && w[2] > w[1] * 1.5 && w[0] === w[1]; await g.probe(PICK(0, 'I-IV-V')); const l2 = await g.probe(LOOK); verdict[`${T}_halfCadenceSaysItStopsOnV`] = /stops on V/.test(l2.verdict) && l2.arrows.at(-1).w > l2.arrows[0].w * 1.5; }
     if (width === 328 || width === 640) { await g.probe(PICK(0, G.presets[0])); await g.page.shot(path.join(OUT, `${G.name}-${width}-${scheme}.png`)); }
   }
-  await g.setScheme('light'); numbers.heights[tag] = [...hs].sort((a, b) => a - b); if (hs.size > 1) numbers[`${tag}_heightFirstSeenIn`] = hsFirst; { const hasMoves = await g.probe(`!!document.getElementById('moves')`); numbers[`${tag}_emptyBandUnderTheMovesMax`] = bandMax; verdict[hasMoves ? `${tag}_frameFollowsTheMovesNoEmptyBandUnderThem` : `${tag}_oneHeightInEveryState`] = hasMoves ? bandMax <= 1 : hs.size === 1; } verdict[`${tag}_noHorizontalScroll`] = hscroll <= 0; numbers[`${tag}_worstContrast`] = worstContrast;
+  await g.setScheme('light'); numbers.heights[tag] = [...hs].sort((a, b) => a - b); if (hs.size > 1) numbers[`${tag}_heightFirstSeenIn`] = hsFirst; { const hasMoves = await g.probe(`!!document.getElementById('moves')`); numbers[`${tag}_emptyBandUnderTheMovesMax`] = bandMax; // 2026-12-13-1147 A.1: without a moves list the frame still follows its content (the plugin sizes it from the page: frame-measure-host.ts), so the page's height may differ between states; the old verdict `oneHeightInEveryState` read that as a fault and
+    // was false for the one state (8 chords all `ii`, the widest label) whose row of chord fields (`.fields`) wraps to a second line at 328 and 360 px (+34 px, found by diffing every element's height between the shortest and the tallest state: only `.fields` changes). What must hold is that NOTHING ELSE moves: the height grows by exactly what the chord row grows by (no reserved band, no other shift). The 34 px jump itself is listed for forge-core in the 1147 message.
+    { const hsOf = readouts.map((x) => x[0]), rsOf = readouts.map((x) => x[1]); numbers[`${tag}_chordRowHeights`] = [...new Set(rsOf)].sort((a, b) => a - b); numbers[`${tag}_heightGrowthVsChordRowGrowth`] = [Math.max(...hsOf) - Math.min(...hsOf), Math.max(...rsOf) - Math.min(...rsOf)]; var growthOnlyFromTheChordRow = (Math.max(...hsOf) - Math.min(...hsOf)) === (Math.max(...rsOf) - Math.min(...rsOf)); }
+    verdict[hasMoves ? `${tag}_frameFollowsTheMovesNoEmptyBandUnderThem` : `${tag}_frameFollowsItsContentOnlyTheChordRowMovesIt`] = hasMoves ? bandMax <= 1 : growthOnlyFromTheChordRow; } verdict[`${tag}_noHorizontalScroll`] = hscroll <= 0; numbers[`${tag}_worstContrast`] = worstContrast;
   const h0 = Math.max(...hs); await g.setHeight(h0); const vs = await g.vScroll(); verdict[`${tag}_noVerticalScrollAtItsOwnHeight`] = vs <= 0; await g.setHeight(900);
   // ---- real mouse: press the mark of step 2 (or 1), drag it over the seat of another chord, look BEFORE the drop, drop; then drag onto no seat
   await g.probe(PICK(0, G.presets[0])); let look = await g.probe(LOOK); const s0 = look.marks.map((m) => m.numeral).join(' '), step = look.marks.length > 2 ? 2 : 1, from = look.marks[step], P = g.page;

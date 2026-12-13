@@ -85,7 +85,11 @@ else
 fi
 
 # the lock: not when this run was started by a lock holder (it would wait for its own parent) and not when the lock is off
+# 2026-12-13-1147 C: FORGE_HEAVY_ENTRY lists the scripts about to be started FOR the command (scripts/dev/is-main.mjs): a script that finds its own name there but does not recognise itself as the main script refuses (exit 127, one line) instead of
+# exiting 0 having run nothing (1146: started through a symlinked checkout path, three "matrix exit 0" with an empty log). Each script takes its own name off the list before it starts the command.
 if [ -n "${FORGE_HEAVY_LOCK_HELD:-}" ] || [ "${FORGE_HEAVY_LOCK:-}" = "off" ]; then
+  if [ "$guard_on" = "1" ]; then exec env FORGE_HEAVY_ENTRY=heavy-guard.mjs "${CMD[@]}"; fi
   exec "${CMD[@]}"
 fi
-exec node "$DIR/dev/heavy-lock.mjs" run --what "$WHAT" -- "${CMD[@]}"
+if [ "$guard_on" = "1" ]; then ENTRY="heavy-lock.mjs,heavy-guard.mjs"; else ENTRY="heavy-lock.mjs"; fi
+exec env FORGE_HEAVY_ENTRY="$ENTRY" node "$DIR/dev/heavy-lock.mjs" run --what "$WHAT" -- "${CMD[@]}"

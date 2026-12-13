@@ -1,3 +1,6 @@
+// 2026-12-13-1147 STATUS: STALE BY DESIGN since 2026-12-09-1132 (writing rule 12 revised by the driver: the caption is drawn BELOW the item by the note, no longer INSIDE the gadget or the picture). Run on 2026-12-13 it prints 316 true, 122 false (438): 96 `hasCaption`
+// (no gadget carries `.fig-cap` for the notes' captions any more), 13 `captionRows` and 13 `typeSizes` (svg figures with no caption block). Its successor is measure-figures-1132.mjs (alive: 1267 true, 0 false). It is KEPT, not deleted: retiring it, or rewriting
+// it for the new design, is forge-core's decision (message 2026-12-13-1147). It no longer crashes on a figure without caption rows (that is now a false verdict).
 // 2026-11-19-0940 - the CAPTION INSIDE THE FIGURE in real headless Chrome. (1) every captioned gadget of <vault>/captions.json in the SHIPPED mount (a blob: URL in <iframe sandbox="allow-scripts">), at 800 and 360 px: the caption block is the LAST thing in the
 // body, left aligned at the body's left edge, 15 px / 600 / rgb(43,43,43) and 12 px / rgb(85,85,85) in the loudness font stack, 12 px below the content above it; the page's own content height (fresh state) at both widths; no horizontal scroll; no vertical
 // scroll at that height. (2) every captioned .svg inline: every caption row inside the picture's viewBox (not cropped), the title and rows left aligned at the viewBox's left edge; the picture's ink (everything but the caption) starts at the same left offset in
@@ -93,7 +96,7 @@ const scoreFigures = [...new Set([...svgs, ...imageDirs.flatMap((d) => (fs.exist
       verdict[`${tag}_noRowCropped`] = r.rows.every((w) => w.x >= r.vb[0] - 0.01 && w.right <= r.vb[0] + r.vb[2] + 0.01 && w.top >= r.vb[1] - 0.01 && w.bottom <= r.vb[1] + r.vb[3] + 0.01);
       const L = svgCaptionLayout(svg, captions[f]), grow = L.own / L.k;                  // 2026-11-25-1043: a panelled figure's caption is 12 px in from the edge; a figure that names a column (data-caption-column) has a bigger caption at its natural size
       verdict[`${tag}_leftAlignedAtTheViewBox`] = r.rows.every((w) => Math.abs(w.x - L.x) < 0.2);
-      verdict[`${tag}_typeSizes`] = Math.abs(parseFloat(r.rows[0].size) * r.scale - 15 * grow) < 0.05 && r.rows.slice(1).every((w) => Math.abs(parseFloat(w.size) * r.scale - 12 * grow) < 0.05);
+      verdict[`${tag}_typeSizes`] = r.rows.length > 0 && Math.abs(parseFloat(r.rows[0].size) * r.scale - 15 * grow) < 0.05 && r.rows.slice(1).every((w) => Math.abs(parseFloat(w.size) * r.scale - 12 * grow) < 0.05);
       numbers.svg[tag].rowRightPx = Math.round(Math.max(...r.rows.map((w) => w.right)) * r.scale - r.vb[0] * r.scale);
     }
   }

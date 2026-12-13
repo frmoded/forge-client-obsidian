@@ -12,6 +12,7 @@ import { Window } from 'happy-dom';
 
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
+import { gadgetSha } from './test-support/gadget-shas.ts';
 import { GENERATED_HEADER, PROGRESSION_FILES as ALL_PROGRESSION_FILES, PROGRESSION_GADGETS, buildProgressionGadget } from '../scripts/dev/make-progression-gadget.mjs';
 // 2026-12-10-1139 (deliberate): a fifth, FREE variant has its own Random (src/progression-free-1139.test.ts); this file is about the four KEY variants.
 const PROGRESSION_FILES = ALL_PROGRESSION_FILES.filter((f: string) => (PROGRESSION_GADGETS[f].cfg.scope ?? 'key') === 'key');
@@ -54,7 +55,7 @@ const SEVEN = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°'];
 // 2026-12-10-1142 (deliberate): B (two marks on one seat 18 apart, was 15), C.1 ("Your own", "(dragged)" only after a drag) and C.2 (the panel spans the frame) change
 // the one template, so every progression file moved; the values below are 1142's bytes (minus the header line). Before 1142: ON_WHEEL b805a0f7e252, JOBS f4e6138eee65, CADENCES 6df174ef29da.
 const P3: Record<string, string> = {
-  [ON_WHEEL]: '66b953edb114260212eb6e5175d075bb5967ddbb79e910d56cac2add058e7349', [JOBS]: '0274366d8129570b1329b91197b65a70d06573ddf7ea3eb9009773caf144604d', [CADENCES]: '12fd7c4d6a5dc9bde32f77af22c9af6b2903d33744182b7e6cac6c18295a0bb7',
+  [ON_WHEEL]: gadgetSha(ON_WHEEL).minusHeader, [JOBS]: gadgetSha(JOBS).minusHeader, [CADENCES]: gadgetSha(CADENCES).minusHeader,   // 2026-12-13-1147 (B): the pins are rows of the ONE table src/test-support/gadget-shas.json (minus-header), not numbers kept here
 };
 
 test('1137 (a): ONE Random button, in the "Play and reorder" gadget only, in the control row with Play and the step buttons, named by its visible word (no title, no aria-label); the config says so in that gadget only', () => {
