@@ -64,6 +64,9 @@ const AFTER_1145: Record<string, string> = {
   'chord_progressions/resources/html/progression_free_on_the_wheel.html': 'b1a8ca9706f8d176ef72dd2eaed5e34e750b14b1f602e908f166249b98a6aab3',
   'circle_of_fifths/resources/html/circle_history_timeline.html': '23b4941b99109c91651a5da3e8be1095565f374b8ee7be162de96cf7c0fad81d',
 };
+// 2026-12-11-1146 (deliberate): the outer and inner ring exercises are built from the one circle-exercise template and their panel fills its block in a wide column (the header names the new template: the pin is of the file minus its header line, so the move is the three added lines).
+AFTER_1145['circle_of_fifths/resources/html/circle_exercise_outer_ring.html'] = 'ffc5562cdc1378b096d268a779b275e468af6beac3df6645afb12e9b83a84b7c';
+AFTER_1145['circle_of_fifths/resources/html/circle_exercise_inner_ring.html'] = '679131acc9f29b2b564251893983558e90ca6de79944271c0fafc93ede423fab';
 const FULL_BEFORE: Record<string, string> = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'test-support/gadget-sha-before-1141.json'), 'utf8'));
 
 const circlePath = (f: { file: string }): string => `${CIRCLE_DIR}${f.file}`;

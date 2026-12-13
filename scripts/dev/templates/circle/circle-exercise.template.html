@@ -1,0 +1,70 @@
+@@HEAD@@
+@@RING_CSS@@
+@@ASK_CSS@@
+@@STRIP_CSS@@
+  #notestrip { margin-top: 0; }                                                                    /* 2026-12-09-1129: the row of note names is the first thing on the page (above the wheel): a margin on it would collapse through the body and add a scroll */
+  /* 2026-12-11-1146 (driver, "fill the block", the 1142 C.2 rule): in a wide column the panel (.wrap) fills its block, as the progression gadgets do; its rows (the note names, the keys, the words) stay at the old 460 px width, centred; the wheel keeps its own 300 px (.wheelbox, which this must not outrank: a first version capped it at 460 and the embeds grew) */
+  .wrap { max-width: none; }
+  .wrap > #notestrip, .wrap > #bank, .wrap > #feedback { max-width: 460px; margin-left: auto; margin-right: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div id="prompt" class="sr" aria-live="off"></div>
+@@STRIP_HTML@@
+@@ASK_MARKUP@@
+<div id="feedback" aria-hidden="true"></div>
+<span id="sr" class="sr" role="status" aria-live="polite"></span>
+</div>
+<script>
+(function () {
+  "use strict";
+@@ASK_INTRO@@
+  // ---- pure functions (no DOM; the node harness exports them) ------------------------------------------------------------------------------------------
+  @@PRELUDE@@
+@@SCALE_CORE@@
+@@CIRCLE_CORE@@
+@@RING_CORE@@
+@@RING_PICK@@
+@@ASK_CORE@@
+  if (typeof document === "undefined") {           // node test harness
+    module.exports = { BASE: BASE, SC_SCALES: SC_SCALES, scaleNotes: scaleNotes, spellScale: spellScale, scHeptatonic: scHeptatonic, noteName: noteName, noteWords: noteWords,
+@@ASK_EXPORTS_A@@
+      rgShuffle: rgShuffle, rgUp: rgUp, rgIntervalWords: rgIntervalWords, rgSlotName: rgSlotName, rgMinorSlotName: rgMinorSlotName,
+@@ASK_EXPORTS_B@@
+      rgFirstEmpty: rgFirstEmpty, rgAsked: rgAsked, rgPick: rgPick, rgStripNames: rgStripNames, rgStripTile: rgStripTile,
+@@ASK_EXPORTS_C@@
+    return;
+  }
+  // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
+  var rng = function () { return (window.__earRandom || Math.random)(); };                                   // an injected random source for tests
+  var state = null;
+  var NS = "http://www.w3.org/2000/svg";
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var a in attrs) n.setAttribute(a, attrs[a]); if (parent) parent.appendChild(n); return n; }
+@@CIRCLE_WHEEL@@
+@@RING_PAGE@@
+@@STRIP_VIEW@@
+@@ASK_WHEEL@@
+  var tiles = rgStripBuild($("notestrip"));
+@@ASK_CLOCK@@
+  function drawBank() {
+    var bank = $("bank"); bank.textContent = "";
+    state.bank.forEach(function (id) {
+@@ASK_TILE@@
+    });
+  }
+@@ASK_APPLY@@
+  function render(announce) {
+@@ASK_RHEAD@@
+    for (k = 0; k < 12; k++) {
+@@ASK_RLOOP@@
+    }
+@@ASK_RBANK@@
+    if (announce !== undefined) $("sr").textContent = announce;
+  }
+@@ASK_START@@
+})();
+</script>
+</body>
+</html>

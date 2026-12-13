@@ -39,10 +39,10 @@ const plain = (x: unknown): unknown => JSON.parse(JSON.stringify(x));
 // its `hear the distance core` block opener gained the BEGIN it lacked (one line; src/gadget-template-core-1141.test.ts proves that line is the only other change).
 const SHIPPED: Record<string, string> = {
   'circle_exercise_hear_distance.html': 'b14eebc926d92842425f6bea891d8654344222dfd4e48586ec42a8e396c35742',   // 1141: was c4c2a9b5a1d3… (the BEGIN marker)
-  'circle_exercise_inner_ring.html': '2d1dc9bf72dd918d2254daf7fc361bfaa4910dd33de2d0b6ddb1de28cb4230f0',
+  'circle_exercise_inner_ring.html': '679131acc9f29b2b564251893983558e90ca6de79944271c0fafc93ede423fab',   // 2026-12-11-1146 (deliberate: one exercise template; the panel fills its block)
   'circle_exercise_key_to_signature.html': '198be6aa4dfa68fcc028ffb452c695d87ef5541f62cfe65326987e53cf0fcb24',
   'circle_exercise_neighbours.html': '8f43c268eaecb5d3b7e17d3e780176114ce4a1cbdf21049efa6c133e2b561192',
-  'circle_exercise_outer_ring.html': '2540757906e29be937e997edc29ab70cbca6b950c06ba31943be0bac38396e13',
+  'circle_exercise_outer_ring.html': 'ffc5562cdc1378b096d268a779b275e468af6beac3df6645afb12e9b83a84b7c',   // 2026-12-11-1146 (deliberate, as the inner ring)
   'circle_exercise_signature_counts.html': '1c08193ce9313d7f8fae59ddb526030c2d619b9774300c069c0e2b19fa1be87e',
   'circle_exercise_signature_to_key.html': '7ec78dcd527d78a5faaaa169ed2ddeae57fc428c4a4f183cea33149a5e98a097',
   'circle_history_timeline.html': '23b4941b99109c91651a5da3e8be1095565f374b8ee7be162de96cf7c0fad81d',          // 2026-12-11-1145 (deliberate: the margins, R7)

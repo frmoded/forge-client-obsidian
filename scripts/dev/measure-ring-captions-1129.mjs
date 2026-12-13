@@ -69,13 +69,13 @@ const GEOM = `(function () {
   var q = function (s) { return document.querySelector(s); }, box = function (e) { if (!e) return null; var b = e.getBoundingClientRect(), cs = getComputedStyle(e); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right, w: b.width, h: b.height, display: cs.display, position: cs.position, bg: cs.backgroundColor }; };
   var clipped = Array.prototype.filter.call(document.querySelectorAll('#bank button, #counts button'), function (b) { var r = document.createRange(); r.selectNodeContents(b); var t = r.getBoundingClientRect(), o = b.getBoundingClientRect(); return t.width > o.width + 0.5 || t.height > o.height + 0.5; }).length;
   return { body: Math.ceil(document.body.getBoundingClientRect().height), scrollH: document.documentElement.scrollHeight, hOver: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    html: box(document.documentElement), bodyBox: box(document.body), wrap: box(q('.wrap')), prompt: box(q('#prompt')), feedback: box(q('#feedback')), strip: box(q('#notestrip')), wheel: box(q('#wheel')), cap: box(q('.fig-cap')), clipped: clipped,
+    html: box(document.documentElement), bodyBox: box(document.body), wrap: box(q('.wrap')), prompt: box(q('#prompt')), feedback: box(q('#feedback')), strip: box(q('#notestrip')), wheel: box(q('#wheel')), bank: box(q('#bank')), cap: box(q('.fig-cap')), clipped: clipped,
     feedbackText: q('#feedback') ? q('#feedback').textContent : null, promptText: q('#prompt') ? q('#prompt').textContent : null };
 })()`;
 const verdict = {}, numbers = {}, WIDTHS = (process.argv.includes('--widths') ? process.argv[process.argv.indexOf('--widths') + 1] : '328,360,400,500,640,700,800').split(',').map(Number);       // 2026-12-09-1131: 500 and 640 added
 for (const scheme of ['light', 'dark']) for (const width of WIDTHS) for (const f of GADGETS) {
   const tag = `${f.replace('circle_exercise_', '')}@${width}_${scheme}`; const g = await mount(f, width, scheme);
-  const quiet = await g.probe(GEOM); numbers[`${tag}_quiet`] = { body: quiet.body, strip: quiet.strip && { top: Math.round(quiet.strip.top), bottom: Math.round(quiet.strip.bottom) }, wheelTop: Math.round(quiet.wheel.top), wrapBottom: Math.round(quiet.wrap.bottom), capTop: Math.round(quiet.cap.top), capBottom: Math.round(quiet.cap.bottom), prompt: quiet.prompt && { h: quiet.prompt.h, pos: quiet.prompt.position }, feedback: quiet.feedback && { h: quiet.feedback.h, display: quiet.feedback.display } };
+  const quiet = await g.probe(GEOM); numbers[`${tag}_quiet`] = { body: quiet.body, strip: quiet.strip && { top: Math.round(quiet.strip.top), bottom: Math.round(quiet.strip.bottom) }, wheelTop: Math.round(quiet.wheel.top), wrapBottom: Math.round(quiet.wrap.bottom), hasCaption: !!quiet.cap, wrapW: Math.round(quiet.wrap.w), bankW: quiet.bank && Math.round(quiet.bank.w), prompt: quiet.prompt && { h: quiet.prompt.h, pos: quiet.prompt.position }, feedback: quiet.feedback && { h: quiet.feedback.h, display: quiet.feedback.display } };
   verdict[`${tag}_noSidewaysScroll`] = quiet.hOver <= 0;
   verdict[`${tag}_nothingClipped`] = quiet.clipped === 0;
   // the standing instruction takes no room: absent from the layout (a 1 px clipped box)
@@ -83,16 +83,25 @@ for (const scheme of ['light', 'dark']) for (const width of WIDTHS) for (const f
   verdict[`${tag}_feedbackTakesNoHeightWhenEmpty`] = !!quiet.feedback && quiet.feedback.display === 'none' && quiet.feedback.h === 0;
   if (f !== 'circle_exercise_signature_counts') { verdict[`${tag}_noteRowAboveTheWheelAtTheTop`] = !!quiet.strip && quiet.strip.bottom <= quiet.wheel.top + 0.5 && quiet.strip.top <= 1; }
   // the caption is below the panel, and what is behind it is the HOST
-  verdict[`${tag}_captionBelowThePanel`] = quiet.cap.top >= quiet.wrap.bottom - 0.5;
+  // 2026-12-11-1146: since 1132 the caption is the PAGE's (captions.json), not baked into the gadget: the file has NO .fig-cap (this measure crashed on `quiet.cap.top` from 1132 on); what it can still say is that the gadget carries none and that the panel is the whole content
+  verdict[`${tag}_noCaptionInTheGadgetAndThePanelIsTheWholeContent`] = quiet.cap === null && Math.abs(quiet.wrap.bottom - quiet.body) <= 1.5;
+  // 2026-12-11-1146 (driver, "fill the block", the 1142 C.2 rule): the two merged ring exercises' panel fills its block where the column is wider than 460 px (the body's padding is 10 px a side; 6 up to 400 px), and its rows (the note names, the wheel's box, the keys) stay at most 460 px wide, centred. Red on the files before 1146 (the panel was 460 px at every width).
+  if (f !== 'circle_exercise_signature_counts') {
+    const pad = width <= 400 ? 6 : 10, block = width - 2 * pad, cx = width / 2;
+    verdict[`${tag}_panelFillsItsBlock`] = Math.abs(quiet.wrap.w - block) <= 1.5;
+    const rows = [quiet.strip, quiet.wheel, quiet.bank].filter(Boolean);
+    verdict[`${tag}_wheelKeepsItsOwn300px`] = quiet.wheel.w <= 300.5;   // the first build of 1146 capped the wheel box at 460 px (a rule that outranked .wheelbox): the embeds grew by 16 to 160 px and no other verdict said so
+    verdict[`${tag}_rowsAreAtMost460WideAndCentred`] = rows.length === 3 && rows.every((r) => r.w <= 460.5 && Math.abs((r.left + r.right) / 2 - cx) <= 1.5);
+  }
   verdict[`${tag}_pageIsTransparent`] = quiet.html.bg === 'rgba(0, 0, 0, 0)' && quiet.bodyBox.bg === 'rgba(0, 0, 0, 0)';
   await g.page.ev(`document.getElementById('f').style.height = '${quiet.body}px'`); await sleep(120);
   const fitted = await g.probe(GEOM); verdict[`${tag}_noVerticalScrollWhenTheFrameIsAsTallAsTheContent`] = fitted.scrollH <= quiet.body + 1;
   await g.page.ev(`document.getElementById('f').style.height = '1400px'`); await sleep(120);
   const shot = async (clip) => Buffer.from((await g.page.send('Page.captureScreenshot', { format: 'png', clip: { ...clip, scale: 1 } })).result.data, 'base64');
   const png = await shot({ x: 0, y: 0, width: width + 20, height: Math.min(1400, quiet.body + 40) });
-  // the caption block's own bottom padding (12 px under its last line): blank, never text
-  const capMid = [quiet.cap.left + 4, quiet.cap.bottom - 5]; const px = pixelOf(png, capMid[0], capMid[1]);
-  verdict[`${tag}_pixelBesideTheCaptionIsTheHostsColour_${px.join(',')}`] = near(px, hex(HOST[scheme]));
+  // 2026-12-11-1146: a pixel OUTSIDE the panel (1 px from the frame's left edge, at the panel's middle height) is the HOST's colour: the page is transparent there (it was the caption block's padding before 1132)
+  const outMid = [1, quiet.wrap.top + quiet.wrap.h / 2]; const px = pixelOf(png, outMid[0], outMid[1]);
+  verdict[`${tag}_pixelOutsideThePanelIsTheHostsColour_${px.join(',')}`] = near(px, hex(HOST[scheme]));
   if (width >= 700) { const inPanel = pixelOf(png, quiet.wrap.left + 6, quiet.wrap.top + (quiet.wrap.h * 0.6)); verdict[`${tag}_pixelInThePanelsBlankMarginIsPaper_${inPanel.join(',')}`] = near(inPanel, PAPER[scheme]); }
   if (width === 360) fs.writeFileSync(path.join(OUT, `${f}-quiet-${scheme}.png`), png);
   // a REAL click on a wrong tile (outer: the tile seven half steps off the asked one is not needed: any tile but the right one) or a wrong count
@@ -101,7 +110,7 @@ for (const scheme of ['light', 'dark']) for (const width of WIDTHS) for (const f
   for (let i = 0; i < n && !words; i++) { const c = await g.probe(`(function () { var e = document.querySelectorAll(${JSON.stringify(tileSel)})[${i}]; var b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`); await g.page.click(c.x, c.y); await sleep(150); words = await g.probe(`document.getElementById('feedback').textContent`); }
   const wrong = await g.probe(GEOM); numbers[`${tag}_afterWrongTap`] = { body: wrong.body, words };
   verdict[`${tag}_aWrongTapShowsItsWordsInFeedback`] = words.length > 0 && wrong.feedback.display !== 'none' && wrong.feedback.h > 0;
-  verdict[`${tag}_feedbackIsBelowTheExerciseAndAboveTheCaption`] = wrong.feedback.top >= wrong.wheel.bottom && wrong.cap.top >= wrong.feedback.bottom - 0.5;
+  verdict[`${tag}_feedbackIsBelowTheExercise`] = wrong.feedback.top >= wrong.wheel.bottom;   // 2026-12-11-1146: no caption in the gadget to be above
   verdict[`${tag}_nothingAboveTheFeedbackMoved`] = wrong.wheel.top === quiet.wheel.top && (!quiet.strip || wrong.strip.top === quiet.strip.top);
   verdict[`${tag}_noSidewaysScrollAfterAWrongTap`] = wrong.hOver <= 0;
   if (width === 360) await g.page.shot(path.join(OUT, `${f}-wrongtap-${scheme}.png`), { x: 0, y: 0, width: width + 20, height: Math.min(1400, wrong.body + 40) });

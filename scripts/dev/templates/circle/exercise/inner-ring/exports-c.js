@@ -1,0 +1,1 @@
+      i2Start: i2Start, i2Next: i2Next, i2Pick: i2Pick, i2Used: i2Used, i2Tap: i2Tap, i2Answer: i2Answer, i2Prompt: i2Prompt, i2Feedback: i2Feedback, i2Announce: i2Announce, i2StripIndex: i2StripIndex };

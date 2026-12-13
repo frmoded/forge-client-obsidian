@@ -1,0 +1,2 @@
+  #bank { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 3px 0 0; min-height: 64px; align-content: start; }
+  #bank button { padding: 4px 0; min-width: 0; font-size: 13px; }

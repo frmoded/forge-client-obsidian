@@ -20,12 +20,27 @@ export const CIRCLE_FILES = [
   { file: 'circle_exercise_key_to_signature.html', template: 'ex1.template.html', title: 'Exercise: key to signature' },
   { file: 'circle_exercise_signature_to_key.html', template: 'ex2.template.html', title: 'Exercise: signature to key' },
   { file: 'circle_exercise_neighbours.html', template: 'ex3.template.html', title: 'Exercise: neighbours on the circle' },
-  { file: 'circle_exercise_outer_ring.html', template: 'ex4.template.html', title: 'Exercise: build the outer ring' },                 // 2026-11-23-1025: build the outer ring, build the inner ring, add the number of sharps or flats
-  { file: 'circle_exercise_inner_ring.html', template: 'ex5.template.html', title: 'Exercise: build the inner ring' },
+  { file: 'circle_exercise_outer_ring.html', template: 'circle-exercise.template.html', ask: 'outer-ring', title: 'Exercise: build the outer ring' },                 // 2026-11-23-1025: build the outer ring, build the inner ring, add the number of sharps or flats
+  { file: 'circle_exercise_inner_ring.html', template: 'circle-exercise.template.html', ask: 'inner-ring', title: 'Exercise: build the inner ring' },   // 2026-12-11-1146: the two ring exercises are ONE template (circle-exercise.template.html) and a cfg: the `ask` names the folder of its own parts
   { file: 'circle_exercise_signature_counts.html', template: 'ex6.template.html', title: 'Exercise: add the sharps and flats' },
   { file: 'circle_exercise_hear_distance.html', template: 'ex7.template.html', title: 'Exercise: hear the distance' },                  // 2026-11-25-1041: pick two keys and hear how far apart they sound, then which of two pairs is closer
   { file: 'circle_history_timeline.html', template: 'timeline.template.html', title: 'Timeline: the circle of fifths through history' },     // 2026-11-30-1077
 ];
+/** 2026-12-11-1146 (circle-family step 2): the places of circle-exercise.template.html where an exercise's own text goes: the slot (the template's `@@ASK_<NAME>@@` line) and the file of that text in exercise/<ask>/. An empty file leaves the slot's line out. */
+export const EXERCISE_SLOTS = { CSS: 'css.css', MARKUP: 'markup.html', INTRO: 'intro.js', CORE: 'core.js', EXPORTS_A: 'exports-a.js', EXPORTS_B: 'exports-b.js', EXPORTS_C: 'exports-c.js', WHEEL: 'wheel.js', CLOCK: 'clock.js', TILE: 'tile.js', APPLY: 'apply.js', RHEAD: 'render-head.js', RLOOP: 'render-loop.js', RBANK: 'render-bank.js', START: 'start.js' };
+/** The template text of a gadget: its template file, and for a record with an `ask` every slot filled from that ask's own files (the question core is a partial: the rules of the two exercises really differ; the page frame is written once). */
+export function templateOf(f) {
+  let t = rd(f.template);
+  if (!f.ask) return t;
+  const unknown = [...t.matchAll(/^@@ASK_(\w+)@@$/gm)].map((m) => m[1]).filter((n) => !(n in EXERCISE_SLOTS));
+  if (unknown.length) throw new Error(`${f.template}: unknown slot(s) ${unknown.join(', ')}`);
+  for (const [slot, file] of Object.entries(EXERCISE_SLOTS)) {
+    const line = `@@ASK_${slot}@@\n`;
+    if (!t.includes(line)) throw new Error(`${f.template}: no slot ${slot}`);
+    t = t.replace(line, () => fs.readFileSync(path.join(T, 'exercise', f.ask, file), 'utf8'));
+  }
+  return t;
+}
 // 2026-11-30-1066: the three ring exercises (the templates with ring.css) leave out the shared head's red focus rule: there red marks the asked key alone, and ring.css gives the keyboard's place its own look.
 const RED_FOCUS = '  .seg:focus path { stroke: var(--accent); stroke-width: 3; }\n';
 const headFor = (t) => { const head = rd('head.html'); if (!t.includes('@@RING_CSS@@')) return head; if (!head.includes(RED_FOCUS)) throw new Error('head.html: the red focus rule the ring files leave out is gone'); return head.replace(RED_FOCUS, ''); };
@@ -61,7 +76,7 @@ const withDark = (html, template) => withDarkTheme(html, darkTheme(rd('dark.css'
 /** 2026-12-10-1141: one circle gadget's text from its template: the shared blocks in, the caption of captions.json inside the figure, the dark theme last, the header line after the doctype. Pure apart from reading its inputs. */
 export function buildCircleGadget(vaultRoot, f) {
   const p = playerBlocks(fs.readFileSync(path.join(vaultRoot, 'scales/resources/html/scale_player.html'), 'utf8'));
-  const t = blocks(rd(f.template), f);
+  const t = blocks(templateOf(f), f);
   const out = withDark(withCaption(vaultRoot, `circle_of_fifths/resources/html/${f.file}`, fill(t, f, p) + '\n', readCaptions(vaultRoot)), t);   // the caption inside the figure (2026-11-19-0940)
   if (/@@\w+@@/.test(out)) throw new Error(`${f.file}: a placeholder is left`);
   return withGeneratedHeader(out, CIRCLE_SCRIPT, `scripts/dev/templates/circle/${f.template}`);
