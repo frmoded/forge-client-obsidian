@@ -22,6 +22,15 @@ export const DEFAULT_LIMITS = Object.freeze({
   swapinPagesPerS: 200,       // FORGE_HEAVY_SWAPIN_PPS        a sign: more pages a second than this are swapped back in (`Swapins:` of vm_stat, between the two readings)
   sampleGapS: 10,             // FORGE_HEAVY_SAMPLE_GAP_S      seconds between the two readings taken when swap is over its level
 });
+/**
+ * 2026-12-14-1152 A (the driver, "[5] accept recommendation"): the MATRIX START RULE, an additional and STRICTER gate for the matrix only (scripts/drain-matrix.sh starts its guard with --matrix-start-rule). It is NOT part of limitsFromEnv and moves no
+ * limit above: the matrix WAITS up to `waitMin` minutes for the compressed memory to be at or under `compressedMb`, then starts; still over after the wait, it refuses (exit 75). The same numbers are in the header of scripts/heavy-guard.sh, and
+ * scripts/heavy-mem-core.test.mjs fails when the two disagree.
+ */
+export const DEFAULT_MATRIX_START = Object.freeze({
+  waitMin: 15,          // FORGE_MATRIX_START_WAIT_MIN        minutes a matrix start waits for the compressed memory to come under compressedMb
+  compressedMb: 4096,   // FORGE_MATRIX_START_COMPRESSED_MB   the matrix does not START while the memory compressor holds more than this (4 GB; the guard's own start limit above stays 6144 MB)
+});
 export const EXIT_REFUSED = 75;     // the guard did not start the command (memory pressure high, wait)
 export const EXIT_STOPPED = 76;     // the guard started the command and stopped it (memory): not a test failure
 
@@ -41,6 +50,13 @@ export function limitsFromEnv(env = process.env, { rssMb } = {}) {
     swapGrowMb: positive(env.FORGE_HEAVY_SWAP_GROW_MB, d.swapGrowMb), swapWindowS: positive(env.FORGE_HEAVY_SWAP_WINDOW_S, d.swapWindowS),
     swapinPagesPerS: positive(env.FORGE_HEAVY_SWAPIN_PPS, d.swapinPagesPerS), sampleGapS: positive(env.FORGE_HEAVY_SAMPLE_GAP_S, d.sampleGapS),
   };
+}
+
+/** The matrix start rule in force: the defaults, then FORGE_MATRIX_START_WAIT_MIN and FORGE_MATRIX_START_COMPRESSED_MB (a wait of 0 means refuse at once; anything that is not a number, or below 0, falls back to the default; the limit must be a number above 0). */
+export function matrixStartFromEnv(env = process.env) {
+  const v = env.FORGE_MATRIX_START_WAIT_MIN, w = Number(v);
+  const waitMin = v !== undefined && String(v).trim() !== '' && Number.isFinite(w) && w >= 0 ? w : DEFAULT_MATRIX_START.waitMin;   // 0 is allowed: refuse at once, as FORGE_MATRIX_WAIT_MIN=0 does
+  return { waitMin, compressedMb: positive(env.FORGE_MATRIX_START_COMPRESSED_MB, DEFAULT_MATRIX_START.compressedMb) };
 }
 
 // ---- processes -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -242,6 +258,19 @@ export function waitingLine({ mem, limits, elapsedMin, totalMin }) {
   if (mem.freePct != null && mem.freePct < limits.freePctMin) parts.push(`free memory ${mem.freePct} %, limit ${limits.freePctMin} %`);
   const n = (v) => String(Math.round(v * 100) / 100);
   return `waiting for memory: ${parts.join('; ')}, ${n(elapsedMin)} of ${n(totalMin)} minutes`;
+}
+/**
+ * 2026-12-14-1152 A: the line a waiting matrix start prints, one a minute: `waiting for the matrix start: compressor 4.9 GB, matrix start limit 4 GB, 3 of 15 minutes`.
+ */
+export function matrixGateLine({ mem, matrix, elapsedMin }) {
+  const gb = (v) => String(Math.round((v / 1024) * 10) / 10), n = (v) => String(Math.round(v * 100) / 100);
+  return `waiting for the matrix start: compressor ${gb(mem.compressedMb)} GB, matrix start limit ${gb(matrix.compressedMb)} GB, ${n(elapsedMin)} of ${n(matrix.waitMin)} minutes`;
+}
+/**
+ * 2026-12-14-1152 A: the refusal of a matrix start that waited its whole time: ONE sentence that names the level, the limit and the wait, and says what to do. (Exit 75, nothing was started.)
+ */
+export function matrixGateRefusal({ mem, matrix }) {
+  return `heavy-guard: the matrix was not started: compressed memory is ${mem.compressedMb} MB, over the matrix start limit of ${matrix.compressedMb} MB (FORGE_MATRIX_START_COMPRESSED_MB), after waiting ${matrix.waitMin} minutes (FORGE_MATRIX_START_WAIT_MIN): free memory or retry.`;
 }
 /** Why a run that is going must STOP now (null = carry on): the tree is over its cap, or the machine's compressor or swap is past its limit. */
 export function stopReason({ treeMb, mem }, limits) {

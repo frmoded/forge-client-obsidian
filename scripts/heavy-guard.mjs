@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 2026-11-20-1001z - the guard behind scripts/heavy-guard.sh (read its header: what it does, the numbers, the exit codes). This file is the part that runs a command: it refuses to start it on a machine under memory pressure, and while it runs
 // kills its WHOLE process tree when the tree, the memory compressor or the swap pass their limits. The lock is taken by heavy-guard.sh (scripts/dev/heavy-lock.mjs), not here.
-//   node scripts/heavy-guard.mjs [--what <label>] [--rss-mb <n>] [--wait-minutes <n>] -- <command...>
+//   node scripts/heavy-guard.mjs [--what <label>] [--rss-mb <n>] [--wait-minutes <n>] [--matrix-start-rule] -- <command...>
 //   node scripts/heavy-guard.mjs --limits       the limits in force (defaults and what the environment changes), one per line
 // As a module it gives the in-process tools (the real-Chrome helper, `npm test`'s runner, the mutation runner) the same three questions: `guardEnabled`, `checkStart`, and `createGuard` (heavy-mem-core.mjs) fed with a process table they already have.
 import { spawn } from 'node:child_process';
@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import { runAsEntry } from './dev/is-main.mjs';
 import { killTree } from './dev/proc-tree.mjs';
-import { EXIT_REFUSED, EXIT_STOPPED, alsoRunning, alsoRunningLine, createGuard, limitsFromEnv, refusalReasons, refusalText, sampleLogPoints, swapNeedsHistory, swapStartLine, swapTrend, treeRows, waitingLine } from './heavy-mem-core.mjs';
+import { DEFAULT_LIMITS, EXIT_REFUSED, EXIT_STOPPED, alsoRunning, alsoRunningLine, createGuard, limitsFromEnv, matrixGateLine, matrixGateRefusal, matrixStartFromEnv, refusalReasons, refusalText, sampleLogPoints, swapNeedsHistory, swapStartLine, swapTrend, treeRows, waitingLine } from './heavy-mem-core.mjs';
 import { readMachine, readProcesses, readProcessesForNaming } from './heavy-mem-read.mjs';
 
 /**
@@ -120,6 +120,43 @@ export async function startOrWait({ waitMinutes = 0, intervalMs, sleep = (ms) =>
 }
 
 /**
+ * 2026-12-14-1152 A (the driver, "[5] accept recommendation"): the MATRIX START RULE. A matrix start WAITS up to FORGE_MATRIX_START_WAIT_MIN (15) minutes for the compressed memory to be at or under FORGE_MATRIX_START_COMPRESSED_MB (4096), looking every
+ * 30 s (waitIntervalMs) and printing ONE line a minute of waiting (the first look that is over prints at once); still over when the minutes are up: { refuse: true, text } (one sentence: the level, the limit, "free memory or retry"; the caller exits 75).
+ * An additional, stricter gate for the matrix ONLY (drain-matrix.sh passes --matrix-start-rule): it raises and lowers no limit, the 6144 MB start rule of startOrWait runs after it as before. A compressor the machine did not report never refuses.
+ * `readMem`, `sleep` and `print` are injectable (the tests wait for nothing); the minutes waited are the sum of the sleeps (the guard's way: startOrWait).
+ */
+export async function matrixStartGate({ env = process.env, readMem = () => readMachine(env), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), print = (l) => console.error(l), intervalMs, lineEveryMs = 60_000 } = {}) {
+  const matrix = matrixStartFromEnv(env), every = intervalMs ?? waitIntervalMs(env), totalMs = matrix.waitMin * 60_000;
+  const over = (m) => m.compressedMb !== null && m.compressedMb !== undefined && m.compressedMb > matrix.compressedMb;
+  let waitedMs = 0, lastLineMs = -Infinity, mem = readMem();
+  while (over(mem) && waitedMs < totalMs) {
+    if (waitedMs - lastLineMs >= lineEveryMs) { print(matrixGateLine({ mem, matrix, elapsedMin: waitedMs / 60_000 })); lastLineMs = waitedMs; }
+    const step = Math.min(every, totalMs - waitedMs);
+    await sleep(step); waitedMs += step;
+    mem = readMem();
+  }
+  return over(mem) ? { refuse: true, mem, text: matrixGateRefusal({ mem, matrix }) } : { refuse: false, mem };
+}
+
+/**
+ * 2026-12-14-1152 A: run the matrix, and after a memory STOP by the guard (`runOnce()` answers { code, stopped: true }) allow ONE identical retry, after the same start gate (`gate()`: waits again, may refuse: exit 75 with its sentence). A second stop in a
+ * row is reported, not retried (exit 76, a line that says to report it to forge-core). `retryAllowed` is false when the driver moved a limit (the rule is for the default limits). A command's OWN exit 76 is not a stop of the guard (`stopped` is false).
+ */
+export async function runWithOneRetry({ runOnce, gate, print = (l) => console.error(l), retryAllowed = true }) {
+  const first = await runOnce();
+  if (!first.stopped || !retryAllowed) return first.code;
+  print(`heavy-guard: the matrix was stopped by the memory guard; one identical retry is allowed after the same wait (a second stop in a row is not retried)`);
+  const again = await gate();
+  if (again.refuse) { print(again.text); return EXIT_REFUSED; }
+  const second = await runOnce();
+  if (second.stopped) print('heavy-guard: the matrix was stopped by the memory guard twice in a row: not retried. Report it to forge-core (the machine, what else was running).');
+  return second.code;
+}
+
+/** Are the limits the DEFAULT ones (the driver moved none of the stop limits or the tree cap)? Only then does a stopped matrix get its one retry. */
+export const limitsAreDefault = (limits, env = process.env, callerRssMb) => limits.compressedKillMb === DEFAULT_LIMITS.compressedKillMb && limits.swapKillMb === DEFAULT_LIMITS.swapKillMb && !env.FORGE_HEAVY_RSS_MB && (callerRssMb === undefined || limits.rssMb === callerRssMb);
+
+/**
  * For a tool that is its own heavy command and has no process table of its own to read (the real-Chrome helper): look at the tree under `roots()` every limits.pollMs and call `onStop(hit)` once when the rule says stop (hit.text is the message).
  * The timer does not keep the process alive.
  */
@@ -154,28 +191,39 @@ function parseArgs(argv) {
   const opts = dash >= 0 ? argv.slice(0, dash) : argv, command = dash >= 0 ? argv.slice(dash + 1) : [];
   const get = (k) => { const i = opts.indexOf(k); return i >= 0 ? opts[i + 1] : undefined; };
   const waitRaw = get('--wait-minutes');
-  return { command, waitRaw, waitBad: opts.includes('--wait-minutes') && !(waitRaw !== undefined && waitRaw.trim() !== '' && Number.isFinite(Number(waitRaw)) && Number(waitRaw) >= 0), what: get('--what'), rssMb: get('--rss-mb') !== undefined ? Number(get('--rss-mb')) : undefined, limitsOnly: opts.includes('--limits') };
+  return { command, waitRaw, waitBad: opts.includes('--wait-minutes') && !(waitRaw !== undefined && waitRaw.trim() !== '' && Number.isFinite(Number(waitRaw)) && Number(waitRaw) >= 0), what: get('--what'), rssMb: get('--rss-mb') !== undefined ? Number(get('--rss-mb')) : undefined, limitsOnly: opts.includes('--limits'), matrixRule: opts.includes('--matrix-start-rule') };
 }
 
 export async function main(argv, env = process.env) {
   const a = parseArgs(argv);
   if (a.limitsOnly) {
     for (const [k, v] of Object.entries(limitsFromEnv(env, { rssMb: a.rssMb }))) console.log(`${k} ${v}`);
+    const m = matrixStartFromEnv(env);   // 2026-12-14-1152 A: the matrix start rule (an extra gate for the matrix only)
+    console.log(`matrixStartWaitMin ${m.waitMin}`); console.log(`matrixStartCompressedMb ${m.compressedMb}`);
     return 0;
   }
   if (a.waitBad) { console.error('heavy-guard: --wait-minutes needs a number (0 or more)'); return 2; }
   if (a.command.length === 0) { console.error('usage: heavy-guard.mjs [--what label] [--rss-mb n] [--wait-minutes n] -- <command...>'); return 2; }
   const what = a.what ?? a.command.find((c) => !c.startsWith('-') && c !== 'node' && c !== 'bash') ?? a.command[0];
+  const gate = () => matrixStartGate({ env });   // 2026-12-14-1152 A: only with --matrix-start-rule (the matrix)
+  if (a.matrixRule) { const g = await gate(); if (g.refuse) { console.error(g.text); return EXIT_REFUSED; } }
   const start = await startOrWait({ env, what, rssMb: a.rssMb, waitMinutes: waitMinutesFrom(env, a.waitRaw) });   // 2026-11-24-1037: waits up to --wait-minutes / FORGE_HEAVY_WAIT_MIN (default 0: refuses at once)
   if (start.refuse) { console.error(start.text); return EXIT_REFUSED; }
   const { limits } = start;
+  const runOnce = () => runCommand({ a, env, what, limits });
+  if (!a.matrixRule) return (await runOnce()).code;
+  return runWithOneRetry({ runOnce, gate: async () => { const g = await gate(); if (g.refuse) return g; const s2 = await startOrWait({ env, what, rssMb: a.rssMb, waitMinutes: waitMinutesFrom(env, a.waitRaw) }); return s2.refuse ? { refuse: true, text: s2.text } : { refuse: false }; }, retryAllowed: limitsAreDefault(limits, env, a.rssMb) });
+}
+
+/** Run the command under the guard once: { code, stopped } (stopped: the GUARD killed its tree, exit 76). */
+function runCommand({ a, env, what, limits }) {
   console.error(`heavy-guard: ${what}: stops its whole tree over ${limits.rssMb} MB, or at compressed memory ${limits.compressedKillMb} MB, or swap ${limits.swapKillMb} MB (node scripts/heavy-guard.mjs --limits)`);
   const guard = createGuard({ readMem: () => readMachine(env), what, limits });
   // its own process group: the guard kills the group and the descendants; a signal sent to us is handed on to the command (its own cleanup, e.g. the matrix removing its worktrees, runs first)
   const child = spawn(a.command[0], a.command.slice(1), { stdio: 'inherit', detached: true, env: { ...env, FORGE_HEAVY_GUARDED: String(process.pid) } });
-  let stopping = false, done = false;
+  let stopping = false, done = false, killedByGuard = false;
   return new Promise((resolve) => {
-    const finish = (code) => { if (done) return; done = true; clearInterval(timer); resolve(code); };
+    const finish = (code) => { if (done) return; done = true; clearInterval(timer); resolve({ code, stopped: killedByGuard }); };
     child.on('error', (e) => { console.error(`heavy-guard: could not start ${a.command[0]}: ${e.message}`); finish(127); });
     child.on('exit', (code, signal) => { if (!stopping) finish(code ?? (signal ? 128 + (os.constants.signals[signal] ?? 1) : 1)); });   // while the guard is killing the tree, ITS end is what finishes the run (after the check that nothing is left)
     for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { try { process.kill(child.pid, sig); } catch { /* gone */ } });
@@ -183,7 +231,7 @@ export async function main(argv, env = process.env) {
       if (stopping || done) return;
       const hit = guard.tick(readProcesses(), [child.pid]);
       if (hit === null) return;
-      stopping = true;
+      stopping = true; killedByGuard = true;
       console.error(hit.text);
       killWholeTree(child.pid).then((left) => {
         if (left.length > 0) console.error(`heavy-guard: killed again after the first pass: pid ${left.join(', ')}`);

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import {
-  DEFAULT_LIMITS, alsoRunning, alsoRunningLine, createGuard, formatReport, labelOf, limitsFromEnv, machineLines, machineSnapshot, parsePs, peakOf, refusalReasons, refusalText, sampleOf, stopReason, stopText, tailTrend, treeRows, treeStats, tsvLine,
+  DEFAULT_LIMITS, DEFAULT_MATRIX_START, alsoRunning, alsoRunningLine, createGuard, formatReport, labelOf, limitsFromEnv, machineLines, machineSnapshot, parsePs, peakOf, refusalReasons, refusalText, sampleOf, stopReason, stopText, tailTrend, treeRows, treeStats, tsvLine,
 } from './heavy-mem-core.mjs';
 import * as core from './heavy-mem-core.mjs';
 
@@ -213,7 +213,7 @@ test('createGuard: feeds the rule from a process table the caller already has; t
 
 test('the numbers in the header of scripts/heavy-guard.sh are the numbers of DEFAULT_LIMITS (one table, no drift)', () => {
   const header = fs.readFileSync(path.join(import.meta.dirname, 'heavy-guard.sh'), 'utf8').split('\n').filter((l) => l.startsWith('#')).join('\n');
-  const rowFor = (label, value, variable) => assert.match(header, new RegExp(`${label}\\s+${value}\\s*(MB|%|ms|s|pages/s)\\s+${variable}`), `${label}: ${value} ${variable}`);
+  const rowFor = (label, value, variable) => assert.match(header, new RegExp(`${label}\\s+${value}\\s*(min|MB|%|ms|s|pages/s)\\s+${variable}`), `${label}: ${value} ${variable}`);
   rowFor('tree cap', DEFAULT_LIMITS.rssMb, 'FORGE_HEAVY_RSS_MB');
   rowFor('refuse: compressed', DEFAULT_LIMITS.compressedRefuseMb, 'FORGE_HEAVY_COMPRESSED_MB');
   rowFor('refuse: swap used', DEFAULT_LIMITS.swapRefuseMb, 'FORGE_HEAVY_SWAP_MB');
@@ -228,6 +228,9 @@ test('the numbers in the header of scripts/heavy-guard.sh are the numbers of DEF
   rowFor('refuse: swap-ins', DEFAULT_LIMITS.swapinPagesPerS, 'FORGE_HEAVY_SWAPIN_PPS');
   rowFor('second sample after', DEFAULT_LIMITS.sampleGapS, 'FORGE_HEAVY_SAMPLE_GAP_S');
   assert.match(header, /FORGE_HEAVY_SAMPLE_LOG/);
+  // 2026-12-14-1152 (deliberate): the matrix start rule's two numbers (DEFAULT_MATRIX_START), in the same header
+  rowFor('matrix start wait', DEFAULT_MATRIX_START.waitMin, 'FORGE_MATRIX_START_WAIT_MIN');
+  rowFor('matrix start: compressed', DEFAULT_MATRIX_START.compressedMb, 'FORGE_MATRIX_START_COMPRESSED_MB');
 });
 
 // ---- 2026-11-26-1042z (deliberate): a swap LEVEL alone no longer refuses a start ------------------------------------------------------------------------------------------------------------------------------------------------

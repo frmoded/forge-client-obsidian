@@ -93,12 +93,16 @@ test('the matrix refuses on battery below 20 % BEFORE any worktree exists, and r
   } finally { p.done(); }
 });
 
-/** The first text of `file`, polled for up to `limitMs` in 50 ms steps. */
-async function written(file, limitMs = 5000) {
-  for (let waited = 0; ; waited += 50) {
+/**
+ * The first text of `file`, polled in 50 ms steps for up to `limitMs` of WALL CLOCK. 2026-12-14-1152 B: the limit was 5 s for a stand-in that writes after a 3 s sleep (a 2 s margin) and went red once in the 1150 drain under four-way chunk load; it is 20 s now
+ * (a margin of 17 s), and it is measured on the clock, so the number in the message is the real wait (the old count of 50 ms steps was at LEAST the stated time, and more under load). The passing case is as long as it was: the poll returns the moment the line is there.
+ */
+async function written(file, limitMs = 20_000) {
+  const t0 = Date.now();
+  for (;;) {
     let text = ''; try { text = fs.readFileSync(file, 'utf8').trim(); } catch { /* not there yet */ }
     if (text !== '') return text;
-    assert.ok(waited < limitMs, `the stand-in caffeinate never wrote its call to ${file} (waited ${limitMs} ms): the matrix did not start it, or it was ended before it could write`);
+    assert.ok(Date.now() - t0 < limitMs, `the stand-in caffeinate never wrote its call to ${file} (waited ${limitMs} ms): the matrix did not start it, or it was ended before it could write`);
     await new Promise((r) => setTimeout(r, 50));
   }
 }

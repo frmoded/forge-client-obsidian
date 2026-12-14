@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # heavy-guard.sh - run ONE heavy command (a build, a test run, the drain matrix, a real-Chrome measure, a mutation pass) so that it cannot freeze the Mac.   2026-11-20-1001z
 #
-#   bash scripts/heavy-guard.sh [--what <label>] [--rss-mb <n>] [--wait-minutes <n>] [--] <command...>
+#   bash scripts/heavy-guard.sh [--what <label>] [--rss-mb <n>] [--wait-minutes <n>] [--matrix-start-rule] [--] <command...>
 #   bash scripts/heavy-guard.sh npm test                       a helper session's build or test: run it like this, never bare
 #   bash scripts/heavy-guard.sh --what matrix --rss-mb 12288 -- bash scripts/drain-matrix.sh
 #   bash scripts/heavy-guard.sh --wait-minutes 20 --what measure -- node scripts/dev/measure-x.mjs   wait up to 20 minutes for memory instead of refusing at once
@@ -28,6 +28,14 @@
 #      at once, as every caller always did. Waiting never lowers or raises a limit; the heavy lock is held while it waits (one heavy thing at a time). drain-matrix.sh passes 20 (FORGE_MATRIX_WAIT_MIN), the real-Chrome helper too (FORGE_MEASURE_WAIT_MIN).
 #      Every re-read applies the whole start rule, the SWAP one too; the 10 s between its two readings count as waiting.
 #
+# MATRIX START RULE (2026-12-14-1152, the driver, "[5] accept recommendation")   `--matrix-start-rule` (drain-matrix.sh passes it; nothing else does) adds a STRICTER gate for the matrix only, in front of everything above: the matrix start WAITS up to 15 minutes for the
+#      compressed memory to be at or under 4096 MB, looking every 30 s (FORGE_HEAVY_WAIT_POLL_MS, for tests) and printing ONE line a minute (`waiting for the matrix start: compressor 4.9 GB, matrix start limit 4 GB, 3 of 15 minutes`); still over when the 15 minutes are up,
+#      it REFUSES (exit 75, nothing started) with ONE sentence that names the level and says "free memory or retry". It moves NO limit: the stop limits (compressed 10240 MB, swap 4096 MB, tree cap) and the START limit of this script (6144 MB) are as above; the rule runs
+#      first, then the start rule above as before. After a memory STOP of the matrix (exit 76 from the guard, at the DEFAULT stop limits: none of FORGE_HEAVY_RSS_MB, FORGE_HEAVY_KILL_COMPRESSED_MB, FORGE_HEAVY_KILL_SWAP_MB moved) ONE identical retry is allowed after the same
+#      wait (the matrix's next start takes back its worktrees); a SECOND stop in a row is reported ("twice in a row ... report it to forge-core"), exit 76, and is not retried; a retry that cannot start (the wait runs out) exits 75. Tests: scripts/heavy-guard-matrix-start-1152.test.mjs.
+#      matrix start wait        15 min     FORGE_MATRIX_START_WAIT_MIN
+#      matrix start: compressed 4096 MB    FORGE_MATRIX_START_COMPRESSED_MB
+#
 # THE NUMBERS (defaults; the variable beside each one changes it; they live in scripts/heavy-mem-core.mjs DEFAULT_LIMITS, and scripts/heavy-guard.test.mjs fails if this header and that table disagree)
 #   tree cap                 6144 MB   FORGE_HEAVY_RSS_MB              (--rss-mb is a caller's default for ITS tree: the matrix 12288 via FORGE_MATRIX_RSS_MB, a mutation pass its memory budget; FORGE_HEAVY_RSS_MB, when set, wins)
 #   refuse: compressed       6144 MB   FORGE_HEAVY_COMPRESSED_MB       (2026-12-10-1134: was 8192; only the START limit moved, the stop limits below are what they were)
@@ -50,7 +58,7 @@
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
 
-WHAT=""; RSS=""; WAIT=""
+WHAT=""; RSS=""; WAIT=""; MATRIX_RULE=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --what) [ $# -ge 2 ] || { echo "heavy-guard: --what needs a label" >&2; exit 2; }; WHAT="$2"; shift 2 ;;
@@ -59,8 +67,9 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] || { echo "heavy-guard: --wait-minutes needs a number" >&2; exit 2; }
       case "$2" in ''|*[!0-9.]*|.|*.*.*) echo "heavy-guard: --wait-minutes needs a number (0 or more), got '$2'" >&2; exit 2 ;; esac
       WAIT="$2"; shift 2 ;;
+    --matrix-start-rule) MATRIX_RULE=1; shift ;;   # 2026-12-14-1152 A: the matrix start rule (see the header)
     --) shift; break ;;
-    -*) echo "heavy-guard: unknown option $1 (usage: heavy-guard.sh [--what label] [--rss-mb n] [--wait-minutes n] [--] <command...>)" >&2; exit 2 ;;
+    -*) echo "heavy-guard: unknown option $1 (usage: heavy-guard.sh [--what label] [--rss-mb n] [--wait-minutes n] [--matrix-start-rule] [--] <command...>)" >&2; exit 2 ;;
     *) break ;;
   esac
 done
@@ -78,7 +87,7 @@ case "${FORGE_HEAVY_GUARD:-auto}" in
   *) [ -z "${NODE_TEST_CONTEXT:-}" ] || guard_on=0 ;;
 esac
 if [ "$guard_on" = "1" ]; then
-  OPTS=(--what "$WHAT"); [ -z "$RSS" ] || OPTS+=(--rss-mb "$RSS"); [ -z "$WAIT" ] || OPTS+=(--wait-minutes "$WAIT")
+  OPTS=(--what "$WHAT"); [ -z "$RSS" ] || OPTS+=(--rss-mb "$RSS"); [ -z "$WAIT" ] || OPTS+=(--wait-minutes "$WAIT"); [ -z "$MATRIX_RULE" ] || OPTS+=(--matrix-start-rule)
   CMD=(node "$DIR/heavy-guard.mjs" "${OPTS[@]}" -- "$@")
 else
   CMD=("$@")
