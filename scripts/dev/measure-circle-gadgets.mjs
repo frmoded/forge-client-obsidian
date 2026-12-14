@@ -182,7 +182,8 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       await g.press('#count-s2'); await g.press('.pick[data-letter="3"]'); await g.press('.pick[data-letter="0"]');
       verdict[`${tag}_realFlowBuildsTheSignature`] = /^Exercise done: D major has 2 sharps: F♯, C♯\./.test(await text('#prompt')) && /1\/1/.test(await text('#board'));
     } else if (f === 'circle_exercise_signature_to_key') {
-      await g.press('#level-easy'); await seed(9, false); await g.press('#again');
+      // 2026-12-14-1154: move off the key on screen before seeding the one wanted (a new question never repeats the key shown: with E-flat as the random first question the seed was lost, 1 time in 12; the same repair as key to signature's, 1147 A.1)
+      await g.press('#level-easy'); await seed(5, false); await g.press('#again'); await seed(9, false); await g.press('#again');
       await g.press('.seg.major[data-sector="9"]'); await g.press('.seg.minor[data-sector="9"]');
       verdict[`${tag}_realFlowNamesKeyAndRelativeMinor`] = /^Exercise done\. This signature has 3 flats .*it is E♭ major, and its relative minor is Cm|its relative minor is C minor/.test(await text('#prompt')) && /1\/1/.test(await text('#board'));
     } else if (f === 'circle_exercise_outer_ring') {

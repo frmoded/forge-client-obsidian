@@ -21,6 +21,8 @@ test('1147 A.1: the circle-gadgets measure moves off the key on screen before it
   const s = src('measure-circle-gadgets.mjs');
   assert.match(s, /await seed\(5, false\); await g\.press\('#again'\); await seed\(2, false\); await g\.press\('#again'\);/);
   assert.match(s, /seededKeyIsTheOneOnScreen/);
+  // 2026-12-14-1154 (deliberate): signature to key's flow had the same flaw (seed E-flat while E-flat was the random first question 1 time in 12: "realFlowNamesKeyAndRelativeMinor" false once, in the 1154 run); it moves off the key on screen first too
+  assert.match(s, /await seed\(5, false\); await g\.press\('#again'\); await seed\(9, false\); await g\.press\('#again';?\);\n      await g\.press\('\.seg\.major\[data-sector="9"\]'\)/);
   assert.match(s, /FILLS_ITS_BLOCK = \['circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_exercise_augmented_ring', 'circle_history_timeline'\]/);   // 2026-12-14-1149 (deliberate): the augmented ring fills its block too
   assert.match(s, /offTheEdgesCentredAndFillsItsBlock/);
   assert.match(s, /_lookBox/);
