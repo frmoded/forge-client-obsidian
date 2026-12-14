@@ -5,7 +5,7 @@
 // image .svg; value = { title, line }). Pinned here: the pure core (the seed from an italic line, the identical gadget block, the two <text> lines of an .svg and the viewBox that grows to hold them, strip and apply are exact inverses, applying twice is
 // applying once); that the committed files carry exactly what the script writes (`apply-captions.mjs --check`); that the block is byte-identical in every captioned gadget but for its two texts; that its type is the loudness reference's; that no note keeps
 // the italic line a caption was seeded from; that every embed of one file carries ONE height; that the score figures of scales/ and intervals/ share one left offset; and that the two gadget generators reproduce the captioned files. How tall each captioned
-// gadget is, that the block is last in the body at the right size and that no row of an .svg is cropped is measured in real Chrome: scripts/dev/measure-captions.mjs.
+// gadget is, that the block is last in the body at the right size and that no row of an .svg is cropped was measured in real Chrome by scripts/dev/measure-captions.mjs (retired 2026-12-14-1150: the caption is drawn below the figure now, measure-figures-1132.mjs measures that).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';

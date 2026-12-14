@@ -6,8 +6,8 @@
 // Called at the end of `npm test` (posttest), at the end of the matrix, and by hand: node scripts/dev/reap-fixtures.mjs [--dry-run] [--quiet] [--min-age <seconds>] [--marker <regexp>]
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
-import { pathToFileURL } from 'node:url';
 import { killTree } from './proc-tree.mjs';
+import { isMain } from './is-main.mjs';
 
 /** The scratch directory of a mutation runner (`forge-mutate-<id>`, never the cache `forge-mutate-cache`), as a path component of a command line. */
 export const SCRATCH_MARKER = /\/forge-mutate-(?!cache\b)[A-Za-z0-9]{4,}\//;
@@ -52,7 +52,7 @@ export function reapFixtureOrphans({ dryRun = false, quiet = true, minAgeSec = 6
   return victims;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);
   const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
   const marker = opt('--marker') ? new RegExp(opt('--marker')) : SCRATCH_MARKER;

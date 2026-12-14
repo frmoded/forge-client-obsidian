@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { readCaptions, withCaption } from './apply-captions.mjs';
 import { darkTheme, generatedHeader, optional, playerBlocks, withDarkTheme, withGeneratedHeader } from './gadget-template-core.mjs';   // 2026-12-10-1141: the one generator core (blocks, header, player blocks, dark theme)
+import { isMain } from './is-main.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const CIRCLE = path.join(ROOT, 'scripts/dev/templates/circle'), T = path.join(ROOT, 'scripts/dev/templates/progressions');
@@ -64,7 +65,7 @@ export function buildProgressionGadget(vaultRoot, file = PROGRESSION_FILE, cfgOv
   if (/@@\w+@@/.test(out)) throw new Error(`${file}: a placeholder is left`);
   return withGeneratedHeader(out, SCRIPT, TEMPLATE);
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);
   const take = (name) => { const out = []; for (let i = 0; i < args.length; i++) if (args[i] === name) { out.push(args[i + 1]); args.splice(i, 2); i--; } return out; };
   const expand = (p) => p.replace(/^~(?=$|\/)/, os.homedir());

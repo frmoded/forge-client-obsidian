@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { isMain } from './is-main.mjs';
 
 export function rewriteHeights(text, heights) {
   const lines = text.split('\n'); const changes = [];
@@ -16,7 +17,7 @@ export function rewriteHeights(text, heights) {
   }
   return { text: lines.join('\n'), changes };
 }
-if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url).pathname)) {
+if (isMain(import.meta.url)) {
   const args = process.argv.slice(2); const arg = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
   const vault = arg('--vault', '~/projects/music-theory').replace(/^~(?=$|\/)/, os.homedir());
   const heights = JSON.parse(fs.readFileSync(arg('--heights').replace(/^~(?=$|\/)/, os.homedir()), 'utf8')); const dry = args.includes('--dry');

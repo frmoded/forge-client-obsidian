@@ -7,8 +7,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { applyCaption } from './caption-core.mjs';
+import { isMain } from './is-main.mjs';
 
 export const CAPTIONS_FILE = 'captions.json';
 export function readCaptions(root) {
@@ -32,7 +32,7 @@ export function applyCaptionsTo(root, { check = false } = {}) {
   return { changed, missing, total: Object.keys(captions).length };
 }
 
-if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) {
+if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);
   const take = (name) => { const out = []; for (let i = 0; i < args.length; i++) if (args[i] === name) { out.push(args[i + 1]); args.splice(i, 2); i--; } return out; };
   const expand = (p) => p.replace(/^~(?=$|\/)/, os.homedir());

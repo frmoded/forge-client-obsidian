@@ -37,6 +37,16 @@ export function frameSize(box: FrameBox, columnW: number): { heightPx: number; w
   return { heightPx, widthPx };
 }
 
+/** 2026-12-14-1150 A: a wrapper pinned at `pinnedPx` is STALE once the column has grown past it by more than the fill slack: the frame inside it cannot see the wider column, so it never measures again at the wider width (a box measured while the column was narrow pinned it narrow for good). Null (no pin) is never stale. */
+export function pinIsStale(pinnedPx: number | null, columnW: number): boolean {
+  return pinnedPx !== null && columnW > pinnedPx + FILL_SLACK;
+}
+
+/** 2026-12-14-1150 A: a box says what the page draws at the frame width it was measured at (`vw`). It may decide the WIDTH of the wrapper only while the frame still has that width (within 2 px of rounding): a box that arrives after the frame was resized is stale (a fresh one follows, the page posts again on every resize) and sets the height only. A frame with no width (detached, not laid out: 0) is not judged. */
+export function boxIsCurrent(box: FrameBox, frameW: number): boolean {
+  return !(frameW > 0) || Math.abs(box.vw - frameW) <= 2;
+}
+
 /** The script text (an IIFE) that posts the box. Idempotent in a page (a second copy does nothing). */
 export function frameMeasureScript(): string {
   return `(function () {

@@ -10,8 +10,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { isMain } from './is-main.mjs';
 
 const ITALIC = /^(?:\*(?!\*)([\s\S]*?[^*\s]|[^*\s])\*(?!\*)|_(?!_)([\s\S]*?[^_\s]|[^_\s])_(?!_))$/;
 /** Is this paragraph (its lines, in order) one italic run from first to last character? */
@@ -80,7 +80,7 @@ export function stripVault(vault, { write = false } = {}) {
   return files;
 }
 
-if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) {
+if (isMain(import.meta.url)) {
   const args = process.argv.slice(2); const i = args.indexOf('--vault');
   const vault = (i >= 0 ? args[i + 1] : '~/projects/music-theory').replace(/^~(?=$|\/)/, os.homedir());
   const write = args.includes('--write');

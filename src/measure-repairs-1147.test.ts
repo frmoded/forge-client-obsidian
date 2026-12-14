@@ -26,10 +26,6 @@ test('1147 A.1: the circle-gadgets measure moves off the key on screen before it
   assert.match(s, /_lookBox/);
 });
 
-test('1147 A.1: the captions measure says false for a figure with no caption rows, it does not crash on it', () => {
-  assert.match(src('measure-captions.mjs'), /_typeSizes`\] = r\.rows\.length > 0 && /);
-});
-
 test('1147 A.4: the ring-captions measure has a fixed seed (default 1147, `--seed random` to vary) and the recorded worst-state embed heights as verdicts', () => {
   const s = src('measure-ring-captions-1129.mjs');
   assert.match(s, /--seed/);
@@ -47,3 +43,4 @@ test('1147 A.4 (CCQA note): the figures measure judges every ring exercise embed
   assert.match(s, /embed-heights-1147\.json/);
   assert.match(s, /--heights-only/);
 });
+// 2026-12-14-1150 D: the test 'the captions measure says false for a figure with no caption rows' was removed with scripts/dev/measure-captions.mjs (retired; measure-figures-1132.mjs is its successor).

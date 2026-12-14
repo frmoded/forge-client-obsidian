@@ -12,6 +12,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { isMain } from "./dev/is-main.mjs";
 
 export function findObsidianBundle(home = os.homedir()) {
   const dir = path.join(home, "Library", "Application Support", "obsidian");     // macOS; other platforms: pass OBSIDIAN_ASAR
@@ -35,7 +36,7 @@ export function inspectBundle(buf) {
   };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   const bundle = findObsidianBundle();
   if (!bundle) { console.error("verify-obsidian-embed-classes: no obsidian-<version>.asar found (set OBSIDIAN_ASAR)"); process.exit(2); }
   const facts = { bundle: path.basename(bundle), ...inspectBundle(fs.readFileSync(bundle)) };

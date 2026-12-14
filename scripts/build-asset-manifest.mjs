@@ -31,6 +31,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { editionConfig } from "./editions.mjs";
 import { fileURLToPath } from "node:url";
+import { isMain } from "./dev/is-main.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -136,4 +137,4 @@ function main() {
   );
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (isMain(import.meta.url)) main();

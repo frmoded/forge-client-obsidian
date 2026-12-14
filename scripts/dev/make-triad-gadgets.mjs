@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { readCaptions, withCaption } from './apply-captions.mjs';
 import { playerBlocks, withGeneratedHeader } from './gadget-template-core.mjs';   // 2026-12-10-1141: the one generator core (player blocks, header)
+import { isMain } from './is-main.mjs';
 
 const args = process.argv.slice(2);
 const take = (name) => { const out = []; for (let i = 0; i < args.length; i++) if (args[i] === name) { out.push(args[i + 1]); args.splice(i, 2); i--; } return out; };
@@ -42,7 +43,7 @@ export function buildTriadGadget(vaultRoot, f) {
   const captions = readCaptions(vaultRoot); if (!captions[f.file]) throw new Error(`captions.json has no entry for ${f.file}`);
   return withGeneratedHeader(withCaption(vaultRoot, f.file, filled, captions), TRIAD_SCRIPT, `scripts/dev/templates/triads/${f.template}`);   // 1141: the header line after the doctype
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+if (isMain(import.meta.url)) {
   for (const f of TRIAD_FILES) {
     const text = buildTriadGadget(vault, f);
     for (const root of [vault, ...also]) { const out = path.join(root, f.file); fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, text); console.log(`wrote ${out}`); }

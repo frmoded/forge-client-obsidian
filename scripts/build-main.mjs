@@ -30,6 +30,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { EDITIONS, resolveEdition } from "./editions.mjs";
+import { isMain } from "./dev/is-main.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Re-exported: scripts/build-main.test.mjs (Phase 1) imports these from here.
@@ -122,7 +123,7 @@ export async function buildMain({ edition, outfile = path.join(ROOT, "main.js"),
   return { edition: ed, outfile };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   buildMain().then(
     ({ edition }) => console.log(`[build-main] edition=${edition}`),
     (e) => { console.error(String(e?.message ?? e)); process.exit(1); },

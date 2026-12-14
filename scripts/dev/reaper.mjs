@@ -12,6 +12,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { killTree } from './proc-tree.mjs';
+import { isMain } from './is-main.mjs';
 
 const NOOP = { add() {}, remove() {}, addPath() {}, removePath() {}, stop() {} };
 
@@ -54,7 +55,7 @@ export function reapState() {
   };
 }
 
-if (process.argv[2] === '--sidecar' && process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[2] === '--sidecar' && isMain(import.meta.url)) {
   const state = reapState();
   let buf = '';
   process.stdin.setEncoding('utf8');

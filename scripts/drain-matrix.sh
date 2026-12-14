@@ -170,6 +170,21 @@ if [ "${FORGE_CAFFEINATE:-}" != "off" ] && command -v caffeinate >/dev/null 2>&1
 stale=0; for r in "${REPOS[@]}"; do [ -e "$PROJECTS/$r/.git" ] && stale=$(( stale + $(matrix_worktrees "$r" | grep -c . || true) )); done
 [ "$stale" -gt 0 ] && red "WARN: $stale worktree(s) of an earlier matrix are still registered (a killed run): bash scripts/drain-matrix.sh --cleanup-worktrees"
 for r in "${REPOS[@]}"; do [ -d "$PROJECTS/$r/.git" ] || die "repo $PROJECTS/$r is missing"; done
+# 2026-12-14-1150 C (the first 1148 matrix went red at bundle-lag after minutes of building): when the music-theory entry under PROJECTS is a DETACHED clone (the pin directory ~/.forge-mem-evidence/1132-pin/projects holds one, origin = the live vault repo),
+# its HEAD must be the HEAD of the repo it was cloned from, else the vault under test is older than the bundle the client commits. Refuse now, with the fix as a command; never move the clone and never replace it by a symlink. A checkout on a branch (the normal
+# PROJECTS), a clone with no origin and a clone whose origin is not a local repository (no network is asked) are not judged.
+pin_check() {
+  local clone="$PROJECTS/music-theory" origin have want
+  git -C "$clone" symbolic-ref -q HEAD >/dev/null 2>&1 && return 0
+  origin=$(git -C "$clone" remote get-url origin 2>/dev/null) || return 0
+  origin="${origin#file://}"
+  [ -d "$origin" ] && git -C "$origin" rev-parse --git-dir >/dev/null 2>&1 || return 0
+  want=$(git -C "$origin" rev-parse HEAD 2>/dev/null) || return 0
+  have=$(git -C "$clone" rev-parse HEAD 2>/dev/null) || return 0
+  [ "$have" = "$want" ] && return 0
+  die "music-theory under PROJECTS is a detached clone at ${have:0:8} but the vault repo it was cloned from ($origin) is at ${want:0:8}, so the bundle would be ahead of the vault under test (bundle-lag): move the clone first with git -C $clone fetch origin && git -C $clone checkout --detach ${want:0:8}"
+}
+pin_check
 CLIENT="$PROJECTS/forge-client-obsidian"
 [ -d "$PROJECTS/forge/.venv" ] || die "$PROJECTS/forge/.venv is missing (the engine's Python env)"
 WHEELS="$CLIENT/assets/wheels"

@@ -11,7 +11,7 @@
 // usage: node scripts/dev/lean-leg-files.mjs [--root <dir>] [--files | --report | --json]      (--files: the lean leg's files, one per line: what the matrix passes to `node --test`)
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isMain } from './is-main.mjs';
 
 /** Modules whose content differs between the two editions' worktrees (by path). */
 export const SEAM_PATHS = [/(^|\/)music-edition-selected\.ts$/, /(^|\/)edition-selected(\.music)?\.ts$/, /\.generated\.ts$/];
@@ -88,7 +88,7 @@ export function scanEditionSensitivity({ root, testDirs = [['src', '.test.ts'], 
   return { sensitive: results.filter((r) => r.sensitive), independent: results.filter((r) => !r.sensitive), all: results };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);
   const rootIdx = args.indexOf('--root');
   const root = rootIdx >= 0 ? path.resolve(args[rootIdx + 1]) : path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');

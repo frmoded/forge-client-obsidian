@@ -12,9 +12,9 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { startReaper } from "./dev/reaper.mjs";
 import { readGitStamp } from "./inline-plugin-version.mjs";
+import { isMain } from "./dev/is-main.mjs";
 
 const SCRATCH_PREFIX = "forge-install-";
 export const DEFAULT_REF = "origin/main";
@@ -70,7 +70,7 @@ export function removeScratch(dir) {
 
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const [cmd, ...rest] = process.argv.slice(2);
   const arg = (name) => { const i = rest.indexOf(name); return i >= 0 ? rest[i + 1] : undefined; };
   if (cmd === "prepare") {

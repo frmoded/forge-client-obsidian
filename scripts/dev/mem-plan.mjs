@@ -8,6 +8,7 @@
 // matrix test file is assumed to need; FORGE_TEST_HEAP_MB (default 1024) is the mutation runner's per-test-process heap cap.
 import os from 'node:os';
 import { compressorHeavy, compressorSentence, machineStrain, matrixFileConcurrency, memBudgetMb, readMachine, readingsLine, readSystemMemory, testHeapMb, testRssCapMb, thrashingSentence } from './mem-core.mjs';
+import { isMain } from './is-main.mjs';
 
 export const DEFAULT_MATRIX_FILE_MB = 600;
 export const matrixFileMb = (env = process.env) => Number(env.FORGE_MATRIX_FILE_MB) || DEFAULT_MATRIX_FILE_MB;
@@ -21,7 +22,7 @@ export function plan(env = process.env, totalBytes = os.totalmem(), cores = os.c
   return { budgetMb, heapMb, fileMb, legs, cores, matrixFiles: matrixFileConcOverride(env) ?? Math.min(MATRIX_FILES_DEFAULT_MAX, matrixFileConcurrency({ budgetMb, heapMb: fileMb, legs, cores })), matrixFilesFrom: matrixFileConcOverride(env) === null ? 'the memory budget' : 'FORGE_MATRIX_FILE_CONC', rssCapMb: testRssCapMb(env), mutateChildren: Math.max(1, Math.floor(budgetMb / Math.max(heapMb, testRssCapMb(env)))) };
 }
 
-if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file:').href) {
+if (isMain(import.meta.url)) {
   const [cmd, ...rest] = process.argv.slice(2);
   if (cmd === 'strain') {          // 2026-11-05-1176: the matrix's first lines: the readings, and (only then) the sentence that says the legs will not run at once. Always exit 0: the machine's state is never a reason to fail.
     const m = readMachine(process.env);

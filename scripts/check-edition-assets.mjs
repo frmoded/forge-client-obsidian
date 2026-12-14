@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { editionConfig } from "./editions.mjs";
 import { loadPins, matchesPin } from "./fetch-music-wheels.mjs";
+import { isMain } from "./dev/is-main.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -31,7 +32,7 @@ export function checkEditionAssets(assetsRoot, cfg, pins = loadPins().wheels) {
   return problems;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const cfg = editionConfig();
   const problems = checkEditionAssets(path.join(ROOT, "assets"), cfg);
   if (problems.length) {

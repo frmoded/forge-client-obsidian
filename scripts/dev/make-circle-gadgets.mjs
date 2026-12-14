@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { readCaptions, withCaption } from './apply-captions.mjs';
 import { darkTheme, optional, playerBlocks, withDarkTheme, withGeneratedHeader } from './gadget-template-core.mjs';   // 2026-12-10-1140: the one block helper (whole-line `<!-- name BEGIN/END -->` blocks); 2026-12-10-1141: the one generator core
+import { isMain } from './is-main.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const T = path.join(ROOT, 'scripts/dev/templates/circle');
@@ -82,7 +83,7 @@ export function buildCircleGadget(vaultRoot, f) {
   if (/@@\w+@@/.test(out)) throw new Error(`${f.file}: a placeholder is left`);
   return withGeneratedHeader(out, CIRCLE_SCRIPT, `scripts/dev/templates/circle/${f.template}`);
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {   // 2026-12-10-1141: importing this file writes nothing; running it writes the files
+if (isMain(import.meta.url)) {   // 2026-12-10-1141: importing this file writes nothing; running it writes the files
   const args = process.argv.slice(2);
   const take = (name) => { const out = []; for (let i = 0; i < args.length; i++) if (args[i] === name) { out.push(args[i + 1]); args.splice(i, 2); i--; } return out; };
   const expand = (p) => p.replace(/^~(?=$|\/)/, os.homedir());

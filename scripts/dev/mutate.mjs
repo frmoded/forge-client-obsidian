@@ -26,6 +26,7 @@ import {
   capKilledFiles, firstFailure, parseChangedLines, isMutableSource, generateMutants, sample, parseHandList, resolveHand, applyMutant, capLoops, killedByLoopCap, killedByHeapCap, DEFAULT_MAX_LOOP, buildMap, selectTests, hashTexts, parseTapSummary,
   orderTests, preferFirst, classifyRun, summarize, formatReport, runPool, confirmRedAlone, noTestMessage, importsOnlyNamers, importsOnlyNote, unsupervisable, unsupervisableSentence,
 } from './mutate-core.mjs';
+import { isMain } from './is-main.mjs';
 
 const USAGE = `usage: node scripts/dev/mutate.mjs [--diff <git ref or range>] [--hand <mutants.json>]... [options]
   --root <dir>        the project (default: the current directory)
@@ -591,6 +592,6 @@ export async function main(argv) {
   } finally { cleanup(); sweepLeftovers(); }
 }
 
-if (import.meta.url === new URL(process.argv[1], 'file:').href || process.argv[1]?.endsWith('mutate.mjs')) {
+if (isMain(import.meta.url)) {
   main(process.argv.slice(2)).then((c) => process.exit(c), (e) => { console.error(e.stack ?? e); process.exit(2); });
 }

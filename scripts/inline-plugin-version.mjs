@@ -27,6 +27,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { isMain } from "./dev/is-main.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -87,4 +88,4 @@ fs.writeFileSync(stampPath, renderBuildStamp(stamp), "utf8");
 console.log(`[inline-plugin-version] wrote ${path.relative(ROOT, stampPath)} → ${stamp.sha}${stamp.dirty ? "+dirty" : ""} ${stamp.builtAt}`);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (isMain(import.meta.url)) main();

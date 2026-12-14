@@ -10,6 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { editionConfig } from "./editions.mjs";
+import { isMain } from "./dev/is-main.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -50,7 +51,7 @@ export function readRoot(root = ROOT) {
   };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const arg = (name) => { const i = process.argv.indexOf(name); return i >= 0 ? process.argv[i + 1] : undefined; };
   const edition = arg("--edition") ?? "music";
   const problems = installableProblems(readRoot(arg("--root") ?? ROOT), edition, { allowDirty: process.argv.includes("--allow-dirty") });
