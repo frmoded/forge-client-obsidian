@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
+import { stuckAtHint, firstOpenOk, resizeOk } from './embed-height-core.mjs';   // 2026-12-13-1147 A.4
 countVerdicts(() => verdicts); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -135,6 +136,33 @@ async function embedCase(label, file, declared, col, dark, third = null) {
 
 const CAPS = JSON.parse(fs.readFileSync(path.join(BUNDLE, 'captions.json'), 'utf8')); const UNCAPTIONED = [];
 const rows = [];
+// ---- 2026-12-13-1147 A.4 (CCQA note on f0b704a): a ring exercise embed at 700 px in Live Preview once stayed at the note's hint (506) instead of its content (398). Two cases the settled reading below cannot see, judged by embed-height-core:
+// (1) FIRST OPEN: the frame's height read every ~100 ms from the moment the embed is rendered (before the page has painted or measured) to 3 s: it must not stay at the hint when the content differs, and must end at the settled height;
+// (2) AFTER A RESIZE: one embed, the column 700 -> 360 -> 700 -> 500 -> 700: after each change the frame settles where a FRESH open at that column settled. All three exercises, light, columns 700, 500, 360.
+// The numbers are also written as `embedHeights` (hint, fresh settled frame height per column, the first readings) for the FEEDBACK: the heights the notes should declare.
+const embedHeights = {};
+{
+  const frameH = () => J("(function () { var f = document.querySelector('#col iframe'); return f ? f.getBoundingClientRect().height : null; })()");
+  const settleNow = async () => { let prev = await frameH(); for (let i = 0; i < 20; i++) { await sleep(300); const cur = await frameH(); if (cur !== null && prev !== null && Math.abs(cur - prev) <= 0.5) return cur; prev = cur; } return prev; };
+  await J('window.setTheme(false)'); await J('window.setMusic(true)');
+  for (const [file, hint] of EXERCISES) {
+    const name = path.basename(file, '.html'); embedHeights[name] = { hint, fresh: {}, first: {} };
+    for (const col of [700, 500, 360]) {
+      await J(`window.setColumn(${col})`);
+      await J(`window.renderEmbed(${JSON.stringify(file)}, ${hint}, null).then(function () { return 1; })`);
+      const t0 = Date.now(), series = [];
+      while (Date.now() - t0 < 3000) { const h = await frameH(); if (h !== null) series.push({ t: Date.now() - t0, h: Math.round(h * 10) / 10 }); await sleep(90); }
+      const settled = await settleNow(); embedHeights[name].fresh[col] = Math.round(settled * 10) / 10; embedHeights[name].first[col] = [series[0], series[Math.floor(series.length / 2)], series[series.length - 1]];
+      v(`firstOpen_${name}_${col}_followsItsContentNeverStuckAtTheHint`, firstOpenOk(series, hint, settled), { hint, settled, series: series.filter((_, i) => i % 6 === 0) });
+      v(`firstOpen_${name}_${col}_notStuckAtTheHint`, !stuckAtHint(series, hint, settled), { hint, settled });
+    }
+    await J('window.setColumn(700)'); await J(`window.renderEmbed(${JSON.stringify(file)}, ${hint}, null).then(function () { return 1; })`); await sleep(900); await settleNow();
+    for (const col of [360, 700, 500, 700]) { await J(`window.setColumn(${col})`); const trace = []; for (let i = 0; i < 30; i++) { await sleep(100); trace.push(await J("(function () { var f = document.querySelector('#col iframe'); var r = f && f.getBoundingClientRect(); return r ? [Math.round(r.width), Math.round(r.height)] : null; })()")); } const h = trace[trace.length - 1] && trace[trace.length - 1][1]; const ok = resizeOk(h, embedHeights[name].fresh[col]); const m = ok ? null : await J('window.measureEmbed()'); v(`afterResize_${name}_to${col}_settlesWhereAFreshOpenDoes`, ok, { col, afterResize: h, fresh: embedHeights[name].fresh[col], trace: trace.filter((_, i) => i % 3 === 0), frameStyleH: m?.frameStyleH, contentBottom: m?.inner?.B, scrollH: m?.inner?.sh, clientH: m?.inner?.ch, frameW: m?.frame?.w }); }
+  }
+  console.log('embed heights (hint -> fresh settled frame height per column, light):'); for (const [n, e] of Object.entries(embedHeights)) console.log(`  ${n}: hint ${e.hint} -> 700: ${e.fresh[700]}, 500: ${e.fresh[500]}, 360: ${e.fresh[360]}`);
+  fs.writeFileSync(path.join(OUT, 'embed-heights-1147.json'), JSON.stringify(embedHeights, null, 1));
+  if (process.argv.includes('--heights-only')) { const ns = Object.keys(verdicts); console.log(`${ns.length - bad} of ${ns.length} verdicts true (heights only)`); page.close(); process.exit(bad === 0 ? 0 : 1); }
+}
 for (const [file, declared] of EXERCISES) for (const dark of [false, true]) for (const col of [700, 600, 500, 400, 360, 328]) rows.push(await embedCase(path.basename(file, '.html'), file, declared, col, dark));
 if (SWEEP) for (const file of GADGETS) { if (EXERCISES.some(([f]) => f === file)) continue; for (const col of [700, 400, 328]) rows.push(await embedCase(path.basename(file, '.html'), file, 600, col, false)); }
 // the block's own caption line replaces the line

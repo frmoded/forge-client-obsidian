@@ -37,3 +37,13 @@ test('1147 A.4: the ring-captions measure has a fixed seed (default 1147, `--see
   assert.match(s, /RECORDED_WORST = \{/);
   assert.match(s, /worstStateEmbedHeightIsTheRecorded/);
 });
+
+test('1147 A.4 (CCQA note): the figures measure judges every ring exercise embed at first open (before first paint) and after a resize, with the embed-height core, and writes the heights the notes should declare', () => {
+  const s = src('measure-figures-1132.mjs');
+  assert.match(s, /import \{ stuckAtHint, firstOpenOk, resizeOk \} from '\.\/embed-height-core\.mjs'/);
+  assert.match(s, /firstOpen_\$\{name\}_\$\{col\}_followsItsContentNeverStuckAtTheHint/);
+  assert.match(s, /afterResize_\$\{name\}_to\$\{col\}_settlesWhereAFreshOpenDoes/);
+  assert.match(s, /for \(const col of \[700, 500, 360\]\)/);
+  assert.match(s, /embed-heights-1147\.json/);
+  assert.match(s, /--heights-only/);
+});
