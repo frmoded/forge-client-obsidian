@@ -19,7 +19,7 @@ export const CIRCLE_FILES = [
   { file: 'circle_of_fifths.html', template: 'explorer.template.html', title: 'The circle of fifths' },
   { file: 'circle_of_fifths_with_diminished.html', template: 'explorer.template.html', title: 'The circle of fifths with the diminished chords', dim: true },   // 2026-12-10-1140: the explorer's template with its `dim` blocks kept
   { file: 'circle_exercise_key_to_signature.html', template: 'ex1.template.html', title: 'Exercise: key to signature' },
-  { file: 'circle_exercise_signature_to_key.html', template: 'ex2.template.html', title: 'Exercise: signature to key' },
+  { file: 'circle_exercise_signature_to_key.html', template: 'circle-exercise.template.html', ask: 'signature-to-key', frame: 'levels', title: 'Exercise: signature to key' }, // 2026-12-14-1154 (circle-family step 3): built from the one exercise template too (ex2.template.html is gone); the `levels` frame keeps the levels/score core and the staff, drops the ring pick, strip, bank and the twelve-sector render loop; its bytes are what they were, apart from the header line,
   { file: 'circle_exercise_neighbours.html', template: 'ex3.template.html', title: 'Exercise: neighbours on the circle' },
   { file: 'circle_exercise_outer_ring.html', template: 'circle-exercise.template.html', ask: 'outer-ring', title: 'Exercise: build the middle ring' },                 // 2026-11-23-1025: build the middle ring, build the inner ring, add the number of sharps or flats
   { file: 'circle_exercise_inner_ring.html', template: 'circle-exercise.template.html', ask: 'inner-ring', title: 'Exercise: build the inner ring' },   // 2026-12-11-1146: the two ring exercises are ONE template (circle-exercise.template.html) and a cfg: the `ask` names the folder of its own parts
