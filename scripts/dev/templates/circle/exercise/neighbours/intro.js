@@ -1,0 +1,2 @@
+  // 2026-11-19-0900 - the CIRCLE EXERCISE "neighbours": a major key is marked on the wheel; tap its two neighbours (one fifth down and one fifth up) and its opposite. Levels easy / medium / hard allow 5 / 3 / 1 wrong taps; "New exercise" gives another key.
+  // An exercise, never a test: when it ends the answer is said in words. It looks like the Scales exercises and shares their blocks, byte for byte (pinned by a test): the scale core; the circle core, the exercise core and the wheel are shared with the other circle gadgets. Memory only.
