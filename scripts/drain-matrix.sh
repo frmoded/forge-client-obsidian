@@ -182,7 +182,13 @@ pin_check() {
   want=$(git -C "$origin" rev-parse HEAD 2>/dev/null) || return 0
   have=$(git -C "$clone" rev-parse HEAD 2>/dev/null) || return 0
   [ "$have" = "$want" ] && return 0
-  die "music-theory under PROJECTS is a detached clone at ${have:0:8} but the vault repo it was cloned from ($origin) is at ${want:0:8}, so the bundle would be ahead of the vault under test (bundle-lag): move the clone first with git -C $clone fetch origin && git -C $clone checkout --detach ${want:0:8}"
+  # the wizard window (a drain that must not sync the wizard's commits yet): the vault repo is ahead of the commit the committed bundle carries ON PURPOSE; FORGE_PIN_EXPECT=<sha> says which commit that is, and the clone must be exactly there
+  if [ -n "${FORGE_PIN_EXPECT:-}" ]; then
+    local expect; expect=$(git -C "$clone" rev-parse --verify -q "${FORGE_PIN_EXPECT}^{commit}" 2>/dev/null) || die "FORGE_PIN_EXPECT=$FORGE_PIN_EXPECT is not a commit of the music-theory clone under PROJECTS ($clone), which is at ${have:0:8} while the vault repo ($origin) is at ${want:0:8}: fetch it there first with git -C $clone fetch origin"
+    [ "$have" = "$expect" ] && { echo "pin: music-theory is the detached clone at ${have:0:8}, as FORGE_PIN_EXPECT says (the vault repo is at ${want:0:8})"; return 0; }
+    die "music-theory under PROJECTS is a detached clone at ${have:0:8} but FORGE_PIN_EXPECT says ${expect:0:8} (the vault repo is at ${want:0:8}): move the clone with git -C $clone checkout --detach ${expect:0:8}"
+  fi
+  die "music-theory under PROJECTS is a detached clone at ${have:0:8} but the vault repo it was cloned from ($origin) is at ${want:0:8}, so the bundle would be ahead of the vault under test (bundle-lag): move the clone first with git -C $clone fetch origin && git -C $clone checkout --detach ${want:0:8}, or, when the vault repo has commits the committed bundle deliberately does not carry yet (the wizard's unsynced batch), say which commit it carries with FORGE_PIN_EXPECT=<sha>"
 }
 pin_check
 CLIENT="$PROJECTS/forge-client-obsidian"
