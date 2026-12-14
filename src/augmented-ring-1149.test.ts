@@ -79,14 +79,15 @@ const wheelSha = (f: string, stripAug: boolean): { sha: string; viewBox: string;
   const aug = w.querySelectorAll('.seg.aug').length; if (stripAug) w.querySelectorAll('.seg.aug').forEach((g: any) => g.remove());
   return { sha: sha16(w.innerHTML), viewBox: w.getAttribute('viewBox'), aug };
 };
-test('1149 B: outerRing "off" (the default: the explorer, the counts page and the two other wheel exercises) draws exactly what it drew before: same viewBox, same markup, no augmented seat', () => {
-  for (const f of [EXPLORER, EX2, EX3, COUNTS]) {
+test('1149 B: outerRing "off" (the default: the explorer and the two other wheel exercises) draws exactly what it drew before: same viewBox, same markup, no augmented seat', () => {
+  // 2026-12-14-1154 (deliberate): the counts page left this list: it draws the grey outer ring now (the driver's R3), like the middle-ring and inner-ring exercises; its wheel without that ring is still the pre-1149 wheel (below).
+  for (const f of [EXPLORER, EX2, EX3]) {
     const r = wheelSha(f, false); assert.equal(r.viewBox, '0 0 300 300', f); assert.equal(r.aug, 0, f); assert.equal(r.sha, OFF_WHEEL[f], `${f}: the wheel's markup is the pre-1149 markup, byte for byte`);
     const p = open(f); assert.equal(p.doc.getElementById('wheel').parentNode.getAttribute('style'), null, `${f}: the wheel's box is not restyled`);
   }
 });
-test('1149 B: outerRing "grey" (the middle-ring and inner-ring exercises): the same wheel plus twelve pale seats outside it; no label, not tappable, not in the tab order, aria-hidden, no title, no aria-label', () => {
-  for (const f of [MIDDLE, INNER]) {
+test('1149 B: outerRing "grey" (the middle-ring and inner-ring exercises, and from 1154 the counts page): the same wheel plus twelve pale seats outside it; no label, not tappable, not in the tab order, aria-hidden, no title, no aria-label', () => {
+  for (const f of [MIDDLE, INNER, COUNTS]) {
     const p = open(f); const w = p.doc.getElementById('wheel');
     assert.equal(w.getAttribute('viewBox'), '-24 -24 348 348', `${f}: the box grows by the ring`);
     const seats = [...w.querySelectorAll('.seg.aug')]; assert.equal(seats.length, 12, f);

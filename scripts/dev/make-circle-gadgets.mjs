@@ -24,12 +24,27 @@ export const CIRCLE_FILES = [
   { file: 'circle_exercise_outer_ring.html', template: 'circle-exercise.template.html', ask: 'outer-ring', title: 'Exercise: build the middle ring' },                 // 2026-11-23-1025: build the middle ring, build the inner ring, add the number of sharps or flats
   { file: 'circle_exercise_inner_ring.html', template: 'circle-exercise.template.html', ask: 'inner-ring', title: 'Exercise: build the inner ring' },   // 2026-12-11-1146: the two ring exercises are ONE template (circle-exercise.template.html) and a cfg: the `ask` names the folder of its own parts
   { file: 'circle_exercise_augmented_ring.html', template: 'circle-exercise.template.html', ask: 'augmented-ring', title: 'Exercise: build the outer ring' },   // 2026-12-14-1149: the augmented ring: four seats clockwise = 4 half steps, so every third note of the twelve is one augmented chord
-  { file: 'circle_exercise_signature_counts.html', template: 'ex6.template.html', title: 'Exercise: add the sharps and flats' },
+  { file: 'circle_exercise_signature_counts.html', template: 'circle-exercise.template.html', ask: 'signature-counts', frame: 'counts', title: 'Exercise: add the sharps and flats' },   // 2026-12-14-1154 (circle-family step 3): the counts exercise is built from the one exercise template too (ex6.template.html is gone); the `counts` frame keeps the ring pick and the staff; it draws the grey outer ring now (the driver's R3: cfg.js of its ask)
   { file: 'circle_exercise_hear_distance.html', template: 'ex7.template.html', title: 'Exercise: hear the distance' },                  // 2026-11-25-1041: pick two keys and hear how far apart they sound, then which of two pairs is closer
   { file: 'circle_history_timeline.html', template: 'timeline.template.html', title: 'Timeline: the circle of fifths through history' },     // 2026-11-30-1077
 ];
 /** 2026-12-11-1146 (circle-family step 2): the places of circle-exercise.template.html where an exercise's own text goes: the slot (the template's `@@ASK_<NAME>@@` line) and the file of that text in exercise/<ask>/. An empty file leaves the slot's line out. */
-export const EXERCISE_SLOTS = { CSS: 'css.css', MARKUP: 'markup.html', INTRO: 'intro.js', CORE: 'core.js', EXPORTS_A: 'exports-a.js', EXPORTS_B: 'exports-b.js', EXPORTS_C: 'exports-c.js', WHEEL: 'wheel.js', CLOCK: 'clock.js', TILE: 'tile.js', APPLY: 'apply.js', RHEAD: 'render-head.js', RLOOP: 'render-loop.js', RBANK: 'render-bank.js', START: 'start.js', CFG: 'cfg.js' };
+export const EXERCISE_SLOTS = { CSS: 'css.css', MARKUP: 'markup.html', INTRO: 'intro.js', CORE: 'core.js', EXPORTS_A: 'exports-a.js', EXPORTS_B: 'exports-b.js', EXPORTS_C: 'exports-c.js', WHEEL: 'wheel.js', CLOCK: 'clock.js', TILE: 'tile.js', APPLY: 'apply.js', RHEAD: 'render-head.js', RLOOP: 'render-loop.js', RBANK: 'render-bank.js', START: 'start.js', CFG: 'cfg.js', PAGE: 'page.js' };   // 2026-12-14-1154: PAGE, the page's own variables right after "the page" comment (an empty file for the ring exercises, whose `state` the template owns)
+/**
+ * 2026-12-14-1154 (circle-family step 3): the template's optional parts, as whole-line `<!-- name BEGIN/END -->` blocks, and which of them each FRAME keeps. A record names its frame (`frame`, default `ring`).
+ *   ring    the note strip + bank + the ring pick: the three ring exercises (build the middle ring, the inner ring, the augmented ring)
+ *   counts  the ring pick and the staff, no strip or bank: the signature counts exercise
+ *   levels  levels, score and the staff, no ring pick: signature to key
+ *   plain   levels and score, no staff: neighbours
+ * Blocks: ring (the ring css, core, pick, page and its export line) · bank (the note strip, the bank, their css, view and export line) · say (the hidden prompt and the feedback line) · rng (the random source) · state (the `state` variable the ring
+ * exercises share) · dom (`NS`, `$`, `el`, when no scale view brings them) · staff (the scale view and the staff) · excore (the levels / score core of the older exercises) · loop (the twelve-sector loop of render; the others write their own).
+ */
+export const EXERCISE_FRAMES = {
+  ring:    { ring: true,  bank: true,  say: true,  rng: true,  state: true,  dom: true,  staff: false, excore: false, loop: true },
+  counts:  { ring: true,  bank: false, say: true,  rng: false, state: false, dom: false, staff: true,  excore: false, loop: true },
+  levels:  { ring: false, bank: false, say: false, rng: true,  state: false, dom: false, staff: true,  excore: true,  loop: false },
+  plain:   { ring: false, bank: false, say: false, rng: true,  state: false, dom: true,  staff: false, excore: true,  loop: false },
+};
 /** The template text of a gadget: its template file, and for a record with an `ask` every slot filled from that ask's own files (the question core is a partial: the rules of the two exercises really differ; the page frame is written once). */
 export function templateOf(f) {
   let t = rd(f.template);
@@ -70,7 +85,15 @@ const fill = (t, f, p) => t                                                     
   .replace('@@CIRCLE_DIM_CORE@@', () => rd('circle-dim-core.js'))                                              // 2026-12-10-1140: the diminished ring, in the variant only
   .replace('@@CIRCLE_DIM_VIEW@@', () => rd('circle-dim-view.js'));
 // 2026-12-10-1140: a template's `dim` blocks are kept for a record with `dim: true` and dropped whole (marker lines and all) for every other, so the explorer is byte for byte what it was.
-const blocks = (t, f) => (t.includes('<!-- dim BEGIN -->') ? optional(t, 'dim', f.dim === true) : t);
+const blocks = (t, f) => {
+  let out = t.includes('<!-- dim BEGIN -->') ? optional(t, 'dim', f.dim === true) : t;
+  if (f.ask) {   // 2026-12-14-1154: the exercise template's parts the record's frame keeps (the others are dropped whole, marker lines and all)
+    const frame = EXERCISE_FRAMES[f.frame ?? 'ring'];
+    if (!frame) throw new Error(`${f.file}: unknown frame ${f.frame}`);
+    for (const [name, keep] of Object.entries(frame)) out = optional(out, name, keep);
+  }
+  return out;
+};
 // 2026-11-30-1078: the dark theme is the last style of every page, after the caption's own (which the caption step puts into the body): it goes in just before </body>.
 // A line of dark.css marked /*ring*/ is only for the pages with ring.css (their keyboard place is blue, not red); /*strip*/ only for the pages with the note strip. 1140: /*dim*/ only for the page whose template, with its blocks applied, keeps the diminished ring (one dark block per file, widget-theme-1081).
 const PART_OF = { '/*ring*/': '@@RING_CSS@@', '/*strip*/': '@@STRIP_CSS@@', '/*neck*/': '@@NECK_VIEW@@', '/*dim*/': '@@CIRCLE_DIM_VIEW@@' };

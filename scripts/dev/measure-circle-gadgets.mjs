@@ -427,9 +427,9 @@ if (!only || only.split(',').some((o) => 'circle_history_timeline'.includes(o)))
     g.page.close();
   }
 }
-// ---- 2026-12-14-1149: the OUTER (augmented) ring. The two ring exercises draw it grey and the new exercise builds it. In real Chrome: the wheel keeps its own size (its box takes the grown drawing, so a seat stays as thick as before: 44 px for the middle ring at 360), the grey seats are a picture
+// ---- 2026-12-14-1149: the OUTER (augmented) ring. The two ring exercises draw it grey and the new exercise builds it. 2026-12-14-1154: the counts page draws it grey too (the driver's R3), so it is in the list below. In real Chrome: the wheel keeps its own size (its box takes the grown drawing, so a seat stays as thick as before: 44 px for the middle ring at 360), the grey seats are a picture
 // (the browser itself says: no pointer, aria-hidden), the first paint and the state after a resize have the height a fresh page has, and the new exercise is walked through all four chords with REAL clicks.
-const AUG_FILES = ['circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_exercise_augmented_ring'].filter((x) => !only || only.split(',').some((o) => x.includes(o)));
+const AUG_FILES = ['circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_exercise_signature_counts', 'circle_exercise_augmented_ring'].filter((x) => !only || only.split(',').some((o) => x.includes(o)));
 for (const f of AUG_FILES) for (const width of [800, 700, 360]) {
   const g = await mount(DIR + f + '.html', width); const tag = `${f}${width}_outerRing1149`;
   const geo = () => g.probe(`(function () { var s = document.getElementById('wheel'), r = s.getBoundingClientRect(), vb = s.viewBox.baseVal, w = document.querySelector('.wrap').getBoundingClientRect(), W = document.documentElement.clientWidth, k = r.width / vb.width, bodyH = Math.ceil(document.body.getBoundingClientRect().height);

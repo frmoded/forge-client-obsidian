@@ -1,0 +1,5 @@
+  #counts { gap: 4px; }
+  #counts button { padding: 4px 0; min-width: 31px; text-align: center; }
+  .seg.found { cursor: pointer; }                                                                   /* 2026-11-30-1066: a counted key can be tapped: its scale comes back */
+  @media (max-width: 459px) { #staff { max-width: 360px; } }                                          /* 2026-11-30-1066: between 360 and 460 px the staff stops growing, so the page stays inside its 676 */
+  #counts { margin-top: 0; }                                                                          /* 2026-12-09-1129: the row of counts is the first thing on the page now (the hidden instruction is out of the flow): a margin on it would collapse through the body and add a scroll */

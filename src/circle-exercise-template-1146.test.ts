@@ -19,7 +19,8 @@ const DIR = 'circle_of_fifths/resources/html/';
 const sha = (s: string): string => crypto.createHash('sha256').update(s).digest('hex');
 const read = (f: string): string => fs.readFileSync(path.join(BUNDLE, f), 'utf8');
 type Rec = { file: string; template: string; ask?: string; title: string; dim?: boolean };
-const RINGS = (CIRCLE_FILES as Rec[]).filter((f) => f.ask);
+// 2026-12-14-1154 (deliberate): the template builds more than the ring-frame exercises now (the counts page, then the two level exercises); these tests are about the ring frame (no `frame` key = the `ring` frame); src/circle-exercise-template-1154.test.ts covers the others.
+const RINGS = (CIRCLE_FILES as Rec[]).filter((f) => f.ask && !(f as { frame?: string }).frame);
 // SHA-256 of the files BEFORE this step (music-theory 0.11.181, 78308f4): the two ring files with their old header (ex4 / ex5 template named), and every other gadget of the family.
 const BEFORE_RING: Record<string, { sha: string; oldTemplate: string }> = {
   [DIR + 'circle_exercise_outer_ring.html']: { sha: '8f72ca3faee1cec326cb2fb1a020448964349d470813c12ef5864148711b87ec', oldTemplate: 'ex4.template.html' },
@@ -72,12 +73,17 @@ test('1146.5: the template owns the page frame: no long line of it is written ag
   const tplLines = fs.readFileSync(path.join(T, 'circle-exercise.template.html'), 'utf8').split('\n');
   const long = new Set(tplLines.filter((l) => l.trim().length >= 25 && !l.startsWith('@@')));
   const own: Record<string, string[]> = {};
-  for (const f of RINGS) own[f.ask!] = Object.values(EXERCISE_SLOTS).flatMap((n) => fs.readFileSync(path.join(T, 'exercise', f.ask!, n), 'utf8').split('\n').filter(Boolean));
+  // 2026-12-14-1154 (deliberate): every exercise built from the template, not only the ring frame's (the long-line check and the size bound below cover all of them)
+  for (const f of (CIRCLE_FILES as Rec[]).filter((r) => r.ask)) own[f.ask!] = Object.values(EXERCISE_SLOTS).flatMap((n) => fs.readFileSync(path.join(T, 'exercise', f.ask!, n), 'utf8').split('\n').filter(Boolean));
   for (const [ask, lines] of Object.entries(own)) for (const l of lines) assert.ok(!long.has(l), `${ask}: the template already has: ${l.slice(0, 80)}`);
-  // 2026-12-14-1149 (deliberate): the size bound is the two exercises 1146 moved; the augmented ring (1149) is new and not part of that comparison
-  const total = tplLines.filter(Boolean).length + Object.entries(own).filter(([ask]) => ask !== 'augmented-ring').reduce((n, [, a]) => n + a.length, 0);
-  console.log(`1146 sizes: template ${tplLines.filter(Boolean).length} lines; outer-ring files ${own['outer-ring'].length}; inner-ring files ${own['inner-ring'].length}; together ${total} (the old ex4 + ex5 templates: 256)`);
-  assert.ok(total < 256 - 20, 'the shared frame is written once: at least 20 lines fewer than the two old templates');
+  // 2026-12-14-1149 (deliberate): the augmented ring (1149) is new and not part of the size comparison.
+  // 2026-12-14-1154 (deliberate): the bound is every exercise the template has REPLACED a template of: the old line counts of ex4 and ex5 (1146), ex6, ex2 and ex3 (1154, as each moved).
+  const OLD_LINES: Record<string, number> = { 'outer-ring': 132, 'inner-ring': 124, 'signature-counts': 162, 'signature-to-key': 109, 'neighbours': 108 };
+  const moved = Object.keys(own).filter((ask) => ask in OLD_LINES);
+  const old = moved.reduce((n, ask) => n + OLD_LINES[ask], 0);
+  const total = tplLines.filter(Boolean).length + moved.reduce((n, ask) => n + own[ask].length, 0);
+  console.log(`1146 sizes: template ${tplLines.filter(Boolean).length} lines; ${moved.map((ask) => `${ask} files ${own[ask].length}`).join('; ')}; together ${total} (the old templates of those: ${old})`);
+  assert.ok(total < old - 20, 'the shared frame is written once: at least 20 lines fewer than the old templates of the exercises it replaced');
 });
 
 test('1146.6: the wheel keeps its own 300 px: no rule of the fill-the-block change reaches .wheelbox (a first version capped it at 460 px and the embeds grew by 16 to 160 px)', () => {

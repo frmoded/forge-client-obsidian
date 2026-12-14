@@ -1,0 +1,1 @@
+  var CFG = { outerRing: "grey" };                                                                              // 2026-12-14-1154 (the driver's R3): the wheel draws the outer (augmented) ring as twelve pale seats here, like the two ring exercises before it; this page lives in the middle ring note
