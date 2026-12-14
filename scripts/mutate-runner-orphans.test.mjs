@@ -63,7 +63,14 @@ async function scenario(signal, env = {}, opts = {}) {
     if (typeof signal === 'function') signal(runner, dir); else if (signal !== null) process.kill(runner.pid, signal);
     await sleepMs(signal === 'SIGKILL' ? 500 : 200);
     // 2026-11-04-1174 (B): a CONTROL (a leak it WANTS to see) passes `waitMs`: it needs only the time the kills take to land (measured: about a second), not the full 40 s of a run that expects everything to go.
-    const gone = await until(() => [...mine].every((p) => !alive(p)), opts.waitMs ?? (signal === 'SIGKILL' && env.FORGE_REAPER === 'off' ? 3000 : 40000));
+    // 2026-12-14-1153: a CONTROL that expects the detached child to survive (`nested` with a `waitMs`) waits until everything ELSE is dead (the kills have landed), up to `waitMs`, instead of a fixed 4 s: in macOS Low Power Mode on battery the kills took more than 4 s and the control failed 5 of 5
+    // (3 survivors, the rest still dying); with the condition it ends as soon as the kills land (about a second on a healthy machine) and `waitMs` is only the ceiling. `gone` is still "every pid is dead", the detached child included.
+    let gone;
+    if (opts.nested && opts.waitMs) {
+      const keep = fs.existsSync(path.join(dir, 'nested.pid')) ? Number(fs.readFileSync(path.join(dir, 'nested.pid'), 'utf8')) : null;
+      await until(() => [...mine].filter((p) => p !== keep).every((p) => !alive(p)), opts.waitMs);
+      gone = [...mine].every((p) => !alive(p));
+    } else gone = await until(() => [...mine].every((p) => !alive(p)), opts.waitMs ?? (signal === 'SIGKILL' && env.FORGE_REAPER === 'off' ? 3000 : 40000));
     const survivors = [...mine].filter(alive);
     const scratchLeft = fs.readdirSync(path.join(dir, 'tmp')).filter((n) => n.startsWith('forge-mutate-') && n !== 'forge-mutate-cache');
     const nestedPid = fs.existsSync(path.join(dir, 'nested.pid')) ? Number(fs.readFileSync(path.join(dir, 'nested.pid'), 'utf8')) : null;
@@ -112,10 +119,10 @@ test('a runner ended by `pkill -f` on its command line (what a person types) lea
 // the runner's `kill(-pid)`: the group of the test file dies, the grandchild keeps running (a hung nested mutant spins at 100% CPU), whether the runner was ended by a signal, by its own --timeout, or by SIGKILL (the sidecar kills the groups it was told
 // about, and was never told about this one). The fix walks the process TREE under every test file it kills (scripts/dev/proc-tree.mjs). CONTROL first: with the tree walk OFF (FORGE_TREE_KILL=off) the grandchild IS left, so the scenarios measure the operation.
 test('CONTROL: with the tree kill OFF a runner ended by SIGTERM leaves the detached child its test file started (the leak this fix exists for)', async () => {
-  const r = await scenario('SIGTERM', { FORGE_TREE_KILL: 'off' }, { nested: true, waitMs: 4000 });     // 2026-11-04-1174 (B): 4 s, not 40: the kills land in about a second; what must still be alive then is the detached child, and ONLY it
+  const r = await scenario('SIGTERM', { FORGE_TREE_KILL: 'off' }, { nested: true, waitMs: 30000 });     // 2026-11-04-1174 (B): the kills land in about a second; what must still be alive then is the detached child, and ONLY it. 2026-12-14-1153: waits for that condition, 30 s at most (was a fixed 4 s: red in Low Power Mode)
   assert.equal(r.nestedAlive, true, 'the grandchild was gone without the fix: the scenarios below would prove nothing');
   assert.equal(r.gone, false, 'everything was gone: the control saw no leak');
-  assert.deepEqual(r.survivors.filter((p) => p !== r.nestedPid), [], `4 s is long enough for every kill to land: the ONLY survivor must be the detached child, not ${r.survivors}`);
+  assert.deepEqual(r.survivors.filter((p) => p !== r.nestedPid), [], `once every kill has landed (30 s at most) the ONLY survivor must be the detached child, not ${r.survivors}`);
 });
 
 test('the runner\'s test process carries its scratch directory in its command line (the shape the fixture reaper finds a leak by)', async () => {
