@@ -15,24 +15,13 @@ Count letters. From C: C D E F G. G is the fifth letter, seven half steps up. Fr
 
 Fold the line onto a clock face: C at twelve o'clock, G at one, D at two. At six o'clock sit F♯ and G♭, the same key under two names. Sharp keys end there, flat keys begin, so the major keys on this wheel never need a double sharp.
 
-## Build the outer ring
+## Build the middle ring
 
-You know the rule now, so build the ring yourself. C is already at the top. Tap any empty slot. Its key sits seven half steps above the key before it. Slot before it still empty? Count from C, seven half steps at a time, until you get there. Any order you like. Stop when the ring is full.
+You know the rule now, so build the middle ring yourself. C is already at the top. Tap any empty slot. Its key sits seven half steps above the key before it. Slot before it still empty? Count from C, seven half steps at a time, until you get there. Any order you like. Stop when the ring is full. The pale ring outside the wheel is for later: [[building the outer ring (augmented triads)|the outer ring]] waits until after the basic chords.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_outer_ring.html
-506
-```
-
-## Build the inner ring
-
-Every major key on the outer ring has a relative minor tucked inside it, three half steps down, wearing the same key signature. Fill the inner ring, in any order.
-
-How do you find it? Start on C and go down three half steps: B, B♭, A. A minor. Or climb the C major scale and stop on the sixth note: C D E F G A. Same answer. A minor plays the same seven notes as C major, no sharps, no flats, it just starts from A. Do that for every key on the outer ring.
-
-```html-embed
-circle_of_fifths/resources/html/circle_exercise_inner_ring.html
-551
+472
 ```
 
 ## Count the sharps and flats
@@ -41,7 +30,7 @@ Tap a key. Its major scale appears in the score, sharps and flats written right 
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_signature_counts.html
-555
+438
 ```
 
 <div style="
@@ -56,5 +45,5 @@ circle_of_fifths/resources/html/circle_exercise_signature_counts.html
   margin:10px 0;
 ">
 <span>&uarr; <a class="internal-link" data-href="Circle of fifths" href="Circle of fifths" style="color:#1963D1;">Circle of fifths</a></span>
-<span><a class="internal-link" data-href="using the circle of fifths" href="using the circle of fifths" style="color:#1963D1;">using the circle of fifths</a> &rarr;</span>
+<span><a class="internal-link" data-href="building the inner ring (relative minors)" href="building the inner ring (relative minors)" style="color:#1963D1;">building the inner ring (relative minors)</a> &rarr;</span>
 </div>

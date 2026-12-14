@@ -7,9 +7,12 @@ The wheel looks mystical, like an Aztec sun dial: rings carved around a centre. 
 
 The **circle of fifths** is the twelve keys set in a ring, each one a [[building the circle of fifths (7 half steps)#^def-fifth|fifth]] above the one before it, so twelve steps bring you back where you began. ^def-circle-of-fifths
 
-1. [[building the circle of fifths (7 half steps)]] — climb by fifths from C and watch the ring close.
-2. [[using the circle of fifths]] — what the wheel is for, on one page.
-3. [[history of the circle]] — twenty-five centuries of fifths, ending with Coltrane's hand-drawn wheel.
+1. [[building the circle of fifths (7 half steps)]] — climb by fifths from C, watch the ring close, and build the middle ring of major keys yourself.
+2. [[building the inner ring (relative minors)]] — the relative minor tucked inside each key.
+3. [[using the circle of fifths]] — what the wheel is for, on one page.
+4. [[history of the circle]] — twenty-five centuries of fifths, ending with Coltrane's hand-drawn wheel.
+
+One ring is still missing. A third, outer ring is added after you learn the basic chords: [[building the outer ring (augmented triads)|the outer ring]], in [[Triads - basic chords]].
 
 <div style="
   display:flex;

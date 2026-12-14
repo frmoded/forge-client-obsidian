@@ -41,6 +41,7 @@ scale: major
 degree: 2
 show: piano, staff, guitar, mandolin, lute
 controls: tonic, scale, instrument, degree, play
+numerals: no
 title: Same key, a different start
 caption: Try it: pick a note, a scale, an instrument and a scale degree to start on.
 ```

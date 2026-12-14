@@ -41,7 +41,7 @@ triads/resources/html/triad_build_a_triad.html
 467
 ```
 
-You can build all four now. Next, play them by ear in [[hearing triads]].
+You can build all four now. The augmented one gets a ring of its own on the wheel: [[building the outer ring (augmented triads)]]. Then play them by ear in [[hearing triads]].
 
 <div style="
   display:flex;
@@ -56,5 +56,5 @@ You can build all four now. Next, play them by ear in [[hearing triads]].
 ">
 <span>&larr; <a class="internal-link" data-href="building a triad" href="building a triad" style="color:#1963D1;">building a triad</a></span>
 <span>&uarr; <a class="internal-link" data-href="Triads - basic chords" href="Triads - basic chords" style="color:#1963D1;">Triads - basic chords</a></span>
-<span><a class="internal-link" data-href="hearing triads" href="hearing triads" style="color:#1963D1;">hearing triads</a> &rarr;</span>
+<span><a class="internal-link" data-href="building the outer ring (augmented triads)" href="building the outer ring (augmented triads)" style="color:#1963D1;">building the outer ring (augmented triads)</a> &rarr;</span>
 </div>

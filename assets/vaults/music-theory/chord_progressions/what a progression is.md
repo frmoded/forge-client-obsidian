@@ -7,7 +7,7 @@ A **chord progression** is [[Triads - basic chords#^def-chord|chords]] in an ord
 
 A progression doesn't need a key. Any chords in any order make one: C, E♭, B♭, F is a progression, and so is the twelve-bar blues.
 
-On the wheel every chord is a seat: the outer ring is major, the inner ring is minor. Drag a numbered mark to any seat, type chord symbols such as C Am F G, or press Random, then press Play.
+On the wheel every chord is a seat: the middle ring is major, the inner ring is minor. Drag a numbered mark to any seat, type chord symbols such as C Am F G, or press Random, then press Play.
 
 ```html-embed
 chord_progressions/resources/html/progression_free_on_the_wheel.html
