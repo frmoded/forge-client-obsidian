@@ -33,7 +33,7 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const walk = (dir, base = dir, acc = []) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const f = path.join(dir, e.name); if (e.isDirectory()) walk(f, base, acc); else acc.push(path.relative(base, f)); } return acc; };
 const FILES = walk(BUNDLE).filter((f) => !f.startsWith('.')); const GADGETS = FILES.filter((f) => /\/resources\/html\/[^/]+\.html$/.test(f)).sort();
-const EXERCISES = [['circle_of_fifths/resources/html/circle_exercise_outer_ring.html', 506], ['circle_of_fifths/resources/html/circle_exercise_inner_ring.html', 551], ['circle_of_fifths/resources/html/circle_exercise_signature_counts.html', 555]];
+const EXERCISES = [['circle_of_fifths/resources/html/circle_exercise_outer_ring.html', 506], ['circle_of_fifths/resources/html/circle_exercise_inner_ring.html', 551], ['circle_of_fifths/resources/html/circle_exercise_signature_counts.html', 555], ['circle_of_fifths/resources/html/circle_exercise_augmented_ring.html', 520]];   // 2026-12-14-1149: the augmented ring is in no note yet; 520 is the hint a note would declare (the wizard's embed), the measure shows what it should be
 
 // ---- the plugin's own modules, bundled -------------------------------------------------------------------------------------------------------------------------------------------------------
 const stubs = { name: 'stubs', setup(b) {

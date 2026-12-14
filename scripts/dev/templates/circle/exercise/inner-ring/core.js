@@ -34,7 +34,7 @@
   // 2026-12-09-1129: what is SEEN (the standing line of i2Prompt is only spoken now): a wrong tap's words, and the done text; nothing otherwise. 2026-12-09-1131: the done text SEEN is one short line (the whole answer stays in the hidden i2Prompt and in the spoken "Done." announcement).
   function i2Feedback(s) { return s.phase === "done" ? "Exercise done. " + ciMinorName(6, false) + "m and " + ciMinorName(6, true) + "m are one key." : s.note; }
   function i2Announce(s, event, sector) {
-    var start = "Build the inner ring. The outer ring is complete.";
+    var start = "Build the inner ring. The middle ring is complete.";
     if (event === "start") return start;
     if (event === "right") return "Right. Next: the relative minor of " + rgMajorTitle(i2Next(s)) + ".";
     if (event === "picked") return i2Ask(s);

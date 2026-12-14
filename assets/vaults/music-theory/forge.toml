@@ -1,5 +1,5 @@
 name = "music-theory"
-version = "0.11.183"
+version = "0.11.184"
 description = "Forge vault for music theory pedagogy: exercises and worked compositions."
 domains = ["music"]
 

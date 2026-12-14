@@ -73,6 +73,14 @@
   html, body { background: transparent; }
   .wrap { background: var(--paper); }
   .wrongbtn { background: #F6C9CB; border-color: var(--wrong); }
+  /* 2026-12-14-1149: the OUTER ring (augmented chords) outside the middle ring: pale seats; 'grey' ones are only a picture (no pointer, no label), 'on' ones are buttons whose chord's three seats take a purple when found. */
+  .seg.aug path { fill: #F1ECF7; stroke: #CFC5DD; }
+  .seg.aug.grey { pointer-events: none; cursor: default; }
+  .seg.aug.open { cursor: pointer; }
+  .seg.aug.found path { fill: #D7C5EC; stroke: var(--ink); stroke-width: 1.5; }
+  .seg.aug.lit path { fill: var(--highlight); stroke: var(--ink); stroke-width: 2; }
+  .seg text.name.aug { font-size: 10px; font-weight: 600; }
+  .seg text.name.aug.both { font-size: 8px; }
   #bank { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 3px 0 0; min-height: 64px; align-content: start; }
   #bank button { padding: 4px 0; min-width: 0; font-size: 12px; }
   @media (max-width: 239px) { #bank button { font-size: 11px; } }                                 /* 2026-11-30-1066: the longest label stays inside its button in the narrowest embed */
@@ -90,7 +98,7 @@
 <div class="wrap">
 <div id="prompt" class="sr" aria-live="off"></div>
 <div id="notestrip" role="img"></div>
-<div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: the major keys are on the outer ring; the inner ring has twelve slots for their relative minors. Tap an empty inner slot to fill it next"></svg></div>
+<div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: the major keys are on the middle ring; the inner ring has twelve slots for their relative minors. Tap an empty inner slot to fill it next"></svg></div>
 <div id="bank" role="group" aria-label="The twelve minor keys: tap the one that goes in the lit slot"></div>
 <div id="feedback" aria-hidden="true"></div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
@@ -98,11 +106,11 @@
 <script>
 (function () {
   "use strict";
-  // 2026-11-23-1025 - the CIRCLE EXERCISE "build the inner ring"; 2026-11-24-1038: ONE level, the only goal is to build the circle of fifths. The outer ring is complete and the inner slots are empty. The lit slot sits under a major key, starting under C; tap its relative minor from the
+  // 2026-11-23-1025 - the CIRCLE EXERCISE "build the inner ring"; 2026-11-24-1038: ONE level, the only goal is to build the circle of fifths. The middle ring is complete and the inner slots are empty. The lit slot sits under a major key, starting under C; tap its relative minor from the
   // shuffled bank of the twelve minor keys (A minor under C, E minor under G, and so on). A wrong minor says in words how far below its major it is (a relative minor is three half steps below) and costs nothing: there is no limit and no way to give up. The exercise ends when the ring is built, and then
   // the twelve pairs are said in words. 2026-11-30-1067z: there is no button to begin again; opening the note again starts from the first state. It shares its blocks with the other circle gadgets, byte for byte (pinned by a test): the scale core, the circle core and the wheel; the ring core and the ring page are shared with the other
   // two ring exercises. Memory only; no sound.
-  // 2026-11-29-1061: ANY ORDER. Tap any empty inner slot first and it is the one asked; with nothing tapped it is the first empty one clockwise from C, as before (the ring pick block). The strip of the twelve note names (the outer ring's, the same blocks) marks the major key of the slot asked, to count three half steps down from.
+  // 2026-11-29-1061: ANY ORDER. Tap any empty inner slot first and it is the one asked; with nothing tapped it is the first empty one clockwise from C, as before (the ring pick block). The strip of the twelve note names (the middle ring's, the same blocks) marks the major key of the slot asked, to count three half steps down from.
   // ---- pure functions (no DOM; the node harness exports them) ------------------------------------------------------------------------------------------
     var BASE = 60, LOW = 60, HIGH = 84, A4_HZ = 440, STEP_SECONDS = 0.45, NOTE_LEN = 0.7;                 // the strip is C4..C6; a scale sits on the tonic's pitch class in the octave from C4 (so the staff and the strip agree)
   function midiToHz(m) { return A4_HZ * Math.pow(2, (m - 69) / 12); }
@@ -293,7 +301,7 @@
   }
   // ==== circle ring pick END =======================================================================================================================
   // ==== circle strip core BEGIN (2026-11-27-1051 in the outer ring, shared since 2026-11-29-1061) ===================================================
-  // The SAME block is in the outer and the inner ring exercise (a test pins them identical). Pure: no DOM. The twelve note names in chromatic order from A, for counting half steps by eye. A counting aid only: it is never tapped and shows no answer. A black key carries both names.
+  // The SAME block is in the middle and the inner ring exercise (a test pins them identical). Pure: no DOM. The twelve note names in chromatic order from A, for counting half steps by eye. A counting aid only: it is never tapped and shows no answer. A black key carries both names.
   var RG_STRIP = ["A", "A♯/B♭", "B", "C", "C♯/D♭", "D", "D♯/E♭", "E", "F", "F♯/G♭", "G", "G♯/A♭"];
   function rgStripNames() { return RG_STRIP.slice(); }
   function rgStripTile(k) { return scMod(ciPc(k) - 9, 12); }                                                    // the tile of the major key of sector k: tile 0 is A (pitch class 9)
@@ -334,7 +342,7 @@
   // 2026-12-09-1129: what is SEEN (the standing line of i2Prompt is only spoken now): a wrong tap's words, and the done text; nothing otherwise. 2026-12-09-1131: the done text SEEN is one short line (the whole answer stays in the hidden i2Prompt and in the spoken "Done." announcement).
   function i2Feedback(s) { return s.phase === "done" ? "Exercise done. " + ciMinorName(6, false) + "m and " + ciMinorName(6, true) + "m are one key." : s.note; }
   function i2Announce(s, event, sector) {
-    var start = "Build the inner ring. The outer ring is complete.";
+    var start = "Build the inner ring. The middle ring is complete.";
     if (event === "start") return start;
     if (event === "right") return "Right. Next: the relative minor of " + rgMajorTitle(i2Next(s)) + ".";
     if (event === "picked") return i2Ask(s);
@@ -359,16 +367,55 @@
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var a in attrs) n.setAttribute(a, attrs[a]); if (parent) parent.appendChild(n); return n; }
   // ==== circle wheel BEGIN (2026-11-19-0900) =========================================================================================================
-  // The SAME block is in the explorer and in the two exercises that use the wheel (a test pins them identical). The wheel as SVG: twelve sectors, the major keys on the outer ring (C at the top, clockwise), the relative minors on the inner ring. Nothing here
+  // The SAME block is in the explorer and in the two exercises that use the wheel (a test pins them identical). The wheel as SVG: twelve sectors, the major keys on the middle ring (C at the top, clockwise), the relative minors on the inner ring. Nothing here
   // changes when the pointer rests on it: a sector is a button (click, Enter or Space) and the arrow keys move between sectors. `opts.counts` prints the sharps / flats count in each sector; `opts.onPick(ring, sector)` is told what was chosen.
+  // 2026-12-14-1149 (the ring model: inner = relative minors, middle = major keys, outer = augmented triads): `opts.outerRing` is 'off' (the default: the wheel draws exactly what it drew before), 'grey' (twelve pale seats outside the middle ring: no label, not a button,
+  // not in the tab order, aria-hidden) or 'on' (twelve seats named C+, G+ ... that are buttons: onPick("aug", sector), named by a hidden span in `opts.words`; `opts.augBlank` starts them without a label, `wheelAugLabel` names one). With a ring the viewBox grows round the 300 wheel
+  // and its box takes the new width, so the wheel itself keeps its size.
   var WHEEL = { size: 300, cx: 150, cy: 150, r0: 144, r1: 100, r2: 60 };
   function wheelXY(r, deg) { var t = (deg - 90) * Math.PI / 180; return { x: WHEEL.cx + r * Math.cos(t), y: WHEEL.cy + r * Math.sin(t) }; }
   function wheelPath(rOut, rIn, a0, a1) {
     var p0 = wheelXY(rOut, a0), p1 = wheelXY(rOut, a1), p2 = wheelXY(rIn, a1), p3 = wheelXY(rIn, a0);
     return "M" + p0.x.toFixed(1) + " " + p0.y.toFixed(1) + " A" + rOut + " " + rOut + " 0 0 1 " + p1.x.toFixed(1) + " " + p1.y.toFixed(1) + " L" + p2.x.toFixed(1) + " " + p2.y.toFixed(1) + " A" + rIn + " " + rIn + " 0 0 0 " + p3.x.toFixed(1) + " " + p3.y.toFixed(1) + " Z";
   }
+  var AUG = { r0: 168, r1: 148, pad: 24 };
+  function wheelAugNames(k) { return k === 6 ? [ciName(6, false) + "+", ciName(6, true) + "+"] : [ciName(k, false) + "+"]; }
+  function wheelAugLabel(g, k, shown) {
+    var t = g.querySelector("text.name"), n = wheelAugNames(k), s = t.querySelectorAll("tspan"), i;
+    if (s.length) for (i = 0; i < s.length; i++) s[i].textContent = shown ? n[i] : ""; else t.textContent = shown ? n[0] : "";
+  }
+  function wheelAugSeats(svg, mode, opts) {
+    var segs = [], words = opts.words || svg.parentNode, i;
+    function arrows(g, k) {
+      g.addEventListener("click", function () { opts.onPick("aug", k); try { g.focus({ preventScroll: true }); } catch (_) {} });
+      g.addEventListener("keydown", function (e) {
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); opts.onPick("aug", k); return; }
+        var d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+        if (d === 0) return;
+        e.preventDefault(); var to = segs[scMod(k + d, 12)]; segs[k].setAttribute("tabindex", "-1"); to.setAttribute("tabindex", "0"); to.focus();
+      });
+    }
+    for (i = 0; i < 12; i++) (function (k) {
+      var g = el("g", { "class": "seg aug" + (mode === "grey" ? " grey" : ""), "data-sector": k, "data-ring": "aug" }, svg);
+      el("path", { d: wheelPath(AUG.r0, AUG.r1, k * 30 - 15, k * 30 + 15) }, g);
+      if (mode === "grey") g.setAttribute("aria-hidden", "true");
+      else {
+        var w = document.createElement("span"); w.id = "aug-words-" + k; w.textContent = (k === 6 ? ciWords(6, false) + " or " + ciWords(6, true) : ciWords(k, false)) + " augmented"; words.appendChild(w);
+        g.setAttribute("role", "button"); g.setAttribute("tabindex", k === 0 ? "0" : "-1"); g.setAttribute("aria-labelledby", w.id);
+        var lab = wheelXY((AUG.r0 + AUG.r1) / 2, k * 30), t = el("text", { "class": "name aug" + (k === 6 ? " both" : ""), x: lab.x.toFixed(1), y: (lab.y + 4).toFixed(1) }, g);
+        if (k === 6) { el("tspan", { x: lab.x.toFixed(1), dy: "-3" }, t); el("tspan", { x: lab.x.toFixed(1), dy: "9" }, t); }
+        if (!opts.augBlank) wheelAugLabel(g, k, true);
+        arrows(g, k);
+      }
+      segs[k] = g;
+    })(i);
+    return segs;
+  }
   function buildWheel(svg, opts) {
-    svg.setAttribute("viewBox", "0 0 " + WHEEL.size + " " + WHEEL.size);
+    var ringMode = opts.outerRing === "grey" || opts.outerRing === "on" ? opts.outerRing : "off", box = WHEEL.size + 2 * AUG.pad;
+    if (ringMode === "off") svg.setAttribute("viewBox", "0 0 " + WHEEL.size + " " + WHEEL.size);
+    else { svg.setAttribute("viewBox", -AUG.pad + " " + -AUG.pad + " " + box + " " + box); if (svg.parentNode && svg.parentNode.style) svg.parentNode.style.maxWidth = box + "px"; }
     var segs = { major: [], minor: [] }, order = [], ring, i;
     function pick(r, k) { opts.onPick(r, k); }
     for (ring in segs) (function (r) {
@@ -394,6 +441,7 @@
       })(i);
     })(ring);
     segs.major[0].setAttribute("tabindex", "0"); segs.minor[0].setAttribute("tabindex", "0");
+    if (ringMode !== "off") segs.aug = wheelAugSeats(svg, ringMode, opts);
     return segs;
   }
   // ==== circle wheel END ===========================================================================================================================
@@ -422,14 +470,15 @@
   }
   // ==== circle ring page END ======================================================================================================================
   // ==== circle strip view BEGIN (2026-11-29-1061) =================================================================================================
-  // The SAME block is in the outer and the inner ring exercise (a test pins them identical). Browser only. The strip's tiles (plain text, nothing to tap) in `box`, and the one tile marked (`now` = its place, or -1 for none).
+  // The SAME block is in the middle and the inner ring exercise (a test pins them identical). Browser only. The strip's tiles (plain text, nothing to tap) in `box`, and the one tile marked (`now` = its place, or -1 for none).
   function rgStripBuild(box) {
     box.setAttribute("aria-label", rgStripLabel());
     return rgStripNames().map(function (n) { var t = document.createElement("span"); t.textContent = n; box.appendChild(t); return t; });
   }
   function rgStripMark(tiles, now) { tiles.forEach(function (t, i) { if (i === now) t.setAttribute("class", "now"); else t.removeAttribute("class"); }); }
   // ==== circle strip view END ======================================================================================================================
-  var segs = buildWheel($("wheel"), { counts: false, onPick: function (ring, k) { if (ring === "minor") apply(i2Pick(state, k), k); } }); rgKeyboardRing(segs, "minor"); var labels = rgLabels(segs);
+  var CFG = { outerRing: "grey" };                                                                              // 2026-12-14-1149: the wheel block draws the outer (augmented) ring as twelve pale seats here; the exercise that builds it says "on"
+  var segs = buildWheel($("wheel"), { counts: false, outerRing: CFG.outerRing, onPick: function (ring, k) { if (ring === "minor") apply(i2Pick(state, k), k); } }); rgKeyboardRing(segs, "minor"); var labels = rgLabels(segs);
   var tiles = rgStripBuild($("notestrip"));
   function drawBank() {
     var bank = $("bank"); bank.textContent = "";
@@ -486,6 +535,9 @@
   .seg.empty path { fill: #232323; }
   .seg.minor.empty path { fill: #1F1F1F; }
   .seg.empty.lit path { fill: var(--highlight); }
+  .seg.aug path { fill: #2D2638; stroke: #5B5070; }   /*ring*/
+  .seg.aug.found path { fill: #4B3A6B; stroke: var(--ink); }   /*ring*/
+  .seg.aug.lit path { fill: var(--highlight); }   /*ring*/
   .seg:focus-visible path, .seg.empty.lit:focus-visible path { stroke: #6AA8FF; }   /*ring*/
   .wrongbtn { background: #6B272B; }
   .rightbtn { background: #1E5636; }

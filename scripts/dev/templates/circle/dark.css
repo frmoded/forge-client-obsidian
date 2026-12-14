@@ -27,6 +27,9 @@
   .seg.empty path { fill: #232323; }
   .seg.minor.empty path { fill: #1F1F1F; }
   .seg.empty.lit path { fill: var(--highlight); }
+  .seg.aug path { fill: #2D2638; stroke: #5B5070; }   /*ring*/
+  .seg.aug.found path { fill: #4B3A6B; stroke: var(--ink); }   /*ring*/
+  .seg.aug.lit path { fill: var(--highlight); }   /*ring*/
   .seg.dim path { fill: #3B2A2E; }   /*dim*/
   .seg.dim.vii path { fill: #7C4753; stroke: var(--ink); }   /*dim*/
   .seg:focus-visible path, .seg.empty.lit:focus-visible path { stroke: #6AA8FF; }   /*ring*/

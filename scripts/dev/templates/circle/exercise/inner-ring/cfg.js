@@ -1,0 +1,1 @@
+  var CFG = { outerRing: "grey" };                                                                              // 2026-12-14-1149: the wheel block draws the outer (augmented) ring as twelve pale seats here; the exercise that builds it says "on"

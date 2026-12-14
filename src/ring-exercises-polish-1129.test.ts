@@ -1,6 +1,6 @@
 // 2026-12-09-1129 - the three ring exercises of `building the circle of fifths (7 half steps)` (circle_exercise_outer_ring.html, _inner_ring.html, _signature_counts.html), polished on the driver's word (2026-12-08, R1: "to gain vertical space, please remove both
 // captions from first widget ... move the row of notes to top of widget ... add styleguide captions below first widget ... This should NOT be inside the grayed area. Same for other 3 widgets"):
-//  1. the STANDING INSTRUCTION ("Exercise: build the outer ring. C is given at the top. Count seven half steps ...") is no longer on the page: it stays in the document as visually hidden text (the screen reader still reads it, the old tests still read #prompt),
+//  1. the STANDING INSTRUCTION ("Exercise: build the middle ring. C is given at the top. Count seven half steps ...") is no longer on the page: it stays in the document as visually hidden text (the screen reader still reads it, the old tests still read #prompt),
 //     and what is SEEN is only the feedback (a wrong tap's words, the sentence after a right count, the done text) in #feedback, which takes NO height when there is nothing to say;
 //  2. the row of twelve note names (#notestrip) is the first thing on the page of the outer ring and of the inner ring (the counts page has none);
 //  3. the caption block stays the one block the other captioned gadgets carry (byte for byte: src/captions-inside-figure.test.ts), but the page is TRANSPARENT and only .wrap (the exercise) is the panel (--paper): the caption sits below it on whatever is
@@ -39,14 +39,14 @@ function open(file: string, seed = 7) {
   const doc = win.document;
   return { doc, errors, click: (e: any) => e.dispatchEvent(new win.MouseEvent('click', { bubbles: true })), text: (id: string): string => doc.getElementById(id).textContent.trim() };
 }
-const STANDING = /Exercise: (build the outer ring|build the inner ring|add the number of sharps or flats)/;
+const STANDING = /Exercise: (build the middle ring|build the inner ring|add the number of sharps or flats)/;
 
 // ---- the feedback each page SHOWS (pure) -----------------------------------------------------------------------------------------------------------------------------
 test('outer ring: o1Feedback is empty at the start and after a right tap, a wrong tap\'s words after a wrong one, and "Exercise done." plus the answer when the ring is built; it never carries the standing instruction', () => {
   const x = pureOf(scriptOf(read(OUTER))); assert.equal(typeof x.o1Feedback, 'function');
   let s = x.o1Start(seeded(3)); assert.equal(x.o1Feedback(s), '');
   const w = x.o1Tap(s, 4); assert.equal(w.event, 'wrong'); assert.equal(x.o1Feedback(w.state), 'E is four half steps above C, not seven.'); assert.equal(x.o1Feedback(w.state), w.state.note);
-  assert.ok(x.o1Prompt(w.state).startsWith('Exercise: build the outer ring.'), 'the spoken line is unchanged');
+  assert.ok(x.o1Prompt(w.state).startsWith('Exercise: build the middle ring.'), 'the spoken line is unchanged');
   const r = x.o1Tap(s, 1); assert.equal(r.event, 'right'); assert.equal(x.o1Feedback(r.state), '');
   s = r.state; for (let k = 2; k < 12; k++) s = x.o1Tap(s, k).state;
   assert.equal(s.phase, 'done'); assert.equal(x.o1Feedback(s), 'Exercise done. F\u266F and G\u266D are one key.', '2026-12-09-1131 (deliberate): the done line SEEN is one short line; the whole answer is in o1Prompt'); assert.equal(x.o1Prompt(s), 'Exercise done. ' + x.o1Answer()); assert.ok(!STANDING.test(x.o1Feedback(s).replace('Exercise done. ', '')));
@@ -116,7 +116,7 @@ test('outer and inner ring: the row of twelve note names comes BEFORE the wheel;
 });
 test('the captions: the outer ring says "Tap any empty slot, then the key" (the driver\'s words, without the closing full stop the house style drops); the inner ring and the counts keep theirs; every ring page carries NO caption of its own (2026-12-09-1132: the page draws the entry)', () => {
   const captions = JSON.parse(fs.readFileSync(path.join(VAULT, 'captions.json'), 'utf8')); const key = (f: string): string => `circle_of_fifths/resources/html/${f}`;
-  assert.deepEqual(plain(captions[key(OUTER)]), { title: 'Exercise: build the outer ring', line: 'Tap any empty slot, then the key' });
+  assert.deepEqual(plain(captions[key(OUTER)]), { title: 'Exercise: build the middle ring', line: 'Tap any empty slot, then the key' });
   assert.equal(captions[key(INNER)].title, 'Exercise: build the inner ring'); assert.equal(captions[key(COUNTS)].title, 'Exercise: add the sharps and flats');
   for (const f of RINGS) assert.equal(gadgetCaptionOf(read(f)), null, f);
   for (const f of RINGS) assert.equal(gadgetCaptionOf(fs.readFileSync(path.join(VAULT, key(f)), 'utf8')), null, `${f}: the bundle's own file`);

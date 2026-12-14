@@ -12,9 +12,9 @@ import { GADGET_SHAS, gadgetSha } from './test-support/gadget-shas.ts';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const BUNDLE = path.join(ROOT, 'assets/vaults/music-theory');
 
-test('1147 B.1: the table lists exactly the generated gadgets of the circle family (10 circle, 3 triad, 5 progression), each with a whole-file and a minus-header pin', () => {
+test('1147 B.1: the table lists exactly the generated gadgets of the circle family (11 circle, 3 triad, 5 progression), each with a whole-file and a minus-header pin', () => {
   assert.deepEqual(Object.keys(GADGET_SHAS).sort(), [...GENERATED_GADGETS].sort());
-  assert.equal(Object.keys(GADGET_SHAS).length, 18);
+  assert.equal(Object.keys(GADGET_SHAS).length, 19);   // 2026-12-14-1149 (deliberate): 18 + circle_exercise_augmented_ring
   for (const [f, v] of Object.entries(GADGET_SHAS)) {
     assert.match(v.whole, /^[0-9a-f]{64}$/, f); assert.match(v.minusHeader, /^[0-9a-f]{64}$/, f);
     assert.notEqual(v.whole, v.minusHeader, `${f}: the header line is part of the whole file`);

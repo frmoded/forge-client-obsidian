@@ -1,0 +1,1 @@
+  var CFG = { outerRing: "on", augBlank: true };                                                              // 2026-12-14-1149: this exercise builds the outer ring: the seats are buttons and start without a name

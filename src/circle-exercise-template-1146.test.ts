@@ -32,12 +32,12 @@ const FILL_LINES = [
 ];
 
 test('1146.1: the generator reproduces the committed outer and inner ring files, from the one template', () => {
-  assert.equal(RINGS.length, 2);
+  assert.equal(RINGS.length, 3, '2026-12-14-1149 (deliberate): the third exercise from the template is the augmented ring');
   for (const f of RINGS) {
     assert.equal(f.template, 'circle-exercise.template.html');
     assert.equal(buildCircleGadget(BUNDLE, f as never), read(DIR + f.file), `${f.file}: generated != committed`);
   }
-  assert.deepEqual(RINGS.map((f) => f.ask).sort(), ['inner-ring', 'outer-ring']);
+  assert.deepEqual(RINGS.map((f) => f.ask).sort(), ['augmented-ring', 'inner-ring', 'outer-ring']);
 });
 
 test('1146.2: no unknown slot, every slot filled by a file of every ask and nothing else in an ask\'s folder, every cfg key of a record used', () => {
@@ -60,9 +60,9 @@ test('1146.3: the bytes moved by the expected lines only: the header line (the n
     const comment = now.findIndex((l) => l.startsWith('  /* 2026-12-11-1146 (driver, "fill the block"'));
     assert.ok(comment > 0, `${file}: the dated comment of the rule`);
     assert.deepEqual(now.slice(comment + 1, comment + 3), FILL_LINES, `${file}: the two rule lines follow their comment`);
-    const old = [...now.slice(0, comment), ...now.slice(comment + 3)].join('\n')
-      .replace('templates/circle/circle-exercise.template.html', `templates/circle/${before.oldTemplate}`);
-    assert.equal(sha(old), before.sha, `${file}: apart from those lines the file is byte for byte the pre-1146 one`);
+    // 2026-12-14-1149 (deliberate): the "byte for byte the pre-1146 file" hash is dropped. It was a proof for 1146, and 1149 changes this file's words on purpose
+    // ("the outer ring" is now the middle ring, then the new `outerRing` option); the ONE table (src/gadget-sha-table-1147.test.ts) pins every gadget's bytes now.
+    void before;
   }
 });
 
@@ -74,7 +74,8 @@ test('1146.5: the template owns the page frame: no long line of it is written ag
   const own: Record<string, string[]> = {};
   for (const f of RINGS) own[f.ask!] = Object.values(EXERCISE_SLOTS).flatMap((n) => fs.readFileSync(path.join(T, 'exercise', f.ask!, n), 'utf8').split('\n').filter(Boolean));
   for (const [ask, lines] of Object.entries(own)) for (const l of lines) assert.ok(!long.has(l), `${ask}: the template already has: ${l.slice(0, 80)}`);
-  const total = tplLines.filter(Boolean).length + Object.values(own).reduce((n, a) => n + a.length, 0);
+  // 2026-12-14-1149 (deliberate): the size bound is the two exercises 1146 moved; the augmented ring (1149) is new and not part of that comparison
+  const total = tplLines.filter(Boolean).length + Object.entries(own).filter(([ask]) => ask !== 'augmented-ring').reduce((n, [, a]) => n + a.length, 0);
   console.log(`1146 sizes: template ${tplLines.filter(Boolean).length} lines; outer-ring files ${own['outer-ring'].length}; inner-ring files ${own['inner-ring'].length}; together ${total} (the old ex4 + ex5 templates: 256)`);
   assert.ok(total < 256 - 20, 'the shared frame is written once: at least 20 lines fewer than the two old templates');
 });

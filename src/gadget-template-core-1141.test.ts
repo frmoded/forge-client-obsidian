@@ -106,7 +106,7 @@ test('1141 C (mechanism pin: where the helpers live): the three generators impor
 
 test('1141 C: every generated circle, triad and progression file, in the bundle and as the generator writes it, has the header line right after the doctype, naming its own script and template', () => {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'gadget-core-1141-')); process.on('exit', () => { try { fs.rmSync(scratch, { recursive: true, force: true }); } catch { /* the system cleans its temp dir */ } });
-  assert.equal(ALL.length, 18, 'ten circle, three triad, five progression files');
+  assert.equal(ALL.length, 19, 'eleven circle, three triad, five progression files (2026-12-14-1149, deliberate: + the augmented ring)');
   for (const g of ALL) {
     const want = generatedHeader(g.script, g.template);
     assert.ok(fs.existsSync(path.join(ROOT, g.template)), `${g.template} exists`);

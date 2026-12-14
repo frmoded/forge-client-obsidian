@@ -4,7 +4,7 @@
 //  - the page's height in every state (the three presets, 20 Random presses, the worst lists: 8 chords on one seat, 8 different minor chords, two chords, an unreadable list) - the plugin sizes the frame to the content, so these are
 //    the numbers the frame follows; one height in every state is the verdict (as the four key variants); no sideways scroll; no vertical scroll at its own height;
 //  - every mark drawn in the ring and sector the page says; the words' contrast >= 4.5; no aria-label and no title anywhere in the page, before or after the interactions;
-//  - a REAL mouse drag (CDP mouse events) of step 1 onto C minor (inner ring, sector 9) and onto F sharp (outer ring, sector 6): seats no key of C has; a drop on no seat snaps back;
+//  - a REAL mouse drag (CDP mouse events) of step 1 onto C minor (inner ring, sector 9) and onto F sharp (middle ring, sector 6): seats no key of C has; a drop on no seat snaps back;
 //  - REAL arrow keys on a focused mark walk to the next seat of the 24 and back; Play sounds three notes a chord and lights the marks in order; Random is silent and keeps the number of steps, with no equal neighbours.
 //   node scripts/dev/measure-progression-free-1139.mjs [--vault ~/projects/music-theory] [--out <dir>] [--widths 360,500,700]        exit 0 = every verdict true
 // A heavy run (cdp.mjs takes the heavy lock and the memory guard): one at a time. Shots: <out>/free-<width>-<theme>.png.

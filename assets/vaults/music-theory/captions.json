@@ -5,7 +5,7 @@
   },
   "chord_progressions/resources/html/progression_free_on_the_wheel.html": {
     "title": "Any chords on the wheel",
-    "line": "Pick or write any chords, or press Random: each major chord sits on the outer ring and each minor chord on the inner one; drag a mark to any seat and press Play"
+    "line": "Pick or write any chords, or press Random: each major chord sits on the middle ring and each minor chord on the inner one; drag a mark to any seat and press Play"
   },
   "chord_progressions/resources/html/progression_jobs_on_the_wheel.html": {
     "title": "The jobs of the chords on the wheel",
@@ -18,6 +18,10 @@
   "chord_progressions/resources/html/progression_play_and_reorder.html": {
     "title": "Play and reorder a progression",
     "line": "Press Play, then drag the numbered marks to put the same chords in a different order and play it again"
+  },
+  "circle_of_fifths/resources/html/circle_exercise_augmented_ring.html": {
+    "title": "Exercise: build the outer ring",
+    "line": "Tap the notes four half steps apart: three of them are one chord with three names"
   },
   "circle_of_fifths/resources/html/circle_exercise_hear_distance.html": {
     "title": "Exercise: hear the distance",
@@ -36,7 +40,7 @@
     "line": "Given a key, tap its two neighbours and its opposite key on the wheel"
   },
   "circle_of_fifths/resources/html/circle_exercise_outer_ring.html": {
-    "title": "Exercise: build the outer ring",
+    "title": "Exercise: build the middle ring",
     "line": "Tap any empty slot, then the key"
   },
   "circle_of_fifths/resources/html/circle_exercise_signature_counts.html": {
@@ -57,7 +61,7 @@
   },
   "circle_of_fifths/resources/html/circle_of_fifths_with_diminished.html": {
     "title": "The circle of fifths with the diminished chords",
-    "line": "Click a key, or a diminished chord on the outer ring: each sits right above the key whose seventh chord it is; Play sounds the scale"
+    "line": "Click a key, or a diminished chord on the diminished ring: each sits right above the key whose seventh chord it is; Play sounds the scale"
   },
   "circle_of_fifths/resources/images/circle_of_fifths_wheel.svg": {
     "title": "The circle of fifths",

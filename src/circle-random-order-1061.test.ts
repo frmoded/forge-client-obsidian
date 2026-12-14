@@ -111,19 +111,19 @@ test('1061 outer (pure): a wrong mark belongs to the slot asked: after the quest
 
 test('1061 outer words: after an empty previous slot the question counts from the nearest placed key going back and says how many times; with the previous slot placed the words are as before', () => {
   const x = outer(); const st = x.o1Start(seeded(1)); const ask = (s: any, k: number): any => x.o1Pick(s, k).state;
-  assert.equal(x.o1Prompt(ask(st, 6)), 'Exercise: build the outer ring. C is given at the top. Count seven half steps up, six times, from C and tap that key.');
-  assert.equal(x.o1Prompt(ask(st, 3)), 'Exercise: build the outer ring. C is given at the top. Count seven half steps up, three times, from C and tap that key.');
-  assert.equal(x.o1Prompt(ask(st, 2)), 'Exercise: build the outer ring. C is given at the top. Count seven half steps up, twice, from C and tap that key.');
-  assert.equal(x.o1Prompt(ask(st, 11)), 'Exercise: build the outer ring. C is given at the top. Count seven half steps up, eleven times, from C and tap that key.');
-  assert.equal(x.o1Prompt(ask(st, 1)), 'Exercise: build the outer ring. C is given at the top. Count seven half steps up from C and tap that key.');
+  assert.equal(x.o1Prompt(ask(st, 6)), 'Exercise: build the middle ring. C is given at the top. Count seven half steps up, six times, from C and tap that key.');
+  assert.equal(x.o1Prompt(ask(st, 3)), 'Exercise: build the middle ring. C is given at the top. Count seven half steps up, three times, from C and tap that key.');
+  assert.equal(x.o1Prompt(ask(st, 2)), 'Exercise: build the middle ring. C is given at the top. Count seven half steps up, twice, from C and tap that key.');
+  assert.equal(x.o1Prompt(ask(st, 11)), 'Exercise: build the middle ring. C is given at the top. Count seven half steps up, eleven times, from C and tap that key.');
+  assert.equal(x.o1Prompt(ask(st, 1)), 'Exercise: build the middle ring. C is given at the top. Count seven half steps up from C and tap that key.');
   let s = x.o1Tap(ask(st, 2), 2).state;                                          // C and D placed
-  assert.equal(x.o1Prompt(ask(s, 5)), 'Exercise: build the outer ring. Count seven half steps up, three times, from D and tap that key.', 'the nearest placed key going back, not C');
-  assert.equal(x.o1Prompt(ask(s, 3)), 'Exercise: build the outer ring. Count seven half steps up from D and tap that key.');
-  assert.equal(x.o1Prompt(s), 'Exercise: build the outer ring. Count seven half steps up from C and tap that key.', 'the default slot (G)');
+  assert.equal(x.o1Prompt(ask(s, 5)), 'Exercise: build the middle ring. Count seven half steps up, three times, from D and tap that key.', 'the nearest placed key going back, not C');
+  assert.equal(x.o1Prompt(ask(s, 3)), 'Exercise: build the middle ring. Count seven half steps up from D and tap that key.');
+  assert.equal(x.o1Prompt(s), 'Exercise: build the middle ring. Count seven half steps up from C and tap that key.', 'the default slot (G)');
   assert.equal(x.o1Announce(ask(s, 5), 'picked'), 'Count seven half steps up, three times, from D and tap that key.');
   assert.equal(x.o1Announce(s, 'taken', 2), 'D is already placed.'); assert.equal(x.o1Announce(s, 'taken', 0), 'C is already placed.');
   s = x.o1Tap(ask(s, 6), 6).state; assert.equal(x.o1Announce(s, 'taken', 6), 'F♯/G♭ is already placed.');
-  assert.equal(x.o1Prompt(ask(s, 9)), 'Exercise: build the outer ring. Count seven half steps up, three times, from F♯/G♭ and tap that key.');
+  assert.equal(x.o1Prompt(ask(s, 9)), 'Exercise: build the middle ring. Count seven half steps up, three times, from F♯/G♭ and tap that key.');
 });
 
 test('1061 outer words: for every slot and every set of placed keys, counting seven half steps that many times from the named key lands on the asked slot, and the named key is the nearest placed one going back', () => {
@@ -205,18 +205,18 @@ test('1061 any order, all three: twenty random orders build the whole ring, each
 test('1061 outer page: tap the seventh slot first and the question follows; the answer fills only that slot; a placed slot says so and changes nothing else; the inner ring does nothing; opened again it forgets the tap', () => {
   let p = open(OUTER); same(p.errors, []); same(p.lit('major'), [1]);
   p.click(p.seg('major', 6)); same(p.lit('major'), [6]);
-  assert.equal(p.text('prompt'), 'Exercise: build the outer ring. C is given at the top. Count seven half steps up, six times, from C and tap that key.'); assert.equal(p.text('sr'), 'Count seven half steps up, six times, from C and tap that key.');
+  assert.equal(p.text('prompt'), 'Exercise: build the middle ring. C is given at the top. Count seven half steps up, six times, from C and tap that key.'); assert.equal(p.text('sr'), 'Count seven half steps up, six times, from C and tap that key.');
   assert.equal(p.seg('major', 6).getAttribute('aria-label'), 'Empty slot at six o\'clock, lit'); assert.equal(p.seg('major', 1).getAttribute('aria-label'), 'Empty slot at one o\'clock'); assert.equal(p.seg('major', 0).getAttribute('aria-label'), 'C major');
   p.click(p.tile(1)); assert.match(p.text('prompt'), /G is not seven half steps up, six times, from C\.$/); assert.match(p.tile(1).getAttribute('class'), /wrongbtn/);
   p.click(p.seg('major', 3)); same(p.lit('major'), [3]); assert.equal(p.count('#bank button.wrongbtn'), 0, 'the marks go with the slot');
   p.click(p.seg('major', 6)); p.click(p.tile(6)); assert.equal(p.count('.seg.major.found'), 2); assert.match(p.seg('major', 6).getAttribute('class'), /\bfound\b/); same(p.lit('major'), [1]); same(p.marked(), [3], 'the strip: C, the key slot 1 counts from (2026-11-29-1065)');
-  assert.equal(p.text('prompt'), 'Exercise: build the outer ring. Count seven half steps up from C and tap that key.');
+  assert.equal(p.text('prompt'), 'Exercise: build the middle ring. Count seven half steps up from C and tap that key.');
   const prompt = p.text('prompt'), picture = p.doc.getElementById('wheel').innerHTML.replace(/ tabindex="-?\d+"/g, '');
   for (const k of [0, 6]) { p.click(p.seg('major', k)); assert.equal(p.text('sr'), `${TILE(k)} is already placed.`); assert.equal(p.text('prompt'), prompt); assert.equal(p.doc.getElementById('wheel').innerHTML.replace(/ tabindex="-?\d+"/g, ''), picture); }
   const body = p.doc.body.innerHTML; p.click(p.seg('minor', 4)); assert.equal(p.doc.body.innerHTML, body, 'the inner ring is not part of this exercise');
   p = open(OUTER); same(p.lit('major'), [1]); assert.match(p.text('prompt'), /Count seven half steps up from C and tap that key\.$/); same(p.marked(), [3]);
   for (const k of shuffled(4, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])) { p.click(p.seg('major', k)); same(p.lit('major'), [k]); p.click(p.tile(k)); }
-  assert.match(p.text('prompt'), /^Exercise done\. The outer ring, clockwise from C: /); assert.equal(p.count('.seg.major.found'), 12); assert.equal(p.count('.seg.lit'), 0); assert.match(p.text('sr'), /^Done\. /); assert.equal(p.count('.seg.open'), 0);
+  assert.match(p.text('prompt'), /^Exercise done\. The middle ring, clockwise from C: /); assert.equal(p.count('.seg.major.found'), 12); assert.equal(p.count('.seg.lit'), 0); assert.match(p.text('sr'), /^Done\. /); assert.equal(p.count('.seg.open'), 0);
   const end = p.doc.body.innerHTML; for (let k = 0; k < 12; k++) p.click(p.seg('major', k)); assert.equal(p.doc.body.innerHTML.replace(/ tabindex="-?\d+"/g, ''), end.replace(/ tabindex="-?\d+"/g, ''), 'nothing after the end'); same(p.errors, []);
 });
 

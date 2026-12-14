@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="360" height="360" viewBox="0 0 600 600" role="img" aria-label="The circle of fifths: the twelve major keys on the outer ring and their relative minors on the inner ring, a fifth apart, with F sharp and G flat sharing the bottom position">
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="360" height="360" viewBox="0 0 600 600" role="img" aria-label="The circle of fifths: the twelve major keys on the middle ring and their relative minors on the inner ring, a fifth apart, with F sharp and G flat sharing the bottom position">
 <!-- own background: a solid panel so no ink depends on the page colour (dark mode) -->
 <rect x="0" y="0" width="600" height="600" rx="10" ry="10" fill="#fdfcfa"/>
 <g transform="scale(2)" font-family="system-ui, -apple-system, Segoe UI, sans-serif" text-anchor="middle">

@@ -191,7 +191,7 @@ test('1139 A2: the words of the free page: no aria-label and no title anywhere (
   assert.doesNotMatch(h, /\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|importScripts|EventSource)\b/); assert.doesNotMatch(h, /\b(src|href)=/i); assert.doesNotMatch(h, /localStorage|sessionStorage|document\.cookie/);
   for (const id of ['prog', 'own']) assert.match(body, new RegExp(`<label for="${id}">[^<]+</label>`), `${id} has a label`);
   const { doc } = page(), name = (el: any): string => (el.getAttribute('aria-labelledby') ?? '').split(' ').map((i: string) => doc.getElementById(i)?.textContent ?? '').join(' ').trim();
-  assert.equal(name(doc.getElementById('less')), 'Remove the last step'); assert.equal(name(doc.getElementById('more')), 'Add a step'); assert.match(name(doc.getElementById('wheel')), /major chords on the outer ring, the minor chords on the inner ring/);
+  assert.equal(name(doc.getElementById('less')), 'Remove the last step'); assert.equal(name(doc.getElementById('more')), 'Add a step'); assert.match(name(doc.getElementById('wheel')), /major chords on the middle ring, the minor chords on the inner ring/);
   assert.deepEqual(markEls(doc).map(name), ['Step 1 of 4, C major', 'Step 2 of 4, A minor', 'Step 3 of 4, F major', 'Step 4 of 4, G major'].map((s) => `${s}. Drag it to another seat, or press the left or right arrow key.`));
   const dark = [...h.matchAll(/<style>([\s\S]*?)<\/style>/g)].filter((m) => /@media \(prefers-color-scheme: dark\)\s*\{/.test(m[1]));
   assert.equal(dark.length, 1); assert.ok(h.lastIndexOf('<style>') === h.indexOf(dark[0][0]), 'the dark block is the last style');

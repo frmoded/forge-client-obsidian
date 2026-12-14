@@ -96,11 +96,11 @@ test('the wrong-key words count half steps, for every wrong key from C, in the h
 
 test('the instructions count seven half steps: the prompt, the announcements, the end, the keys\' label and the caption', () => {
   const x = core(); const st = x.o1Start(seeded(1)); const g = x.o1Tap(st, 1).state; let done = st; for (let k = 1; k < 12; k++) done = x.o1Tap(done, k).state;
-  assert.equal(x.o1Prompt(st), 'Exercise: build the outer ring. C is given at the top. Count seven half steps up from C and tap that key.');
-  assert.equal(x.o1Prompt(g), 'Exercise: build the outer ring. Count seven half steps up from G and tap that key.');
-  assert.equal(x.o1Announce(st, 'start'), 'Build the outer ring. C is given at the top. Count seven half steps up from C and tap that key.');
+  assert.equal(x.o1Prompt(st), 'Exercise: build the middle ring. C is given at the top. Count seven half steps up from C and tap that key.');
+  assert.equal(x.o1Prompt(g), 'Exercise: build the middle ring. Count seven half steps up from G and tap that key.');
+  assert.equal(x.o1Announce(st, 'start'), 'Build the middle ring. C is given at the top. Count seven half steps up from C and tap that key.');
   assert.equal(x.o1Announce(g, 'right'), 'Right. Next: count seven half steps up from G.');
-  assert.equal(x.o1Answer(), 'The outer ring, clockwise from C: C, G, D, A, E, B, F♯/G♭, D♭, A♭, E♭, B♭, F. Each key is seven half steps above the one before it, and F♯ and G♭ are one key under two names.');
+  assert.equal(x.o1Answer(), 'The middle ring, clockwise from C: C, G, D, A, E, B, F♯/G♭, D♭, A♭, E♭, B♭, F. Each key is seven half steps above the one before it, and F♯ and G♭ are one key under two names.');
   const p = open(); assert.equal(p.doc.getElementById('bank')!.getAttribute('aria-label'), 'The twelve major keys: count seven half steps up and tap the one that goes in the lit slot');
   assert.equal(gadgetCaptionOf(read()), null, '2026-12-09-1132 (deliberate, reversing 2026-11-19 and 1129/1131): the file carries no caption; captions.json holds "Tap any empty slot, then the key" (src/ring-exercises-polish-1129.test.ts)');
 });

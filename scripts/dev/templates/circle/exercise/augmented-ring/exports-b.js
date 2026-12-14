@@ -1,0 +1,1 @@
+      auChord: auChord, auStart: auStart, auMissing: auMissing, auFrom: auFrom, auTapNote: auTapNote, auTapOuter: auTapOuter, auNext: auNext, auSpell: auSpell, auAnswer: auAnswer, auPrompt: auPrompt, auFeedback: auFeedback, auAnnounce: auAnnounce, auSeatWords: auSeatWords, auClock: auClock,

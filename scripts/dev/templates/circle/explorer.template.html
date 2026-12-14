@@ -29,7 +29,7 @@
 <body>
 <div class="wrap">
 <div class="row"><button type="button" id="play">Play</button></div>
-<div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: major keys on the outer ring, their relative minors on the inner ring"></svg></div>
+<div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: major keys on the middle ring, their relative minors on the inner ring"></svg></div>
 <div id="title" aria-live="off"></div>
 <svg id="staff" role="img" aria-label="Treble staff"></svg>
 <div class="row" id="inst" role="group" aria-label="Instrument"><button type="button" data-inst="piano" aria-pressed="true">Piano</button><button type="button" data-inst="guitar" aria-pressed="false">Guitar</button><button type="button" data-inst="mandolin" aria-pressed="false">Mandolin</button><button type="button" data-inst="lute" aria-pressed="false">Lute</button></div>
@@ -44,7 +44,7 @@
 <script>
 (function () {
   "use strict";
-  // 2026-11-19-0900 - the CIRCLE OF FIFTHS explorer: a wheel of twelve sectors (the major keys on the outer ring, C at the top and clockwise, the relative minors on the inner ring, the number of sharps or flats printed on each sector). Choose a sector: it lights, its key signature
+  // 2026-11-19-0900 - the CIRCLE OF FIFTHS explorer: a wheel of twelve sectors (the major keys on the middle ring, C at the top and clockwise, the relative minors on the inner ring, the number of sharps or flats printed on each sector). Choose a sector: it lights, its key signature
   // shows on the treble staff in the standard order of sharps or flats, a piano strip lights its scale and Play sounds it up; the two neighbours shade softly and the opposite sector shades differently, with how many of the seven notes each shares with the chosen key. Sharp keys go clockwise
   // and flat keys counter-clockwise; the sector at the bottom has both names (click it again to switch the spelling). 2026-11-25-1041: no step buttons any more: a key is chosen by tapping the wheel (or Enter / Space on a focused sector; the arrow keys move the focus). Nothing happens when the pointer merely rests.
   // It looks like the Scales hub player and shares its blocks, byte for byte (pinned by a test): the scale core and the piano voice; the scale view (strip and staff) too. Memory only: the sandboxed page has no storage.

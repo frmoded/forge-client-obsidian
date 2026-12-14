@@ -12,7 +12,7 @@ import { FRAME_BOX_KEY, FRAME_MAX_HEIGHT, FRAME_MIN_HEIGHT, frameMeasureScript, 
 import { widgetFrameHtml } from './widget-iframe-core.ts';
 
 const JSON_TEXT = JSON.stringify({
-  'circle_of_fifths/resources/html/circle_exercise_outer_ring.html': { title: 'Exercise: build the outer ring', line: 'Tap any empty slot, then the key' },
+  'circle_of_fifths/resources/html/circle_exercise_outer_ring.html': { title: 'Exercise: build the middle ring', line: 'Tap any empty slot, then the key' },
   'circle_of_fifths/resources/images/coltrane_circle.jpg': { title: "Coltrane's circle of fifths", line: 'Hand-drawn, as it circulates' },
   'bad/no-line.html': { title: 'Only a title' },
   'bad/empty.svg': { title: ' ', line: 'x' },
@@ -20,7 +20,7 @@ const JSON_TEXT = JSON.stringify({
 
 test('parseCaptions: every entry with a non-empty title and line, as a map; a bad entry or unreadable text is skipped, never thrown', () => {
   const m = parseCaptions(JSON_TEXT); assert.equal(m.size, 2);
-  assert.deepEqual(m.get('circle_of_fifths/resources/html/circle_exercise_outer_ring.html'), { title: 'Exercise: build the outer ring', line: 'Tap any empty slot, then the key' });
+  assert.deepEqual(m.get('circle_of_fifths/resources/html/circle_exercise_outer_ring.html'), { title: 'Exercise: build the middle ring', line: 'Tap any empty slot, then the key' });
   assert.equal(parseCaptions('not json').size, 0); assert.equal(parseCaptions('[1,2]').size, 0); assert.equal(parseCaptions('').size, 0);
 });
 

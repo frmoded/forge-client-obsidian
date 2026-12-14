@@ -12,3 +12,11 @@
   html, body { background: transparent; }
   .wrap { background: var(--paper); }
   .wrongbtn { background: #F6C9CB; border-color: var(--wrong); }
+  /* 2026-12-14-1149: the OUTER ring (augmented chords) outside the middle ring: pale seats; 'grey' ones are only a picture (no pointer, no label), 'on' ones are buttons whose chord's three seats take a purple when found. */
+  .seg.aug path { fill: #F1ECF7; stroke: #CFC5DD; }
+  .seg.aug.grey { pointer-events: none; cursor: default; }
+  .seg.aug.open { cursor: pointer; }
+  .seg.aug.found path { fill: #D7C5EC; stroke: var(--ink); stroke-width: 1.5; }
+  .seg.aug.lit path { fill: var(--highlight); stroke: var(--ink); stroke-width: 2; }
+  .seg text.name.aug { font-size: 10px; font-weight: 600; }
+  .seg text.name.aug.both { font-size: 8px; }

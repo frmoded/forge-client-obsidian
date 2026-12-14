@@ -65,7 +65,7 @@ test('each ring page, finished: a screen reader still has the whole answer: the 
 
 test('the page itself (outer ring): the last tap writes the short line into #feedback and the whole answer into the hidden #prompt', () => {
   const p = open(OUTER); for (let k = 1; k < 12; k++) p.click(p.doc.getElementById(`tile-${k}`));
-  assert.equal(p.text('feedback'), SHORT.outer); assert.ok(p.text('prompt').startsWith('Exercise done. The outer ring, clockwise from C:'), p.text('prompt')); assert.equal(p.errors.length, 0);
+  assert.equal(p.text('feedback'), SHORT.outer); assert.ok(p.text('prompt').startsWith('Exercise done. The middle ring, clockwise from C:'), p.text('prompt')); assert.equal(p.errors.length, 0);
 });
 
 test('what the finished line replaces and what it does not: the counts page still shows the words of a key looked at after the end (a designed feature of 1065), a wrong tap and the start show what they showed', () => {

@@ -21,7 +21,7 @@ test('1147 A.1: the circle-gadgets measure moves off the key on screen before it
   const s = src('measure-circle-gadgets.mjs');
   assert.match(s, /await seed\(5, false\); await g\.press\('#again'\); await seed\(2, false\); await g\.press\('#again'\);/);
   assert.match(s, /seededKeyIsTheOneOnScreen/);
-  assert.match(s, /FILLS_ITS_BLOCK = \['circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_history_timeline'\]/);
+  assert.match(s, /FILLS_ITS_BLOCK = \['circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_exercise_augmented_ring', 'circle_history_timeline'\]/);   // 2026-12-14-1149 (deliberate): the augmented ring fills its block too
   assert.match(s, /offTheEdgesCentredAndFillsItsBlock/);
   assert.match(s, /_lookBox/);
 });

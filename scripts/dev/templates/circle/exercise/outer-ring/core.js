@@ -24,16 +24,16 @@
     }
     return { state: rgCopy(s, { wrong: s.wrong.concat([tile]), note: o1WrongWords(s, tile) }), event: "wrong" };
   }
-  function o1Answer() { var all = [], k; for (k = 0; k < 12; k++) all.push(rgSlotName(k)); return "The outer ring, clockwise from C: " + all.join(", ") + ". Each key is seven half steps above the one before it, and " + ciName(6, false) + " and " + ciName(6, true) + " are one key under two names."; }
+  function o1Answer() { var all = [], k; for (k = 0; k < 12; k++) all.push(rgSlotName(k)); return "The middle ring, clockwise from C: " + all.join(", ") + ". Each key is seven half steps above the one before it, and " + ciName(6, false) + " and " + ciName(6, true) + " are one key under two names."; }
   function o1Ask(s) { return "Count " + o1CountWords(s) + " and tap that key."; }
   function o1Prompt(s) {
     if (s.phase === "done") return "Exercise done. " + o1Answer();
-    return "Exercise: build the outer ring. " + (s.mine === 0 ? "C is given at the top. " : "") + o1Ask(s) + (s.note ? " " + s.note : "");
+    return "Exercise: build the middle ring. " + (s.mine === 0 ? "C is given at the top. " : "") + o1Ask(s) + (s.note ? " " + s.note : "");
   }
   // 2026-12-09-1129: what is SEEN (the standing line of o1Prompt is only spoken now): a wrong tap's words, and the done text; nothing otherwise. 2026-12-09-1131: the done text SEEN is one short line (the whole answer stays in the hidden o1Prompt and in the spoken "Done." announcement).
   function o1Feedback(s) { return s.phase === "done" ? "Exercise done. " + ciName(6, false) + " and " + ciName(6, true) + " are one key." : s.note; }
   function o1Announce(s, event, sector) {
-    var start = "Build the outer ring. C is given at the top. Count seven half steps up from C and tap that key.";
+    var start = "Build the middle ring. C is given at the top. Count seven half steps up from C and tap that key.";
     if (event === "start") return start;
     if (event === "right") return "Right. Next: count " + o1CountWords(s) + ".";
     if (event === "picked") return o1Ask(s);

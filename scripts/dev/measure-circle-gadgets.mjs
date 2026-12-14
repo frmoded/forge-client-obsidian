@@ -64,7 +64,7 @@ const verdict = {}, numbers = { heights: {} };
 const keyRandom = (i, alt) => i === 6 ? [(6.5) / 12, alt ? 0.25 : 0.75] : [(i + 0.5) / 12];
 for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle_exercise_signature_to_key', 'circle_exercise_neighbours', 'circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_exercise_signature_counts', 'circle_exercise_hear_distance'].filter((x) => !only || only.split(',').some((o) => x.includes(o)))) {
   numbers.heights[f] = {};
-  for (const width of f === 'circle_exercise_outer_ring' ? [800, 700, 360] : [800, 360]) {         // 2026-11-27-1051: the outer ring also in a 700 px column
+  for (const width of f === 'circle_exercise_outer_ring' ? [800, 700, 360] : [800, 360]) {         // 2026-11-27-1051: the outer-ring file (the middle ring since 2026-12-14-1149) also in a 700 px column
     const g = await mount(DIR + f + '.html', width); const hs = new Set(); const tag = `${f}${width}`;
     const click = (sel) => g.probe(`(function(){ var e = document.querySelector(${JSON.stringify(sel)}); e.dispatchEvent(new MouseEvent('click', { bubbles: true })); return 1; })()`);
     let nSamples = 0; const byLabel = {}; const bare = new Set(); const sample = async (label) => { const h = await g.height(); hs.add(h); nSamples++; byLabel[label] = h; if (RING) bare.add(h - await g.probe(`(function () { var e = document.getElementById('feedback'); return e && e.textContent ? Math.round(e.getBoundingClientRect().height + 6) : 0; })()`)); if ((await g.hOverflow()) > 0) verdict[`${tag}_${label}_horizontalScroll`] = false; return h; };
@@ -190,7 +190,7 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       // 2026-11-29-1061: the SEVENTH sector tapped first (real clicks): the question follows, a wrong key, the right one, the placed sector tapped again; then real keys on the wheel
       await g.press('.seg.major[data-sector="6"] path');
       verdict[`${tag}_realPickMarksTheKeyCountedFrom`] = JSON.stringify((await strip()).now) === '[3]' && (await g.probe(`document.getElementById('notestrip').getAttribute('aria-label')`)).endsWith('Marked: C, the key you count from.');
-      verdict[`${tag}_realTapSeventhSectorAsksIt`] = (await lit('major')) === 6 && (await text('#prompt')) === 'Exercise: build the outer ring. C is given at the top. Count seven half steps up, six times, from C and tap that key.' && (await text('#sr')) === 'Count seven half steps up, six times, from C and tap that key.'; await viewShot(`${f}-pick7`);
+      verdict[`${tag}_realTapSeventhSectorAsksIt`] = (await lit('major')) === 6 && (await text('#prompt')) === 'Exercise: build the middle ring. C is given at the top. Count seven half steps up, six times, from C and tap that key.' && (await text('#sr')) === 'Count seven half steps up, six times, from C and tap that key.'; await viewShot(`${f}-pick7`);
       await g.press('#tile-1'); verdict[`${tag}_realWrongAfterALongerCount`] = /G is not seven half steps up, six times, from C\.$/.test(await text('#prompt')); await viewShot(`${f}-pick7-wrong`);
       await g.press('#tile-6'); verdict[`${tag}_realAnswerFillsTheTappedSector`] = (await count('.seg.major.found')) === 2 && (await count('.seg.major.found[data-sector="6"]')) === 1 && (await lit('major')) === 1 && JSON.stringify((await strip()).now) === '[3]'; await viewShot(`${f}-pick7-answered`);
       const askedBefore = await text('#prompt'); await g.press('.seg.major[data-sector="6"] path'); verdict[`${tag}_realPlacedSectorSaysSo`] = (await text('#sr')) === 'F♯/G♭ is already placed.' && (await text('#prompt')) === askedBefore && (await count('.seg.major.found')) === 2;
@@ -208,8 +208,8 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       await g.press('#tile-11'); verdict[`${tag}_realWrongTileSaysWhy`] = /F is five half steps above C, not seven\.$/.test(await text('#prompt')) && (await count('.seg.major.found')) === 1; await look(AFTER[0]);
       for (const k of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) { await g.press(`#tile-${k}`); await look(k === 11 ? null : AFTER[k]); if (k === 6) await g.shot(`${f}-mid-${width}`, h0); }
       numbers[`${tag}_stripLeastSpareWidthInATile`] = least; verdict[`${tag}_stripHighlightFollowsTheRealTaps`] = follow.length === 13 && follow.every(Boolean); verdict[`${tag}_stripNamesFitTheirTilesInEveryState`] = fits;
-      verdict[`${tag}_realFlowBuildsTheOuterRing`] = /^Exercise done\. The outer ring, clockwise from C: C, G, D, A, E, B, F♯\/G♭, D♭, A♭, E♭, B♭, F\./.test(await text('#prompt')) && (await count('.seg.major.found')) === 12;
-      await g.reload(); verdict[`${tag}_realReloadStartsAgain`] = (await count('#startover')) === 0 && (await count('.seg.major.found')) === 1 && /^Exercise: build the outer ring\. C is given at the top\./.test(await text('#prompt')) && (await count('#bank button.wrongbtn')) === 0;
+      verdict[`${tag}_realFlowBuildsTheMiddleRing`] = /^Exercise done\. The middle ring, clockwise from C: C, G, D, A, E, B, F♯\/G♭, D♭, A♭, E♭, B♭, F\./.test(await text('#prompt')) && (await count('.seg.major.found')) === 12;
+      await g.reload(); verdict[`${tag}_realReloadStartsAgain`] = (await count('#startover')) === 0 && (await count('.seg.major.found')) === 1 && /^Exercise: build the middle ring\. C is given at the top\./.test(await text('#prompt')) && (await count('#bank button.wrongbtn')) === 0;
     } else if (f === 'circle_exercise_inner_ring') {
       // 2026-11-29-1061: a later minor slot tapped first; the strip (one row wide, two of six at 360, the MAJOR key marked, nothing in it tapped); real keys
       const s0 = await strip(); numbers[`${tag}_strip`] = { rows: s0.rows, width: s0.w, height: s0.h, tile: s0.tile, leastSpare: s0.leastSpare };
@@ -427,7 +427,50 @@ if (!only || only.split(',').some((o) => 'circle_history_timeline'.includes(o)))
     g.page.close();
   }
 }
-const ALL = ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle_exercise_signature_to_key', 'circle_exercise_neighbours', 'circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_exercise_signature_counts', 'circle_exercise_hear_distance', 'circle_history_timeline'];
+// ---- 2026-12-14-1149: the OUTER (augmented) ring. The two ring exercises draw it grey and the new exercise builds it. In real Chrome: the wheel keeps its own size (its box takes the grown drawing, so a seat stays as thick as before: 44 px for the middle ring at 360), the grey seats are a picture
+// (the browser itself says: no pointer, aria-hidden), the first paint and the state after a resize have the height a fresh page has, and the new exercise is walked through all four chords with REAL clicks.
+const AUG_FILES = ['circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_exercise_augmented_ring'].filter((x) => !only || only.split(',').some((o) => x.includes(o)));
+for (const f of AUG_FILES) for (const width of [800, 700, 360]) {
+  const g = await mount(DIR + f + '.html', width); const tag = `${f}${width}_outerRing1149`;
+  const geo = () => g.probe(`(function () { var s = document.getElementById('wheel'), r = s.getBoundingClientRect(), vb = s.viewBox.baseVal, w = document.querySelector('.wrap').getBoundingClientRect(), W = document.documentElement.clientWidth, k = r.width / vb.width, bodyH = Math.ceil(document.body.getBoundingClientRect().height);
+    return { svgW: Math.round(r.width * 10) / 10, vb: vb.width, scale: Math.round(k * 1000) / 1000, middle: Math.round(44 * k * 10) / 10, inner: Math.round(40 * k * 10) / 10, boxW: Math.round(s.parentNode.getBoundingClientRect().width), bodyH: bodyH, left: Math.round(w.left), right: Math.round(W - w.right), wide: Math.round(w.width),
+      aug: document.querySelectorAll('.seg.aug').length, grey: Array.prototype.filter.call(document.querySelectorAll('.seg.aug'), function (e) { return getComputedStyle(e).pointerEvents === 'none' && e.getAttribute('aria-hidden') === 'true' && !e.getAttribute('tabindex') && !e.getAttribute('title') && !e.querySelector('text') && !e.querySelector('title'); }).length }; })()`);
+  const first = await geo(); numbers[`${tag}_firstPaint`] = first;
+  verdict[`${tag}_wheelKeepsItsOwnSize`] = first.scale >= 0.995 && first.scale <= 1.005 && first.vb === 348 && first.aug === 12;
+  verdict[`${tag}_middleSeatsAtLeast44px`] = first.middle >= 43.8; verdict[`${tag}_innerSeatsNoThinnerThanBefore40px`] = first.inner >= 39.8;
+  if (f !== 'circle_exercise_augmented_ring') verdict[`${tag}_greySeatsAreAPicture`] = first.grey === 12;
+  verdict[`${tag}_noSideScroll`] = (await g.hOverflow()) <= 0;
+  if (f === 'circle_exercise_augmented_ring') {
+    verdict[`${tag}_fillsItsBlockCentred`] = first.left >= (width <= 400 ? 6 : 10) && Math.abs(first.left - first.right) <= 1 && Math.abs(first.wide - (width - first.left - first.right)) <= 2;
+    const heights = [first.bodyH], bare = [first.bodyH], note = async (label) => { const h = await g.height(); heights.push(h); numbers[`${tag}_h_${label}`] = h; bare.push(h - await g.probe(`(function () { var e = document.getElementById('feedback'); return e && e.textContent ? Math.round(e.getBoundingClientRect().height + 6) : 0; })()`)); };
+    const text = (sel) => g.probe(`(function(){ var e = document.querySelector(${JSON.stringify(sel)}); return e ? e.textContent : null; })()`);
+    const count = (sel) => g.probe(`document.querySelectorAll(${JSON.stringify(sel)}).length`);
+    await g.setHeight(first.bodyH + 80);
+    const seat = (ring, k) => g.press(`.seg.${ring}[data-sector="${k}"] path`);
+    verdict[`${tag}_realStartsFromC`] = (await text('#prompt')) === 'Exercise: build the outer ring. C is given at the top. Count four half steps up from C and tap that key, then count four more.' && (await count('.seg.major.found')) === 1 && (await count('.seg.aug.found')) === 0;
+    await seat('major', 3); await note('wrong'); verdict[`${tag}_realWrongNoteSaysHowFar`] = (await text('#feedback')) === 'A is nine half steps above C, not four or eight.' && (await count('.seg.major.wrong')) === 1;
+    await seat('aug', 1); verdict[`${tag}_realOuterSeatInsideARoundDoesNothing`] = (await count('.seg.aug.found')) === 0 && (await text('#feedback')) === 'A is nine half steps above C, not four or eight.';
+    await seat('major', 4); await note('oneRight'); await seat('major', 8); await note('chord');
+    verdict[`${tag}_realRightChordLightsTheTriangleAndNamesItsSeats`] = (await count('polygon.aug-tri')) === 1 && (await count('.seg.aug.found')) === 3 && JSON.stringify(await g.probe(`[0, 4, 8].map(function (k) { return document.querySelector('.seg.aug[data-sector="' + k + '"] text').textContent; })`)) === JSON.stringify(['C+', 'E+', 'A♭+']) && (await text('#feedback')) === 'C+, E+ and A♭+ are one chord with three names. Tap an empty outer seat for the next chord.';
+    await g.shot(`${f}-chord1-${width}`, Math.max(...heights));
+    await seat('aug', 5); verdict[`${tag}_realEmptyOuterSeatStartsTheNextChord`] = /^Exercise: build the outer ring\. B is given\. /.test(await text('#prompt')) && (await count('.seg.major.found')) === 4;
+    await seat('major', 9); await seat('major', 1); await seat('aug', 2); await seat('major', 6); await seat('major', 10); await seat('aug', 3); await seat('major', 7); await note('beforeLast'); await seat('major', 11); await note('done');
+    verdict[`${tag}_realFourChordsEndAtTheDoneLine`] = (await text('#feedback')) === 'Exercise done. Twelve seats, four chords.' && (await count('.seg.aug.found')) === 12 && (await count('polygon.aug-tri')) === 4 && /Twelve seats, four chords\.$/.test(await text('#prompt'));
+    await g.shot(`${f}-done-${width}`, Math.max(...heights)); numbers[`${tag}_everyHeight`] = heights; numbers[`${tag}_tallest`] = Math.max(...heights);
+    numbers[`${tag}_bareHeights`] = bare; verdict[`${tag}_heightMovesOnlyByTheFeedbackLine`] = new Set(bare).size === 1;       // the page minus its feedback block is ONE height in every state
+    await g.setHeight(Math.max(...heights)); verdict[`${tag}_noVerticalScrollAtTheTallest`] = (await g.vScroll()) <= 0;
+  }
+  verdict[`${tag}_noErrors`] = (await g.errs()).length === 0;
+  g.page.close();
+  // the state AFTER A RESIZE has the height a fresh page has at that width (first paint at 800, then the column narrows or widens): the frame must follow its content
+  if (width !== 800) {
+    const h = await mount(DIR + f + '.html', 800); await h.page.ev(`document.getElementById('f').style.width = '${width}px'`); await sleep(500);
+    const after = await h.height(), fresh = first.bodyH; numbers[`${tag}_afterResize`] = { after, fresh };
+    verdict[`${tag}_afterResizeHeightIsTheFreshHeight`] = after === fresh;
+    h.page.close();
+  }
+}
+const ALL = ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle_exercise_signature_to_key', 'circle_exercise_neighbours', 'circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_exercise_augmented_ring', 'circle_exercise_signature_counts', 'circle_exercise_hear_distance', 'circle_history_timeline'];
 const LOOK = `(function () {
   function rgb(c) { var m = /rgba?\\(([^)]+)\\)/.exec(c || ''); if (!m) return null; var v = m[1].split(/[ ,\\/]+/).map(Number); return v.length > 3 && v[3] === 0 ? null : v; }
   function lum(v) { var a = [v[0], v[1], v[2]].map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]; }
@@ -466,7 +509,7 @@ if (!only || only.split(',').some((o) => '1078'.includes(o) && o === '1078')) {
     numbers[`${tag}_lookBox`] = { left: l.left, right: l.right, wide: l.wide, capLeft: l.capLeft };   // 2026-12-13-1147: the numbers behind the verdict below, so a false one can be read
     // 2026-12-13-1147 A.1: "at most 460" was true of every gadget in 1078 and is false, on purpose, for three: the outer and inner ring exercises fill their block since 1146 (driver: "fill the block", `.wrap { max-width: none }`, its rows stay 460), and the history
     // timeline is a strip as wide as the column since 1085. For those the verdict is "centred and fills the block": the panel's two margins are equal and it is the frame width less them (2 px of rounding). The other gadgets keep the 460 cap.
-    const FILLS_ITS_BLOCK = ['circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_history_timeline'].includes(name);
+    const FILLS_ITS_BLOCK = ['circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_exercise_augmented_ring', 'circle_history_timeline'].includes(name);
     verdict[FILLS_ITS_BLOCK ? `${tag}_offTheEdgesCentredAndFillsItsBlock` : `${tag}_offTheEdgesCentredAtMost460`] = l.left >= (width <= 400 ? (name === 'circle_history_timeline' ? 2 : 6) : 10) && Math.abs(l.left - l.right) <= 1 && (FILLS_ITS_BLOCK ? Math.abs(l.wide - (width - l.left - l.right)) <= 2 : l.wide <= 460) && (l.capLeft === null || l.capLeft === l.left);
     verdict[`${tag}_sameHeightInBothThemesNoScroll`] = got.light.h === got.dark.h && got.light.over <= 0 && got.dark.over <= 0 && got.light.side <= 0 && got.dark.side <= 0;
     verdict[`${tag}_noErrors`] = (await g.errs()).length === 0;
