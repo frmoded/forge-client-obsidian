@@ -83,3 +83,14 @@ test('1150 C.4 the refusal of C.1 tells the way out for the wizard window: its s
     assert.match(r.err, /^FAIL: .*FORGE_PIN_EXPECT=<sha>/m);
   } finally { t.done(); }
 });
+
+// found by the first matrix of this drain (a real matrix started with FORGE_PIN_EXPECT=<sha> runs these very tests, and the variable reached the stub matrices they start: C.1 and C.4 went red inside it): the stub matrices never inherit the driver's FORGE_PIN_EXPECT.
+test('1150 C.5 a FORGE_PIN_EXPECT in the environment of the test run does not reach the stub matrices (matrix() clears it), so a matrix started with the variable can run these tests', { skip }, () => {
+  const t = pinned();
+  const was = process.env.FORGE_PIN_EXPECT; process.env.FORGE_PIN_EXPECT = t.first.slice(0, 8);
+  try {
+    const r = matrix(t.p, ['--no-forge'], { TEST_MS: '100' });
+    assert.equal(r.status, 1, 'the clone is behind and nothing declared it for THIS matrix: refused, as in C.1\n' + r.out + r.err);
+    assert.ok(!/^pin: /m.test(r.out), 'the variable did not reach the stub matrix');
+  } finally { if (was === undefined) delete process.env.FORGE_PIN_EXPECT; else process.env.FORGE_PIN_EXPECT = was; t.done(); }
+});
