@@ -30,6 +30,10 @@ A spelling rule, because sloppy spelling is how people get lost. A triad always 
 
 Why the names? Major and minor come from the size of the third. Diminished and augmented come from the fifth: it's been shrunk or stretched from perfect. The short reference version is [[chord_quality]].
 
+A key also gives every triad a short written name, a [[triads in a key#^def-roman-numeral|Roman numeral]]. It packs two facts into one mark. The number is the scale degree you started on: the 1st degree of the key is I, the 2nd is II, and so on up to VII. The way it's written tells you the kind of triad: a capital numeral means major, a small one means minor, a small one with ° means diminished, a capital with + means augmented. **C, E, G** starts on the 1st degree and comes out major, so it's I. **D, F, A** starts on the 2nd and comes out minor, so it's ii.
+
+The system has a name: Roman numeral notation, or Roman numeral analysis if you want to sound like you went to a conservatory. Read every one as a number plus a mark: the number says which scale degree you started on, the mark says what kind of triad came out. In C major the seven read I ii iii IV V vi vii°: C, Dm, Em, F, G, Am, B°. The numeral names a position in the key, not a set of notes. So IV is F major in C, and C major in G: same position, different key. The marks never change: capital for major, small for minor, ° for diminished, + for augmented.
+
 Your turn: build a triad, one third at a time.
 
 ```html-embed

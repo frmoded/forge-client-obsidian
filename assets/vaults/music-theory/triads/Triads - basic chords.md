@@ -5,7 +5,7 @@ The circle of fifths gave you the wheel of keys. Now put chords on it. The simpl
 
 A **chord** is three or more notes sounding together. ^def-chord
 
-A [[building a triad#^def-triad|triad]] is a chord of three notes stacked in thirds.
+A [[building a triad#^def-triad|triad]] is a special chord of three notes stacked in thirds.
 
 This chapter builds them from scratch and shows you which scale degree to start on, sorts them into four kinds, makes your ears do the work, and ends with the seven that live in every major [[building a triad#^def-key|key]], names and all.
 
