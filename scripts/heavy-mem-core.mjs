@@ -29,7 +29,7 @@ export const DEFAULT_LIMITS = Object.freeze({
  */
 export const DEFAULT_MATRIX_START = Object.freeze({
   waitMin: 15,          // FORGE_MATRIX_START_WAIT_MIN        minutes a matrix start waits for the compressed memory to come under compressedMb
-  compressedMb: 4096,   // FORGE_MATRIX_START_COMPRESSED_MB   the matrix does not START while the memory compressor holds more than this (4 GB; the guard's own start limit above stays 6144 MB)
+  compressedMb: 5120,   // FORGE_MATRIX_START_COMPRESSED_MB   the matrix does not START while the memory compressor holds more than this (5 GB, was 4 GB until 1156; the guard's own start limit above stays 6144 MB)
 });
 export const EXIT_REFUSED = 75;     // the guard did not start the command (memory pressure high, wait)
 export const EXIT_STOPPED = 76;     // the guard started the command and stopped it (memory): not a test failure
@@ -260,7 +260,7 @@ export function waitingLine({ mem, limits, elapsedMin, totalMin }) {
   return `waiting for memory: ${parts.join('; ')}, ${n(elapsedMin)} of ${n(totalMin)} minutes`;
 }
 /**
- * 2026-12-14-1152 A: the line a waiting matrix start prints, one a minute: `waiting for the matrix start: compressor 4.9 GB, matrix start limit 4 GB, 3 of 15 minutes`.
+ * 2026-12-14-1152 A: the line a waiting matrix start prints, one a minute: `waiting for the matrix start: compressor 5.1 GB, matrix start limit 5 GB, 3 of 15 minutes`.
  */
 export function matrixGateLine({ mem, matrix, elapsedMin }) {
   const gb = (v) => String(Math.round((v / 1024) * 10) / 10), n = (v) => String(Math.round(v * 100) / 100);

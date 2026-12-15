@@ -120,7 +120,7 @@ export async function startOrWait({ waitMinutes = 0, intervalMs, sleep = (ms) =>
 }
 
 /**
- * 2026-12-14-1152 A (the driver, "[5] accept recommendation"): the MATRIX START RULE. A matrix start WAITS up to FORGE_MATRIX_START_WAIT_MIN (15) minutes for the compressed memory to be at or under FORGE_MATRIX_START_COMPRESSED_MB (4096), looking every
+ * 2026-12-14-1152 A (the driver, "[5] accept recommendation"): the MATRIX START RULE. A matrix start WAITS up to FORGE_MATRIX_START_WAIT_MIN (15) minutes for the compressed memory to be at or under FORGE_MATRIX_START_COMPRESSED_MB (5120), looking every
  * 30 s (waitIntervalMs) and printing ONE line a minute of waiting (the first look that is over prints at once); still over when the minutes are up: { refuse: true, text } (one sentence: the level, the limit, "free memory or retry"; the caller exits 75).
  * An additional, stricter gate for the matrix ONLY (drain-matrix.sh passes --matrix-start-rule): it raises and lowers no limit, the 6144 MB start rule of startOrWait runs after it as before. A compressor the machine did not report never refuses.
  * `readMem`, `sleep` and `print` are injectable (the tests wait for nothing); the minutes waited are the sum of the sleeps (the guard's way: startOrWait).

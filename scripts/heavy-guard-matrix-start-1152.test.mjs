@@ -1,5 +1,5 @@
 // 2026-12-14-1152 A (the driver, "[5] accept recommendation"): the MATRIX START RULE, and the one retry after a memory stop.
-//   Rule: a matrix start (scripts/drain-matrix.sh, through the guard) WAITS up to 15 minutes for the compressed memory to be under 4096 MB, looking every 30 s and printing ONE line a minute; if it is still over, it REFUSES with one sentence that
+//   Rule: a matrix start (scripts/drain-matrix.sh, through the guard) WAITS up to 15 minutes for the compressed memory to be under 5120 MB, looking every 30 s and printing ONE line a minute; if it is still over, it REFUSES with one sentence that
 //   names the level and says "free memory or retry". It is an additional, STRICTER gate for the matrix only: no limit moves (the stop limits and the 6144 MB START limit of heavy-guard.sh stay). After a memory STOP of a matrix at the
 //   default limits ONE identical retry is allowed after the same wait; a second stop in a row is reported, not retried.
 // These tests run the rule with a fake compressor reader and a fake clock (nothing waits for real), and the real guard process for the wiring.
@@ -24,17 +24,17 @@ function fake(readings) {
   return { lines, slept, readMem: () => ({ compressedMb: readings[Math.min(i++, readings.length - 1)], swapUsedMb: 0, freePct: 80 }), sleep: async (ms) => { if (slept.push(ms) > 1000) throw new Error('the wait did not end'); }, print: (l) => lines.push(l) };
 }
 
-test('1152 A.1 the rule starts after a wait: 5000 MB, 5000 MB, then 3000 MB: two sleeps of 30 s, then the matrix starts; the lines are one a minute', async () => {
-  const f = fake([5000, 5000, 3000]);
+test('1152 A.1 the rule starts after a wait: 5200 MB, 5200 MB, then 3000 MB: two sleeps of 30 s, then the matrix starts; the lines are one a minute', async () => {
+  const f = fake([5200, 5200, 3000]);
   const r = await matrixStartGate({ env: {}, ...f });
   assert.equal(r.refuse, false);
   assert.deepEqual(f.slept, [30_000, 30_000]);
   assert.equal(f.lines.length, 1, 'two looks of 30 s are one minute: ONE line (the first look prints, the next print is a minute later)');
-  assert.match(f.lines[0], /^waiting for the matrix start: compressor 4\.9 GB, matrix start limit 4 GB, 0 of 15 minutes$/);
+  assert.match(f.lines[0], /^waiting for the matrix start: compressor 5\.1 GB, matrix start limit 5 GB, 0 of 15 minutes$/);
 });
 
-test('1152 A.2 the rule REFUSES when the compressor stays over 4096 MB for the whole 15 minutes: 30 looks, 15 lines (one a minute), ONE sentence that names the level and says "free memory or retry"; no limit moved', async () => {
-  const f = fake([5000]);
+test('1152 A.2 the rule REFUSES when the compressor stays over 5120 MB for the whole 15 minutes: 30 looks, 15 lines (one a minute), ONE sentence that names the level and says "free memory or retry"; no limit moved', async () => {
+  const f = fake([5200]);
   const r = await matrixStartGate({ env: {}, ...f });
   assert.equal(r.refuse, true);
   assert.equal(f.slept.length, 30);
@@ -42,16 +42,16 @@ test('1152 A.2 the rule REFUSES when the compressor stays over 4096 MB for the w
   assert.equal(f.lines.length, 15);
   assert.match(f.lines[14], /14 of 15 minutes$/);
   assert.equal(r.text.split('\n').length, 1, 'one sentence, one line');
-  assert.match(r.text, /5000 MB/);
-  assert.match(r.text, /4096 MB/);
+  assert.match(r.text, /5200 MB/);
+  assert.match(r.text, /5120 MB/);
   assert.match(r.text, /free memory or retry/);
-  assert.equal(r.text, matrixGateRefusal({ mem: { compressedMb: 5000 }, matrix: matrixStartFromEnv({}) }));
+  assert.equal(r.text, matrixGateRefusal({ mem: { compressedMb: 5200 }, matrix: matrixStartFromEnv({}) }));
 });
 
-test('1152 A.3 a machine already under 4096 MB starts at once: no sleep, no line; exactly 4096 MB is under (the limit is "over"), 4097 MB waits', async () => {
+test('1152 A.3 a machine already under 5120 MB starts at once: no sleep, no line; exactly 5120 MB is under (the limit is "over"), 5121 MB waits', async () => {
   const a = fake([2000]); assert.equal((await matrixStartGate({ env: {}, ...a })).refuse, false); assert.deepEqual(a.slept, []); assert.deepEqual(a.lines, []);
-  const b = fake([4096]); assert.equal((await matrixStartGate({ env: {}, ...b })).refuse, false); assert.deepEqual(b.slept, []);
-  const c = fake([4097, 100]); assert.equal((await matrixStartGate({ env: {}, ...c })).refuse, false); assert.deepEqual(c.slept, [30_000]);
+  const b = fake([5120]); assert.equal((await matrixStartGate({ env: {}, ...b })).refuse, false); assert.deepEqual(b.slept, []);
+  const c = fake([5121, 100]); assert.equal((await matrixStartGate({ env: {}, ...c })).refuse, false); assert.deepEqual(c.slept, [30_000]);
 });
 
 test('1152 A.4 a compressor the machine did not report never refuses (no vm_stat: not a Mac)', async () => {
@@ -60,12 +60,12 @@ test('1152 A.4 a compressor the machine did not report never refuses (no vm_stat
 });
 
 test('1152 A.5 the two constants are the environment\'s: FORGE_MATRIX_START_WAIT_MIN and FORGE_MATRIX_START_COMPRESSED_MB; a bad value falls back to the default', async () => {
-  assert.deepEqual(matrixStartFromEnv({}), { waitMin: 15, compressedMb: 4096 });
+  assert.deepEqual(matrixStartFromEnv({}), { waitMin: 15, compressedMb: 5120 });
   assert.deepEqual(matrixStartFromEnv({ FORGE_MATRIX_START_WAIT_MIN: '2', FORGE_MATRIX_START_COMPRESSED_MB: '3000' }), { waitMin: 2, compressedMb: 3000 });
-  assert.deepEqual(matrixStartFromEnv({ FORGE_MATRIX_START_WAIT_MIN: '0' }), { waitMin: 0, compressedMb: 4096 }, 'a wait of 0 is "refuse at once" (as FORGE_MATRIX_WAIT_MIN=0)');
-  assert.deepEqual(matrixStartFromEnv({ FORGE_MATRIX_START_WAIT_MIN: 'x', FORGE_MATRIX_START_COMPRESSED_MB: 'x' }), { waitMin: 15, compressedMb: 4096 });
-  assert.deepEqual(matrixStartFromEnv({ FORGE_MATRIX_START_WAIT_MIN: '-3', FORGE_MATRIX_START_COMPRESSED_MB: '0' }), { waitMin: 15, compressedMb: 4096 });
-  const z = fake([5000]); const zr = await matrixStartGate({ env: { FORGE_MATRIX_START_WAIT_MIN: '0' }, ...z });
+  assert.deepEqual(matrixStartFromEnv({ FORGE_MATRIX_START_WAIT_MIN: '0' }), { waitMin: 0, compressedMb: 5120 }, 'a wait of 0 is "refuse at once" (as FORGE_MATRIX_WAIT_MIN=0)');
+  assert.deepEqual(matrixStartFromEnv({ FORGE_MATRIX_START_WAIT_MIN: 'x', FORGE_MATRIX_START_COMPRESSED_MB: 'x' }), { waitMin: 15, compressedMb: 5120 });
+  assert.deepEqual(matrixStartFromEnv({ FORGE_MATRIX_START_WAIT_MIN: '-3', FORGE_MATRIX_START_COMPRESSED_MB: '0' }), { waitMin: 15, compressedMb: 5120 });
+  const z = fake([5200]); const zr = await matrixStartGate({ env: { FORGE_MATRIX_START_WAIT_MIN: '0' }, ...z });
   assert.equal(zr.refuse, true); assert.deepEqual(z.slept, [], 'a wait of 0 never sleeps'); assert.deepEqual(z.lines, []);
   const f = fake([3500]);   // over a 3000 MB limit, for 2 minutes
   const r = await matrixStartGate({ env: { FORGE_MATRIX_START_WAIT_MIN: '2', FORGE_MATRIX_START_COMPRESSED_MB: '3000' }, ...f });
@@ -73,7 +73,7 @@ test('1152 A.5 the two constants are the environment\'s: FORGE_MATRIX_START_WAIT
 });
 
 test('1152 A.6 the look interval is the guard\'s own (FORGE_HEAVY_WAIT_POLL_MS for tests); the line is still one a MINUTE of waiting, not one a look', async () => {
-  const f = fake([5000, 5000, 5000, 5000, 100]);
+  const f = fake([5200, 5200, 5200, 5200, 100]);
   const r = await matrixStartGate({ env: { FORGE_HEAVY_WAIT_POLL_MS: '10' }, ...f });
   assert.equal(r.refuse, false); assert.deepEqual(f.slept, [10, 10, 10, 10]); assert.equal(f.lines.length, 1);
 });
@@ -145,18 +145,18 @@ function runGuard(args, mem, extra = {}) {
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-test('1152 A.14 the real guard with --matrix-start-rule: a machine at 5000 MB (over 4096, under the 6144 start limit) is REFUSED after the wait with the sentence, exit 75, and the command never started; WITHOUT the flag the same machine starts (the rule is the matrix\'s only)', () => {
+test('1152 A.14 the real guard with --matrix-start-rule: a machine at 5200 MB (over 5120, under the 6144 start limit) is REFUSED after the wait with the sentence, exit 75, and the command never started; WITHOUT the flag the same machine starts (the rule is the matrix\'s only)', () => {
   const marker = path.join(os.tmpdir(), `heavy-guard-1152-marker-${process.pid}`); fs.rmSync(marker, { force: true });
   const cmd = ['--', process.execPath, '-e', `require('fs').writeFileSync(${JSON.stringify(marker)}, 'ran')`];
   try {
-    const a = runGuard(['--matrix-start-rule', '--what', 'm', ...cmd], { compressedMb: 5000, swapUsedMb: 0, freePct: 80 }, { FORGE_MATRIX_START_WAIT_MIN: '0.02', FORGE_HEAVY_WAIT_POLL_MS: '40' });
-    assert.equal(a.status, EXIT_REFUSED); assert.match(a.err, /5000 MB/); assert.match(a.err, /free memory or retry/); assert.equal(fs.existsSync(marker), false, 'the command did not start');
-    const b = runGuard(['--what', 'm', ...cmd], { compressedMb: 5000, swapUsedMb: 0, freePct: 80 });
+    const a = runGuard(['--matrix-start-rule', '--what', 'm', ...cmd], { compressedMb: 5200, swapUsedMb: 0, freePct: 80 }, { FORGE_MATRIX_START_WAIT_MIN: '0.02', FORGE_HEAVY_WAIT_POLL_MS: '40' });
+    assert.equal(a.status, EXIT_REFUSED); assert.match(a.err, /5200 MB/); assert.match(a.err, /free memory or retry/); assert.equal(fs.existsSync(marker), false, 'the command did not start');
+    const b = runGuard(['--what', 'm', ...cmd], { compressedMb: 5200, swapUsedMb: 0, freePct: 80 });
     assert.equal(b.status, 0, b.err); assert.equal(fs.existsSync(marker), true, 'without the flag the machine is under the 6144 MB start limit: it starts');
   } finally { fs.rmSync(marker, { force: true }); }
 });
 
-test('1152 A.15 the real guard with the flag and a machine under 4096 MB: starts, exit 0, no waiting line', () => {
+test('1152 A.15 the real guard with the flag and a machine under 5120 MB: starts, exit 0, no waiting line', () => {
   const r = runGuard(['--matrix-start-rule', '--what', 'm', '--', process.execPath, '-e', '0'], { compressedMb: 3000, swapUsedMb: 0, freePct: 80 });
   assert.equal(r.status, 0, r.err); assert.doesNotMatch(r.err, /waiting for the matrix start/);
 });
@@ -171,7 +171,7 @@ test('1152 A.17 drain-matrix.sh starts its guard WITH the rule (--matrix-start-r
   assert.match(m, /heavy-guard\.sh" --what drain-matrix --matrix-start-rule --rss-mb/);
   const header = fs.readFileSync(SH, 'utf8').split('\n').filter((l) => l.startsWith('#')).join('\n');
   assert.match(header, /matrix start wait\s+15\s*min\s+FORGE_MATRIX_START_WAIT_MIN/);
-  assert.match(header, /matrix start: compressed\s+4096\s*MB\s+FORGE_MATRIX_START_COMPRESSED_MB/);
+  assert.match(header, /matrix start: compressed\s+5120\s*MB\s+FORGE_MATRIX_START_COMPRESSED_MB/);
   assert.match(header, /one identical retry/i);
   assert.match(header, /free memory or retry/);
 });
@@ -179,7 +179,7 @@ test('1152 A.17 drain-matrix.sh starts its guard WITH the rule (--matrix-start-r
 test('1152 A.18 heavy-guard.sh passes --matrix-start-rule through to the guard (and it is ignored with the guard off: the lock only)', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'heavy-guard-1152-sh-'));
   try {
-    const memFile = path.join(dir, 'mem.json'); fs.writeFileSync(memFile, JSON.stringify({ compressedMb: 5000, swapUsedMb: 0, freePct: 80 }));
+    const memFile = path.join(dir, 'mem.json'); fs.writeFileSync(memFile, JSON.stringify({ compressedMb: 5200, swapUsedMb: 0, freePct: 80 }));
     const env = cleanEnv({ FORGE_HEAVY_FAKE_MEM: memFile, FORGE_HEAVY_GUARD: 'on', FORGE_MATRIX_START_WAIT_MIN: '0.02', FORGE_HEAVY_WAIT_POLL_MS: '40', TMPDIR: dir }, { keep: [] });
     const on = spawnSync('bash', [SH, '--what', 'm', '--matrix-start-rule', '--', process.execPath, '-e', '0'], { encoding: 'utf8', env, timeout: 30_000 });
     assert.equal(on.status, EXIT_REFUSED, on.stderr); assert.match(on.stderr, /free memory or retry/);
@@ -188,18 +188,18 @@ test('1152 A.18 heavy-guard.sh passes --matrix-start-rule through to the guard (
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('1152 A.19 the REAL drain-matrix.sh outside a test run, a fake machine at 5000 MB (under the 6144 MB start limit, over the 4096 MB matrix limit): prints the matrix start waiting line, refuses 75 with the sentence, before any worktree exists', () => {
+test('1152 A.19 the REAL drain-matrix.sh outside a test run, a fake machine at 5200 MB (under the 6144 MB start limit, over the 5120 MB matrix limit): prints the matrix start waiting line, refuses 75 with the sentence, before any worktree exists', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'heavy-guard-1152-matrix-'));
   try {
     const scripts = path.join(fs.realpathSync(dir), 'scripts'); fs.cpSync(path.dirname(MATRIX_SH), scripts, { recursive: true });
-    const memFile = path.join(dir, 'mem.json'); fs.writeFileSync(memFile, JSON.stringify({ compressedMb: 5000, swapUsedMb: 0, freePct: 80 }));
+    const memFile = path.join(dir, 'mem.json'); fs.writeFileSync(memFile, JSON.stringify({ compressedMb: 5200, swapUsedMb: 0, freePct: 80 }));
     const room = path.join(dir, 'room.json'); fs.writeFileSync(room, JSON.stringify({ availableMb: 9000, freePercent: 60 }));
     const env = cleanEnv({ PROJECTS: path.join(dir, 'projects'), TMPDIR: dir, FORGE_POWER_GUARD: 'off', FORGE_CAFFEINATE: 'off', FORGE_MATRIX_SELF_COPY: 'off', FORGE_HEAVY_GUARD: 'on', FORGE_HEAVY_FAKE_MEM: memFile, FORGE_HEAVY_LOCK: path.join(dir, 'forge-heavy.lock'),
       FORGE_MEM_READ_FILE: room, FORGE_MATRIX_START_WAIT_MIN: '0.02', FORGE_HEAVY_WAIT_POLL_MS: '40' }, { keep: [], drop: ['NODE_TEST_CONTEXT', 'FORGE_MATRIX_WAIT_MIN'] });
     const r = spawnSync('bash', [path.join(scripts, 'drain-matrix.sh'), '--no-forge'], { encoding: 'utf8', timeout: 60_000, env });
     assert.equal(r.status, EXIT_REFUSED, r.stdout + r.stderr);
-    assert.match(r.stderr, /waiting for the matrix start: compressor 4\.9 GB, matrix start limit 4 GB, 0 of 0\.02 minutes/);
-    assert.match(r.stderr, /the matrix was not started: compressed memory is 5000 MB, over the matrix start limit of 4096 MB.*free memory or retry/);
+    assert.match(r.stderr, /waiting for the matrix start: compressor 5\.1 GB, matrix start limit 5 GB, 0 of 0\.02 minutes/);
+    assert.match(r.stderr, /the matrix was not started: compressed memory is 5200 MB, over the matrix start limit of 5120 MB.*free memory or retry/);
     assert.doesNotMatch(r.stderr, /memory pressure high, wait/, 'the 6144 MB rule did not refuse: this is the new, stricter gate');
     assert.ok(!fs.readdirSync(dir).some((n) => n.startsWith('drain-matrix.')), 'no worktree directory was made');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }

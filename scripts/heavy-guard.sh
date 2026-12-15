@@ -29,12 +29,12 @@
 #      Every re-read applies the whole start rule, the SWAP one too; the 10 s between its two readings count as waiting.
 #
 # MATRIX START RULE (2026-12-14-1152, the driver, "[5] accept recommendation")   `--matrix-start-rule` (drain-matrix.sh passes it; nothing else does) adds a STRICTER gate for the matrix only, in front of everything above: the matrix start WAITS up to 15 minutes for the
-#      compressed memory to be at or under 4096 MB, looking every 30 s (FORGE_HEAVY_WAIT_POLL_MS, for tests) and printing ONE line a minute (`waiting for the matrix start: compressor 4.9 GB, matrix start limit 4 GB, 3 of 15 minutes`); still over when the 15 minutes are up,
+#      compressed memory to be at or under 5120 MB, looking every 30 s (FORGE_HEAVY_WAIT_POLL_MS, for tests) and printing ONE line a minute (`waiting for the matrix start: compressor 5.1 GB, matrix start limit 5 GB, 3 of 15 minutes`); still over when the 15 minutes are up,
 #      it REFUSES (exit 75, nothing started) with ONE sentence that names the level and says "free memory or retry". It moves NO limit: the stop limits (compressed 10240 MB, swap 4096 MB, tree cap) and the START limit of this script (6144 MB) are as above; the rule runs
 #      first, then the start rule above as before. After a memory STOP of the matrix (exit 76 from the guard, at the DEFAULT stop limits: none of FORGE_HEAVY_RSS_MB, FORGE_HEAVY_KILL_COMPRESSED_MB, FORGE_HEAVY_KILL_SWAP_MB moved) ONE identical retry is allowed after the same
 #      wait (the matrix's next start takes back its worktrees); a SECOND stop in a row is reported ("twice in a row ... report it to forge-core"), exit 76, and is not retried; a retry that cannot start (the wait runs out) exits 75. Tests: scripts/heavy-guard-matrix-start-1152.test.mjs.
 #      matrix start wait        15 min     FORGE_MATRIX_START_WAIT_MIN
-#      matrix start: compressed 4096 MB    FORGE_MATRIX_START_COMPRESSED_MB
+#      matrix start: compressed 5120 MB    FORGE_MATRIX_START_COMPRESSED_MB
 #
 # THE NUMBERS (defaults; the variable beside each one changes it; they live in scripts/heavy-mem-core.mjs DEFAULT_LIMITS, and scripts/heavy-guard.test.mjs fails if this header and that table disagree)
 #   tree cap                 6144 MB   FORGE_HEAVY_RSS_MB              (--rss-mb is a caller's default for ITS tree: the matrix 12288 via FORGE_MATRIX_RSS_MB, a mutation pass its memory budget; FORGE_HEAVY_RSS_MB, when set, wins)
