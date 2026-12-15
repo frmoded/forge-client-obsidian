@@ -83,6 +83,7 @@
   .seg text.name.aug.both { font-size: 8px; }
   .aug-tri { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; pointer-events: none; opacity: 0.85; }       /* 2026-12-14-1149: the triangle of a finished chord through its three middle-ring seats; the older ones lighter */
   .aug-tri.old { stroke: var(--axis); stroke-width: 1; opacity: 0.6; }
+  .seg.minor { cursor: default; }                                                                                                  /* 2026-12-15-1158: the inner ring is given, not a control: no pointer over it (the middle and outer rings still are) */
   #notestrip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; margin: 3px 0 0; user-select: none; -webkit-user-select: none; }   /* 2026-11-27-1051: the twelve note names, a counting aid: nothing to tap */
   #notestrip span { background: var(--chip); border: 1px solid transparent; border-radius: 2px; padding: 3px 0; font-size: 11px; line-height: 16px; text-align: center; white-space: nowrap; color: var(--ink); }   /* flat: it must not look like the keys below, which are buttons */
   #notestrip span.now { background: #BFE6CD; border: 2px solid var(--ink); padding: 2px 0; font-weight: 700; }                 /* the marked key, in the green of a key that is on the wheel (yellow on the wheel means the slot to fill) */
@@ -534,10 +535,10 @@
     var done = state.phase === "done", between = state.phase === "between", playing = state.phase === "playing", next = auNext(state), foundNow = [], k, cls;
     for (k = 0; k < 12; k++) foundNow.push(state.named[k] || state.found.indexOf(k) >= 0);
     for (k = 0; k < 12; k++) {
-      labels.name("major", k, "full"); labels.name("minor", k, "none");
+      labels.name("major", k, "full"); labels.name("minor", k, "full");
       cls = "seg major" + (foundNow[k] ? " found" : state.wrong.indexOf(k) >= 0 ? " wrong" : playing ? " open" : "") + (playing && k === state.root ? " tonic" : "");
       segs.major[k].setAttribute("class", cls); segs.major[k].setAttribute("aria-label", rgMajorTitle(k) + (foundNow[k] ? ", in the chord" : playing ? "" : ", waiting for the next chord"));
-      segs.minor[k].setAttribute("class", "seg minor empty"); segs.minor[k].setAttribute("aria-label", "Inner ring, empty");
+      segs.minor[k].setAttribute("class", "seg minor"); segs.minor[k].setAttribute("aria-label", rgMinorTitle(k));   // 2026-12-15-1158: the inner ring (the relative minors) is GIVEN, as the middle ring is: named from the first render, not a button, never "empty"
       segs.aug[k].setAttribute("class", "seg aug" + (state.named[k] ? " found" : "") + (between && !state.named[k] ? " open" : "") + (between && k === next ? " lit" : ""));
       wheelAugLabel(segs.aug[k], k, state.named[k]); $("aug-words-" + k).textContent = auSeatWords(state, k);
     }

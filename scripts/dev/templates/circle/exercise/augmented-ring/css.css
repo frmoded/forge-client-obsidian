@@ -1,2 +1,3 @@
   .aug-tri { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; pointer-events: none; opacity: 0.85; }       /* 2026-12-14-1149: the triangle of a finished chord through its three middle-ring seats; the older ones lighter */
   .aug-tri.old { stroke: var(--axis); stroke-width: 1; opacity: 0.6; }
+  .seg.minor { cursor: default; }                                                                                                  /* 2026-12-15-1158: the inner ring is given, not a control: no pointer over it (the middle and outer rings still are) */
