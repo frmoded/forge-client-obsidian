@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* One widget for the guitar, the lute, the mandolin and the piano (1157). The three fretted instruments share ONE fretboard
+     drawer driven by a table; the piano keeps its own keyboard. Palette: the vault's "Color scheme" (revised 2026-09-25), the
+     same values as the four widgets this one replaces. */
+  :root {
+    --paper: #FDFCFA;   /* Vault Background (Paper) */
+    --ink: #2B2B2B;     /* Heading Text */
+    --muted: #555555;   /* Body Text / Plot Labels */
+    --axis: #666666;    /* Axis Lines / Strong Ticks */
+    --grid: #F2F2EC;    /* Faint Gridlines / Fine Ticks */
+    --left: #2B2B2B;    /* Primary Signal / Input 1 */
+    --right: #B39373;   /* Secondary Signal / Input 2 */
+    --right-text: #7A644E; /* --right darkened for legible TEXT on the paper background */
+    --derived: #64748B; /* Combined / Derived Series */
+    --highlight: #F8C54B; /* Highlight: a held position */
+    --accent: #D72027;  /* Primary Accent: keyboard focus */
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--paper); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--muted);
+    padding: 8px 10px 14px;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  /* A visually hidden name: the accessible name of a control is a hidden span it points at, never a native tooltip. */
+  .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  [hidden] { display: none !important; }
+  /* The instrument switch, and the line that says which instrument the page shows. */
+  .switch { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+  .switch button[aria-pressed="true"] { background: var(--grid); border-color: var(--ink); }
+  .which { margin: 0 0 4px; font-size: 13px; line-height: 18px; color: var(--muted); }
+  .which b { color: var(--ink); font-weight: 600; }
+  /* Thirteen to sixteen positions per string, or two octaves of keys, do not fit a phone at a tappable size, so the
+     board keeps a minimum width (set per instrument) and scrolls sideways there. */
+  .scroller { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+  svg { display: block; width: 100%; height: auto; margin: 0 auto; user-select: none; -webkit-user-select: none; }
+  .pt { cursor: pointer; }
+  .pt:focus { outline: none; }
+  /* Each position is a small dot; focusing or holding it swaps in a
+     disc that carries the note name, so 78 labels never clutter the board. */
+  .pt .dot { fill: var(--axis); opacity: 0.35; }
+  .pt .disc { fill: #FFFFFF; stroke: var(--axis); stroke-width: 1; opacity: 0; }
+  .pt text { fill: var(--ink); font-size: 9px; opacity: 0; pointer-events: none; }
+  .pt.held .disc { opacity: 1; fill: var(--highlight); stroke: var(--ink); stroke-width: 1.5; }
+  .pt.held text { opacity: 1; }
+  .pt.held .dot { opacity: 0; }
+  /* Plain :focus (not :focus-visible): a click focuses the point too, and
+     :focus-visible would hide the ring exactly when the user clicked it. */
+  .pt:focus .disc { opacity: 1; stroke: var(--accent); stroke-width: 3; }
+  .pt:focus text { opacity: 1; }
+  .pt:focus .dot { opacity: 0; }
+  /* Every fret wire SEGMENT (one per course) and clickable point slides to its own position under the chosen tuning
+     system independently, so a fret visibly breaks into a zigzag when the system is not rotationally symmetric
+     (Pythagorean, meantone, well temperament). */
+  .wire-seg, .pt, .inlay { transition: transform 400ms ease-out; }
+  /* Position markers (the inlay dots on the mandolin's neck): very subtle, the text colour at a low opacity with no
+     stroke, drawn BEHIND the strings, fret wires and clickable points, and never a click target. */
+  .inlay { fill: var(--ink); fill-opacity: 0.16; stroke: none; pointer-events: none; }
+  /* The keyboard. */
+  .key { cursor: pointer; }
+  .key:focus { outline: none; }
+  .key.white rect { fill: #FFFFFF; stroke: var(--axis); stroke-width: 1; }
+  .key.black rect { fill: var(--ink); stroke: var(--ink); stroke-width: 1; }
+  .key.white.held rect { fill: var(--highlight); }
+  .key.black.held rect { fill: var(--highlight); stroke: var(--ink); stroke-width: 2; }
+  .key.black.held text { fill: var(--ink); }
+  .key:focus rect { stroke: var(--accent); stroke-width: 3; }
+  .key text { pointer-events: none; }
+  .key.white text { fill: var(--muted); font-size: 11px; }
+  .key.black text { fill: var(--paper); font-size: 8.5px; }
+  /* Every control on ONE row (compact buttons, a dropdown that shrinks); it wraps only on a very narrow mount. */
+  .controls { display: flex; flex-wrap: nowrap; gap: 6px; margin: 8px 0 10px; align-items: center; }
+  @media (max-width: 440px) { .controls { flex-wrap: wrap; } }
+  button {
+    font: inherit; font-size: 13px; color: var(--ink);
+    background: #fff; border: 1px solid var(--axis); border-radius: 6px;
+    padding: 6px 10px; cursor: pointer; min-height: 36px; flex: 0 0 auto;
+  }
+  button:active { background: var(--grid); }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  button.left  { border-color: var(--left);  color: var(--left); }
+  /* Role shows in COLOR only: same border weight, radius and text weight on every button.
+     The Secondary-Signal tan (--right) is a line/fill color and is only 2.9:1 against white as a
+     1px border, so it read as a thinner, washed-out border; use its text-safe darker shade. */
+  button.right { border-color: var(--right-text); color: var(--right-text); }
+  button.both  { border-color: var(--derived); color: var(--derived); }
+  select {
+    font: inherit; font-size: 13px; color: var(--ink);
+    background: #fff; border: 1px solid var(--axis); border-radius: 6px;
+    padding: 6px 8px; cursor: pointer; min-height: 36px;
+    flex: 1 1 auto; min-width: 0; max-width: 280px; text-overflow: ellipsis;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<span class="sr" id="swName">Instrument</span>
+<span class="sr" id="svgName"></span>
+<span class="sr" id="nT">Play together</span>
+<span class="sr" id="nU">Play ascending</span>
+<span class="sr" id="nD">Play descending</span>
+<span class="sr" id="nC">Clear</span>
+<span class="sr" id="nTuning">Tuning system</span>
+
+<div class="switch" id="sw" role="group" aria-labelledby="swName"></div>
+<p class="which" id="which" aria-live="polite"></p>
+
+<div class="scroller" id="scroller"></div>
+
+<div class="controls">
+  <button class="both"  id="bT" aria-labelledby="nT" aria-description="Play together: all held notes at once, as a chord">Together</button>
+  <button class="left"  id="bU" aria-labelledby="nU" aria-description="Play ascending: held notes one at a time, lowest to highest">Up</button>
+  <button class="right" id="bD" aria-labelledby="nD" aria-description="Play descending: held notes one at a time, highest to lowest">Down</button>
+  <button id="bC" aria-labelledby="nC" aria-description="Clear: release every held position">Clear</button>
+  <select id="tuning" aria-labelledby="nTuning" hidden></select>
+</div>
+
+</div>
+<script>
+(function () {
+  "use strict";
+
+  // --- pure math (no DOM) ------------------------------------------------
+  // Standard concert pitch: A4 (MIDI 69) = 440 Hz. The OPEN strings and the note-name labels are 12-tone equal temperament;
+  // the tuning system only moves where each fret lands (the piano's keys are always equal-tempered here).
+  var A4_HZ = 440;
+  var STAGGER = 0.2;                             // seconds between arpeggio onsets
+  var NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  function midiToName(m) { return NAMES[m % 12] + (Math.floor(m / 12) - 1); }   // scientific pitch notation
+
+  // ---- tuning systems: the tables and the construction are copied from lute_fretboard.html / piano_keyboard.html, unchanged ----
+  // A fret is a single physical bar shared by every course, so it shortens all strings by the same FRACTION of their own
+  // length. That lands on the same number of CENTS above each open pitch only in a rotationally symmetric tuning system
+  // (every semitone the same size whichever pitch class you start from): equal temperament and the Rule of Eighteen are.
+  // Pythagorean, meantone and well temperament are not, so fretCents needs the string's own open pitch class (`openPC`).
+  var ROE_STEP_CENTS = 1200 * Math.log2(18 / 17);            // ~105.7 cents per Rule-of-Eighteen fret
+  var PYTH_CENTS = [0, 113.69, 203.91, 294.13, 407.82, 498.04, 611.73, 701.96, 815.64, 905.87, 996.09, 1109.78];
+  var WERCK_CENTS = [0, 90.225, 192.180, 294.135, 390.225, 498.045, 588.270, 696.090, 792.180, 888.270, 996.090, 1092.180];
+  // Quarter-comma meantone: the Eb-Bb-F-C-G-D-A-E-B-F#-C#-G# chain with each fifth narrowed by 1/4 of the SYNTONIC comma
+  // (~696.58 cents), so four fifths land on a pure major third.
+  var PURE_FIFTH = 1200 * Math.log2(3 / 2);                 // 701.955... cents
+  var SYNTONIC_COMMA = 1200 * Math.log2(81 / 80);            // 21.506... cents
+  var MEANTONE_FIFTH = PURE_FIFTH - SYNTONIC_COMMA / 4;       // ~696.578 cents
+  function fifthChainCents(fifthCents) {
+    // Position i (0..11) is `i - 3` fifths from C in the chain Eb Bb F C G D A E B F# C# G#;
+    // PC_ORDER maps that chain position to the pitch-class index (0=C .. 11=B) it lands on.
+    var PC_ORDER = [3, 10, 5, 0, 7, 2, 9, 4, 11, 6, 1, 8];
+    var cents = new Array(12);
+    for (var i = 0; i < 12; i++) {
+      var raw = (i - 3) * fifthCents;
+      cents[PC_ORDER[i]] = ((raw % 1200) + 1200) % 1200;
+    }
+    return cents;
+  }
+  var MEAN_CENTS = fifthChainCents(MEANTONE_FIFTH);
+  var TUNING_TABLES = { pythagorean: PYTH_CENTS, meantone: MEAN_CENTS, well: WERCK_CENTS };
+  var SYSTEMS = ["roe", "equal", "pythagorean", "meantone", "well"];       // every name the stored state may hold
+  // `openPC` = the fretting string's own open pitch class (0=C .. 11=B). Ignored by "equal" and "roe" (both rotationally symmetric).
+  function fretCents(n, system, openPC) {
+    if (system === "pythagorean" || system === "meantone" || system === "well") {
+      var table = system === "pythagorean" ? PYTH_CENTS : system === "meantone" ? MEAN_CENTS : WERCK_CENTS;
+      var p = openPC % 12;
+      var targetPC = (p + n) % 12;
+      var octaves = Math.floor((p + n) / 12);
+      return table[targetPC] - table[p] + 1200 * octaves;
+    }
+    if (system === "equal") return n * 100;
+    return n * ROE_STEP_CENTS;                                          // "roe", and the default
+  }
+  function fretFraction(n, system, openPC) { return Math.pow(2, -fretCents(n, system, openPC) / 1200); }   // remaining length
+  // The piano's pitch (equal temperament, or a table anchored at A4 = 440 as piano_keyboard.html does it) and the fretted
+  // strings' open pitch (no system given = equal).
+  function midiToHz(m, system) {
+    var table = TUNING_TABLES[system];
+    if (!table) return A4_HZ * Math.pow(2, (m - 69) / 12);          // "equal", or no system given
+    var pc = m % 12, oct = Math.floor(m / 12) - 1;                   // C4 = MIDI 60 -> oct 4
+    return A4_HZ * Math.pow(2, (table[pc] - table[9]) / 1200 + (oct - 4));   // anchored at A4 = 440
+  }
+
+  // ---- THE TABLE: one row per instrument. The fretted rows feed the one fretboard drawer; the piano row feeds the keyboard. ----
+  //  kind          "fretted" or "keys"
+  //  voice         the synthesis kind: a plucked-voice kind ("guitar", "lute", "mandolin") or "piano"
+  //  tuning        the open strings, low string first (MIDI)            frets  the highest fret drawn (frets 0 .. frets)
+  //  unit          what the screen reader calls a string ("string", or "course" for the doubled strings)
+  //  systems       the tuning systems the dropdown offers (none or one: no dropdown); defaultSystem is the one used when the stored system is not offered
+  //  baseSystem    the system the board is DRAWN in (rotationally symmetric); the others move each string's frets away from it
+  //  L             the scale length, in drawing units, the frets are spread over (a fret n sits at NUT + L * (1 - fraction))
+  //  W, H          the viewBox          minW, maxW  the narrowest the board is drawn (it scrolls sideways below that) and the widest
+  //  end, endPad   where the strings end: `end`, or past the last fret by `endPad`      widthStep  how much thinner each higher string is drawn
+  //  marks         the fret numbers written above the board                               inlays  the position dots: between two ADJACENT strings
+  //  inlayLook     "plain" (a fixed pale dot, as the guitar and the lute draw it) or "subtle" (the mandolin's low-opacity dot, which follows its fret)
+  var NUT = 72, BOARD = 560, TOP = 40, GAP = 28;
+  var ZIGZAG = "In Pythagorean, meantone or well temperament each fret breaks into a zigzag, a different position per course, because one straight fret cannot be exactly right for ";
+  var INSTRUMENTS = {
+    guitar: {
+      name: "Guitar", kind: "fretted", voice: "guitar", unit: "string",
+      tuning: [40, 45, 50, 55, 59, 64], frets: 12,                                 // E2 A2 D3 G3 B3 E4
+      systems: ["equal"], defaultSystem: "equal", baseSystem: "equal", tuningNote: "",
+      L: 2 * BOARD, W: 650, H: 214, minW: 600, maxW: 700, end: NUT + BOARD, endPad: 0, widthStep: 0.28,
+      marks: [0, 3, 5, 7, 9, 12],
+      inlays: [{ fret: 3, between: [2, 3] }, { fret: 5, between: [2, 3] }, { fret: 7, between: [2, 3] }, { fret: 9, between: [2, 3] }, { fret: 12, between: [3, 4] }, { fret: 12, between: [1, 2] }],
+      inlayLook: "plain",
+      summary: "six strings, E2 A2 D3 G3 B3 E4",
+      desc: "Guitar fretboard, standard tuning, frets 0 to 12. Click a position to hold it, then play the held notes. Arrow keys move between positions."
+    },
+    lute: {
+      name: "Lute", kind: "fretted", voice: "lute", unit: "course",
+      tuning: [43, 48, 53, 57, 62, 67], frets: 12,                                 // 6-course lute in G: G2 C3 F3 A3 D4 G4 (fourth, fourth, major third, fourth, fourth)
+      systems: ["roe", "equal", "pythagorean", "meantone", "well"], defaultSystem: "roe", baseSystem: "roe",
+      tuningNote: "Rule of Eighteen and Equal temperament are rotationally symmetric, so one straight fret is correct for every course. Pythagorean, quarter-comma meantone and Werckmeister III well temperament are NOT: each course's own open pitch class determines where ITS fret lands, so the frets break into a zigzag — a real limitation of fretted instruments in a non-equal tuning, not a simplification.",
+      L: BOARD, W: 650, H: 246, minW: 600, maxW: 700, end: NUT + BOARD, endPad: 0, widthStep: 0.28,
+      marks: [0, 3, 5, 7, 9, 12],
+      inlays: [{ fret: 3, between: [2, 3] }, { fret: 5, between: [2, 3] }, { fret: 7, between: [2, 3] }, { fret: 9, between: [2, 3] }, { fret: 12, between: [3, 4] }, { fret: 12, between: [1, 2] }],
+      inlayLook: "plain",
+      summary: "six courses, G2 C3 F3 A3 D4 G4",
+      desc: "Lute fretboard, six courses. Click a position to hold it, then play the held notes. Arrow keys move between positions. " + ZIGZAG + "six differently-tuned strings at once."
+    },
+    mandolin: {
+      name: "Mandolin", kind: "fretted", voice: "mandolin", unit: "course",
+      tuning: [55, 62, 69, 76], frets: 15,                                         // G3 D4 A4 E5: four courses in fifths, like a violin
+      systems: ["equal", "pythagorean", "meantone", "well"], defaultSystem: "equal", baseSystem: "equal",
+      tuningNote: "Equal temperament is rotationally symmetric, so one straight fret is correct for every course. Pythagorean, quarter-comma meantone and Werckmeister III well temperament are NOT: each course's own open pitch class determines where ITS fret lands, so the frets break into a zigzag. A real limitation of fretted instruments in a non-equal tuning, not a simplification.",
+      L: 2 * BOARD, W: 760, H: 186, minW: 660, maxW: 760, end: null, endPad: 30, widthStep: 0.4,
+      marks: [0, 3, 5, 7, 10, 12, 15],
+      inlays: [{ fret: 3, between: [1, 2] }, { fret: 5, between: [1, 2] }, { fret: 7, between: [1, 2] }, { fret: 10, between: [1, 2] }, { fret: 12, between: [2, 3] }, { fret: 12, between: [1, 2] }, { fret: 15, between: [1, 2] }],
+      inlayLook: "subtle",
+      summary: "four courses, G3 D4 A4 E5",
+      desc: "Mandolin fretboard, four courses tuned G3 D4 A4 E5, frets 0 to 15. Click a position to hold it, then play the held notes. Arrow keys move between positions. " + ZIGZAG + "four differently-tuned strings at once."
+    },
+    piano: {
+      name: "Piano", kind: "keys", voice: "piano", unit: "key",
+      low: 48, high: 72, systems: [], defaultSystem: "equal", tuningNote: "",          // C3 .. C5 inclusive (MIDI numbers)
+      W: 604, H: 154, minW: 560, maxW: 660,
+      summary: "C3 to C5",
+      desc: "Piano keyboard, C3 to C5. Click a key to hold it, then play the held notes. Arrow keys move between keys."
+    }
+  };
+  var INSTRUMENT_ORDER = ["guitar", "lute", "mandolin", "piano"];
+  var SYSTEM_LABELS = { roe: "Rule of Eighteen", equal: "Equal temperament", pythagorean: "Pythagorean", meantone: "Meantone (1/4-comma)", well: "Well temperament (Werckmeister III)" };
+  // The system an instrument actually sounds and draws: the stored one when it offers it, else its own default. (The state is never corrected.)
+  function systemFor(inst, system) { var I = INSTRUMENTS[inst]; return I.systems.indexOf(system) >= 0 ? system : I.defaultSystem; }
+
+  // ---- positions and pitches ----
+  function midiAt(inst, s, f) { return INSTRUMENTS[inst].tuning[s] + f; }
+  // The fretted pitch under a tuning system: the open string in equal temperament, moved by the fret's cents for THIS string's own pitch class.
+  function hzAt(inst, s, f, system) { var t = INSTRUMENTS[inst].tuning; return midiToHz(t[s]) * Math.pow(2, fretCents(f, system, t[s] % 12) / 1200); }
+  function posKey(s, f) { return s + ":" + f; }
+  function parseKey(k) { var p = k.split(":"); return { s: +p[0], f: +p[1] }; }
+  // A held position set (keys "string:fret" for a fretted instrument, MIDI numbers for the piano) in ascending pitch order; equal
+  // pitches (e.g. open B string and fret 4 of the G string) keep the low string first.
+  function sortedHeld(inst, held) {
+    if (INSTRUMENTS[inst].kind === "keys") return Array.from(held).sort(function (a, b) { return a - b; });
+    return Array.from(held).map(parseKey).sort(function (a, b) {
+      return (midiAt(inst, a.s, a.f) - midiAt(inst, b.s, b.f)) || (a.s - b.s);
+    });
+  }
+  // What to sound for a held set: [{s, f, midi, hz, when}] (the piano: [{midi, hz, when}]) with `when` in seconds from the
+  // button press. An empty set gives an empty plan, i.e. nothing happens.
+  function planPlay(inst, held, mode, system) {
+    var ps = sortedHeld(inst, held);
+    if (mode === "down") ps.reverse();
+    if (INSTRUMENTS[inst].kind === "keys") {
+      return ps.map(function (m, i) { return { midi: m, hz: midiToHz(m, "equal"), when: mode === "together" ? 0 : i * STAGGER }; });
+    }
+    return ps.map(function (p, i) {
+      return { s: p.s, f: p.f, midi: midiAt(inst, p.s, p.f), hz: hzAt(inst, p.s, p.f, system), when: mode === "together" ? 0 : i * STAGGER };
+    });
+  }
+
+  // ---- the board's geometry (viewBox units), per instrument ----
+  // Frets are spaced like a real neck: fret n sits at NUT + L * (1 - fraction). `baseSystem` fixes the coordinates every element is
+  // actually DRAWN at; switching the system moves each string's own fret 1..frets (its wire segment and its one clickable point)
+  // by a CSS translateX, independently per string, so the DOM never rebuilds and a fret can visibly zigzag.
+  function geom(inst) {
+    var I = INSTRUMENTS[inst], n = I.tuning.length, base = I.baseSystem, open0 = I.tuning[0] % 12;
+    function fretX(k, sys, openPC) { return NUT + I.L * (1 - fretFraction(k, sys, openPC)); }
+    function fretXBase(k) { return fretX(k, base, open0); }       // base geometry does not depend on the string (rotationally symmetric): string 0 is a harmless stand-in
+    function posX(f) { return f === 0 ? NUT - 22 : (fretXBase(f - 1) + fretXBase(f)) / 2; }   // the middle of a fret's cell, or (open) just left of the nut
+    function stringY(s) { return TOP + (n - 1 - s) * GAP; }        // high string on top, like tablature
+    return { fretX: fretX, fretXBase: fretXBase, posX: posX, stringY: stringY, end: I.end === null ? fretXBase(I.frets) + I.endPad : I.end };
+  }
+  // How wide and how tall the board is drawn in a column `cw` px wide (it never goes below `minW`, and the page scrolls sideways there).
+  function boardSize(inst, cw) {
+    var I = INSTRUMENTS[inst], w = Math.min(I.maxW, Math.max(I.minW, cw));
+    return { w: w, h: w * I.H / I.W };
+  }
+
+  // ---- the remembered state (see the protocol in the note on the host bridge) ----
+  // {instrument, tuning, held: {guitar: [[string, fret], ...], lute: [...], mandolin: [...], piano: [midi, ...]}}. The page never stores it itself
+  // (it runs in a sandbox with no storage): it asks the host on load and tells the host when something changes.
+  var STATE_KEY = "instruments";
+  function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function isInt(x) { return typeof x === "number" && isFinite(x) && Math.floor(x) === x; }
+  function defaultState() {
+    return { instrument: "guitar", tuning: "roe", held: { guitar: [], lute: [], mandolin: [], piano: [48, 60] } };   // C3 + C4 start held on the piano, so "Together" gives an octave
+  }
+  function cloneState(s) {
+    var out = { instrument: s.instrument, tuning: s.tuning, held: {} };
+    INSTRUMENT_ORDER.forEach(function (name) { out.held[name] = s.held[name].map(function (e) { return Array.isArray(e) ? [e[0], e[1]] : e; }); });
+    return out;
+  }
+  // A held set (keys or MIDI numbers) as the sorted list the state holds: [[string, fret], ...] low string first, or [midi, ...] ascending.
+  function heldToList(inst, set) {
+    var arr = Array.from(set);
+    if (INSTRUMENTS[inst].kind === "keys") return arr.sort(function (a, b) { return a - b; });
+    return arr.map(parseKey).sort(function (a, b) { return (a.s - b.s) || (a.f - b.f); }).map(function (p) { return [p.s, p.f]; });
+  }
+  // One instrument's held list from anything: null when the field is bad (not an array, or only junk in it); otherwise the sorted list of the entries
+  // that are integers inside the instrument's drawn range (each bad entry is dropped, a duplicate is kept once).
+  function cleanList(inst, raw) {
+    if (!Array.isArray(raw)) return null;
+    var I = INSTRUMENTS[inst], seen = {}, keep = [], bad = 0, n = Math.min(raw.length, 1000), i;
+    for (i = 0; i < n; i++) {
+      var e = raw[i], key = null;
+      if (I.kind === "keys") { if (isInt(e) && e >= I.low && e <= I.high) key = e; }
+      else if (Array.isArray(e) && e.length === 2 && isInt(e[0]) && isInt(e[1]) && e[0] >= 0 && e[0] < I.tuning.length && e[1] >= 0 && e[1] <= I.frets) key = posKey(e[0], e[1]);
+      if (key === null) { bad++; continue; }
+      if (!own(seen, key)) { seen[key] = 1; keep.push(key); }
+    }
+    if (!keep.length && bad) return null;                 // an array of nothing but junk is a bad field, not an empty one
+    return heldToList(inst, keep);
+  }
+  // A cleaned state from anything, field by field, never throwing: a field that is not valid keeps `base`'s value (the defaults when no base is given).
+  function validateState(obj, base) {
+    var out = cloneState(base || defaultState());
+    try {
+      if (!obj || typeof obj !== "object" || Array.isArray(obj)) return out;
+      try { var v = obj.instrument; if (typeof v === "string" && own(INSTRUMENTS, v)) out.instrument = v; } catch (e1) { /* a throwing getter is a bad field */ }
+      try { var t = obj.tuning; if (typeof t === "string" && SYSTEMS.indexOf(t) >= 0) out.tuning = t; } catch (e2) { /* ditto */ }
+      try {
+        var h = obj.held;
+        if (h && typeof h === "object" && !Array.isArray(h)) INSTRUMENT_ORDER.forEach(function (name) {
+          try { if (own(h, name)) { var l = cleanList(name, h[name]); if (l) out.held[name] = l; } } catch (e3) { /* ditto */ }
+        });
+      } catch (e4) { /* ditto */ }
+    } catch (e5) { /* never throws */ }
+    return out;
+  }
+  // --- end pure math -----------------------------------------------------
+
+
+  // ==== plucked voice BEGIN (2026-11-15-1221) =====================================================================================================
+  // The SAME block is in guitar_fretboard.html, lute_fretboard.html, mandolin_fretboard.html, monochord.html and plucked_voice_demo.html (each gadget is one self-contained file, so it is copied; a test pins them identical).
+  // A plucked string by MODAL SYNTHESIS: the string is a sum of its partials, each a sine that decays on its own. The model is a physical one: a string plucked at a fraction `pos` of its length has partial n at the amplitude
+  // |sin(n*pi*pos)| / n^1.2 (a pluck near the bridge is bright, one near the middle is hollow), stiffness stretches the partials a little (n*f*sqrt(1 + B*n*n)), and the string's damping makes each HIGHER partial die faster
+  // (T60 of partial n = T60 of the fundamental / (1 + damp*(n-1)^1.3)), so the tone starts bright and darkens as it rings, which is what a Karplus-Strong loop does too. It is built from sines because a DelayNode feedback loop in Web Audio always adds one render quantum (128 samples) to its delay (measured in Chrome: a loop set for 220 Hz sounds at 134 Hz), so a Karplus-Strong string can be tuned
+  // only below about 344 Hz at 44.1 kHz, and the high courses of a mandolin or a guitar would sound a wrong note. `kind` picks the
+  // instrument: guitar, lute (softer, shorter, a touch of body resonance), mandolin (bright and short, each COURSE is TWO strings 5 cents apart, so the beating is natural: the gadget sounds one note per course and the voice makes the
+  // pair), monochord (one long string, a clear fundamental). `when` is an absolute time on the context's clock; `hz` is the pitch the gadget's tuning asks for; `velocity` 0..1 sets the brightness AND the level; `level` (optional,
+  // default 1) scales the note so that a strummed chord does not clip (the gadgets pass 1/sqrt(notes)); the note is allowed to ring for `length` seconds, then a quick mute (about 40 ms) ends it. Nothing is scheduled before `when`.
+  // `gain` is each kind's loudness trim (the mandolin's two detuned strings add less than one string would). Per note: one oscillator per partial per string (at most 24), a few ms of band-passed noise for the pick, a low-pass, and for the lute a peaking filter for the body.
+  var PLUCK_KINDS = {
+    guitar:    { gain: 1.2, partials: 14, detune: [0],        t60: 2.8, damp: 0.55, pos: 0.18, B: 0.00004, noise: 0.16, cutoff: [2600, 9500],  body: null },
+    lute:      { gain: 1.0, partials: 10, detune: [0],        t60: 1.6, damp: 0.90, pos: 0.22, B: 0.00008, noise: 0.10, cutoff: [1500, 5200],  body: { hz: 240, q: 3, gain: 5 } },
+    mandolin:  { gain: 1.7, partials: 12, detune: [-2.5, 2.5], t60: 1.1, damp: 0.70, pos: 0.12, B: 0.00005, noise: 0.18, cutoff: [3200, 11500], body: null },
+    monochord: { gain: 1.0, partials: 16, detune: [0],        t60: 6.0, damp: 0.25, pos: 0.30, B: 0.00001, noise: 0.08, cutoff: [2600, 9500],  body: null }
+  };
+  var PLUCK_ATTACK = 0.002;                            // s, the rise of the note: a pluck is almost instant
+  var PLUCK_RELEASE = 0.04;                            // s, the mute at the end of a note is a quick fade, never a cut
+  var PLUCK_MAX_OSC = 24;                              // oscillators per note, the most any kind uses
+  function pluckClamp(x, lo, hi) { return Math.min(hi, Math.max(lo, x)); }
+  function pluckKind(kind) { return PLUCK_KINDS.hasOwnProperty(kind) ? PLUCK_KINDS[kind] : PLUCK_KINDS.guitar; }
+  function pluckPartialCount(k, hz, sampleRate) { return Math.max(1, Math.min(k.partials, Math.floor(0.45 * (sampleRate || 44100) / hz))); }   // never a partial near the Nyquist limit
+  function pluckPartialHz(f, n, B) { return n * f * Math.sqrt((1 + B * n * n) / (1 + B)); }                                                  // n = 1 is exactly f
+  function pluckPartialAmp(k, n) { return (0.15 + Math.abs(Math.sin(n * Math.PI * k.pos))) / 1.15 / Math.pow(n, 1.2); }                         // the pluck position's comb, with a floor so no partial is exactly silent
+  function pluckT60(k, hz, n) { return k.t60 * pluckClamp(Math.pow(220 / hz, 0.35), 0.4, 2) / (1 + k.damp * Math.pow(n - 1, 1.3)); }           // seconds to fall 60 dB: lower strings ring longer, each higher partial dies faster
+  function pluckCutoff(k, hz, velocity) { return pluckClamp((k.cutoff[0] + (k.cutoff[1] - k.cutoff[0]) * velocity) * (1 + 0.15 * Math.log(hz / 220) / Math.LN2), 600, 16000); }   // Hz: harder = brighter
+  function pluckStringHz(f, cents) { return f * Math.pow(2, cents / 1200); }
+  var pluckNoiseCache = null, pluckBusCache = null;
+  function pluckNoiseBuffer(ctx) {
+    if (!pluckNoiseCache || pluckNoiseCache.ctx !== ctx) {
+      var n = Math.max(1, Math.round(ctx.sampleRate * 0.015)), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0), seed = 7;
+      for (var i = 0; i < n; i++) { seed = (seed * 16807) % 2147483647; d[i] = seed / 1073741823.5 - 1; }            // a fixed noise burst: the same every time
+      pluckNoiseCache = { ctx: ctx, buffer: b };
+    }
+    return pluckNoiseCache.buffer;
+  }
+  function pluckedBus(ctx) {                                                                                         // the shared output: a soft limiter, so a strummed chord does not clip
+    if (!pluckBusCache || pluckBusCache.ctx !== ctx) {
+      var comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -10; comp.knee.value = 8; comp.ratio.value = 12; comp.attack.value = 0.002; comp.release.value = 0.12;
+      comp.connect(ctx.destination);
+      pluckBusCache = { ctx: ctx, node: comp };
+    }
+    return pluckBusCache.node;
+  }
+  function pluckedVoice(ctx, destination, hz, when, length, velocity, kind, level) {
+    if (!isFinite(hz) || hz <= 0) return;
+    var k = pluckKind(kind), t0 = when, end = Math.max(when + Math.max(0.05, length), when + PLUCK_ATTACK + 0.001);
+    var v = pluckClamp(velocity == null ? 0.8 : velocity, 0.05, 1), peak = pluckClamp(level == null ? 1 : level, 0, 2) * (0.12 + 0.26 * v) * k.gain;
+    var N = pluckPartialCount(k, hz, ctx.sampleRate), strings = k.detune.length, sumA = 0, n, s;
+    for (n = 1; n <= N; n++) sumA += pluckPartialAmp(k, n);
+    var out = ctx.createGain(), lp = ctx.createBiquadFilter(), tail = lp;
+    lp.type = "lowpass"; lp.frequency.value = pluckCutoff(k, hz, v); lp.Q.value = 0.7;
+    if (k.body) { var body = ctx.createBiquadFilter(); body.type = "peaking"; body.frequency.value = k.body.hz; body.Q.value = k.body.q; body.gain.value = k.body.gain; lp.connect(body); tail = body; }
+    out.gain.setValueAtTime(0.0001, t0);
+    out.gain.linearRampToValueAtTime(peak, t0 + PLUCK_ATTACK);
+    out.gain.setValueAtTime(peak, end);
+    out.gain.setTargetAtTime(0, end, PLUCK_RELEASE / 4);                                                             // the mute (about 40 ms to silence)
+    out.gain.setValueAtTime(0, end + 0.25);
+    tail.connect(out); out.connect(destination);
+    for (s = 0; s < strings; s++) {
+      var fs = pluckStringHz(hz, k.detune[s]);
+      for (n = 1; n <= N; n++) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine"; o.frequency.value = pluckPartialHz(fs, n, k.B);
+        g.gain.setValueAtTime(pluckPartialAmp(k, n) / sumA / strings, t0);
+        g.gain.setTargetAtTime(0, t0 + PLUCK_ATTACK, pluckT60(k, hz, n) / 6.9);                                      // exp(-t/tau) falls 60 dB at 6.9 tau
+        o.connect(g); g.connect(lp);
+        o.start(t0); o.stop(end + 0.3);
+      }
+    }
+    var ns = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();                         // the pick: a few ms of band-passed noise, harder = louder
+    ns.buffer = pluckNoiseBuffer(ctx);
+    bp.type = "bandpass"; bp.frequency.value = pluckClamp(1800 + 3000 * v + 0.5 * hz, 900, 7000); bp.Q.value = 0.9;
+    ng.gain.setValueAtTime(k.noise * v * v, t0); ng.gain.setTargetAtTime(0, t0 + 0.001, 0.004);
+    ns.connect(bp); bp.connect(ng); ng.connect(lp);
+    ns.start(t0); ns.stop(t0 + 0.03);
+  }
+  // ==== plucked voice END =========================================================================================================================
+
+  // ==== piano voice BEGIN (2026-11-16-1001) ======================================================================================================
+  // The SAME block is in every gadget that plays the piano (a test walks the vault and pins them identical; each gadget is one self-contained file, so it is copied) and in piano_voice_lab.html, where it can be tried with other numbers.
+  // A piano-like note by ADDITIVE SYNTHESIS: 10 partials per string with a slight inharmonic stretch (stiff strings: partial n at n*f*sqrt(1 + B*n*n), B from about 0.0003 in the treble to about 0.001
+  // in the bass, normalised so the fundamental is exactly f), each partial with its own decay (higher ones die faster, bass notes ring longer), TWO strings a couple of cents apart (the natural beating), a few
+  // ms of band-passed hammer noise scaled by velocity, a low-pass whose cutoff rises with velocity and falls with pitch, a quick release at the end of the note, and a soft limiter on the shared bus so a chord does not clip.
+  // `when` is an absolute time on the context's clock; `hz` is the pitch the gadget's tuning asks for (the pitch-dependent parts use the note number it is nearest to). Per note: 20 oscillators (string 1's partials 1..10, then string 2's) and no other source but the hammer noise.
+  var PIANO_PARTIALS = 10;
+  var PIANO_STRINGS = 2;
+  var PIANO_OSC_PER_NOTE = PIANO_PARTIALS * PIANO_STRINGS;
+  // THE TABLE: the numbers that make this piano. To change the voice everywhere, change them here (piano_voice_lab.html prints a table of this shape: "copy these settings"). `pianoVoice` takes an optional table of the same shape as its last argument.
+  // A note is DOWN 40 dB (to one percent: "mostly gone") after 4.6 time constants and 60 dB after 6.9: with the numbers below the fundamental of C2 is down 40 dB in about 3.7 s, C4 in 3.0 s, C6 in 2.1 s (the whole sound is gone sooner: the upper partials go first).
+  var PIANO_PARAMS = {
+    decayLow: 0.8,        // s, the time constant of the fundamental at C2 (MIDI 36) and below
+    decayMid: 0.65,       // s, ... at C4 (MIDI 60)
+    decayHigh: 0.45,      // s, ... at C6 (MIDI 84); between the three it is a straight line, and above C6 the last line goes on
+    partialDecay: 0.8,    // each higher partial n dies faster: its time constant is the fundamental's / (1 + partialDecay * (n - 1))
+    brightness: 1,        // multiplies the low-pass cutoff (the cutoff itself rises with velocity and falls with pitch)
+    hammer: 1,            // multiplies the hammer noise
+    attack: 0.004,        // s, the rise of the note
+    detune: 2,            // cents, string 2 is this much sharp (the natural beating)
+    body: 1.1,            // partial n has amplitude 1 / n^body: a higher number is rounder and warmer, a lower one brighter
+    release: 0.08         // s, a key let go: the note is silent in about this long (a quick fade, never a cut)
+  };
+  var PIANO_RANGES = { decayLow: [0.1, 6], decayMid: [0.1, 6], decayHigh: [0.05, 6], partialDecay: [0, 3], brightness: [0.3, 2.5], hammer: [0, 3], attack: [0.001, 0.05], detune: [0, 15], body: [0.5, 2.5], release: [0.01, 0.4] };
+  var PIANO_ATTACK = PIANO_PARAMS.attack;
+  var PIANO_RELEASE = PIANO_PARAMS.release;
+  function pianoClamp(x, lo, hi) { return Math.min(hi, Math.max(lo, x)); }
+  function pianoParams(over) {                                                                                         // the table with `over` laid on it, every number inside its range (a missing or non-number value is the table's own)
+    var out = {}, k;
+    for (k in PIANO_PARAMS) {
+      var v = over && typeof over[k] === "number" && isFinite(over[k]) ? over[k] : PIANO_PARAMS[k];
+      out[k] = pianoClamp(v, PIANO_RANGES[k][0], PIANO_RANGES[k][1]);
+    }
+    return out;
+  }
+  function pianoMidi(hz) { return 69 + 12 * Math.log(hz / 440) / Math.LN2; }
+  function pianoB(midi) { return 0.0003 + 0.0007 * pianoClamp((84 - midi) / 60, 0, 1); }                               // C6 and above 0.0003, rising toward the bass (C2 about 0.00086, C1 and below 0.001)
+  function pianoPartialHz(f, n, B) { return n * f * Math.sqrt((1 + B * n * n) / (1 + B)); }                            // n = 1 is exactly f
+  function pianoDecayBase(midi, p) {                                                                                   // the time constant (s) of the fundamental: the bass rings longer
+    p = p || PIANO_PARAMS;
+    if (midi <= 36) return p.decayLow;
+    if (midi <= 60) return p.decayLow + (p.decayMid - p.decayLow) * (midi - 36) / 24;
+    return Math.max(0.15, p.decayMid + (p.decayHigh - p.decayMid) * (midi - 60) / 24);
+  }
+  function pianoDecay(midi, n, p) { p = p || PIANO_PARAMS; return pianoDecayBase(midi, p) / (1 + p.partialDecay * (n - 1)); }   // the time constant (s) of partial n: each higher partial dies faster
+  function pianoPartialAmp(n, p) { return 1 / Math.pow(n, (p || PIANO_PARAMS).body); }                                 // the spectrum falls off gently: a hammer-struck string keeps its upper partials
+  function pianoCutoff(midi, velocity, p) { return pianoClamp((1800 + 7200 * velocity - 35 * (midi - 60)) * (p || PIANO_PARAMS).brightness, 500, 12000); }  // Hz: harder = brighter, higher = darker
+  var pianoNoiseCache = null, pianoBusCache = null;
+  function pianoNoiseBuffer(ctx) {
+    if (!pianoNoiseCache || pianoNoiseCache.ctx !== ctx) {
+      var n = Math.max(1, Math.round(ctx.sampleRate * 0.012)), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0), seed = 1;
+      for (var i = 0; i < n; i++) { seed = (seed * 16807) % 2147483647; d[i] = seed / 1073741823.5 - 1; }        // a fixed noise burst: the same every time
+      pianoNoiseCache = { ctx: ctx, buffer: b };
+    }
+    return pianoNoiseCache.buffer;
+  }
+  function pianoBus(ctx) {                                                                                             // the shared output: a soft limiter, so a four-note chord does not clip
+    if (!pianoBusCache || pianoBusCache.ctx !== ctx) {
+      var comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -10; comp.knee.value = 8; comp.ratio.value = 12; comp.attack.value = 0.002; comp.release.value = 0.12;
+      comp.connect(ctx.destination);
+      pianoBusCache = { ctx: ctx, node: comp };
+    }
+    return pianoBusCache.node;
+  }
+  function pianoVoice(ctx, destination, hz, when, length, velocity, level, params) {
+    var p = pianoParams(params);
+    var t0 = when, end = when + Math.max(0.05, length), midi = pianoMidi(hz), B = pianoB(midi);
+    var v = pianoClamp(velocity == null ? 0.8 : velocity, 0.05, 1), peak = pianoClamp(level == null ? 1 : level, 0, 2) * (0.1 + 0.2 * v);
+    var sumA = 0, n, s, offAt = Math.max(end, t0 + p.attack + 0.001), silentAt = offAt + Math.max(0.15, p.release * 3);
+    for (n = 1; n <= PIANO_PARTIALS; n++) sumA += pianoPartialAmp(n, p);
+    var out = ctx.createGain(), lp = ctx.createBiquadFilter();
+    lp.type = "lowpass"; lp.frequency.value = pianoCutoff(midi, v, p); lp.Q.value = 0.7;
+    out.gain.setValueAtTime(0.0001, t0);
+    out.gain.linearRampToValueAtTime(peak, t0 + p.attack);
+    out.gain.setValueAtTime(peak, offAt);
+    out.gain.setTargetAtTime(0, offAt, p.release / 4);                                                                 // the quick release: silent in about `release` seconds
+    out.gain.setValueAtTime(0, silentAt);
+    lp.connect(out); out.connect(destination);
+    for (s = 0; s < PIANO_STRINGS; s++) {
+      var fs = hz * Math.pow(2, (s === 0 ? 0 : p.detune) / 1200);
+      for (n = 1; n <= PIANO_PARTIALS; n++) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine"; o.frequency.value = pianoPartialHz(fs, n, B);
+        g.gain.setValueAtTime(pianoPartialAmp(n, p) / sumA / PIANO_STRINGS, t0);
+        g.gain.setTargetAtTime(0, t0 + p.attack, pianoDecay(midi, n, p));
+        o.connect(g); g.connect(lp);
+        o.start(t0); o.stop(silentAt + 0.05);
+      }
+    }
+    var ns = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();                          // the hammer: a few ms of band-passed noise, harder = louder
+    ns.buffer = pianoNoiseBuffer(ctx);
+    bp.type = "bandpass"; bp.frequency.value = pianoClamp(1200 + 2400 * v + 12 * (midi - 60), 600, 6000); bp.Q.value = 1;
+    ng.gain.setValueAtTime(0.2 * v * v * p.hammer, t0); ng.gain.setTargetAtTime(0, t0 + 0.001, 0.003);
+    ns.connect(bp); bp.connect(ng); ng.connect(lp);
+    ns.start(t0); ns.stop(t0 + 0.02);
+  }
+  // ==== piano voice END ===========================================================================================================================
+
+  if (typeof document === "undefined") {           // node test harness
+    module.exports = {
+      A4_HZ: A4_HZ, STAGGER: STAGGER, SYSTEMS: SYSTEMS, SYSTEM_LABELS: SYSTEM_LABELS, INSTRUMENTS: INSTRUMENTS, INSTRUMENT_ORDER: INSTRUMENT_ORDER, STATE_KEY: STATE_KEY,
+      NUT: NUT, BOARD: BOARD, TOP: TOP, GAP: GAP,
+      ROE_STEP_CENTS: ROE_STEP_CENTS, PYTH_CENTS: PYTH_CENTS, MEAN_CENTS: MEAN_CENTS, WERCK_CENTS: WERCK_CENTS, fifthChainCents: fifthChainCents, PURE_FIFTH: PURE_FIFTH, MEANTONE_FIFTH: MEANTONE_FIFTH,
+      midiToHz: midiToHz, midiToName: midiToName, fretCents: fretCents, fretFraction: fretFraction, systemFor: systemFor,
+      midiAt: midiAt, hzAt: hzAt, posKey: posKey, parseKey: parseKey, sortedHeld: sortedHeld, planPlay: planPlay, geom: geom, boardSize: boardSize,
+      defaultState: defaultState, heldToList: heldToList, cleanList: cleanList, validateState: validateState,
+      pluckedVoice: pluckedVoice, pluckedBus: pluckedBus, pianoVoice: pianoVoice, pianoBus: pianoBus
+    };
+    return;
+  }
+
+  var NS = "http://www.w3.org/2000/svg";
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(NS, tag);
+    for (var a in attrs) n.setAttribute(a, attrs[a]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  // ---- the live state: the instrument shown, the tuning system, and each instrument's OWN held set ----
+  var dflt = defaultState();
+  var curInst = dflt.instrument, tuningState = dflt.tuning, held = {}, board = null;
+  function listToSet(inst, list) {
+    var s = new Set();
+    list.forEach(function (e) { s.add(INSTRUMENTS[inst].kind === "keys" ? e : posKey(e[0], e[1])); });
+    return s;
+  }
+  function loadState(st) {
+    curInst = st.instrument; tuningState = st.tuning;
+    INSTRUMENT_ORDER.forEach(function (name) { held[name] = listToSet(name, st.held[name]); });
+  }
+  function snapshot() {
+    var out = { instrument: curInst, tuning: tuningState, held: {} };
+    INSTRUMENT_ORDER.forEach(function (name) { out.held[name] = heldToList(name, held[name]); });
+    return out;
+  }
+  loadState(dflt);
+
+  // ---- the host bridge: this page runs in a sandboxed frame with no storage, so the HOST remembers the state ----
+  // On load: ask. The host may answer (to this frame only) with {type, key, state}; a bad answer is cleaned field by field.
+  // When the instrument, the tuning system or a held position changes: tell the host.
+  var framed = window.parent !== window;
+  function send(msg) { if (!framed) return; try { window.parent.postMessage(msg, "*"); } catch (e) { /* no host: nothing to tell */ } }
+  function post() { send({ type: "widget-state", key: STATE_KEY, state: snapshot() }); }
+  window.addEventListener("message", function (e) {
+    try {
+      if (!framed || !e || e.source !== window.parent) return;
+      var d = e.data;
+      if (!d || typeof d !== "object" || d.type !== "widget-state" || d.key !== STATE_KEY) return;
+      if (!d.state || typeof d.state !== "object") return;           // null: the host holds nothing yet
+      loadState(validateState(d.state, snapshot()));
+      mount(); controls(); render();                                   // shown as stored; nothing is posted back (no correction on load)
+    } catch (err) { /* a bad message is ignored */ }
+  });
+
+  // ---- the fretboard drawer: ONE function for the guitar, the lute and the mandolin, driven by INSTRUMENTS[inst] ----
+  function buildFretted(inst) {
+    var I = INSTRUMENTS[inst], G = geom(inst), NSTR = I.tuning.length, FRETS = I.frets;
+    var svg = el("svg", {}), pts = {}, wireSegs = {}, inlays = [], cur = { s: 0, f: 0 };
+    svg.setAttribute("viewBox", "0 0 " + I.W + " " + I.H);
+    // Static drawing first (under the clickable positions). Fret numbers and neck markers are physical decorations on the neck.
+    I.marks.forEach(function (f) {           // fret numbers, top, in the Axis color
+      var t = el("text", { x: G.posX(f), y: 16, "text-anchor": "middle", "font-size": 11, fill: "#666666" }, svg);
+      t.textContent = String(f);            // String(): a bare 0 must still draw "0"
+    });
+    I.inlays.forEach(function (d) {          // position markers: drawn before the strings, wires and points, so they sit behind all of them
+      var cy = (G.stringY(d.between[0]) + G.stringY(d.between[1])) / 2, c;
+      if (I.inlayLook === "subtle") c = el("circle", { "class": "inlay", "data-fret": d.fret, cx: G.posX(d.fret), cy: cy, r: 5, "pointer-events": "none" }, svg);
+      else c = el("circle", { cx: G.posX(d.fret), cy: cy, r: 5, fill: "#F2F2EC", "pointer-events": "none" }, svg);
+      inlays.push({ el: c, fret: d.fret, between: d.between, follows: I.inlayLook === "subtle" });
+    });
+    el("line", { id: "nut", x1: NUT, y1: TOP - 10, x2: NUT, y2: G.stringY(0) + 10, stroke: "#2B2B2B", "stroke-width": 4 }, svg);   // the nut
+    var s, f;
+    for (s = 0; s < NSTR; s++) {             // strings: lower ones are thicker
+      el("line", { x1: NUT, y1: G.stringY(s), x2: G.end, y2: G.stringY(s), stroke: "#666666", "stroke-width": 2.2 - s * I.widthStep }, svg);
+      var lb = el("text", { x: 34, y: G.stringY(s) + 4, "text-anchor": "end", "font-size": 11, fill: "#555555" }, svg);
+      lb.textContent = midiToName(I.tuning[s]);
+    }
+    function setCur(ns, nf, focus) {
+      pts[posKey(cur.s, cur.f)].setAttribute("tabindex", "-1");
+      cur = { s: ns, f: nf };
+      var g = pts[posKey(ns, nf)];
+      g.setAttribute("tabindex", "0");
+      if (focus) { try { g.focus({ preventScroll: false }); } catch (_) {} }
+    }
+    // Each position names itself by two hidden pieces of text: the note (the text the disc shows) and "string 1, fret 3".
+    function makePoint(s, f) {
+      var m = midiAt(inst, s, f), x = G.posX(f), y = G.stringY(s), key = posKey(s, f), nid = "pn-" + s + "-" + f, did = "pd-" + s + "-" + f;
+      var g = el("g", { "class": "pt", tabindex: "-1", role: "button", "aria-pressed": "false", "aria-labelledby": nid + " " + did }, svg);
+      el("circle", { "class": "disc", cx: x, cy: y, r: 12 }, g);
+      el("circle", { "class": "dot", cx: x, cy: y, r: 3.5 }, g);
+      // A generous invisible hit target: the whole fret cell, one string row tall.
+      var half = f === 0 ? 14 : (G.fretXBase(f) - G.fretXBase(f - 1)) / 2 - 1;
+      el("rect", { x: x - half, y: y - 13, width: half * 2, height: 26, fill: "transparent" }, g);
+      var t = el("text", { id: nid, x: x, y: y + 3, "text-anchor": "middle" }, g);
+      t.textContent = midiToName(m);
+      var d = el("text", { id: did, display: "none" }, g);
+      d.textContent = I.unit + " " + (s + 1) + ", fret " + f;
+      pts[key] = g;
+    }
+    for (s = 0; s < NSTR; s++) for (f = 0; f <= FRETS; f++) makePoint(s, f);
+    // Fret wires 1..frets: one short SEGMENT per string, at that string's own base x, so frets can zigzag independently per string
+    // once a non-symmetric system moves each segment by its own amount.
+    for (f = 1; f <= FRETS; f++) {
+      wireSegs[f] = [];
+      for (s = 0; s < NSTR; s++) {
+        var half2 = GAP / 2 + 3;   // a touch past the midpoint toward the next string, so segments visually meet
+        var wy = G.stringY(s);
+        wireSegs[f][s] = el("line", { "class": "wire-seg", "data-fret": f, "data-string": s,
+                                      x1: G.fretXBase(f), y1: wy - half2, x2: G.fretXBase(f), y2: wy + half2,
+                                      stroke: "#A69B91", "stroke-width": 1 }, svg);
+      }
+    }
+    // Roving tabindex: 78 Tab stops would be unusable, so the fretboard is a single Tab stop and the arrow keys move between positions.
+    Object.keys(pts).forEach(function (key) {
+      var p = parseKey(key), g = pts[key];
+      g.addEventListener("click", function () { setCur(p.s, p.f, false); toggle(key); try { g.focus({ preventScroll: true }); } catch (_) {} });
+      g.addEventListener("focus", function () { if (cur.s !== p.s || cur.f !== p.f) setCur(p.s, p.f, false); });
+      g.addEventListener("keydown", function (e) {
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        var ns = p.s, nf = p.f;
+        if (e.key === "Enter" || e.key === " ") { toggle(key); e.preventDefault(); return; }   // Space would otherwise scroll
+        if (e.key === "ArrowRight") nf = Math.min(FRETS, p.f + 1);
+        else if (e.key === "ArrowLeft") nf = Math.max(0, p.f - 1);
+        else if (e.key === "ArrowUp") ns = Math.min(NSTR - 1, p.s + 1);      // toward the high string
+        else if (e.key === "ArrowDown") ns = Math.max(0, p.s - 1);
+        else return;
+        e.preventDefault();
+        setCur(ns, nf, true);
+      });
+    });
+    pts[posKey(0, 0)].setAttribute("tabindex", "0");
+    // Slide every string's own fret 1..frets (wire segment + clickable point) to its position under the selected system. `held` and the
+    // DOM elements themselves are untouched, so a held note survives a switch.
+    function updateGeometry(sys) {
+      for (var k = 1; k <= FRETS; k++) {
+        for (var q = 0; q < NSTR; q++) {
+          var openPC = I.tuning[q] % 12, delta = G.fretX(k, sys, openPC) - G.fretXBase(k);
+          wireSegs[k][q].style.transform = "translateX(" + delta + "px)";
+          pts[posKey(q, k)].style.transform = "translateX(" + delta + "px)";
+        }
+      }
+      // A position marker that follows its fret: the mean of the two strings it sits between, so it stays centred in the cell its neighbours moved to.
+      inlays.forEach(function (d) {
+        if (!d.follows) return;
+        var a = G.fretX(d.fret, sys, I.tuning[d.between[0]] % 12), b = G.fretX(d.fret, sys, I.tuning[d.between[1]] % 12);
+        d.el.style.transform = "translateX(" + ((a + b) / 2 - G.fretXBase(d.fret)) + "px)";
+      });
+    }
+    return { svg: svg, pts: pts, updateGeometry: updateGeometry };
+  }
+
+  // ---- the keyboard (the piano): as piano_keyboard.html draws it, white keys first, then the black ones on top ----
+  function buildPiano() {
+    var I = INSTRUMENTS.piano, WW = 40, WH = 150, BW = 24, BH = 92, PAD = 2;
+    var svg = el("svg", {}), pts = {}, whites = [], blacks = [], wi = 0, m, cur = I.low;
+    for (m = I.low; m <= I.high; m++) {
+      if (NAMES[m % 12].length === 2) blacks.push({ m: m, x: PAD + wi * WW - BW / 2 });   // sits on the boundary after the previous white
+      else { whites.push({ m: m, x: PAD + wi * WW }); wi++; }
+    }
+    svg.setAttribute("viewBox", "0 0 " + (wi * WW + 2 * PAD) + " " + (WH + 2 * PAD));
+    function setCur(nm, focus) {
+      pts[cur].setAttribute("tabindex", "-1"); cur = nm;
+      pts[nm].setAttribute("tabindex", "0");
+      if (focus) { try { pts[nm].focus({ preventScroll: false }); } catch (_) {} }
+    }
+    function makeKey(k, black) {
+      var tid = "kn-" + k.m;
+      var g = el("g", { "class": "key " + (black ? "black" : "white"), tabindex: "-1", role: "button", "aria-pressed": "false", "aria-labelledby": tid, "data-midi": k.m }, svg);
+      el("rect", { x: k.x, y: PAD, width: black ? BW : WW, height: black ? BH : WH, rx: black ? 3 : 4 }, g);
+      var t = el("text", { id: tid, x: k.x + (black ? BW : WW) / 2, y: black ? BH - 8 : WH - 8, "text-anchor": "middle" }, g);
+      t.textContent = midiToName(k.m);
+      pts[k.m] = g;
+      g.addEventListener("click", function () { setCur(k.m, false); toggle(k.m); try { g.focus({ preventScroll: true }); } catch (_) {} });
+      g.addEventListener("focus", function () { if (cur !== k.m) setCur(k.m, false); });
+      // One Tab stop for the whole keyboard (roving tabindex), as on the fretboards: the arrow keys walk the keys in pitch order.
+      g.addEventListener("keydown", function (e) {
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        if (e.key === "Enter" || e.key === " ") { toggle(k.m); e.preventDefault(); return; }   // Space would otherwise scroll
+        var nm = k.m;
+        if (e.key === "ArrowRight" || e.key === "ArrowUp") nm = Math.min(I.high, k.m + 1);
+        else if (e.key === "ArrowLeft" || e.key === "ArrowDown") nm = Math.max(I.low, k.m - 1);
+        else if (e.key === "Home") nm = I.low;
+        else if (e.key === "End") nm = I.high;
+        else return;
+        e.preventDefault();
+        setCur(nm, true);
+      });
+    }
+    whites.forEach(function (k) { makeKey(k, false); });
+    blacks.forEach(function (k) { makeKey(k, true); });
+    pts[I.low].setAttribute("tabindex", "0");
+    return { svg: svg, pts: pts, updateGeometry: function () {} };
+  }
+
+  // ---- drawing the page for the current instrument ----
+  function mount() {
+    var I = INSTRUMENTS[curInst], b = I.kind === "keys" ? buildPiano() : buildFretted(curInst);
+    b.svg.setAttribute("id", "svg"); b.svg.setAttribute("role", "group"); b.svg.setAttribute("aria-labelledby", "svgName");
+    b.svg.style.minWidth = I.minW + "px"; b.svg.style.maxWidth = I.maxW + "px";
+    b.updateGeometry(systemFor(curInst, tuningState));              // placed where the stored system puts it, before it is on the page (so nothing slides on load)
+    var sc = $("scroller");
+    while (sc.firstChild) sc.removeChild(sc.firstChild);
+    sc.appendChild(b.svg);
+    $("svgName").textContent = I.desc;
+    board = b;
+  }
+  // The switch, the line that names the instrument, and the tuning dropdown (shown only for an instrument that offers more than one system).
+  function controls() {
+    var I = INSTRUMENTS[curInst], sel = $("tuning");
+    Array.prototype.forEach.call($("sw").children, function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-inst") === curInst ? "true" : "false"); });
+    var w = $("which");
+    while (w.firstChild) w.removeChild(w.firstChild);
+    var nm = document.createElement("b"); nm.textContent = I.name;
+    w.appendChild(nm); w.appendChild(document.createTextNode(": " + I.summary));
+    var offered = I.systems.length > 1;
+    sel.hidden = !offered;
+    while (sel.firstChild) sel.removeChild(sel.firstChild);
+    if (offered) {
+      I.systems.forEach(function (name) {
+        var o = document.createElement("option"); o.value = name; o.textContent = SYSTEM_LABELS[name]; sel.appendChild(o);
+      });
+      sel.value = systemFor(curInst, tuningState);
+      sel.setAttribute("aria-description", I.tuningNote);
+    }
+  }
+  function render() {
+    var set = held[curInst];
+    for (var k in board.pts) {
+      var on = set.has(INSTRUMENTS[curInst].kind === "keys" ? +k : k);
+      board.pts[k].classList.toggle("held", on);
+      board.pts[k].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+  }
+  function toggle(key) {
+    var set = held[curInst], v = INSTRUMENTS[curInst].kind === "keys" ? +key : key;
+    if (set.has(v)) set.delete(v); else set.add(v);
+    render(); post();
+  }
+  function choose(name) {
+    if (name === curInst) return;
+    curInst = name; mount(); controls(); render(); post();
+  }
+  INSTRUMENT_ORDER.forEach(function (name) {
+    var b = document.createElement("button");
+    b.setAttribute("data-inst", name); b.setAttribute("aria-pressed", "false"); b.textContent = INSTRUMENTS[name].name;
+    b.addEventListener("click", function () { choose(name); });
+    $("sw").appendChild(b);
+  });
+
+
+  // --- Web Audio: the plucked voice for the three fretted instruments, the piano voice for the keys (the blocks above) -------------------------
+  var ctx = null;
+  function audio() {
+    if (!ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+    }
+    if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+  function sound(hz, when, peak) {
+    var c = audio(); if (!c) return;
+    var voice = INSTRUMENTS[curInst].voice;
+    // peak 0.28 is one note; a chord passes less, so the level scales the same way as before
+    if (voice === "piano") pianoVoice(c, pianoBus(c), hz, c.currentTime + (when || 0), 4.4, 0.8, peak / 0.28);
+    else pluckedVoice(c, pluckedBus(c), hz, c.currentTime + (when || 0), 4.4, 0.8, voice, peak / 0.28);
+  }
+  function play(mode) {
+    var plan = planPlay(curInst, held[curInst], mode, systemFor(curInst, tuningState));    // reads the CURRENT system at play time
+    if (!plan.length) return;                                // nothing held: do nothing
+    // Chords stack partials, so scale each voice down to keep the sum from clipping.
+    var peak = 0.28 / Math.sqrt(mode === "together" ? plan.length : 1);
+    plan.forEach(function (n) { sound(n.hz, n.when, peak); });
+  }
+  $("bT").addEventListener("click", function () { play("together"); });
+  $("bU").addEventListener("click", function () { play("up"); });
+  $("bD").addEventListener("click", function () { play("down"); });
+  $("bC").addEventListener("click", function () { if (!held[curInst].size) return; held[curInst].clear(); render(); post(); });
+  $("tuning").addEventListener("change", function (e) {
+    tuningState = e.target.value;
+    board.updateGeometry(systemFor(curInst, tuningState));
+    post();
+  });
+
+  mount(); controls(); render();
+  send({ type: "widget-state-get", key: STATE_KEY });       // ask the host what was remembered; no answer = the defaults above stay
+})();
+</script>
+</body>
+</html>

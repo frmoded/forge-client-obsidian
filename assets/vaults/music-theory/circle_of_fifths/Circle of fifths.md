@@ -12,7 +12,7 @@ The **circle of fifths** is the twelve keys set in a ring, each one a [[building
 3. [[using the circle of fifths]] — what the wheel is for, on one page.
 4. [[history of the circle]] — twenty-five centuries of fifths, ending with Coltrane's hand-drawn wheel.
 
-One ring is still missing. A third, outer ring is added after you learn the basic chords: [[building the outer ring (augmented triads)|the outer ring]], in [[Triads - basic chords]].
+One ring is still missing. A third, outer ring is added after you learn the basic chords: [[building the outer ring of the circle|the outer ring]], in [[Triads - basic chords]].
 
 <div style="
   display:flex;

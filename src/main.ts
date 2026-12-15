@@ -105,6 +105,8 @@ import {
 import { decideModaDispatchOutcome } from './moda-dispatch-outcome-core.ts';
 import { decideStaleMainJsCheck } from './stale-main-js-check-core.ts';
 import { registerHtmlEmbedProcessor } from './html-embed-view.ts';
+import { createWidgetStateStore } from './widget-state-core.ts';
+import { installWidgetStateStore } from './widget-state-host.ts';
 import { registerFigureCaptions } from './figure-captions-view.ts';
 import { registerRhythmEdit, type RhythmEditHandle } from './rhythm-edit-view.ts';
 import { registerScoreFirst } from './score-first.ts';
@@ -499,6 +501,8 @@ export default class ForgePlugin extends Plugin {
 
   async onload() {
     await this.loadSettings();
+    // 2026-12-15-1157: the widget state bridge's store: seeded from the saved settings (a restart keeps it), written back through saveSettings at most once a second after a change (never printed, never logged)
+    installWidgetStateStore(createWidgetStateStore(this.settings.widgetState, (snapshot) => { this.settings.widgetState = snapshot; this.saveWidgetStateSoon(); }));
     registerUiFlagsSource(() => readUiFlags(this.settings));          // 2026-11-15-1217: the music tabs read these switches when they mount (2026-12-03-1098: only `Preview before applying` comes from the settings)
 
     // Drains 2026-08-05-1500/-1530/-1600 — the run-input widgets (piano / guitar fretboard /
@@ -1691,6 +1695,9 @@ export default class ForgePlugin extends Plugin {
     // v0.2.9: same once-per-session reset semantics for the Python-
     // mode discoverability Notice.
     this.pythonModeNoticeShown = false;
+    // 2026-12-15-1157: a widget-state change still waiting for its one-second save is written now (a disable or a reload right after a click must not lose it)
+    if (this.widgetStateSaveTimer !== undefined) { window.clearTimeout(this.widgetStateSaveTimer); this.widgetStateSaveTimer = undefined; await this.saveSettings(); }
+    installWidgetStateStore(null);
   }
 
   async loadSettings() {
@@ -1705,6 +1712,13 @@ export default class ForgePlugin extends Plugin {
   saveDialogSoon(): void {
     if (this.dialogSaveTimer !== undefined) window.clearTimeout(this.dialogSaveTimer);
     this.dialogSaveTimer = window.setTimeout(() => { this.dialogSaveTimer = undefined; void this.saveSettings(); }, 1000);
+  }
+
+  /** 2026-12-15-1157: widget state is saved at most once a second (a held-position click would otherwise rewrite data.json each time). */
+  private widgetStateSaveTimer: number | undefined;
+  saveWidgetStateSoon(): void {
+    if (this.widgetStateSaveTimer !== undefined) window.clearTimeout(this.widgetStateSaveTimer);
+    this.widgetStateSaveTimer = window.setTimeout(() => { this.widgetStateSaveTimer = undefined; void this.saveSettings(); }, 1000);
   }
 
   async saveSettings() {

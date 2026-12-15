@@ -69,6 +69,7 @@ import { TFile } from 'obsidian';
 import { HTML_EMBED_LANGUAGE, parseHtmlEmbedSource } from './html-embed-view-core.ts';
 import { captionFor, drawFigureCaption } from './figure-caption-core.ts';
 import { followFrameContent } from './frame-measure-host.ts';
+import { followWidgetState } from './widget-state-host.ts';
 import { CAPTIONS_FILE, createCaptionStore, type CaptionStore } from './figure-captions-store.ts';
 import { BUNDLED_VAULT_NAMES } from './bundled-vault-extraction-core.ts';
 import { resolveWidgetFile } from './bundled-widget-lookup.ts';
@@ -180,6 +181,7 @@ async function renderHtmlEmbed(
   // it revokes the current one when the frame has left the document at the
   // next theme change, and every remaining one when the plugin unloads.
   follower.add(iframe, html, blobUrl, parsed.path, music);
+  followWidgetState(iframe);          // 2026-12-15-1157: a widget that asks for its remembered state is answered; one that never asks is untouched
   if (music) {
     followFrameContent(iframe, host, el);
     const node = drawFigureCaption(el.ownerDocument, captionFor(await captions.get(), parsed.path, BUNDLED_VAULT_NAMES), parsed.caption);

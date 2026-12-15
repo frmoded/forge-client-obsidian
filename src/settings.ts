@@ -48,6 +48,8 @@ export interface ForgeSettings {
   panelStripFraction: number;
   /** 2026-11-13-1214: the dialog above the prompt box: the last 50 entries per note (keyed by note path, never in the note) and the dialog's height in px. Read through dialog-core's checks, never trusted as stored. */
   dialogHistory: Record<string, unknown>;
+  /** 2026-12-15-1157: what vault widgets asked the host to remember (the instruments widget's instrument, tuning and held positions), one small object per key, validated and size-capped by widget-state-core.ts before it gets here. Optional: absent means nothing stored. */
+  widgetState?: Record<string, unknown>;
   /** 2026-11-21-1011: the creation time of the note each history above was written for (path -> ms): a history whose time is not the file's is another note's (a note re-created at the path). Absent until the first history is written. */
   dialogCtime?: Record<string, number>;
   dialogHeight: number;

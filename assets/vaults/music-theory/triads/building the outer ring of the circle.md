@@ -1,7 +1,7 @@
 ---
 description: "Build the outer ring of the circle of fifths: augmented triads, two major thirds stacked, and why each one has three names and belongs to no single key."
 ---
-The wheel had two rings: the major keys in the middle, their relative minors inside. Outside sat a pale ring, doing nothing, taking up space. Time it earned its keep. It belongs to the [[the four kinds of triad#^def-augmented-triad|augmented triad]], the one chord the other rings had no seat for.
+The wheel had two rings: the major keys in the middle, their relative minors inside. You built both: [[building the circle of fifths (7 half steps)|building the middle ring]] and [[building the inner ring (relative minors)|building the inner ring]]. Outside sat a pale ring, doing nothing, taking up space. Time it earned its keep. It belongs to the [[the four kinds of triad#^def-augmented-triad|augmented triad]], the one chord the other rings had no seat for.
 
 Build one first. Two major thirds, stacked: 4 half steps, then 4 more. From C that's C, E, G♯. 4 + 4. Written C+, or Caug if you like spelling things out.
 

@@ -51,7 +51,7 @@ Where next: flip the notes of a triad with [[inversion]], add a fourth note with
   padding:6px 2px;
   margin:10px 0;
 ">
-<span>&larr; <a class="internal-link" data-href="building the outer ring (augmented triads)" href="building the outer ring (augmented triads)" style="color:#1963D1;">building the outer ring (augmented triads)</a></span>
+<span>&larr; <a class="internal-link" data-href="building the outer ring of the circle" href="building the outer ring of the circle" style="color:#1963D1;">building the outer ring of the circle</a></span>
 <span>&uarr; <a class="internal-link" data-href="Triads - basic chords" href="Triads - basic chords" style="color:#1963D1;">Triads - basic chords</a></span>
 <span><a class="internal-link" data-href="triads in a key" href="triads in a key" style="color:#1963D1;">triads in a key</a> &rarr;</span>
 </div>

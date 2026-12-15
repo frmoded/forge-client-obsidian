@@ -11,7 +11,7 @@ This chapter builds them from scratch and shows you which scale degree to start 
 
 1. [[building a triad]] — a triad is the 1st, 3rd and 5th notes of a scale; pick a scale degree to start on.
 2. [[the four kinds of triad]] — major, minor, diminished, augmented, told by two thirds.
-3. [[building the outer ring (augmented triads)]] — the augmented triad gets a ring of its own on the wheel.
+3. [[building the outer ring of the circle]] — the augmented triad gets a ring of its own on the wheel.
 4. [[hearing triads]] — what each kind sounds like, and a round of play.
 5. [[triads in a key]] — the seven triads of a major key, their names, and why I, IV and V get top billing.
 6. [[triads and the circle of fifths]] — the six main triads of a key sit in one block of the wheel.

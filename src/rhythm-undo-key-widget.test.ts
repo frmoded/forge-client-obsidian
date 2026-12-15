@@ -153,6 +153,7 @@ test('the page\'s own behaviour is untouched by the key handler: a click still t
 
 // ---- P3: the other widget pages ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 const OTHER_WIDGET_SHA256: Record<string, string> = {
+  'instruments.html': '9bc014a7adb9b6b46bafb2b3784f6f0a82b36600c65f6f44248f5268a0a4bfbe',          // 2026-12-15-1157 (deliberate): the new instruments widget (guitar, lute, mandolin, piano); the table moves with a new widget by design
   'guitar_fretboard.html': 'e6840de17a24dec8347d133ab186860f60f87682cd1b40a863c19d8ee2c866ff',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
   'interval_ear_both_at_once.html': 'e2d82f8fc3e63c6f78af5e7f56d0963866369e8c3d8ed17ed43ce91acb3c1647',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
   'interval_ear_one_after_the_other.html': '7b931fd169f21e571bb4ddd53cfb85e3509f53cc216985cf205a6274c61249f8',          // 2026-12-09-1132 (deliberate): the baked caption block taken out

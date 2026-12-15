@@ -83,6 +83,10 @@
     "title": "Guitar fretboard",
     "line": "Click positions from the open strings to fret 12 to hold them, then play them together, up or down"
   },
+  "music_instruments/resources/html/instruments.html": {
+    "title": "Instruments",
+    "line": "Pick an instrument, click positions to hold them and play them together, up or down; your choices are remembered"
+  },
   "music_instruments/resources/html/interval_ear_both_at_once.html": {
     "title": "Ear exercise: both at once",
     "line": "Two notes sound together and the lower one is lit; find the higher one"

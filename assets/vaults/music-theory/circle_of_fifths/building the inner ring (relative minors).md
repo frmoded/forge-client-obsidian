@@ -12,7 +12,7 @@ circle_of_fifths/resources/html/circle_exercise_inner_ring.html
 472
 ```
 
-The ring outside the wheel is for chords. It waits for [[building the outer ring (augmented triads)|the outer ring]], after the basic chords.
+The ring outside the wheel is for chords. It waits for [[building the outer ring of the circle|the outer ring]], after the basic chords.
 
 <div style="
   display:flex;
