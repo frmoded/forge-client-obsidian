@@ -174,8 +174,9 @@ test('1149 C: the state machine: C is given, two taps finish the chord in any or
   r = x.auTapNote(r.state, 8); assert.equal(r.event, 'right'); assert.equal(r.state.note, '', 'a right tap clears the wrong words'); assert.equal(r.state.phase, 'playing');
   const w = x.auTapNote(r.state, 5); assert.equal(w.state.note, 'B is eleven half steps above C, not four.', 'with A♭ placed only the four is missing');
   const t = x.auTapNote(r.state, 4); assert.equal(t.event, 'chord'); assert.equal(t.state.phase, 'between'); same(t.state.named.map((b: boolean, k: number) => (b ? k : -1)).filter((k: number) => k >= 0), [0, 4, 8]); same(t.state.chords, [0]);
-  assert.equal(x.auTapNote(t.state, 1).event, 'ignored', 'between chords the notes do nothing');
-  assert.equal(x.auTapOuter(s, 1).event, 'ignored', 'inside a round the outer seats do nothing');
+  // 2026-12-16-1167 (deliberate): these two taps used to be ignored; they are answered with a hint now (src/outer-ring-start-1167.test.ts) and still move nothing else
+  const h1 = x.auTapNote(t.state, 1); assert.equal(h1.event, 'hint', 'between chords a note tap is answered'); same({ ...h1.state, hint: '' }, t.state);
+  const h2 = x.auTapOuter(s, 1); assert.equal(h2.event, 'hint', 'inside a round an outer tap is answered'); same({ ...h2.state, hint: '' }, s);
   assert.equal(x.auTapOuter(t.state, 4).event, 'taken', 'a named outer seat is taken');
   const n = x.auTapOuter(t.state, 1); assert.equal(n.event, 'round'); assert.equal(n.state.root, 1); same(n.state.found, [1]); assert.equal(n.state.phase, 'playing');
   assert.equal(x.auNext(t.state), 1, 'with nothing tapped the first empty outer seat clockwise from C is the next one');

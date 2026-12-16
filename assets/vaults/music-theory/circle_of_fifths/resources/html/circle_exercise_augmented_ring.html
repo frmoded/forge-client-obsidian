@@ -83,6 +83,7 @@
   .seg text.name.aug.both { font-size: 8px; }
   .aug-tri { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; pointer-events: none; opacity: 0.85; }       /* 2026-12-14-1149: the triangle of a finished chord through its three middle-ring seats; the older ones lighter */
   .aug-tri.old { stroke: var(--axis); stroke-width: 1; opacity: 0.6; }
+  #notestrip span { cursor: pointer; }                                                                                             /* 2026-12-16-1167: in this exercise a name in the strip is a tap on its key */
   .seg.minor { cursor: default; }                                                                                                  /* 2026-12-15-1158: the inner ring is given, not a control: no pointer over it (the middle and outer rings still are) */
   #notestrip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; margin: 3px 0 0; user-select: none; -webkit-user-select: none; }   /* 2026-11-27-1051: the twelve note names, a counting aid: nothing to tap */
   #notestrip span { background: var(--chip); border: 1px solid transparent; border-radius: 2px; padding: 3px 0; font-size: 11px; line-height: 16px; text-align: center; white-space: nowrap; color: var(--ink); }   /* flat: it must not look like the keys below, which are buttons */
@@ -309,26 +310,36 @@
   function auPlus(k) { return k === 6 ? ciName(6, false) + "+/" + ciName(6, true) + "+" : ciName(k, false) + "+"; }
   function auWords(k) { return k === 6 ? ciWords(6, false) + " or " + ciWords(6, true) : ciWords(k, false); }
   function auClock(k) { return (k === 0 ? "twelve" : RG_NUMBER_WORDS[k]) + " o'clock"; }
-  function auStart() { var named = [], k; for (k = 0; k < 12; k++) named.push(false); return { root: 0, found: [0], chords: [], named: named, wrong: [], note: "", last: -1, phase: "playing" }; }
+  function auStart() { var named = [], k; for (k = 0; k < 12; k++) named.push(false); return { root: 0, found: [0], chords: [], named: named, wrong: [], note: "", hint: "", last: -1, phase: "playing" }; }
   function auMissing(s) { return auChord(s.root).filter(function (k) { return s.found.indexOf(k) < 0; }); }
   function auFrom(s) { var m = auMissing(s)[0], i; for (i = 0; i < s.found.length; i++) if (scMod(s.found[i] + 4, 12) === m) return s.found[i]; return s.root; }   // the placed note the next one is four half steps above
   function auDistances(s) { return auMissing(s).map(function (m) { return rgUp(s.root, m); }).sort(function (a, b) { return a - b; }).map(function (n) { return RG_NUMBER_WORDS[n]; }).join(" or "); }
   function auWrongWords(s, k) { return auName(k) + " is " + rgHalfSteps(rgUp(s.root, k)) + " above " + auName(s.root) + ", not " + auDistances(s) + "."; }
+  // 2026-12-16-1167: what a tap in the other ring is answered with (seen and announced, until the next accepted tap), and the outer seat lit while a chord is open: the key counted from. "" and -1 = nothing.
+  function auHint(s, ring, k) {
+    if (k < 0 || k > 11) return "";
+    if (ring === "aug" && s.phase === "playing" && !s.named[k]) return "First close this triangle: tap the key four half steps above " + auName(auFrom(s)) + " on the middle ring.";
+    if (ring === "major" && s.phase === "between") return "Tap an empty outer seat to start the next chord.";
+    return "";
+  }
+  function auGold(s) { return s.phase === "playing" ? auFrom(s) : -1; }
   function auTapNote(s, k) {
+    var hint = auHint(s, "major", k); if (hint) return { state: rgCopy(s, { hint: hint }), event: "hint" };
     if (s.phase !== "playing" || k < 0 || k > 11) return { state: s, event: "ignored" };
     if (s.found.indexOf(k) >= 0) return { state: s, event: "taken" };
     if (s.wrong.indexOf(k) >= 0) return { state: s, event: "ignored" };
-    if (auChord(s.root).indexOf(k) < 0) return { state: rgCopy(s, { wrong: s.wrong.concat([k]), note: auWrongWords(s, k) }), event: "wrong" };
+    if (auChord(s.root).indexOf(k) < 0) return { state: rgCopy(s, { wrong: s.wrong.concat([k]), note: auWrongWords(s, k), hint: "" }), event: "wrong" };
     var found = s.found.concat([k]);
-    if (found.length < 3) return { state: rgCopy(s, { found: found, wrong: [], note: "" }), event: "right" };
+    if (found.length < 3) return { state: rgCopy(s, { found: found, wrong: [], note: "", hint: "" }), event: "right" };
     var named = s.named.slice(), chords = s.chords.concat([s.root]), done = chords.length === 4;
     auChord(s.root).forEach(function (c) { named[c] = true; });
-    return { state: rgCopy(s, { found: found, wrong: [], note: "", named: named, chords: chords, last: s.root, phase: done ? "done" : "between" }), event: done ? "built" : "chord" };
+    return { state: rgCopy(s, { found: found, wrong: [], note: "", hint: "", named: named, chords: chords, last: s.root, phase: done ? "done" : "between" }), event: done ? "built" : "chord" };
   }
   function auTapOuter(s, k) {
+    var hint = auHint(s, "aug", k); if (hint) return { state: rgCopy(s, { hint: hint }), event: "hint" };
     if (s.phase !== "between" || k < 0 || k > 11) return { state: s, event: "ignored" };
     if (s.named[k]) return { state: s, event: "taken" };
-    return { state: rgCopy(s, { root: k, found: [k], wrong: [], note: "", phase: "playing" }), event: "round" };
+    return { state: rgCopy(s, { root: k, found: [k], wrong: [], note: "", hint: "", phase: "playing" }), event: "round" };
   }
   function auNext(s) { return s.phase === "between" ? rgFirstEmpty(s.named) : -1; }
   // The notes of the chord on seat k, letter by letter from its root (C+ is C, E, G-sharp), the root of seat six spelled with flats (G-flat); where a double sharp would be needed (B+: B, D-sharp, F double sharp) the seat labels are said instead.
@@ -354,6 +365,7 @@
   // What is SEEN (the hidden prompt above is the spoken line): a wrong tap's words; the finished chord's three names; the end.
   function auFeedback(s) {
     if (s.phase === "done") return "Exercise done. Twelve seats, four chords.";
+    if (s.hint) return s.hint;
     if (s.phase === "between") return auList(s.last, auPlus) + " are one chord with three names. Tap an empty outer seat for the next chord.";
     return s.note;
   }
@@ -364,6 +376,7 @@
     if (event === "round") return auName(s.root) + " is given. " + auAsk(s);
     if (event === "wrong") return "Not that one. " + s.note;
     if (event === "taken") return auName(sector) + " is already placed.";
+    if (event === "hint") return s.hint;
     if (event === "built") return "Done. " + auAnswer(s);
     return "";
   }
@@ -371,12 +384,13 @@
   function auSeatWords(s, k) {
     if (s.named[k]) return auWords(k) + " augmented, one of the three names of the chord " + auList(auChord(k)[0], auWords);
     if (s.phase === "between") return "Empty outer seat at " + auClock(k) + ", press to start the chord on " + auWords(k) + (k === auNext(s) ? ", lit" : "");
-    return "Empty outer seat at " + auClock(k) + ", not yet";
+    return "Empty outer seat at " + auClock(k) + ", not yet" + (k === auGold(s) ? ", lit" : "");
   }
   // ==== augmented ring core END =====================================================================================================================
   // ==== augmented ring strip BEGIN (2026-12-14-1149) ================================================================================================
   // The strip (the strip core below, shared with the other ring exercises) marks the note the next four half steps are counted FROM; nothing between chords and at the end. Pure: no DOM.
   function auStripNames() { return rgStripNames(); }
+  function auStripSector(i) { var k; for (k = 0; k < 12; k++) if (rgStripTile(k) === i) return k; return -1; }   // 2026-12-16-1167: the key of the strip's name i, for a tap on it
   function auStripIndex(s) { return s.phase === "playing" ? rgStripTile(auFrom(s)) : -1; }
   function auStripAria(s) { return s.phase === "playing" ? rgStripLabel() + " Marked: " + auWords(auFrom(s)) + ", the key you count from." : rgStripLabel(); }
   // ==== augmented ring strip END ====================================================================================================================
@@ -539,7 +553,7 @@
       cls = "seg major" + (foundNow[k] ? " found" : state.wrong.indexOf(k) >= 0 ? " wrong" : playing ? " open" : "") + (playing && k === state.root ? " tonic" : "");
       segs.major[k].setAttribute("class", cls); segs.major[k].setAttribute("aria-label", rgMajorTitle(k) + (foundNow[k] ? ", in the chord" : playing ? "" : ", waiting for the next chord"));
       segs.minor[k].setAttribute("class", "seg minor"); segs.minor[k].setAttribute("aria-label", rgMinorTitle(k));   // 2026-12-15-1158: the inner ring (the relative minors) is GIVEN, as the middle ring is: named from the first render, not a button, never "empty"
-      segs.aug[k].setAttribute("class", "seg aug" + (state.named[k] ? " found" : "") + (between && !state.named[k] ? " open" : "") + (between && k === next ? " lit" : ""));
+      segs.aug[k].setAttribute("class", "seg aug" + (state.named[k] ? " found" : "") + (between && !state.named[k] ? " open" : "") + ((between && k === next) || k === auGold(state) ? " lit" : ""));
       wheelAugLabel(segs.aug[k], k, state.named[k]); $("aug-words-" + k).textContent = auSeatWords(state, k);
     }
     function stops(list, at) { if (at >= 0) rgTabStop(list, at); else if (list.indexOf(document.activeElement) < 0) list.forEach(function (g) { g.setAttribute("tabindex", "-1"); }); }
@@ -549,6 +563,7 @@
     $("feedback").textContent = auFeedback(state);
     if (announce !== undefined) $("sr").textContent = announce;
   }
+  tiles.forEach(function (t, i) { t.addEventListener("click", function () { var k = auStripSector(i); apply(auTapNote(state, k), k); try { segs.major[k].focus({ preventScroll: true }); } catch (_) {} }); });   // 2026-12-16-1167: a name in the strip is a tap on that key's middle-ring seat, focus included (as the wheel does)
   state = auStart(); render();
 })();
 </script>

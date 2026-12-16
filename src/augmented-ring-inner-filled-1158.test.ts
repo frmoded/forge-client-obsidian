@@ -34,8 +34,8 @@ const read = (f: string): string => fs.readFileSync(path.join(generatedDir(), f)
 const same = (a: unknown, b: unknown, m?: string): void => assert.equal(JSON.stringify(a), JSON.stringify(b), m);
 const sha16 = (s: string): string => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
 
-function open(file: string, seed = 7) {
-  const h = read(file); const errors: string[] = []; const win: any = new Window({ url: 'http://localhost/' });
+function open(file: string, seed = 7, transform: (h: string) => string = (h) => h) {
+  const h = transform(read(file)); const errors: string[] = []; const win: any = new Window({ url: 'http://localhost/' });
   win.console.error = (...a: unknown[]) => { errors.push(a.map(String).join(' ')); }; win.__earRandom = seeded(seed);
   const m = /<script>([\s\S]*?)<\/script>/.exec(h)!; win.document.write(h.replace(m[0], '')); win.eval(m[1]);
   const doc = win.document;
@@ -99,11 +99,16 @@ test('1158 D4: the filled inner ring stays filled through the whole walk (wrong 
 });
 // The golden hash was taken from the generated page BEFORE the change (the 2026-12-15 pre-1158 build), over the transcript `outside` records at every step of `walk`; the inner ring is not in it. A test that took "before" from HEAD would expire on commit.
 const GOLDEN_OUTSIDE = '60733650c2c8659d';
+// 2026-12-16-1167: that exercise gained two hints and a gold seat on purpose (src/outer-ring-start-1167.test.ts); the page is opened with those two switched off, and must still hash to the same transcript
+const before1167 = (h: string): string => {
+  const hint = 'function auHint(s, ring, k) {', gold = 'function auGold(s) {'; assert.ok(h.includes(hint) && h.includes(gold), 'the two functions 1167 added');
+  return h.replace(hint, hint + ' return "";').replace(gold, gold + ' return -1;');
+};
 test('1158 D5: everything but the inner ring is what it was: the words, the verdicts (wrong / found), the finished line, the outer names, the triangles and the tab stops hash to the pre-1158 transcript', () => {
-  const p = open(AUG); const t: unknown[] = []; walk(p, (step) => { t.push([step, outside(p)]); });
+  const p = open(AUG, 7, before1167); const t: unknown[] = []; walk(p, (step) => { t.push([step, outside(p)]); });
   assert.equal(t.length, 9); assert.equal(sha16(JSON.stringify(t)), GOLDEN_OUTSIDE);
   const last = t[8] as [string, { feedback: string }]; assert.equal(last[1].feedback, 'Exercise done. Twelve seats, four chords.');
-  const other = open(AUG, 11); const u: unknown[] = []; walk(other, (step) => { u.push([step, outside(other)]); }); assert.equal(sha16(JSON.stringify(u)), GOLDEN_OUTSIDE, 'another random seed: the same transcript (the walk does not depend on it)');
+  const other = open(AUG, 11, before1167); const u: unknown[] = []; walk(other, (step) => { u.push([step, outside(other)]); }); assert.equal(sha16(JSON.stringify(u)), GOLDEN_OUTSIDE, 'another random seed: the same transcript (the walk does not depend on it)');
 });
 test('1158 D6: the middle-ring exercise (same lines) is NOT changed: its inner ring is still empty, and the inner-ring exercise still fills its own seats by the learner', () => {
   const m = open(MIDDLE); same(m.names('minor'), Array(12).fill('')); assert.equal(m.labels('minor').every((l) => l === 'Inner ring, empty'), true); assert.equal(m.classes('minor').every((c) => /\bempty\b/.test(c)), true);
