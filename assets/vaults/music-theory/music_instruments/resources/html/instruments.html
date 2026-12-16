@@ -254,25 +254,42 @@
   function hzAt(inst, s, f, system) { var t = INSTRUMENTS[inst].tuning; return midiToHz(t[s]) * Math.pow(2, fretCents(f, system, t[s] % 12) / 1200); }
   function posKey(s, f) { return s + ":" + f; }
   function parseKey(k) { var p = k.split(":"); return { s: +p[0], f: +p[1] }; }
-  // A held position set (keys "string:fret" for a fretted instrument, MIDI numbers for the piano) in ascending pitch order; equal
-  // pitches (e.g. open B string and fret 4 of the G string) keep the low string first.
-  function sortedHeld(inst, held) {
-    if (INSTRUMENTS[inst].kind === "keys") return Array.from(held).sort(function (a, b) { return a - b; });
-    return Array.from(held).map(parseKey).sort(function (a, b) {
-      return (midiAt(inst, a.s, a.f) - midiAt(inst, b.s, b.f)) || (a.s - b.s);
-    });
+  // ---- a held note is a PITCH (1163): ONE set of MIDI numbers shared by the four instruments ----
+  // "The same pitch" is the same MIDI note number; what an instrument SOUNDS for it still uses its own tuning cents (hzAt). A pitch shows held on every
+  // position that has it (the guitar's C4 is on three strings), on the piano key when in range, and on nothing when out of range (it stays held).
+  var PITCH_LOW = 40, PITCH_HIGH = 91;     // the union of the four ranges: guitar E2 (40) .. E5 (76), lute G2 (43) .. G5 (79), mandolin G3 (55) .. G6 (91), piano C3 (48) .. C5 (72)
+  // Every [string, fret] of a fretted instrument that sounds pitch m, low string first (the piano has keys, not positions: []).
+  function positionsOf(inst, m) {
+    var I = INSTRUMENTS[inst], out = [], s;
+    if (I.kind === "keys") return out;
+    for (s = 0; s < I.tuning.length; s++) if (m >= I.tuning[s] && m <= I.tuning[s] + I.frets) out.push([s, m - I.tuning[s]]);
+    return out;
   }
-  // What to sound for a held set: [{s, f, midi, hz, when}] (the piano: [{midi, hz, when}]) with `when` in seconds from the
-  // button press. An empty set gives an empty plan, i.e. nothing happens.
+  // The position a pitch SOUNDS on: the lowest string that reaches it (null when the instrument cannot reach the pitch).
+  function lowestPosition(inst, m) { var p = positionsOf(inst, m); return p.length ? p[0] : null; }
+  // The pitch of one clickable thing on the board: a fretted position's key "string:fret", or the piano key's MIDI number.
+  function pointMidi(inst, k) { if (INSTRUMENTS[inst].kind === "keys") return +k; var p = parseKey(k); return midiAt(inst, p.s, p.f); }
+  // A held set (MIDI numbers) in ascending order, each once.
+  function sortedHeld(held) {
+    var seen = {}, out = [];
+    Array.from(held).forEach(function (m) { if (!own(seen, m)) { seen[m] = 1; out.push(m); } });
+    return out.sort(function (a, b) { return a - b; });
+  }
+  // What to sound for a held pitch set: [{s, f, midi, hz, when}] (the piano: [{midi, hz, when}]) with `when` in seconds from the button press. Each pitch the
+  // instrument reaches sounds ONCE, a fretted one on its lowest string; a pitch it cannot reach is silent. An empty set gives an empty plan, i.e. nothing happens.
   function planPlay(inst, held, mode, system) {
-    var ps = sortedHeld(inst, held);
-    if (mode === "down") ps.reverse();
-    if (INSTRUMENTS[inst].kind === "keys") {
-      return ps.map(function (m, i) { return { midi: m, hz: midiToHz(m, "equal"), when: mode === "together" ? 0 : i * STAGGER }; });
-    }
-    return ps.map(function (p, i) {
-      return { s: p.s, f: p.f, midi: midiAt(inst, p.s, p.f), hz: hzAt(inst, p.s, p.f, system), when: mode === "together" ? 0 : i * STAGGER };
+    var ms = sortedHeld(held), plan = [];
+    if (mode === "down") ms.reverse();
+    ms.forEach(function (m) {
+      if (INSTRUMENTS[inst].kind === "keys") {
+        if (m >= INSTRUMENTS[inst].low && m <= INSTRUMENTS[inst].high) plan.push({ midi: m, hz: midiToHz(m, "equal"), when: 0 });
+        return;
+      }
+      var p = lowestPosition(inst, m); if (!p) return;
+      plan.push({ s: p[0], f: p[1], midi: m, hz: hzAt(inst, p[0], p[1], system), when: 0 });
     });
+    if (mode !== "together") plan.forEach(function (n, i) { n.when = i * STAGGER; });
+    return plan;
   }
 
   // ---- the board's geometry (viewBox units), per instrument ----
@@ -294,39 +311,26 @@
   }
 
   // ---- the remembered state (see the protocol in the note on the host bridge) ----
-  // {instrument, tuning, held: {guitar: [[string, fret], ...], lute: [...], mandolin: [...], piano: [midi, ...]}}. The page never stores it itself
+  // {instrument, tuning, held: [midi, ...]} (1163: one set of pitches for all four instruments; the 1157 shape, one list of positions per instrument, is dropped, never repaired).
+  // The page never stores it itself
   // (it runs in a sandbox with no storage): it asks the host on load and tells the host when something changes.
   var STATE_KEY = "instruments";
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function isInt(x) { return typeof x === "number" && isFinite(x) && Math.floor(x) === x; }
   function defaultState() {
-    return { instrument: "guitar", tuning: "roe", held: { guitar: [], lute: [], mandolin: [], piano: [48, 60] } };   // C3 + C4 start held on the piano, so "Together" gives an octave
+    return { instrument: "guitar", tuning: "roe", held: [] };
   }
-  function cloneState(s) {
-    var out = { instrument: s.instrument, tuning: s.tuning, held: {} };
-    INSTRUMENT_ORDER.forEach(function (name) { out.held[name] = s.held[name].map(function (e) { return Array.isArray(e) ? [e[0], e[1]] : e; }); });
-    return out;
-  }
-  // A held set (keys or MIDI numbers) as the sorted list the state holds: [[string, fret], ...] low string first, or [midi, ...] ascending.
-  function heldToList(inst, set) {
-    var arr = Array.from(set);
-    if (INSTRUMENTS[inst].kind === "keys") return arr.sort(function (a, b) { return a - b; });
-    return arr.map(parseKey).sort(function (a, b) { return (a.s - b.s) || (a.f - b.f); }).map(function (p) { return [p.s, p.f]; });
-  }
-  // One instrument's held list from anything: null when the field is bad (not an array, or only junk in it); otherwise the sorted list of the entries
-  // that are integers inside the instrument's drawn range (each bad entry is dropped, a duplicate is kept once).
-  function cleanList(inst, raw) {
+  function cloneState(s) { return { instrument: s.instrument, tuning: s.tuning, held: s.held.slice() }; }
+  // A held set of pitches as the sorted list the state holds.
+  function heldToList(set) { return sortedHeld(set); }
+  // The held list from anything: null when the field is bad (not an array, or only junk in it); otherwise the sorted list of the entries that are integers
+  // inside the shared range (each bad entry is dropped, a duplicate is kept once). An OLD stored shape (an object per instrument) is not an array: null.
+  function cleanList(raw) {
     if (!Array.isArray(raw)) return null;
-    var I = INSTRUMENTS[inst], seen = {}, keep = [], bad = 0, n = Math.min(raw.length, 1000), i;
-    for (i = 0; i < n; i++) {
-      var e = raw[i], key = null;
-      if (I.kind === "keys") { if (isInt(e) && e >= I.low && e <= I.high) key = e; }
-      else if (Array.isArray(e) && e.length === 2 && isInt(e[0]) && isInt(e[1]) && e[0] >= 0 && e[0] < I.tuning.length && e[1] >= 0 && e[1] <= I.frets) key = posKey(e[0], e[1]);
-      if (key === null) { bad++; continue; }
-      if (!own(seen, key)) { seen[key] = 1; keep.push(key); }
-    }
+    var keep = [], bad = 0, n = Math.min(raw.length, 1000), i;
+    for (i = 0; i < n; i++) { var e = raw[i]; if (isInt(e) && e >= PITCH_LOW && e <= PITCH_HIGH) keep.push(e); else bad++; }
     if (!keep.length && bad) return null;                 // an array of nothing but junk is a bad field, not an empty one
-    return heldToList(inst, keep);
+    return heldToList(keep);
   }
   // A cleaned state from anything, field by field, never throwing: a field that is not valid keeps `base`'s value (the defaults when no base is given).
   function validateState(obj, base) {
@@ -335,12 +339,7 @@
       if (!obj || typeof obj !== "object" || Array.isArray(obj)) return out;
       try { var v = obj.instrument; if (typeof v === "string" && own(INSTRUMENTS, v)) out.instrument = v; } catch (e1) { /* a throwing getter is a bad field */ }
       try { var t = obj.tuning; if (typeof t === "string" && SYSTEMS.indexOf(t) >= 0) out.tuning = t; } catch (e2) { /* ditto */ }
-      try {
-        var h = obj.held;
-        if (h && typeof h === "object" && !Array.isArray(h)) INSTRUMENT_ORDER.forEach(function (name) {
-          try { if (own(h, name)) { var l = cleanList(name, h[name]); if (l) out.held[name] = l; } } catch (e3) { /* ditto */ }
-        });
-      } catch (e4) { /* ditto */ }
+      try { var l = cleanList(obj.held); if (l) out.held = l; } catch (e3) { /* ditto */ }
     } catch (e5) { /* never throws */ }
     return out;
   }
@@ -533,6 +532,7 @@
       ROE_STEP_CENTS: ROE_STEP_CENTS, PYTH_CENTS: PYTH_CENTS, MEAN_CENTS: MEAN_CENTS, WERCK_CENTS: WERCK_CENTS, fifthChainCents: fifthChainCents, PURE_FIFTH: PURE_FIFTH, MEANTONE_FIFTH: MEANTONE_FIFTH,
       midiToHz: midiToHz, midiToName: midiToName, fretCents: fretCents, fretFraction: fretFraction, systemFor: systemFor,
       midiAt: midiAt, hzAt: hzAt, posKey: posKey, parseKey: parseKey, sortedHeld: sortedHeld, planPlay: planPlay, geom: geom, boardSize: boardSize,
+      PITCH_LOW: PITCH_LOW, PITCH_HIGH: PITCH_HIGH, positionsOf: positionsOf, lowestPosition: lowestPosition, pointMidi: pointMidi,
       defaultState: defaultState, heldToList: heldToList, cleanList: cleanList, validateState: validateState,
       pluckedVoice: pluckedVoice, pluckedBus: pluckedBus, pianoVoice: pianoVoice, pianoBus: pianoBus
     };
@@ -548,23 +548,11 @@
     return n;
   }
 
-  // ---- the live state: the instrument shown, the tuning system, and each instrument's OWN held set ----
+  // ---- the live state: the instrument shown, the tuning system, and the ONE held set of pitches (MIDI numbers) all four instruments share ----
   var dflt = defaultState();
-  var curInst = dflt.instrument, tuningState = dflt.tuning, held = {}, board = null;
-  function listToSet(inst, list) {
-    var s = new Set();
-    list.forEach(function (e) { s.add(INSTRUMENTS[inst].kind === "keys" ? e : posKey(e[0], e[1])); });
-    return s;
-  }
-  function loadState(st) {
-    curInst = st.instrument; tuningState = st.tuning;
-    INSTRUMENT_ORDER.forEach(function (name) { held[name] = listToSet(name, st.held[name]); });
-  }
-  function snapshot() {
-    var out = { instrument: curInst, tuning: tuningState, held: {} };
-    INSTRUMENT_ORDER.forEach(function (name) { out.held[name] = heldToList(name, held[name]); });
-    return out;
-  }
+  var curInst = dflt.instrument, tuningState = dflt.tuning, held = new Set(), board = null;
+  function loadState(st) { curInst = st.instrument; tuningState = st.tuning; held = new Set(st.held); }
+  function snapshot() { return { instrument: curInst, tuning: tuningState, held: heldToList(held) }; }
   loadState(dflt);
 
   // ---- the host bridge: this page runs in a sandboxed frame with no storage, so the HOST remembers the state ----
@@ -756,16 +744,15 @@
     }
   }
   function render() {
-    var set = held[curInst];
     for (var k in board.pts) {
-      var on = set.has(INSTRUMENTS[curInst].kind === "keys" ? +k : k);
+      var on = held.has(pointMidi(curInst, k));
       board.pts[k].classList.toggle("held", on);
       board.pts[k].setAttribute("aria-pressed", on ? "true" : "false");
     }
   }
   function toggle(key) {
-    var set = held[curInst], v = INSTRUMENTS[curInst].kind === "keys" ? +key : key;
-    if (set.has(v)) set.delete(v); else set.add(v);
+    var m = pointMidi(curInst, key);                                // a pitch: every position with it follows
+    if (held.has(m)) held.delete(m); else held.add(m);
     render(); post();
   }
   function choose(name) {
@@ -799,7 +786,7 @@
     else pluckedVoice(c, pluckedBus(c), hz, c.currentTime + (when || 0), 4.4, 0.8, voice, peak / 0.28);
   }
   function play(mode) {
-    var plan = planPlay(curInst, held[curInst], mode, systemFor(curInst, tuningState));    // reads the CURRENT system at play time
+    var plan = planPlay(curInst, held, mode, systemFor(curInst, tuningState));    // reads the CURRENT system at play time
     if (!plan.length) return;                                // nothing held: do nothing
     // Chords stack partials, so scale each voice down to keep the sum from clipping.
     var peak = 0.28 / Math.sqrt(mode === "together" ? plan.length : 1);
@@ -808,7 +795,7 @@
   $("bT").addEventListener("click", function () { play("together"); });
   $("bU").addEventListener("click", function () { play("up"); });
   $("bD").addEventListener("click", function () { play("down"); });
-  $("bC").addEventListener("click", function () { if (!held[curInst].size) return; held[curInst].clear(); render(); post(); });
+  $("bC").addEventListener("click", function () { if (!held.size) return; held.clear(); render(); post(); });
   $("tuning").addEventListener("change", function (e) {
     tuningState = e.target.value;
     board.updateGeometry(systemFor(curInst, tuningState));

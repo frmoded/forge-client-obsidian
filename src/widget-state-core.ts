@@ -19,10 +19,13 @@ export type TuningName = (typeof TUNING_NAMES)[number];
 export const FRETTED_LIMITS = { guitar: { strings: 6, frets: 12 }, lute: { strings: 6, frets: 12 }, mandolin: { strings: 4, frets: 15 } } as const;
 /** The keyboard's drawn range as MIDI numbers: C3 to C5. */
 export const PIANO_RANGE = { low: 48, high: 72 } as const;
+/** 2026-12-16-1163: a held note is a PITCH shared by the four instruments. The pitches a state may hold: the union of the four ranges as MIDI numbers, guitar E2 (40) up to the mandolin's G6 (91). A drift test compares it with the widget's own table. */
+export const PITCH_RANGE = { low: 40, high: 91 } as const;
 
 export interface InstrumentsState {
   instrument: InstrumentName; tuning: TuningName;
-  held: { guitar: Array<[number, number]>; lute: Array<[number, number]>; mandolin: Array<[number, number]>; piano: number[] };
+  /** The held pitches as MIDI numbers (1163; the 1157 shape, one list of positions per instrument, is no longer accepted). */
+  held: number[];
 }
 
 export type WidgetMessage = { kind: 'set'; key: string; state: unknown } | { kind: 'get'; key: string };
@@ -51,35 +54,17 @@ export function parseWidgetStateMessage(data: unknown): WidgetMessage | null {
 
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
 
-function fretted(list: unknown, strings: number, frets: number): Array<[number, number]> | null {
-  if (!Array.isArray(list) || list.length > strings * (frets + 1)) return null;
-  const out: Array<[number, number]> = [];
-  for (const p of list) {
-    if (!Array.isArray(p) || p.length !== 2 || !isInt(p[0]) || !isInt(p[1]) || p[0] < 0 || p[0] >= strings || p[1] < 0 || p[1] > frets) return null;
-    out.push([p[0], p[1]]);
-  }
-  return out;
-}
-
-/** The state of the instruments widget, or null when ANYTHING is off: the instrument one of four names, the tuning one of five, every position an integer in that instrument's drawn range, no unknown field. A clean COPY is returned. */
+/** The state of the instruments widget, or null when ANYTHING is off: the instrument one of four names, the tuning one of five, `held` an array of distinct integers inside PITCH_RANGE, no unknown field. The 1157 shape (`held` an object with one list per instrument) is null: dropped, never repaired. A clean COPY otherwise, at most WIDGET_STATE_MAX_BYTES as JSON. */
 export function validateInstrumentsState(state: unknown): InstrumentsState | null {
   try {
     if (!isRecord(state)) return null;
     const keys = Object.keys(state); if (keys.length !== 3 || keys.some((k) => k !== 'instrument' && k !== 'tuning' && k !== 'held')) return null;
     const instrument = own(state, 'instrument'), tuning = own(state, 'tuning'), held = own(state, 'held');
-    if (!INSTRUMENT_NAMES.includes(instrument as InstrumentName) || !TUNING_NAMES.includes(tuning as TuningName) || !isRecord(held)) return null;
-    if (Object.keys(held).some((k) => !(INSTRUMENT_NAMES as readonly string[]).includes(k))) return null;
-    const lists: Record<string, Array<[number, number]>> = {};
-    for (const name of ['guitar', 'lute', 'mandolin'] as const) {
-      const raw = own(held, name); const got = raw === undefined ? [] : fretted(raw, FRETTED_LIMITS[name].strings, FRETTED_LIMITS[name].frets);
-      if (got === null) return null; lists[name] = got;
-    }
-    const rawPiano = own(held, 'piano'); const piano: number[] = [];
-    if (rawPiano !== undefined) {
-      if (!Array.isArray(rawPiano) || rawPiano.length > PIANO_RANGE.high - PIANO_RANGE.low + 1) return null;
-      for (const m of rawPiano) { if (!isInt(m) || m < PIANO_RANGE.low || m > PIANO_RANGE.high) return null; piano.push(m); }
-    }
-    const clean: InstrumentsState = { instrument: instrument as InstrumentName, tuning: tuning as TuningName, held: { guitar: lists.guitar, lute: lists.lute, mandolin: lists.mandolin, piano } };
+    if (!INSTRUMENT_NAMES.includes(instrument as InstrumentName) || !TUNING_NAMES.includes(tuning as TuningName)) return null;
+    if (!Array.isArray(held) || held.length > PITCH_RANGE.high - PITCH_RANGE.low + 1) return null;
+    const seen = new Set<number>(), list: number[] = [];
+    for (const m of held) { if (!isInt(m) || m < PITCH_RANGE.low || m > PITCH_RANGE.high || seen.has(m)) return null; seen.add(m); list.push(m); }
+    const clean: InstrumentsState = { instrument: instrument as InstrumentName, tuning: tuning as TuningName, held: list };
     const n = jsonLength(clean); return n !== null && n <= WIDGET_STATE_MAX_BYTES ? clean : null;
   } catch { return null; }
 }

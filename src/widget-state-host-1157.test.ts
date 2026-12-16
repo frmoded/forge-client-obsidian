@@ -10,7 +10,7 @@ import { createWidgetStateStore } from './widget-state-core.ts';
 import { followWidgetState, installWidgetStateStore, widgetStateStore } from './widget-state-host.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const good = (over: Record<string, unknown> = {}) => ({ instrument: 'guitar', tuning: 'equal', held: { guitar: [[1, 2]], lute: [], mandolin: [], piano: [60] }, ...over });
+const good = (over: Record<string, unknown> = {}) => ({ instrument: 'guitar', tuning: 'equal', held: [49, 60], ...over });   // 1163: one shared set of MIDI numbers
 
 /** A fake app window: addEventListener keeps the listeners; `deliver` is what the browser does when a frame posts to its parent. */
 function fakeApp() {
