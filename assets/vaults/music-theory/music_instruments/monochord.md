@@ -11,7 +11,7 @@ music_instruments/resources/html/monochord.html
 
 Instruments built this way — sometimes with a graduated scale marked directly under the string, sometimes with several strings so more than one ratio can sound at once — were standard equipment for music theorists for roughly two thousand years, right up through the Renaissance, precisely because they let a claim about ratios be checked by ear on the spot rather than taken on faith.
 
-A fretted instrument is a monochord whose bridge positions are marked in advance: on the [[lute]], each tied gut fret is a fixed stopping point along the string, and moving a fret changes the tuning — see [[the problem with frets]]. And Les Paul's [[railroad guitar]] — one string over a piece of railroad steel — is a monochord too, only with a body built to stay silent instead of to sound.
+A fretted instrument is a monochord whose bridge positions are marked in advance: on the [[fretted instruments|lute]], each tied gut fret is a fixed stopping point along the string, and moving a fret changes the tuning — see [[the problem with frets]]. And Les Paul's [[railroad guitar]] — one string over a piece of railroad steel — is a monochord too, only with a body built to stay silent instead of to sound.
 
 ## History
 

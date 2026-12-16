@@ -75,7 +75,7 @@ music_instruments/resources/html/lute_fretboard.html
 
 ## History
 
-On the [[lute]] the frets were loops of gut, so a player could nudge them to suit a piece. Around 1581 Vincenzo Galilei proposed one fixed rule for all of them, 17/18 of the remaining length per fret — see [[rule of eighteen]] — about a cent per fret away from the exact ratio Simon Stevin worked out, c. 1585–1608, as [[equal temperament]].
+On the [[fretted instruments|lute]] the frets were loops of gut, so a player could nudge them to suit a piece. Around 1581 Vincenzo Galilei proposed one fixed rule for all of them, 17/18 of the remaining length per fret — see [[rule of eighteen]] — about a cent per fret away from the exact ratio Simon Stevin worked out, c. 1585–1608, as [[equal temperament]].
 
 The guitar's fixed metal frets locked that compromise into the instrument. A [[piano]] tuner can still choose how to spread the [[pythagorean comma|comma]]; a fretless string player chooses every note by ear.
 
@@ -88,7 +88,7 @@ The guitar's fixed metal frets locked that compromise into the instrument. A [[p
   padding:6px 2px;
   margin:10px 0;
 ">
-<span>&larr; <a class="internal-link" data-href="guitar" href="guitar" style="color:#1963D1;">guitar</a></span>
+<span>&larr; <a class="internal-link" data-href="fretted instruments" href="fretted instruments" style="color:#1963D1;">fretted instruments</a></span>
 <span>&uarr; <a class="internal-link" data-href="Music instruments" href="Music instruments" style="color:#1963D1;">Music instruments</a></span>
 <span><a class="internal-link" data-href="piano" href="piano" style="color:#1963D1;">piano</a> &rarr;</span>
 </div>

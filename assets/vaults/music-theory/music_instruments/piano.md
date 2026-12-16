@@ -1,15 +1,15 @@
 A piano keyboard repeats the same 12-key pattern — 7 white keys, 5 black keys — once per [[octave]]. The white keys are the seven [[note name|naturals]] (C D E F G A B); the black keys fill the five gaps with [[accidental|sharps and flats]] (C♯/D♭, D♯/E♭, F♯/G♭, G♯/A♭, A♯/B♭). Two of the naturals — E→F and B→C — sit right next to each other with no black key between them; that's the same "missing semitone" the [[accidental]] note describes, just visible directly on the keys instead of on the staff.
 
-Every key, C3 to C5, is labeled below. C3 and C4 start out held, so press **Play together** to hear the octave; click other keys to hold or release them, then play them together, up, or down.
+Pick Piano in the switch below. Every key from C3 to C5 wears its name. Click keys to hold them, then play them together, up or down.
 
 ```html-embed
-music_instruments/resources/html/piano_keyboard.html
-392
+music_instruments/resources/html/instruments.html
+414
 ```
 
 Move one key to the right and the [[pitch class]] changes by a [[semitone]]; move twelve keys (one full octave) and you land back on the same pitch class, one register up. The pattern is identical in every octave — learn where C is once, and every other note's position follows from the same seven-white/five-black shape.
 
-Contrast with [[guitar]]: a piano has exactly one physical key per pitch class per octave; a guitar has several strings that can each reach the same pitch class at different frets, so the same note can be played in more than one place.
+Contrast with [[fretted instruments|guitar]]: a piano has exactly one physical key per pitch class per octave; a guitar has several strings that can each reach the same pitch class at different frets, so the same note can be played in more than one place.
 
 ## History
 

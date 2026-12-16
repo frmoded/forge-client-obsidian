@@ -19,5 +19,5 @@ He kept the idea and traded the steel for wood. Around 1941, working Sundays at 
 ">
 <span>&larr; <a class="internal-link" data-href="monochord" href="monochord" style="color:#1963D1;">monochord</a></span>
 <span>&uarr; <a class="internal-link" data-href="Music instruments" href="Music instruments" style="color:#1963D1;">Music instruments</a></span>
-<span><a class="internal-link" data-href="lute" href="lute" style="color:#1963D1;">lute</a> &rarr;</span>
+<span><a class="internal-link" data-href="fretted instruments" href="fretted instruments" style="color:#1963D1;">fretted instruments</a> &rarr;</span>
 </div>

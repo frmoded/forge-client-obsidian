@@ -12,9 +12,9 @@ And here's where they sit on a piano — same key, three octaves apart:
 
 ![[notes/resources/images/pitch_class_piano.svg]]
 
-On guitar, pitch class C shows up at several different fret/string positions rather than one fixed spot — find every C (and every other pitch class) on the full fretboard map in [[guitar]].
+On guitar, pitch class C shows up at several different fret/string positions rather than one fixed spot — find every C (and every other pitch class) on the full fretboard map in [[fretted instruments|guitar]].
 
-There are exactly **12 pitch classes** — one per [[semitone]] in the octave. This is the cleanest engineer's handle on a note: **pitch = (pitch class, octave)**. The [[note name|letter]] + [[accidental]] give you the class; the octave number gives you the register. See [[piano]] and [[guitar]] for how the 12 pitch classes map onto each instrument.
+There are exactly **12 pitch classes** — one per [[semitone]] in the octave. This is the cleanest engineer's handle on a note: **pitch = (pitch class, octave)**. The [[note name|letter]] + [[accidental]] give you the class; the octave number gives you the register. See [[piano]] and [[fretted instruments|guitar]] for how the 12 pitch classes map onto each instrument.
 
 
 <div style="
