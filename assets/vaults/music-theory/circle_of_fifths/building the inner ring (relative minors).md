@@ -3,16 +3,16 @@ description: "Build the inner ring: every major key has a relative minor three h
 ---
 The middle ring is done: twelve major keys, built in [[building the circle of fifths (7 half steps)]]. Now the ring inside it.
 
-Every major key on the middle ring has a relative minor tucked inside it, three half steps down, wearing the same key signature. Fill the inner ring, in any order.
+The **relative minor** of a major key is the minor key that plays the same seven notes under the same key signature. Its tonic sits three half steps below the major key's tonic: C major's is A minor. Every major key on the middle ring has one tucked inside it. ^def-relative-minor
 
-How do you find it? Start on C and go down three half steps: B, B♭, A. A minor. Or climb the C major scale and stop on the sixth note: C D E F G A. Same answer. A minor plays the same seven notes as C major, no sharps, no flats, it just starts from A. Do that for every key on the middle ring.
+How do you find it? Start on C and go down three half steps: B, B♭, A. A minor. Or climb the C major scale and stop on the sixth note: C D E F G A. Same answer. A minor plays the same seven notes as C major, no sharps, no flats, it just starts from A. Do that for every key on the middle ring. Fill the inner ring, in any order.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_inner_ring.html
 472
 ```
 
-The ring outside the wheel is for chords. It waits for [[building the outer ring of the circle|the outer ring]], after the basic chords.
+The ring outside the wheel is for chords. It waits for [[building the outer ring of the circle]], after the basic chords.
 
 <div style="
   display:flex;
