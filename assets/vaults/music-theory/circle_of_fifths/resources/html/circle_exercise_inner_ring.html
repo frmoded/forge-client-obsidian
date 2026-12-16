@@ -477,8 +477,9 @@
   }
   function rgStripMark(tiles, now) { tiles.forEach(function (t, i) { if (i === now) t.setAttribute("class", "now"); else t.removeAttribute("class"); }); }
   // ==== circle strip view END ======================================================================================================================
-  var CFG = { outerRing: "grey" };                                                                              // 2026-12-14-1149: the wheel block draws the outer (augmented) ring as twelve pale seats here; the exercise that builds it says "on"
-  var segs = buildWheel($("wheel"), { counts: false, outerRing: CFG.outerRing, onPick: function (ring, k) { if (ring === "minor") apply(i2Pick(state, k), k); } }); rgKeyboardRing(segs, "minor"); var labels = rgLabels(segs);
+  var CFG = { outerRing: "grey", counts: true };                                                                              // 2026-12-14-1149: the wheel block draws the outer (augmented) ring as twelve pale seats here; the exercise that builds it says "on"
+  // 2026-12-16-1162: counts: true = the wheel prints the sharps / flats count in every middle-ring seat from the first render (the explorer's own text), so the learner sees the relative minor wears its major's signature; the inner seats print none.
+  var segs = buildWheel($("wheel"), { counts: CFG.counts, outerRing: CFG.outerRing, onPick: function (ring, k) { if (ring === "minor") apply(i2Pick(state, k), k); } }); rgKeyboardRing(segs, "minor"); var labels = rgLabels(segs);
   var tiles = rgStripBuild($("notestrip"));
   function drawBank() {
     var bank = $("bank"); bank.textContent = "";

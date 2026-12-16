@@ -1,0 +1,125 @@
+// 2026-12-16-1162 - the inner-ring exercise (circle_exercise_inner_ring.html, "build the inner ring (relative minors)") shows the number of sharps and flats of every key from the first render:
+// the wheel's own `counts` option, which prints the count in each MIDDLE-ring (major) seat as the explorer and the signature-counts exercise do. The learner then sees that the relative minor
+// wears the same signature as the major it sits inside. Pinned here (the headless half; the height at 360 and 700 px is measured in real Chrome):
+//  (E1) from the first render every major seat carries its count, the wheel's own text (0, 1♯ .. 5♯, "6♯ 6♭" on the F-sharp/G-flat seat, 5♭ .. 1♭), the same twelve as the explorer's wheel, before any tap;
+//  (E2) the inner (minor) seats carry no count of their own (the relative minor wears its major's), and the major seats carry exactly one;
+//  (E3) the counts stay through the whole walk (wrong tile, a picked seat, right tiles, the end);
+//  (E4) the exercise is what it was: a frozen transcript (taken from the page BEFORE this change, not from HEAD) of the words, the tiles, the seats' names, classes, labels and tab stops over one walk has the same hash;
+//  (E5) the other pages are NOT changed: the middle-ring, outer-ring (augmented), neighbours and signature-to-key exercises print no counts, the explorer still prints twelve;
+//  (E6) no tooltip, and the same elements carry an aria-label as before (the seats' labels are unchanged);
+//  (E7) the check can fail: the same page with the option off, or with a count removed, goes red.
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { test } from 'node:test';
+import { Window } from 'happy-dom';
+
+import { seeded } from './test-support/interval-ear-core-checks.ts';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const VAULT = path.join(ROOT, 'assets/vaults/music-theory');
+const INNER = 'circle_exercise_inner_ring.html', EXPLORER = 'circle_of_fifths.html';
+let generated: string | null = null;
+function generatedDir(): string {
+  if (generated) return generated;
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'circle-1162-')); process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { /* the system cleans the temp dir */ } });
+  fs.mkdirSync(path.join(tmp, 'scales/resources/html'), { recursive: true }); fs.copyFileSync(path.join(VAULT, 'scales/resources/html/scale_player.html'), path.join(tmp, 'scales/resources/html/scale_player.html'));
+  fs.copyFileSync(path.join(VAULT, 'captions.json'), path.join(tmp, 'captions.json'));
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/dev/make-circle-gadgets.mjs'), '--vault', tmp], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr);
+  generated = path.join(tmp, 'circle_of_fifths/resources/html'); return generated;
+}
+const read = (f: string): string => fs.readFileSync(path.join(generatedDir(), f), 'utf8');
+const same = (a: unknown, b: unknown, m?: string): void => assert.equal(JSON.stringify(a), JSON.stringify(b), m);
+const sha16 = (s: string): string => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
+
+function openHtml(h: string, seed = 7) {
+  const errors: string[] = []; const win: any = new Window({ url: 'http://localhost/' });
+  win.console.error = (...a: unknown[]) => { errors.push(a.map(String).join(' ')); }; win.__earRandom = seeded(seed);
+  const m = /<script>([\s\S]*?)<\/script>/.exec(h)!; win.document.write(h.replace(m[0], '')); win.eval(m[1]);
+  const doc = win.document;
+  const click = (e: any) => e.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+  const seg = (ring: string, k: number): any => doc.querySelector(`.seg.${ring}[data-sector="${k}"]`);
+  return {
+    win, doc, errors, click, seg, html: h,
+    text: (id: string): string => doc.getElementById(id).textContent.trim(),
+    names: (ring: string): string[] => [...doc.querySelectorAll(`.seg.${ring}`)].map((g: any) => (g.querySelector('text.name')?.textContent ?? '').trim()),
+    labels: (ring: string): string[] => [...doc.querySelectorAll(`.seg.${ring}`)].map((g: any) => g.getAttribute('aria-label') ?? ''),
+    classes: (ring: string): string[] => [...doc.querySelectorAll(`.seg.${ring}`)].map((g: any) => g.getAttribute('class') ?? ''),
+    counts: (ring: string): string[][] => [...doc.querySelectorAll(`.seg.${ring}`)].map((g: any) => [...g.querySelectorAll('text.count')].map((t: any) => (t.textContent ?? '').trim())),
+  };
+}
+const open = (file: string, seed = 7) => openHtml(read(file), seed);
+type Page = ReturnType<typeof open>;
+
+// the published facts (not read back from the page): the signature of the major key at each seat, clockwise from C; the seat at six o'clock is F-sharp (6 sharps) and G-flat (6 flats)
+const COUNTS = ['0', '1♯', '2♯', '3♯', '4♯', '5♯', '6♯ 6♭', '5♭', '4♭', '3♭', '2♭', '1♭'];
+
+/** Every claim about the counts on a freshly drawn or walked page, as a list of failures (empty = all hold). */
+function countFailures(p: Page): string[] {
+  const bad: string[] = [];
+  const maj = p.counts('major'), min = p.counts('minor');
+  maj.forEach((c, k) => { if (c.length !== 1) bad.push(`major seat ${k} has ${c.length} count texts`); else if (c[0] !== COUNTS[k]) bad.push(`major seat ${k} says ${JSON.stringify(c[0])}, not ${JSON.stringify(COUNTS[k])}`); });
+  min.forEach((c, k) => { if (c.length !== 0) bad.push(`minor seat ${k} has a count of its own`); });
+  return bad;
+}
+
+/** The inner-ring exercise's walk: a wrong tile, a picked seat answered right, the rest in order. The asked seat is the picked one, else the first empty. `after` is called with the step's name after every action. */
+function walk(p: Page, after: (step: string) => void): void {
+  const tile = (k: number) => p.doc.getElementById(`tile-${k}`);
+  after('first render');
+  p.click(tile(5)); after('wrong tile (F-sharp minor for C)');
+  p.click(p.seg('minor', 7)); after('seat 7 picked');
+  p.click(tile(7)); after('seat 7 filled');
+  for (const k of [0, 1, 2, 3, 4, 5, 6, 8, 9, 10]) { p.click(tile(k)); after(`seat ${k} filled`); }
+  p.click(tile(11)); after('the end');
+}
+/** Everything the exercise shows EXCEPT the counts: the words, the tiles, every seat's name, class and aria-label, and the tab stops. */
+function outside(p: Page): unknown {
+  const stops = [...p.doc.querySelectorAll('#wheel [tabindex="0"]')].map((e: any) => `${e.getAttribute('data-ring')}${e.getAttribute('data-sector')}`);
+  const tiles = [...p.doc.querySelectorAll('[id^="tile-"]')].map((b: any) => `${b.id}:${b.disabled ? 'off' : 'on'}:${b.getAttribute('class') ?? ''}`);
+  return { prompt: p.text('prompt'), feedback: p.text('feedback'), tiles, major: p.classes('major'), majorAria: p.labels('major'), majorNames: p.names('major'), minor: p.classes('minor'), minorAria: p.labels('minor'), minorNames: p.names('minor'), stops };
+}
+
+test('1162 E1: from the first render, before any tap, every middle-ring seat prints its count of sharps or flats (0, 1♯ .. 5♯, 6♯ 6♭ at six o\'clock, 5♭ .. 1♭), the same twelve as the explorer\'s wheel', () => {
+  const p = open(INNER); const ex = open(EXPLORER);
+  same(countFailures(p), []); same(p.counts('major').map((c) => c[0]), COUNTS); assert.ok(p.counts('major').every((c) => c.length === 1 && c[0].length > 0), 'non-vacuity: twelve non-empty counts');
+  same(p.counts('major').map((c) => c[0]), ex.counts('major').map((c) => c[0]), 'the same texts as the explorer wheel'); assert.equal(p.errors.length, 0, p.errors.join('\n'));
+});
+test('1162 E2: the inner seats carry no count of their own (the relative minor wears its major\'s), the major seats carry exactly one each, and the names are still on the seats', () => {
+  const p = open(INNER);
+  assert.equal(p.doc.querySelectorAll('.seg.minor text.count').length, 0); assert.equal(p.doc.querySelectorAll('.seg.major text.count').length, 12);
+  same(p.names('major'), ['C', 'G', 'D', 'A', 'E', 'B', 'F♯G♭', 'D♭', 'A♭', 'E♭', 'B♭', 'F'], 'the middle ring still names its keys'); same(p.names('minor'), Array(12).fill(''), 'the inner ring still starts empty');
+});
+test('1162 E3: the counts stay on the seats through the whole walk (wrong tile, a picked seat, every right tile, the end), with no page error', () => {
+  const p = open(INNER); let steps = 0;
+  walk(p, (step) => { steps++; same(countFailures(p), [], step); });
+  assert.equal(steps, 15); assert.match(p.text('feedback'), /^Exercise done/); assert.equal(p.errors.length, 0, p.errors.join('\n'));
+});
+// The golden hash was taken from the generated page BEFORE the change (the 2026-12-16 pre-1162 build), over the transcript `outside` records at every step of `walk`; the counts are not in it. A test that took "before" from HEAD would expire on commit.
+const GOLDEN_OUTSIDE = '1f8400d79270db49';
+test('1162 E4: the exercise is what it was: the words, the verdicts, the tiles, every seat\'s name, class and label and the tab stops hash to the pre-1162 transcript', () => {
+  const p = open(INNER); const t: unknown[] = []; walk(p, (step) => { t.push([step, outside(p)]); });
+  assert.equal(t.length, 15); assert.equal(sha16(JSON.stringify(t)), GOLDEN_OUTSIDE, 'the transcript hash');
+});
+test('1162 E5: the other pages are not changed: the middle-ring, augmented-ring, neighbours and signature-to-key exercises print no counts on any seat; the explorer still prints twelve', () => {
+  for (const f of ['circle_exercise_outer_ring.html', 'circle_exercise_augmented_ring.html', 'circle_exercise_neighbours.html', 'circle_exercise_signature_to_key.html']) {
+    const p = openHtml(read(f)); assert.equal(p.doc.querySelectorAll('.seg').length >= 24, true, `${f}: the wheel is drawn`); assert.equal(p.doc.querySelectorAll('text.count').length, 0, `${f}: no counts`);
+  }
+  assert.equal(open(EXPLORER).doc.querySelectorAll('.seg.major text.count').length, 12);
+});
+test('1162 E6: no tooltip (no title attribute, no title element) and the same elements carry an aria-label as before, with the seats\' labels unchanged', () => {
+  const p = open(INNER); assert.equal(p.doc.querySelectorAll('[title]').length, 0); assert.equal(p.doc.querySelectorAll('svg title').length, 0);
+  assert.equal(p.doc.querySelectorAll('[aria-label]').length, WITH_ARIA, 'the number of elements that carry an aria-label'); assert.equal(p.doc.querySelectorAll('text.count[aria-label]').length, 0, 'a count has no label of its own');
+  same(p.labels('major'), ['C major', 'G major', 'D major', 'A major', 'E major', 'B major', 'F♯ major', 'D♭ major', 'A♭ major', 'E♭ major', 'B♭ major', 'F major'], 'the major seats say what they were');
+});
+const WITH_ARIA = 39;       // the elements that carry an aria-label in the page before 1162
+test('1162 E7: CONTROL - the check can fail: the same page with the wheel option off, or with one count taken out, or with a minor seat given one, each go red', () => {
+  const h = read(INNER);
+  const off = h.replace('counts: true', 'counts: false'); assert.notEqual(off, h, 'the control\'s premise: the page says counts: true'); assert.ok(countFailures(openHtml(off)).length >= 12, 'counts off: every major seat fails');
+  const p = openHtml(h); (p.doc.querySelector('.seg.major text.count') as any).textContent = '9♯'; assert.ok(countFailures(p).length > 0, 'a wrong count');
+  const q = openHtml(h); const t = q.doc.createElementNS('http://www.w3.org/2000/svg', 'text'); t.setAttribute('class', 'count'); t.textContent = '0'; q.seg('minor', 0).appendChild(t); assert.ok(countFailures(q).length > 0, 'a minor seat with a count');
+  assert.deepEqual(countFailures(openHtml(h)), [], 'the undamaged page passes');
+});

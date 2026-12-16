@@ -75,7 +75,8 @@ test('1149 A: no circle or progression page says "outer ring" (the major ring is
 // taken on the pre-1149 pages (scripts/dev/scratch/wheel-sha-1149.mjs): the SHA-16 of the wheel's innerHTML on a freshly opened page, seed 0.5
 const OFF_WHEEL: Record<string, string> = { [EXPLORER]: '468ad027f646fc0e', [EX2]: 'c593477ccc29ec60', [EX3]: '0d8ab5a876c212b8', [COUNTS]: '448a625e21fa222a', [MIDDLE]: '99bc74a05c1fd44c', [INNER]: 'b16d71a9b1c22c2d' };
 const wheelSha = (f: string, stripAug: boolean): { sha: string; viewBox: string; aug: number } => {
-  const q = open(f, 7, undefined, () => 0.5); const w = q.doc.getElementById('wheel');
+  // 2026-12-16-1162 (deliberate): the inner-ring exercise's wheel now prints the sharps / flats counts (src/inner-ring-counts-1162.test.ts pins that); this pin is about the pre-1149 wheel, so that one page is opened with the option off, which must give the same bytes as before
+  const q = open(f, 7, f === INNER ? (script) => { assert.ok(script.includes('counts: CFG.counts'), 'the inner ring passes the wheel its counts option from CFG'); return script.replace('counts: CFG.counts', 'counts: false'); } : undefined, () => 0.5); const w = q.doc.getElementById('wheel');
   const aug = w.querySelectorAll('.seg.aug').length; if (stripAug) w.querySelectorAll('.seg.aug').forEach((g: any) => g.remove());
   return { sha: sha16(w.innerHTML), viewBox: w.getAttribute('viewBox'), aug };
 };

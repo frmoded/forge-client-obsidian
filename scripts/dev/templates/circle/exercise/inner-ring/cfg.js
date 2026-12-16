@@ -1,1 +1,2 @@
-  var CFG = { outerRing: "grey" };                                                                              // 2026-12-14-1149: the wheel block draws the outer (augmented) ring as twelve pale seats here; the exercise that builds it says "on"
+  var CFG = { outerRing: "grey", counts: true };                                                                              // 2026-12-14-1149: the wheel block draws the outer (augmented) ring as twelve pale seats here; the exercise that builds it says "on"
+  // 2026-12-16-1162: counts: true = the wheel prints the sharps / flats count in every middle-ring seat from the first render (the explorer's own text), so the learner sees the relative minor wears its major's signature; the inner seats print none.
