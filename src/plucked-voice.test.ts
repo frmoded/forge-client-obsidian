@@ -1,4 +1,4 @@
-// 2026-11-15-1221 - the plucked-string voice of guitar_fretboard, lute_fretboard, mandolin_fretboard, monochord (and plucked_voice_demo.html, which is embedded nowhere): the SAME block in all five files, its pure parts, the node graph of one note on a
+// 2026-11-15-1221 - the plucked-string voice of guitar_fretboard, lute_fretboard, monochord (and plucked_voice_demo.html, which is embedded nowhere): the SAME block in all four files (2026-12-16-1161: the old mandolin widget was the fifth and is retired; the mandolin KIND of the voice is used by instruments.html and tested below), its pure parts, the node graph of one note on a
 // RECORDING context (nothing scheduled before `when`, at most 24 oscillators a note, the mute), and each gadget in a DOM with the Web Audio stand-in. How it SOUNDS (peak, decay, no click, spectral centroid) is measured in real Chrome:
 // scripts/dev/measure-plucked-voice.mjs. Expected values are the prompt's and the physics', not read back from the code.
 import assert from 'node:assert/strict';
@@ -11,7 +11,7 @@ import { Window } from 'happy-dom';
 import { audioStub } from './test-support/web-audio-stub.ts';
 
 const DIR = path.resolve(import.meta.dirname, '../assets/vaults/music-theory/music_instruments/resources/html');
-const FILES = ['plucked_voice_demo.html', 'guitar_fretboard.html', 'lute_fretboard.html', 'mandolin_fretboard.html', 'monochord.html'] as const;
+const FILES = ['plucked_voice_demo.html', 'guitar_fretboard.html', 'lute_fretboard.html', 'monochord.html'] as const;
 const html = Object.fromEntries(FILES.map((f) => [f, fs.readFileSync(path.join(DIR, f), 'utf8')])) as Record<(typeof FILES)[number], string>;
 const BEGIN = '// ==== plucked voice BEGIN', END = '// ==== plucked voice END';
 const blockOf = (h: string): string => { const a = h.indexOf(BEGIN), b = h.indexOf(END); assert.ok(a > 0 && b > a, 'the block is there'); return h.slice(a, h.indexOf('\n', b)); };
@@ -49,7 +49,7 @@ test('the plucked block is IDENTICAL in the demo and the four plucked gadgets, i
   assert.doesNotMatch(scriptOf(html['plucked_voice_demo.html']).replace(blockOf(html['plucked_voice_demo.html']), ''), /pluckedVoice\(c, c\.destination/);
 });
 test('each gadget calls the voice with ITS kind (and rhythm_box, the synthesised drums, is not touched)', () => {
-  const want: Record<string, string> = { 'guitar_fretboard.html': 'guitar', 'lute_fretboard.html': 'lute', 'mandolin_fretboard.html': 'mandolin', 'monochord.html': 'monochord' };
+  const want: Record<string, string> = { 'guitar_fretboard.html': 'guitar', 'lute_fretboard.html': 'lute', 'monochord.html': 'monochord' };
   for (const [f, k] of Object.entries(want)) assert.match(scriptOf(html[f as (typeof FILES)[number]]), new RegExp(`pluckedVoice\\(c, pluckedBus\\(c\\), hz, [^;]*"${k}"`), `${f} asks for ${k}`);
   assert.doesNotMatch(fs.readFileSync(path.join(DIR, 'rhythm_box.html'), 'utf8'), /plucked voice BEGIN/);
 });
@@ -140,7 +140,7 @@ function open(file: (typeof FILES)[number]) {
   return { win, stub, errors, click };
 }
 test('the fretboards: Play up / together / down sound the held notes through the new voice (14 / 10 / 24 oscillators a note, ascending for up, one instant for together, descending for down), no page error', () => {
-  for (const [file, per] of [['guitar_fretboard.html', 14], ['lute_fretboard.html', 10], ['mandolin_fretboard.html', 24]] as const) {
+  for (const [file, per] of [['guitar_fretboard.html', 14], ['lute_fretboard.html', 10]] as const) {
     const p = open(file); assert.deepEqual(p.errors, [], file);
     const pts = [...p.win.document.querySelectorAll('.pt')]; assert.ok(pts.length > 30, `${file}: the fretboard has its points`);
     for (const i of [2, 13, 27]) pts[i].dispatchEvent(new p.win.MouseEvent('click', { bubbles: true }));         // hold three notes

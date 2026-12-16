@@ -31,7 +31,10 @@ const widget = (): string => vaultText(`${HTML_DIR}/instruments.html`);
 /** doesNotMatch without dumping the whole file when it fails: names the first match instead. */
 function noMatch(text: string, re: RegExp, why: string): void { const m = re.exec(text); assert.ok(!m, `${why}: found ${JSON.stringify(m && text.slice(Math.max(0, m.index - 30), m.index + 60))}`); }
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
-const OLD = { guitar: 'guitar_fretboard.html', lute: 'lute_fretboard.html', mandolin: 'mandolin_fretboard.html', piano: 'piano_keyboard.html' } as const;
+// 2026-12-16-1161: the old mandolin widget is gone; what it sounded is FROZEN in src/test-support/mandolin-frozen-1161.json (generated from it in the same commit, its `note` says where from).
+const OLD = { guitar: 'guitar_fretboard.html', lute: 'lute_fretboard.html', piano: 'piano_keyboard.html' } as const;
+type OldInst = 'guitar' | 'lute' | 'piano';
+const MANDOLIN_FROZEN = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/test-support/mandolin-frozen-1161.json'), 'utf8')) as { note: string; tuning: number[]; frets: number; systems: string[]; midi: number[][]; hz: Record<string, number[][]>; plans: { held: string[]; mode: string; sys: string; plan: any[] }[] };
 type Inst = 'guitar' | 'lute' | 'mandolin' | 'piano';
 const INSTS: Inst[] = ['guitar', 'lute', 'mandolin', 'piano'];
 const FRETTED: Inst[] = ['guitar', 'lute', 'mandolin'];
@@ -43,7 +46,7 @@ function pure(source: string = scriptOf(widget())): any {
   return mod.exports;
 }
 /** An OLD widget's pure functions, by the same convention (the old files' own exports). */
-function old(inst: Inst): any { return pure(scriptOf(vaultText(`${HTML_DIR}/${OLD[inst]}`))); }
+function old(inst: OldInst): any { return pure(scriptOf(vaultText(`${HTML_DIR}/${OLD[inst]}`))); }
 
 // ---- independent facts (published numbers, not read back from any file) -----------------------------------------------------------------------------------------------------------------
 const OPEN: Record<Exclude<Inst, 'piano'>, { midi: number[]; names: string[]; frets: number; systems: string[]; dflt: string }> = {
@@ -52,6 +55,19 @@ const OPEN: Record<Exclude<Inst, 'piano'>, { midi: number[]; names: string[]; fr
   mandolin: { midi: [55, 62, 69, 76], names: ['G3', 'D4', 'A4', 'E5'], frets: 15, systems: ['equal', 'pythagorean', 'meantone', 'well'], dflt: 'equal' },
 };
 const hzEqual = (midi: number): number => 440 * Math.pow(2, (midi - 69) / 12);
+
+/** The new mandolin against the FROZEN numbers of the old mandolin widget (open courses, fret count, the systems offered, every position's MIDI note and its frequency under every system, bit for bit): a list of failures (empty = all hold). */
+function frozenMandolinFailures(g: any): string[] {
+  const bad: string[] = [], I = g.INSTRUMENTS.mandolin, F = MANDOLIN_FROZEN;
+  if (JSON.stringify([...I.tuning]) !== JSON.stringify(F.tuning)) bad.push(`open courses ${JSON.stringify([...I.tuning])} !== ${JSON.stringify(F.tuning)}`);
+  if (I.frets !== F.frets) bad.push(`frets ${I.frets} !== ${F.frets}`);
+  if (JSON.stringify([...I.systems]) !== JSON.stringify(F.systems)) bad.push(`systems ${JSON.stringify([...I.systems])} !== ${JSON.stringify(F.systems)}`);
+  for (let s = 0; s < F.tuning.length; s++) for (let f = 0; f <= F.frets; f++) {
+    if (g.midiAt('mandolin', s, f) !== F.midi[s][f]) bad.push(`midi ${s}:${f}`);
+    for (const sys of F.systems) if (g.hzAt('mandolin', s, f, sys) !== F.hz[sys][s][f]) bad.push(`${sys} ${s}:${f}: ${g.hzAt('mandolin', s, f, sys)} !== ${F.hz[sys][s][f]}`);
+  }
+  return bad;
+}
 
 /** Every claim about the instruments table and the pitches, as a list of failures (empty = all hold): independent of the page. */
 function pitchFailures(g: any): string[] {
@@ -101,7 +117,7 @@ test('the same plucked block and the same piano block as the old widgets, byte f
   const h = widget();
   const blockOf = (t: string, begin: string, end: string): string => { const a = t.indexOf(begin), b = t.indexOf(end); assert.ok(a > 0 && b > a, `${begin} is there`); return t.slice(a, t.indexOf('\n', b)); };
   const plucked = blockOf(h, '// ==== plucked voice BEGIN', '// ==== plucked voice END'), piano = blockOf(h, '// ==== piano voice BEGIN', '// ==== piano voice END');
-  for (const f of [OLD.guitar, OLD.lute, OLD.mandolin]) assert.equal(plucked, blockOf(vaultText(`${HTML_DIR}/${f}`), '// ==== plucked voice BEGIN', '// ==== plucked voice END'), `plucked block = ${f}`);
+  for (const f of [OLD.guitar, OLD.lute]) assert.equal(plucked, blockOf(vaultText(`${HTML_DIR}/${f}`), '// ==== plucked voice BEGIN', '// ==== plucked voice END'), `plucked block = ${f}`);
   assert.equal(piano, blockOf(vaultText(`${HTML_DIR}/${OLD.piano}`), '// ==== piano voice BEGIN', '// ==== piano voice END'), 'piano block = piano_keyboard.html');
   assert.ok(plucked.length > 4000 && piano.length > 5000, 'non-vacuity: the whole blocks');
   // the tuning construction lines are the old lines (fifthChainCents, the cents tables, fretCents)
@@ -129,7 +145,8 @@ test('EVERY instrument sounds what its OLD widget sounded: every position of eve
     const a = g.hzAt('guitar', s, f, 'equal'), b = og.midiToHz(og.midiAt(s, f));
     assert.ok(Math.abs(a - b) <= 1e-12 * b, `guitar ${s}:${f}: ${a} vs ${b}`); n++;
   }
-  for (const inst of ['lute', 'mandolin'] as const) {
+  assert.deepEqual(frozenMandolinFailures(g), [], 'the mandolin sounds what the old mandolin widget sounded (the frozen table: every position under every system, bit for bit)'); n += 4 * 16 * 4;
+  for (const inst of ['lute'] as const) {
     const o = old(inst), I = g.INSTRUMENTS[inst];
     assert.deepEqual([...o.TUNING], [...I.tuning], `${inst} open strings`);
     assert.equal(o.FRETS, I.frets, `${inst} frets`);
@@ -197,17 +214,26 @@ test('planPlay equals the OLD widget\'s planPlay for random held sets, every mod
   let seed = 11; const rnd = (n: number) => { seed = (seed * 16807) % 2147483647; return seed % n; };
   const norm = (plan: any[]) => plan.map((p) => ({ ...p, hz: +p.hz.toFixed(9) }));
   let compared = 0;
+  let frozenAt = 0;
   for (const inst of FRETTED) {
-    const o = old(inst), I = g.INSTRUMENTS[inst];
+    const o = inst === 'mandolin' ? null : old(inst as OldInst), I = g.INSTRUMENTS[inst];
     for (let round = 0; round < 40; round++) {
       const held = new Set<string>(); const count = rnd(7);
       for (let i = 0; i < count; i++) held.add(g.posKey(rnd(I.tuning.length), rnd(I.frets + 1)));
-      for (const mode of ['together', 'up', 'down']) for (const sys of inst === 'guitar' ? ['equal'] : o.SYSTEMS) {
-        const mine = g.planPlay(inst, held, mode, sys), theirs = inst === 'guitar' ? o.planPlay(held, mode) : o.planPlay(held, mode, sys);
+      for (const mode of ['together', 'up', 'down']) for (const sys of inst === 'guitar' ? ['equal'] : inst === 'mandolin' ? MANDOLIN_FROZEN.systems : o.SYSTEMS) {
+        const mine = g.planPlay(inst, held, mode, sys);
+        if (inst === 'mandolin') {      // the old mandolin widget is gone: its plans for these same seeded sets are in the frozen table
+          const fz = MANDOLIN_FROZEN.plans[frozenAt++];
+          assert.deepEqual([fz.held, fz.mode, fz.sys], [[...held].sort(), mode, sys], 'the frozen plans are for these held sets');
+          assert.deepEqual(norm(mine), fz.plan, `${inst} ${mode} ${sys}`); compared++;
+          continue;
+        }
+        const theirs = inst === 'guitar' ? o.planPlay(held, mode) : o.planPlay(held, mode, sys);
         assert.deepEqual(norm(mine), norm(theirs), `${inst} ${mode} ${sys}`); compared++;
       }
     }
   }
+  assert.equal(frozenAt, MANDOLIN_FROZEN.plans.length, 'every frozen plan was used');
   const op = old('piano');
   for (let round = 0; round < 40; round++) {
     const held = new Set<number>(); const count = rnd(8);
@@ -226,6 +252,23 @@ test('CONTROL: the pitch checks can fail - a wrong open string, a wrong fret cou
   assert.ok(pitchFailures(pure(damaged('tuning: [43, 48, 53, 57, 62, 67]', 'tuning: [43, 48, 53, 58, 62, 67]'))).length > 0, 'the lute\'s major third made a fourth');
   assert.ok(pitchFailures(pure(damaged('(m - 69) / 12)', '(m - 69) / 11)'))).length > 0, 'a wrong semitone ratio');
   assert.ok(pitchFailures(pure(damaged('tuning: [55, 62, 69, 76], frets: 15', 'tuning: [55, 62, 69, 76], frets: 12'))).length > 0, 'a wrong fret count');
+});
+
+// moved here (2026-12-16-1161) from the retired mandolin widget's own test file, by title: what is still true of the mandolin is checked against the instruments widget's table
+test('position markers: the plan puts every dot between two ADJACENT courses, singles between D4 and A4, the octave one between each outer pair', () => {
+  const g = pure(), plan = [...g.INSTRUMENTS.mandolin.inlays].map((d: any) => [d.fret, [...d.between]]);   // spread: the page's arrays come from the vm context
+  assert.deepEqual(plan, [[3, [1, 2]], [5, [1, 2]], [7, [1, 2]], [10, [1, 2]], [12, [2, 3]], [12, [1, 2]], [15, [1, 2]]]);
+  for (const d of g.INSTRUMENTS.mandolin.inlays) assert.equal(d.between[1] - d.between[0], 1, `fret ${d.fret}: adjacent courses`);
+});
+
+test('CONTROL: the comparison with the frozen mandolin can fail - a wrong open string, a wrong fret count and a wrong semitone ratio each turn it red (and the undamaged page passes)', () => {
+  const src = scriptOf(widget());
+  const damaged = (from: string, to: string): string => { assert.ok(src.includes(from), `the control's premise: the page contains ${from}`); return src.replace(from, to); };
+  assert.deepEqual(frozenMandolinFailures(pure(src)), [], 'the undamaged page passes');
+  assert.ok(frozenMandolinFailures(pure(damaged('tuning: [55, 62, 69, 76], frets: 15', 'tuning: [55, 62, 69, 75], frets: 15'))).length > 0, 'E5 written as Eb5');
+  assert.ok(frozenMandolinFailures(pure(damaged('tuning: [55, 62, 69, 76], frets: 15', 'tuning: [55, 62, 69, 76], frets: 12'))).length > 0, 'a wrong fret count');
+  assert.ok(frozenMandolinFailures(pure(damaged('(m - 69) / 12)', '(m - 69) / 11)'))).length > 0, 'a wrong semitone ratio');
+  assert.ok(MANDOLIN_FROZEN.plans.length === 480 && MANDOLIN_FROZEN.note.includes('FROZEN'), 'the frozen table is whole and says where it came from');
 });
 
 // ---- the state: validateState on its own ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -595,7 +638,7 @@ test('board sizes: the board is drawn at the column\'s width, never narrower tha
 });
 
 // ---- the caption (drawn by the host from captions.json) ---------------------------------------------------------------------------------------------------------------------------------------
-test('captions.json has an entry for instruments.html in the same shape and style as the four old entries (title + line, no final full stop), and the old entries are still there', () => {
+test('captions.json has an entry for instruments.html in the same shape and style as the three old entries (title + line, no final full stop), and the old entries are still there', () => {
   const caps = JSON.parse(vaultText('captions.json'));
   const mine = caps[`${HTML_DIR}/instruments.html`];
   assert.ok(mine, 'an entry for instruments.html');
@@ -613,7 +656,7 @@ test('captions.json has an entry for instruments.html in the same shape and styl
   assert.ok(b === a + 1, 'listed in the same (alphabetical) order as the file');
 });
 
-test('the old widgets are untouched by this step: the three fretted files and the piano still carry their own scripts (nothing was moved out of them), and no bundled gadget other than the new one names the state protocol', () => {
+test('the old widgets are untouched by this step: the guitar and lute files and the piano still carry their own scripts (nothing was moved out of them), and no bundled gadget other than the new one names the state protocol', () => {
   for (const f of Object.values(OLD)) {
     const t = vaultText(`${HTML_DIR}/${f}`);
     assert.doesNotMatch(t, /widget-state/, `${f} does not speak the state protocol`);

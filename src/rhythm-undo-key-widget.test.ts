@@ -161,7 +161,6 @@ const OTHER_WIDGET_SHA256: Record<string, string> = {
   'interval_pair.html': '9f65796cdb753941e0f900e15ba5daaa44ba7ecc0810045c828e73e1fecad056',
   'interval_widget.html': 'e91619f32cf8da3c08140bbc175fa94eed2fdba2b4e2e42de235d02756438b47',
   'lute_fretboard.html': '808d0edd0ea1c24542ef3c7dd8f124d7ee7e61070f3da0b087f8fda6cae709d8',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
-  'mandolin_fretboard.html': 'e71dca9abb46de215b28db73145f618cbf467f304b1d97ebc73722a7108150ee',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
   'monochord.html': '1f0f226cbed33243fcdb21cb32f8133b87e7451b5a168b41531ad3aba75d4bc4',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
   'piano_keyboard.html': '28c2817e76c0f128f7e1cb0837d2c17376a3cc96350a5544e9937b81f346b371',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
   'piano_keyboard_c_major_triad.html': 'f381df907d3b049446d6dbce26a21f1e3eb9c6ba7e14fdca4c9c815a42ff8ae1',

@@ -43,9 +43,7 @@ test('1117 the plan: guitar and lute 3 5 7 9 15 single (between the 3rd and 4th 
 
 test('1117 the plan IS what the vault\'s own widgets draw (the bundled copies): a drift in a widget fails here', () => {
   const dir = 'assets/vaults/music-theory/music_instruments/resources/html';
-  const man = fs.readFileSync(`${dir}/mandolin_fretboard.html`, 'utf8');
-  assert.match(man, /var INLAY_FRETS = \[3, 5, 7, 10, 12, 15\];/);
-  assert.match(man, /if \(f === 12\) \{ out\.push\(\{ fret: f, between: \[2, 3\] \}\); out\.push\(\{ fret: f, between: \[1, 2\] \}\); \}\s*else out\.push\(\{ fret: f, between: \[1, 2\] \}\);/);
+  // 2026-12-16-1161: the mandolin's two lines that read the old mandolin widget went with it; the instruments widget's mandolin plan is pinned in src/instruments-widget-1157.test.ts
   for (const name of ['guitar', 'lute']) {
     const h = fs.readFileSync(`${dir}/${name}_fretboard.html`, 'utf8');
     assert.match(h, /\[3, 5, 7, 9\]\.forEach\(function \(f\) \{\s*\/\/ single inlay dots\s*el\("circle", \{ cx: posX\(f\), cy: \(stringY\(2\) \+ stringY\(3\)\) \/ 2, r: 5/, `${name}: singles at 3 5 7 9 between courses 2 and 3`);

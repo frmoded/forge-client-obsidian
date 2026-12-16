@@ -98,7 +98,6 @@ console.error('phase 3');
 const GADGETS = [
   { file: 'music_instruments/resources/html/guitar_fretboard.html', hold: true, press: ['#bU', '#bT', '#bD'], perNote: 14, kind: 'plucked' },
   { file: 'music_instruments/resources/html/lute_fretboard.html', hold: true, press: ['#bU', '#bT', '#bD'], perNote: 10, kind: 'plucked' },
-  { file: 'music_instruments/resources/html/mandolin_fretboard.html', hold: true, press: ['#bU', '#bT', '#bD'], perNote: 24, kind: 'mandolin' },
   { file: 'music_instruments/resources/html/monochord.html', press: ['#bL', '#bR', '#bB', '#bO'], perNote: 16, kind: 'plucked' },
   { file: 'music_instruments/resources/html/piano_keyboard_c_major_triad.html', press: ['#bU', '#bT', '#bD'], perNote: 20, kind: 'piano' },
   ...['equal', 'pythagorean', 'meantone', 'well'].flatMap((t) => ['', '_good', '_bad'].map((s) => ({ file: `tuning/resources/html/piano_keyboard_${t}${s}.html`, press: ['#bU', '#bT', '#bD'], perNote: 20, kind: 'piano' }))),

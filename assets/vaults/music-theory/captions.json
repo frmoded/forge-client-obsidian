@@ -103,10 +103,6 @@
     "title": "Lute fretboard",
     "line": "Click positions to hold them and play them together, up or down; change the tuning and watch the frets stay straight or break into a zigzag"
   },
-  "music_instruments/resources/html/mandolin_fretboard.html": {
-    "title": "Mandolin fretboard",
-    "line": "Click positions to hold them, play them together, up or down, and switch the tuning; the held notes are also written on a staff"
-  },
   "music_instruments/resources/html/monochord.html": {
     "title": "Monochord",
     "line": "Move the bridge along the string, pluck either segment or both, and read the length ratio"
