@@ -1,0 +1,13 @@
+  #prompt { min-height: 36px; margin: 3px 0 0; font-size: 13px; line-height: 18px; }                       /* two lines at 360 px */
+  .seg.second path { fill: #DCE7F6; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 3; }
+  .seg.sounding path { fill: #9DD9B5; }
+  #facts { min-height: 84px; margin: 2px 0 0; font-size: 12px; line-height: 14px; color: var(--ink); }
+  #facts div { margin: 0 0 2px; }
+  .part { margin: 8px 0 0; padding: 0; color: var(--ink); font-size: 14px; line-height: 18px; font-weight: 600; }
+  .pairs { display: flex; gap: 8px; margin: 3px 0 0; }
+  .pair { flex: 1 1 0; min-width: 0; background: #fff; border: 1px solid var(--axis); border-radius: 6px; padding: 4px 8px; }
+  .pair.now { background: #FBEFC4; box-shadow: inset 0 0 0 2px var(--ink); }
+  .pl { color: var(--ink); font-weight: 600; line-height: 16px; }
+  .pk { color: var(--ink); line-height: 16px; min-height: 16px; }
+  .pair button { margin: 3px 0 0; }
+  #result { min-height: 52px; margin: 3px 0 0; font-size: 12px; line-height: 16px; color: var(--ink); }

@@ -1,0 +1,2 @@
+      hdName: hdName, hdTitle: hdTitle, hdNotes: hdNotes, hdShown: hdShown, hdList: hdList, hdCompare: hdCompare, hdSharedName: hdSharedName, hdStepsWords: hdStepsWords, hdNotesRow: hdNotesRow, hdSharesRow: hdSharesRow, hdDifferText: hdDifferText, hdSharedRow: hdSharedRow,
+      hdPick: hdPick, hdPickRows: hdPickRows, hdPickPrompt: hdPickPrompt, hdPickWords: hdPickWords, HD_DISTANCES: HD_DISTANCES, hdPairAt: hdPairAt, hdDraw: hdDraw, hdWhy: hdWhy, hdStart: hdStart, hdNext: hdNext, hdAnswerTap: hdAnswerTap, hdResult: hdResult, hdAnnounce: hdAnnounce, HD_ASK: HD_ASK };

@@ -78,8 +78,8 @@ test('1146.5: the template owns the page frame: no long line of it is written ag
   for (const [ask, lines] of Object.entries(own)) for (const l of lines) assert.ok(!long.has(l), `${ask}: the template already has: ${l.slice(0, 80)}`);
   // 2026-12-14-1149 (deliberate): the augmented ring (1149) is new and not part of the size comparison.
   // 2026-12-14-1154 (deliberate): the bound is every exercise the template has REPLACED a template of: the old line counts of ex4 and ex5 (1146), ex6, ex2 and ex3 (1154, as each moved).
-  // 2026-12-16-1168 (deliberate): and ex1 (step 4).
-  const OLD_LINES: Record<string, number> = { 'outer-ring': 132, 'inner-ring': 124, 'signature-counts': 162, 'signature-to-key': 109, 'neighbours': 108, 'key-to-signature': 149 };
+  // 2026-12-16-1168 (deliberate): and ex1, then ex7 (step 4).
+  const OLD_LINES: Record<string, number> = { 'outer-ring': 132, 'inner-ring': 124, 'signature-counts': 162, 'signature-to-key': 109, 'neighbours': 108, 'key-to-signature': 149, 'hear-distance': 188 };
   const moved = Object.keys(own).filter((ask) => ask in OLD_LINES);
   const old = moved.reduce((n, ask) => n + OLD_LINES[ask], 0);
   const total = tplLines.filter(Boolean).length + moved.reduce((n, ask) => n + own[ask].length, 0);

@@ -25,7 +25,7 @@ export const CIRCLE_FILES = [
   { file: 'circle_exercise_inner_ring.html', template: 'circle-exercise.template.html', ask: 'inner-ring', title: 'Exercise: build the inner ring' },   // 2026-12-11-1146: the two ring exercises are ONE template (circle-exercise.template.html) and a cfg: the `ask` names the folder of its own parts
   { file: 'circle_exercise_augmented_ring.html', template: 'circle-exercise.template.html', ask: 'augmented-ring', title: 'Exercise: build the outer ring' },   // 2026-12-14-1149: the augmented ring: four seats clockwise = 4 half steps, so every third note of the twelve is one augmented chord
   { file: 'circle_exercise_signature_counts.html', template: 'circle-exercise.template.html', ask: 'signature-counts', frame: 'counts', title: 'Exercise: add the sharps and flats' },   // 2026-12-14-1154 (circle-family step 3): the counts exercise is built from the one exercise template too (ex6.template.html is gone); the `counts` frame keeps the ring pick and the staff; it draws the grey outer ring now (the driver's R3: cfg.js of its ask)
-  { file: 'circle_exercise_hear_distance.html', template: 'ex7.template.html', title: 'Exercise: hear the distance' },                  // 2026-11-25-1041: pick two keys and hear how far apart they sound, then which of two pairs is closer
+  { file: 'circle_exercise_hear_distance.html', template: 'circle-exercise.template.html', ask: 'hear-distance', frame: 'hear', title: 'Exercise: hear the distance' },   // 2026-12-16-1168 (circle-family step 4): built from the one exercise template too (ex7.template.html is gone); the `hear` frame keeps the wheel and writes its own exports line; its piano voice and ring core are pulled in by its core.js                  // 2026-11-25-1041: pick two keys and hear how far apart they sound, then which of two pairs is closer
   { file: 'circle_history_timeline.html', template: 'timeline.template.html', title: 'Timeline: the circle of fifths through history' },     // 2026-11-30-1077
 ];
 /** 2026-12-11-1146 (circle-family step 2): the places of circle-exercise.template.html where an exercise's own text goes: the slot (the template's `@@ASK_<NAME>@@` line) and the file of that text in exercise/<ask>/. An empty file leaves the slot's line out. */
@@ -37,15 +37,17 @@ export const EXERCISE_SLOTS = { CSS: 'css.css', MARKUP: 'markup.html', INTRO: 'i
  *   levels  levels, score and the staff, no ring pick: signature to key
  *   plain   levels and score, no staff: neighbours
  *   notes   levels, score and the staff, no wheel: key to signature (2026-12-16-1168)
+ *   hear    the wheel and no other optional part but the random source and the dom helpers, with its own exports line: hear the distance (2026-12-16-1168)
  * Blocks: ring (the ring css, core, pick, page and its export line) · bank (the note strip, the bank, their css, view and export line) · say (the hidden prompt and the feedback line) · rng (the random source) · state (the `state` variable the ring
- * exercises share) · dom (`NS`, `$`, `el`, when no scale view brings them) · wheel (the wheel view) · staff (the scale view and the staff) · excore (the levels / score core of the older exercises) · loop (the twelve-sector loop of render; the others write their own).
+ * exercises share) · dom (`NS`, `$`, `el`, when no scale view brings them) · wheel (the wheel view) · stdexports (the usual first line of the node exports) · staff (the scale view and the staff) · excore (the levels / score core of the older exercises) · loop (the twelve-sector loop of render; the others write their own).
  */
 export const EXERCISE_FRAMES = {
-  ring:    { ring: true,  bank: true,  say: true,  rng: true,  state: true,  dom: true,  staff: false, excore: false, loop: true,  wheel: true },
-  counts:  { ring: true,  bank: false, say: true,  rng: false, state: false, dom: false, staff: true,  excore: false, loop: true,  wheel: true },
-  levels:  { ring: false, bank: false, say: false, rng: true,  state: false, dom: false, staff: true,  excore: true,  loop: false, wheel: true },
-  plain:   { ring: false, bank: false, say: false, rng: true,  state: false, dom: true,  staff: false, excore: true,  loop: false, wheel: true },
-  notes:   { ring: false, bank: false, say: false, rng: true,  state: false, dom: false, staff: true,  excore: true,  loop: false, wheel: false },
+  ring:    { ring: true,  bank: true,  say: true,  rng: true,  state: true,  dom: true,  staff: false, excore: false, loop: true,  wheel: true,  stdexports: true },
+  counts:  { ring: true,  bank: false, say: true,  rng: false, state: false, dom: false, staff: true,  excore: false, loop: true,  wheel: true,  stdexports: true },
+  levels:  { ring: false, bank: false, say: false, rng: true,  state: false, dom: false, staff: true,  excore: true,  loop: false, wheel: true,  stdexports: true },
+  plain:   { ring: false, bank: false, say: false, rng: true,  state: false, dom: true,  staff: false, excore: true,  loop: false, wheel: true,  stdexports: true },
+  notes:   { ring: false, bank: false, say: false, rng: true,  state: false, dom: false, staff: true,  excore: true,  loop: false, wheel: false, stdexports: true },
+  hear:    { ring: false, bank: false, say: false, rng: true,  state: false, dom: true,  staff: false, excore: false, loop: false, wheel: true,  stdexports: false },
 };
 /** The template text of a gadget: its template file, and for a record with an `ask` every slot filled from that ask's own files (the question core is a partial: the rules of the two exercises really differ; the page frame is written once). */
 export function templateOf(f) {
