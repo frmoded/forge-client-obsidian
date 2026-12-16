@@ -261,6 +261,36 @@ test('position markers: the plan puts every dot between two ADJACENT courses, si
   for (const d of g.INSTRUMENTS.mandolin.inlays) assert.equal(d.between[1] - d.between[0], 1, `fret ${d.fret}: adjacent courses`);
 });
 
+/** The mandolin's position markers on the instruments page: subtle (the text colour at 0.12 to 0.2, no stroke), never a click target (the CSS and the attribute), drawn BEHIND the strings, the fret wires and every clickable point. A list of failures. */
+function markerLookFailures(html: string): string[] {
+  const bad: string[] = [];
+  const p = openPage(html); choose(p, 'mandolin');
+  const rule = /(?:^|\n)\s*\.inlay\s*\{([^}]*)\}/.exec(html)?.[1] ?? '';   // the rule for `.inlay` ALONE (not the shared transition rule that lists it)
+  const op = /fill-opacity:\s*([\d.]+)/.exec(rule)?.[1];
+  if (!(op !== undefined && +op >= 0.12 && +op <= 0.2)) bad.push(`fill-opacity ${op} is not within 0.12 to 0.2`);
+  if (!/fill:\s*var\(--ink\)/.test(rule)) bad.push('the markers are not the text colour (var(--ink))');
+  if (!/stroke:\s*none/.test(rule)) bad.push('a marker has a stroke');
+  if (!/pointer-events:\s*none/.test(rule)) bad.push('.inlay does not say pointer-events: none');
+  const kids = [...$(p, '#svg').children] as any[], dots = kids.filter((c) => c.getAttribute('class') === 'inlay');
+  if (dots.length !== 7) bad.push(`${dots.length} markers`);
+  for (const d of dots) if (d.getAttribute('pointer-events') !== 'none') bad.push(`marker at fret ${d.getAttribute('data-fret')} lacks pointer-events="none"`);
+  const lastDot = Math.max(...dots.map((d) => kids.indexOf(d)));
+  const others = kids.filter((c) => c.tagName.toLowerCase() === 'line' || (c.getAttribute('class') || '').split(' ').some((k: string) => k === 'pt' || k === 'wire-seg'));
+  if (!others.length) bad.push('no strings, wires or points found');
+  if (others.some((c) => kids.indexOf(c) < lastDot)) bad.push('a string, wire or point is drawn BEHIND a marker');
+  return bad;
+}
+test('position markers: the mandolin\'s dots are subtle (0.12-0.2 of the text colour, no stroke); behind strings, wires and points; never a click target', () => {
+  assert.deepEqual(markerLookFailures(widget()), []);
+});
+test('CONTROL: the marker-look check can fail - a loud marker, a marker with a stroke and a marker that is a click target each go red', () => {
+  const h = widget();
+  const damaged = (from: string, to: string): string => { assert.ok(h.includes(from), `the control's premise: the page contains ${from}`); return h.replace(from, to); };
+  assert.ok(markerLookFailures(damaged('fill-opacity: 0.16; stroke: none; pointer-events: none;', 'fill-opacity: 0.6; stroke: none; pointer-events: none;')).length > 0, 'a loud marker');
+  assert.ok(markerLookFailures(damaged('fill-opacity: 0.16; stroke: none; pointer-events: none;', 'fill-opacity: 0.16; stroke: #000; pointer-events: none;')).length > 0, 'a marker with a stroke');
+  assert.ok(markerLookFailures(damaged('fill-opacity: 0.16; stroke: none; pointer-events: none;', 'fill-opacity: 0.16; stroke: none;')).length > 0, 'a marker that takes clicks');
+});
+
 test('CONTROL: the comparison with the frozen mandolin can fail - a wrong open string, a wrong fret count and a wrong semitone ratio each turn it red (and the undamaged page passes)', () => {
   const src = scriptOf(widget());
   const damaged = (from: string, to: string): string => { assert.ok(src.includes(from), `the control's premise: the page contains ${from}`); return src.replace(from, to); };
