@@ -87,6 +87,8 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
     const wrongTile = async (litSector) => g.probe(`(function(){ var b = Array.prototype.filter.call(document.querySelectorAll('#bank button'), function (x) { return !x.disabled && x.id !== 'tile-${litSector}' && !x.classList.contains('wrongbtn'); })[0]; return b ? b.id : null; })()`);
     const countId = (n) => (n === 0 ? 'count-0' : n > 0 ? `count-s${n}` : `count-f${-n}`);
     verdict[`${tag}_loadsWithoutErrors`] = (await g.errs()).length === 0;
+    // 2026-12-16-1168 (circle-family step 4): the last two exercises are built from the one exercise template; false on the pages from before that step
+    if (f === 'circle_exercise_key_to_signature' || f === 'circle_exercise_hear_distance') verdict[`${tag}_builtFromTheExerciseTemplate`] = fs.readFileSync(path.join(VAULT, DIR + f + '.html'), 'utf8').split('\n').slice(0, 3).join('\n').includes('templates/circle/circle-exercise.template.html');
     const h0 = await sample('fresh');
     await g.setHeight(h0); const vs = await g.vScroll(); numbers[`${tag}_vScrollAtItsOwnHeight`] = vs; verdict[`${tag}_noVerticalScrollAtItsOwnHeight`] = vs <= 0; await g.setHeight(900);
     if (f === 'circle_of_fifths') {

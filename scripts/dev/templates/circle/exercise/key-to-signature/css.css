@@ -1,0 +1,20 @@
+  #counts { gap: 4px; }
+  #counts button { padding: 4px 0; min-width: 31px; text-align: center; }
+  .score { display: flex; align-items: center; gap: 10px; margin: 3px 0 0; min-height: 22px; font-size: 12px; }
+  #counter { color: var(--ink); }
+  #hint { color: var(--ink); font-size: 12px; }
+  .linkbtn { background: none; border: 0; padding: 0; min-height: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 12px; }
+  #board { margin: 1px 0 0; min-height: 18px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  #board b { color: var(--ink); }
+  .pick { cursor: pointer; }
+  .pick .hit { fill: transparent; }
+  .pick:focus { outline: none; }
+  .pick:focus .head { stroke: var(--accent); stroke-width: 3; }
+  .head.found { fill: #BFE6CD; }
+  .head.wrong { fill: #F6C9CB; stroke: var(--wrong); }
+  .head.ghost { fill: none; stroke: var(--muted); stroke-dasharray: 3 2; }
+  .lett { fill: var(--muted); font-size: 11px; text-anchor: middle; pointer-events: none; }
+  .wrongbtn { background: #F6C9CB; border-color: var(--wrong); }
+  .rightbtn { background: #BFE6CD; border-color: var(--ink); }
+  .acc.ghost { fill: var(--muted); }
+  .mark { fill: var(--ink); font-size: 13px; font-weight: 700; text-anchor: middle; pointer-events: none; }

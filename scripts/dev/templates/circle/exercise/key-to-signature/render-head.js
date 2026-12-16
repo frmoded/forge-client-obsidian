@@ -1,0 +1,1 @@
+    var phase = state.phase;

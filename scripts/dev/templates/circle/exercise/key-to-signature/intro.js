@@ -1,0 +1,2 @@
+  // 2026-11-19-0900 - the CIRCLE EXERCISE "key to signature": a major key is given; tap how many sharps or flats it has, then tap the notes on the staff that carry them. Levels easy / medium / hard allow 5 / 3 / 1 wrong taps; Random is "New exercise". An exercise, never a test:
+  // when it ends the answer is said in words. It looks like the Scales exercises and shares their blocks, byte for byte (pinned by a test): the scale core and the scale view (staff); the circle core, the exercise core and the staff block are shared with the other circle gadgets. Memory only.

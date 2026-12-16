@@ -1,0 +1,1 @@
+      k1Start: k1Start, k1Targets: k1Targets, k1Tap: k1Tap, k1TapNote: k1TapNote, k1Prompt: k1Prompt, k1Hint: k1Hint, k1Announce: k1Announce, K1_COUNTS: K1_COUNTS, k1CountText: k1CountText, k1CountWords: k1CountWords, PICK_LETTERS: PICK_LETTERS };

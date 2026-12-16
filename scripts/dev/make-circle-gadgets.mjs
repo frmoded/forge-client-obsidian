@@ -18,7 +18,7 @@ export const CIRCLE_SCRIPT = 'scripts/dev/make-circle-gadgets.mjs';
 export const CIRCLE_FILES = [
   { file: 'circle_of_fifths.html', template: 'explorer.template.html', title: 'The circle of fifths' },
   { file: 'circle_of_fifths_with_diminished.html', template: 'explorer.template.html', title: 'The circle of fifths with the diminished chords', dim: true },   // 2026-12-10-1140: the explorer's template with its `dim` blocks kept
-  { file: 'circle_exercise_key_to_signature.html', template: 'ex1.template.html', title: 'Exercise: key to signature' },
+  { file: 'circle_exercise_key_to_signature.html', template: 'circle-exercise.template.html', ask: 'key-to-signature', frame: 'notes', title: 'Exercise: key to signature' },   // 2026-12-16-1168 (circle-family step 4): built from the one exercise template too (ex1.template.html is gone); the `notes` frame is the levels frame without the wheel; its bytes are what they were, apart from the header line
   { file: 'circle_exercise_signature_to_key.html', template: 'circle-exercise.template.html', ask: 'signature-to-key', frame: 'levels', title: 'Exercise: signature to key' }, // 2026-12-14-1154 (circle-family step 3): built from the one exercise template too (ex2.template.html is gone); the `levels` frame keeps the levels/score core and the staff, drops the ring pick, strip, bank and the twelve-sector render loop; its bytes are what they were, apart from the header line,
   { file: 'circle_exercise_neighbours.html', template: 'circle-exercise.template.html', ask: 'neighbours', frame: 'plain', title: 'Exercise: neighbours on the circle' },   // 2026-12-14-1154 (circle-family step 3): built from the one exercise template too (ex3.template.html is gone); the `plain` frame is the levels frame without the staff; its bytes are what they were, apart from the header line,
   { file: 'circle_exercise_outer_ring.html', template: 'circle-exercise.template.html', ask: 'outer-ring', title: 'Exercise: build the middle ring' },                 // 2026-11-23-1025: build the middle ring, build the inner ring, add the number of sharps or flats
@@ -36,14 +36,16 @@ export const EXERCISE_SLOTS = { CSS: 'css.css', MARKUP: 'markup.html', INTRO: 'i
  *   counts  the ring pick and the staff, no strip or bank: the signature counts exercise
  *   levels  levels, score and the staff, no ring pick: signature to key
  *   plain   levels and score, no staff: neighbours
+ *   notes   levels, score and the staff, no wheel: key to signature (2026-12-16-1168)
  * Blocks: ring (the ring css, core, pick, page and its export line) · bank (the note strip, the bank, their css, view and export line) · say (the hidden prompt and the feedback line) · rng (the random source) · state (the `state` variable the ring
- * exercises share) · dom (`NS`, `$`, `el`, when no scale view brings them) · staff (the scale view and the staff) · excore (the levels / score core of the older exercises) · loop (the twelve-sector loop of render; the others write their own).
+ * exercises share) · dom (`NS`, `$`, `el`, when no scale view brings them) · wheel (the wheel view) · staff (the scale view and the staff) · excore (the levels / score core of the older exercises) · loop (the twelve-sector loop of render; the others write their own).
  */
 export const EXERCISE_FRAMES = {
-  ring:    { ring: true,  bank: true,  say: true,  rng: true,  state: true,  dom: true,  staff: false, excore: false, loop: true },
-  counts:  { ring: true,  bank: false, say: true,  rng: false, state: false, dom: false, staff: true,  excore: false, loop: true },
-  levels:  { ring: false, bank: false, say: false, rng: true,  state: false, dom: false, staff: true,  excore: true,  loop: false },
-  plain:   { ring: false, bank: false, say: false, rng: true,  state: false, dom: true,  staff: false, excore: true,  loop: false },
+  ring:    { ring: true,  bank: true,  say: true,  rng: true,  state: true,  dom: true,  staff: false, excore: false, loop: true,  wheel: true },
+  counts:  { ring: true,  bank: false, say: true,  rng: false, state: false, dom: false, staff: true,  excore: false, loop: true,  wheel: true },
+  levels:  { ring: false, bank: false, say: false, rng: true,  state: false, dom: false, staff: true,  excore: true,  loop: false, wheel: true },
+  plain:   { ring: false, bank: false, say: false, rng: true,  state: false, dom: true,  staff: false, excore: true,  loop: false, wheel: true },
+  notes:   { ring: false, bank: false, say: false, rng: true,  state: false, dom: false, staff: true,  excore: true,  loop: false, wheel: false },
 };
 /** The template text of a gadget: its template file, and for a record with an `ask` every slot filled from that ask's own files (the question core is a partial: the rules of the two exercises really differ; the page frame is written once). */
 export function templateOf(f) {
