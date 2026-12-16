@@ -6,7 +6,9 @@
 //  (E3) the counts stay through the whole walk (wrong tile, a picked seat, right tiles, the end);
 //  (E4) the exercise is what it was: a frozen transcript (taken from the page BEFORE this change, not from HEAD) of the words, the tiles, the seats' names, classes, labels and tab stops over one walk has the same hash;
 //  (E5) the other pages are NOT changed: the middle-ring, outer-ring (augmented), neighbours and signature-to-key exercises print no counts, the explorer still prints twelve;
-//  (E6) no tooltip, and the same elements carry an aria-label as before (the seats' labels are unchanged);
+//  (E6) no tooltip, and the same elements carry an aria-label as before; 2026-12-16-1166 (the driver's [2], changed by title): each MAJOR seat's label ends with its count words, as the signature-counts exercise words them (before: the key alone);
+//  (E8, 1166) the labels hold through the whole walk, the minor seats' labels are what they were, and a wheel that prints no count says none;
+//  (E9, 1166) the label check can fail: a label without its count words, with a wrong count, or with the six o'clock seat said as sharps only, each go red;
 //  (E7) the check can fail: the same page with the option off, or with a count removed, goes red.
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -100,8 +102,16 @@ test('1162 E3: the counts stay on the seats through the whole walk (wrong tile, 
 });
 // The golden hash was taken from the generated page BEFORE the change (the 2026-12-16 pre-1162 build), over the transcript `outside` records at every step of `walk`; the counts are not in it. A test that took "before" from HEAD would expire on commit.
 const GOLDEN_OUTSIDE = '1f8400d79270db49';
+/** What 1166 adds to a major seat's label in the page's script: the count words, only on a seat that prints a count. */
+const COUNT_WORDS_JS = ' + (segs.major[k].querySelector("text.count") ? ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false)) : "")';
+/** The published facts again, in words (not read back from the page). */
+const MAJOR_LABELS = ['C major, no sharps or flats', 'G major, 1 sharp', 'D major, 2 sharps', 'A major, 3 sharps', 'E major, 4 sharps', 'B major, 5 sharps', 'F♯ major, 6 sharps or 6 flats', 'D♭ major, 5 flats', 'A♭ major, 4 flats', 'E♭ major, 3 flats', 'B♭ major, 2 flats', 'F major, 1 flat'];
+function labelFailures(p: Page): string[] {
+  return p.labels('major').flatMap((l, k) => (l === MAJOR_LABELS[k] ? [] : [`major seat ${k} is labelled ${JSON.stringify(l)}, not ${JSON.stringify(MAJOR_LABELS[k])}`]));
+}
 test('1162 E4: the exercise is what it was: the words, the verdicts, the tiles, every seat\'s name, class and label and the tab stops hash to the pre-1162 transcript', () => {
-  const p = open(INNER); const t: unknown[] = []; walk(p, (step) => { t.push([step, outside(p)]); });
+  // 1166: the major labels gained their count words on purpose (E6, E8), so the page is opened with that one addition taken out; everything else must still hash to the pre-1162 transcript
+  const p = openHtml(read(INNER).replace(COUNT_WORDS_JS, '')); const t: unknown[] = []; walk(p, (step) => { t.push([step, outside(p)]); });
   assert.equal(t.length, 15); assert.equal(sha16(JSON.stringify(t)), GOLDEN_OUTSIDE, 'the transcript hash');
 });
 test('1162 E5: the other pages are not changed: the middle-ring, augmented-ring, neighbours and signature-to-key exercises print no counts on any seat; the explorer still prints twelve', () => {
@@ -110,10 +120,10 @@ test('1162 E5: the other pages are not changed: the middle-ring, augmented-ring,
   }
   assert.equal(open(EXPLORER).doc.querySelectorAll('.seg.major text.count').length, 12);
 });
-test('1162 E6: no tooltip (no title attribute, no title element) and the same elements carry an aria-label as before, with the seats\' labels unchanged', () => {
+test('1162 E6 (changed by 1166): no tooltip (no title attribute, no title element), the same elements carry an aria-label as before, and each major seat\'s label ends with its count words', () => {
   const p = open(INNER); assert.equal(p.doc.querySelectorAll('[title]').length, 0); assert.equal(p.doc.querySelectorAll('svg title').length, 0);
   assert.equal(p.doc.querySelectorAll('[aria-label]').length, WITH_ARIA, 'the number of elements that carry an aria-label'); assert.equal(p.doc.querySelectorAll('text.count[aria-label]').length, 0, 'a count has no label of its own');
-  same(p.labels('major'), ['C major', 'G major', 'D major', 'A major', 'E major', 'B major', 'F♯ major', 'D♭ major', 'A♭ major', 'E♭ major', 'B♭ major', 'F major'], 'the major seats say what they were');
+  same(p.labels('major'), MAJOR_LABELS, 'each major seat says its key and its count');
 });
 const WITH_ARIA = 39;       // the elements that carry an aria-label in the page before 1162
 test('1162 E7: CONTROL - the check can fail: the same page with the wheel option off, or with one count taken out, or with a minor seat given one, each go red', () => {
@@ -122,4 +132,22 @@ test('1162 E7: CONTROL - the check can fail: the same page with the wheel option
   const p = openHtml(h); (p.doc.querySelector('.seg.major text.count') as any).textContent = '9♯'; assert.ok(countFailures(p).length > 0, 'a wrong count');
   const q = openHtml(h); const t = q.doc.createElementNS('http://www.w3.org/2000/svg', 'text'); t.setAttribute('class', 'count'); t.textContent = '0'; q.seg('minor', 0).appendChild(t); assert.ok(countFailures(q).length > 0, 'a minor seat with a count');
   assert.deepEqual(countFailures(openHtml(h)), [], 'the undamaged page passes');
+});
+test('1166 E8: the major labels hold at every step of the walk, the minor seats\' labels are what they were, the words are the signature-counts exercise\'s own expression, and a wheel that prints no count says none', () => {
+  const p = open(INNER); let steps = 0;
+  walk(p, (step) => { steps++; same(labelFailures(p), [], step); assert.ok(p.labels('minor').every((l) => !/sharps?|flats?$|no sharps or flats/.test(l.replace(/^[A-G][♯♭]?/, ''))), `${step}: a minor seat says no count`); });
+  assert.equal(steps, 15); assert.equal(p.errors.length, 0, p.errors.join('\n'));
+  same(p.labels('minor'), ['A minor', 'E minor', 'B minor', 'F♯ minor', 'C♯ minor', 'G♯ minor', 'D♯ minor', 'B♭ minor', 'F minor', 'C minor', 'G minor', 'D minor'], 'the filled minor seats, as before');
+  const words = '(k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false))';
+  assert.ok(read('circle_exercise_signature_counts.html').includes(words), 'the signature-counts exercise words a count this way');
+  assert.equal(read(INNER).split(COUNT_WORDS_JS).length - 1, 1, 'the inner ring adds it once, to the major seats');
+  const off = read(INNER).replace('counts: true', 'counts: false');
+  same(openHtml(off).labels('major'), MAJOR_LABELS.map((l) => l.replace(/, .*$/, '')), 'no printed count, no spoken count');
+});
+test('1166 E9: CONTROL - the label check can fail: the page without the count words, a wrong count and a six o\'clock seat said as sharps only each go red; the undamaged page passes', () => {
+  const h = read(INNER);
+  assert.ok(labelFailures(openHtml(h.replace(COUNT_WORDS_JS, ''))).length === 12, 'no count words: all twelve fail');
+  const p = openHtml(h); p.seg('major', 2).setAttribute('aria-label', 'D major, 3 sharps'); same(labelFailures(p), ['major seat 2 is labelled "D major, 3 sharps", not "D major, 2 sharps"']);
+  const q = openHtml(h); q.seg('major', 6).setAttribute('aria-label', 'F♯ major, 6 sharps'); assert.equal(labelFailures(q).length, 1);
+  assert.deepEqual(labelFailures(openHtml(h)), [], 'the undamaged page passes');
 });
