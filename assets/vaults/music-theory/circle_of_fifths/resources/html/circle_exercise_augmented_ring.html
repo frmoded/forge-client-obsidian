@@ -85,6 +85,7 @@
   .aug-tri.old { stroke: var(--axis); stroke-width: 1; opacity: 0.6; }
   #notestrip span { cursor: pointer; }                                                                                             /* 2026-12-16-1167: in this exercise a name in the strip is a tap on its key */
   .seg.minor { cursor: default; }                                                                                                  /* 2026-12-15-1158: the inner ring is given, not a control: no pointer over it (the middle and outer rings still are) */
+  .seg text.name.aug.both { font-size: 10px; }                                                                                     /* 2026-12-16-1169: F♯+/G♭+ is as large as the other eleven outer names */
   #notestrip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; margin: 3px 0 0; user-select: none; -webkit-user-select: none; }   /* 2026-11-27-1051: the twelve note names, a counting aid: nothing to tap */
   #notestrip span { background: var(--chip); border: 1px solid transparent; border-radius: 2px; padding: 3px 0; font-size: 11px; line-height: 16px; text-align: center; white-space: nowrap; color: var(--ink); }   /* flat: it must not look like the keys below, which are buttons */
   #notestrip span.now { background: #BFE6CD; border: 2px solid var(--ink); padding: 2px 0; font-weight: 700; }                 /* the marked key, in the green of a key that is on the wheel (yellow on the wheel means the slot to fill) */
@@ -528,7 +529,16 @@
   function rgStripMark(tiles, now) { tiles.forEach(function (t, i) { if (i === now) t.setAttribute("class", "now"); else t.removeAttribute("class"); }); }
   // ==== circle strip view END ======================================================================================================================
   var CFG = { outerRing: "on", augBlank: true };                                                              // 2026-12-14-1149: this exercise builds the outer ring: the seats are buttons and start without a name
-  var segs = buildWheel($("wheel"), { counts: false, outerRing: CFG.outerRing, augBlank: CFG.augBlank, words: $("augwords"), onPick: function (ring, k) { if (ring === "major") apply(auTapNote(state, k), k); else if (ring === "aug") apply(auTapOuter(state, k), k); } }); rgKeyboardRing(segs, "major"); var labels = rgLabels(segs);
+  var segs = buildWheel($("wheel"), { counts: false, outerRing: CFG.outerRing, augBlank: CFG.augBlank, words: $("augwords"), onPick: function (ring, k) { if (ring === "major") apply(auTapNote(state, k), k); else if (ring === "aug") { var r = auTapOuter(state, k); apply(r, k); if (r.event === "round" && byKey) auToMiddle(); } } }); rgKeyboardRing(segs, "major"); var labels = rgLabels(segs);
+  segs.aug[6].querySelector("tspan").setAttribute("dy", "-5");                                                    // 2026-12-16-1169: the two-line label at the size of the others: its first line up, so both lines are inside the seat
+  // 2026-12-16-1169: a round started with Enter or Space goes on with the keyboard on the MIDDLE ring (its tab stop; the outer ring gives its own up, as at the start). A click or tap keeps the focus on the seat it pressed.
+  var byKey = false;
+  $("wheel").addEventListener("keydown", function () { byKey = true; }, true);
+  ["pointerdown", "click"].forEach(function (t) { $("wheel").addEventListener(t, function () { byKey = false; }, true); });
+  function auToMiddle() {
+    var to = segs.major.filter(function (g) { return g.getAttribute("tabindex") === "0"; })[0]; if (!to) return;
+    segs.aug.forEach(function (g) { g.setAttribute("tabindex", "-1"); }); try { to.focus({ preventScroll: true }); } catch (_) {}
+  }
   var tris = [];
   function auDrawTriangles() {                                                                                    // one outline per finished chord through the inner edge of the middle-ring seats of its three keys (under the names, not through them); the newest is drawn heavier
     var i, pts;
