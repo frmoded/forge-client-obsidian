@@ -104,11 +104,13 @@ const before1167 = (h: string): string => {
   const hint = 'function auHint(s, ring, k) {', gold = 'function auGold(s) {'; assert.ok(h.includes(hint) && h.includes(gold), 'the two functions 1167 added');
   return h.replace(hint, hint + ' return "";').replace(gold, gold + ' return -1;');
 };
+// 2026-12-16-1170: and it gained the sharps / flats counts on the middle ring (src/outer-ring-counts-1170.test.ts); opened with that option off (no printed count, so no count words either)
+const before1170 = (h: string): string => { assert.ok(h.includes('counts: true'), 'the option 1170 added'); return before1167(h).replace('counts: true', 'counts: false'); };
 test('1158 D5: everything but the inner ring is what it was: the words, the verdicts (wrong / found), the finished line, the outer names, the triangles and the tab stops hash to the pre-1158 transcript', () => {
-  const p = open(AUG, 7, before1167); const t: unknown[] = []; walk(p, (step) => { t.push([step, outside(p)]); });
+  const p = open(AUG, 7, before1170); const t: unknown[] = []; walk(p, (step) => { t.push([step, outside(p)]); });
   assert.equal(t.length, 9); assert.equal(sha16(JSON.stringify(t)), GOLDEN_OUTSIDE);
   const last = t[8] as [string, { feedback: string }]; assert.equal(last[1].feedback, 'Exercise done. Twelve seats, four chords.');
-  const other = open(AUG, 11, before1167); const u: unknown[] = []; walk(other, (step) => { u.push([step, outside(other)]); }); assert.equal(sha16(JSON.stringify(u)), GOLDEN_OUTSIDE, 'another random seed: the same transcript (the walk does not depend on it)');
+  const other = open(AUG, 11, before1170); const u: unknown[] = []; walk(other, (step) => { u.push([step, outside(other)]); }); assert.equal(sha16(JSON.stringify(u)), GOLDEN_OUTSIDE, 'another random seed: the same transcript (the walk does not depend on it)');
 });
 test('1158 D6: the middle-ring exercise (same lines) is NOT changed: its inner ring is still empty, and the inner-ring exercise still fills its own seats by the learner', () => {
   const m = open(MIDDLE); same(m.names('minor'), Array(12).fill('')); assert.equal(m.labels('minor').every((l) => l === 'Inner ring, empty'), true); assert.equal(m.classes('minor').every((c) => /\bempty\b/.test(c)), true);

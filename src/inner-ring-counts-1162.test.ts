@@ -5,7 +5,7 @@
 //  (E2) the inner (minor) seats carry no count of their own (the relative minor wears its major's), and the major seats carry exactly one;
 //  (E3) the counts stay through the whole walk (wrong tile, a picked seat, right tiles, the end);
 //  (E4) the exercise is what it was: a frozen transcript (taken from the page BEFORE this change, not from HEAD) of the words, the tiles, the seats' names, classes, labels and tab stops over one walk has the same hash;
-//  (E5) the other pages are NOT changed: the middle-ring, outer-ring (augmented), neighbours and signature-to-key exercises print no counts, the explorer still prints twelve;
+//  (E5) the other pages are NOT changed: the middle-ring, neighbours and signature-to-key exercises print no counts, the explorer still prints twelve (the augmented page left this list in 2026-12-16-1170, which gave it the counts);
 //  (E6) no tooltip, and the same elements carry an aria-label as before; 2026-12-16-1166 (the driver's [2], changed by title): each MAJOR seat's label ends with its count words, as the signature-counts exercise words them (before: the key alone);
 //  (E8, 1166) the labels hold through the whole walk, the minor seats' labels are what they were, and a wheel that prints no count says none;
 //  (E9, 1166) the label check can fail: a label without its count words, with a wrong count, or with the six o'clock seat said as sharps only, each go red;
@@ -114,8 +114,8 @@ test('1162 E4: the exercise is what it was: the words, the verdicts, the tiles, 
   const p = openHtml(read(INNER).replace(COUNT_WORDS_JS, '')); const t: unknown[] = []; walk(p, (step) => { t.push([step, outside(p)]); });
   assert.equal(t.length, 15); assert.equal(sha16(JSON.stringify(t)), GOLDEN_OUTSIDE, 'the transcript hash');
 });
-test('1162 E5: the other pages are not changed: the middle-ring, augmented-ring, neighbours and signature-to-key exercises print no counts on any seat; the explorer still prints twelve', () => {
-  for (const f of ['circle_exercise_outer_ring.html', 'circle_exercise_augmented_ring.html', 'circle_exercise_neighbours.html', 'circle_exercise_signature_to_key.html']) {
+test('1162 E5 (changed by 1170): the other pages are not changed: the middle-ring, neighbours and signature-to-key exercises print no counts on any seat; the explorer still prints twelve', () => {
+  for (const f of ['circle_exercise_outer_ring.html', 'circle_exercise_neighbours.html', 'circle_exercise_signature_to_key.html']) {
     const p = openHtml(read(f)); assert.equal(p.doc.querySelectorAll('.seg').length >= 24, true, `${f}: the wheel is drawn`); assert.equal(p.doc.querySelectorAll('text.count').length, 0, `${f}: no counts`);
   }
   assert.equal(open(EXPLORER).doc.querySelectorAll('.seg.major text.count').length, 12);

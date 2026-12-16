@@ -528,8 +528,9 @@
   }
   function rgStripMark(tiles, now) { tiles.forEach(function (t, i) { if (i === now) t.setAttribute("class", "now"); else t.removeAttribute("class"); }); }
   // ==== circle strip view END ======================================================================================================================
-  var CFG = { outerRing: "on", augBlank: true };                                                              // 2026-12-14-1149: this exercise builds the outer ring: the seats are buttons and start without a name
-  var segs = buildWheel($("wheel"), { counts: false, outerRing: CFG.outerRing, augBlank: CFG.augBlank, words: $("augwords"), onPick: function (ring, k) { if (ring === "major") apply(auTapNote(state, k), k); else if (ring === "aug") { var r = auTapOuter(state, k); apply(r, k); if (r.event === "round" && byKey) auToMiddle(); } } }); rgKeyboardRing(segs, "major"); var labels = rgLabels(segs);
+  var CFG = { outerRing: "on", augBlank: true, counts: true };                                                              // 2026-12-14-1149: this exercise builds the outer ring: the seats are buttons and start without a name
+  // 2026-12-16-1170 (driver: "always show the sharp/flat count once we know in theory how they are done"): counts: true, as in the inner-ring exercise.
+  var segs = buildWheel($("wheel"), { counts: CFG.counts, outerRing: CFG.outerRing, augBlank: CFG.augBlank, words: $("augwords"), onPick: function (ring, k) { if (ring === "major") apply(auTapNote(state, k), k); else if (ring === "aug") { var r = auTapOuter(state, k); apply(r, k); if (r.event === "round" && byKey) auToMiddle(); } } }); rgKeyboardRing(segs, "major"); var labels = rgLabels(segs);
   segs.aug[6].querySelector("tspan").setAttribute("dy", "-5");                                                    // 2026-12-16-1169: the two-line label at the size of the others: its first line up, so both lines are inside the seat
   // 2026-12-16-1169: a round started with Enter or Space goes on with the keyboard on the MIDDLE ring (its tab stop; the outer ring gives its own up, as at the start). A click or tap keeps the focus on the seat it pressed.
   var byKey = false;
@@ -561,7 +562,7 @@
     for (k = 0; k < 12; k++) {
       labels.name("major", k, "full"); labels.name("minor", k, "full");
       cls = "seg major" + (foundNow[k] ? " found" : state.wrong.indexOf(k) >= 0 ? " wrong" : playing ? " open" : "") + (playing && k === state.root ? " tonic" : "");
-      segs.major[k].setAttribute("class", cls); segs.major[k].setAttribute("aria-label", rgMajorTitle(k) + (foundNow[k] ? ", in the chord" : playing ? "" : ", waiting for the next chord"));
+      segs.major[k].setAttribute("class", cls); segs.major[k].setAttribute("aria-label", rgMajorTitle(k) + (foundNow[k] ? ", in the chord" : playing ? "" : ", waiting for the next chord") + (segs.major[k].querySelector("text.count") ? ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false)) : ""));
       segs.minor[k].setAttribute("class", "seg minor"); segs.minor[k].setAttribute("aria-label", rgMinorTitle(k));   // 2026-12-15-1158: the inner ring (the relative minors) is GIVEN, as the middle ring is: named from the first render, not a button, never "empty"
       segs.aug[k].setAttribute("class", "seg aug" + (state.named[k] ? " found" : "") + (between && !state.named[k] ? " open" : "") + ((between && k === next) || k === auGold(state) ? " lit" : ""));
       wheelAugLabel(segs.aug[k], k, state.named[k]); $("aug-words-" + k).textContent = auSeatWords(state, k);
