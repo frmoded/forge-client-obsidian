@@ -10,6 +10,7 @@ import { Window } from 'happy-dom';
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
 import { PROGRESSION_FILE, buildProgressionGadget } from '../scripts/dev/make-progression-gadget.mjs';
+import { accessibleName } from './test-support/accessible-name.ts';   // 2026-12-17-1179: a seat's name is the hidden span it points at: the test reads the NAME
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const read = (): string => fs.readFileSync(path.join(BUNDLE, PROGRESSION_FILE), 'utf8');
@@ -221,7 +222,7 @@ test('changing the key or the progression while it plays stops the sound and the
 
 test('keyboard and screen reader: the sectors are buttons in the tab order (one per ring), the selects, the field and the buttons are native, the live region says what was chosen, including that vii° has no seat', () => {
   const { win, doc } = page();
-  assert.equal(doc.querySelectorAll('#wheel .seg[role="button"][tabindex="0"]').length, 2); assert.ok([...doc.querySelectorAll('#wheel .seg')].every((s: any) => s.getAttribute('aria-label')));
+  assert.equal(doc.querySelectorAll('#wheel .seg[role="button"][tabindex="0"]').length, 2); assert.ok([...doc.querySelectorAll('#wheel .seg')].every((s: any) => accessibleName(s)));
   assert.equal(doc.getElementById('own').getAttribute('aria-describedby'), 'how'); assert.match(doc.getElementById('how').textContent, /Roman numerals/);
   change(win, doc.getElementById('prog'), 'circle'); assert.match(doc.getElementById('sr').textContent, /B diminished/); assert.match(doc.getElementById('sr').textContent, /no seat on the wheel/);
   assert.equal(doc.getElementById('sr').getAttribute('role'), 'status'); assert.equal(doc.getElementById('sr').getAttribute('aria-live'), 'polite');

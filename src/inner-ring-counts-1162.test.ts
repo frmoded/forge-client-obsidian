@@ -20,6 +20,7 @@ import { test } from 'node:test';
 import { Window } from 'happy-dom';
 
 import { seeded } from './test-support/interval-ear-core-checks.ts';
+import { accessibleName } from './test-support/accessible-name.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const VAULT = path.join(ROOT, 'assets/vaults/music-theory');
@@ -48,7 +49,7 @@ function openHtml(h: string, seed = 7) {
     win, doc, errors, click, seg, html: h,
     text: (id: string): string => doc.getElementById(id).textContent.trim(),
     names: (ring: string): string[] => [...doc.querySelectorAll(`.seg.${ring}`)].map((g: any) => (g.querySelector('text.name')?.textContent ?? '').trim()),
-    labels: (ring: string): string[] => [...doc.querySelectorAll(`.seg.${ring}`)].map((g: any) => g.getAttribute('aria-label') ?? ''),
+    labels: (ring: string): string[] => [...doc.querySelectorAll(`.seg.${ring}`)].map((g: any) => accessibleName(g)),   // 2026-12-17-1179: the NAME (the hidden span the seat points at), no longer an aria-label
     classes: (ring: string): string[] => [...doc.querySelectorAll(`.seg.${ring}`)].map((g: any) => g.getAttribute('class') ?? ''),
     counts: (ring: string): string[][] => [...doc.querySelectorAll(`.seg.${ring}`)].map((g: any) => [...g.querySelectorAll('text.count')].map((t: any) => (t.textContent ?? '').trim())),
   };
@@ -123,9 +124,10 @@ test('1162 E5 (changed by 1170): the other pages are not changed: the middle-rin
 test('1162 E6 (changed by 1166): no tooltip (no title attribute, no title element), the same elements carry an aria-label as before, and each major seat\'s label ends with its count words', () => {
   const p = open(INNER); assert.equal(p.doc.querySelectorAll('[title]').length, 0); assert.equal(p.doc.querySelectorAll('svg title').length, 0);
   assert.equal(p.doc.querySelectorAll('[aria-label]').length, WITH_ARIA, 'the number of elements that carry an aria-label'); assert.equal(p.doc.querySelectorAll('text.count[aria-label]').length, 0, 'a count has no label of its own');
+  assert.equal(p.doc.querySelectorAll('.seg.major[aria-labelledby], .seg.minor[aria-labelledby]').length, 24, '1179: the 24 seats point at their hidden spans');
   same(p.labels('major'), MAJOR_LABELS, 'each major seat says its key and its count');
 });
-const WITH_ARIA = 39;       // the elements that carry an aria-label in the page before 1162
+const WITH_ARIA = 15;       // the elements that carry an aria-label (39 in the page before 1162; 2026-12-17-1179: the 24 seats are named by hidden spans, which leaves 15)
 test('1162 E7: CONTROL - the check can fail: the same page with the wheel option off, or with one count taken out, or with a minor seat given one, each go red', () => {
   const h = read(INNER);
   const off = h.replace('counts: true', 'counts: false'); assert.notEqual(off, h, 'the control\'s premise: the page says counts: true'); assert.ok(countFailures(openHtml(off)).length >= 12, 'counts off: every major seat fails');
@@ -147,7 +149,7 @@ test('1166 E8: the major labels hold at every step of the walk, the minor seats\
 test('1166 E9: CONTROL - the label check can fail: the page without the count words, a wrong count and a six o\'clock seat said as sharps only each go red; the undamaged page passes', () => {
   const h = read(INNER);
   assert.ok(labelFailures(openHtml(h.replace(COUNT_WORDS_JS, ''))).length === 12, 'no count words: all twelve fail');
-  const p = openHtml(h); p.seg('major', 2).setAttribute('aria-label', 'D major, 3 sharps'); same(labelFailures(p), ['major seat 2 is labelled "D major, 3 sharps", not "D major, 2 sharps"']);
-  const q = openHtml(h); q.seg('major', 6).setAttribute('aria-label', 'F♯ major, 6 sharps'); assert.equal(labelFailures(q).length, 1);
+  const p = openHtml(h); p.doc.getElementById(p.seg('major', 2).getAttribute('aria-labelledby')).textContent = 'D major, 3 sharps'; same(labelFailures(p), ['major seat 2 is labelled "D major, 3 sharps", not "D major, 2 sharps"']);
+  const q = openHtml(h); q.doc.getElementById(q.seg('major', 6).getAttribute('aria-labelledby')).textContent = 'F♯ major, 6 sharps'; assert.equal(labelFailures(q).length, 1);
   assert.deepEqual(labelFailures(openHtml(h)), [], 'the undamaged page passes');
 });

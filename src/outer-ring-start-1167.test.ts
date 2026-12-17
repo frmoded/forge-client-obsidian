@@ -13,6 +13,7 @@ import { test } from 'node:test';
 import { Window } from 'happy-dom';
 
 import { seeded } from './test-support/interval-ear-core-checks.ts';
+import { labelOf } from './test-support/wheel-names-1179.ts';   // 2026-12-17-1179: the name of a seat, where the transcript hashed its aria-label (the frozen hashes stay)
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const VAULT = path.join(ROOT, 'assets/vaults/music-theory');
@@ -43,7 +44,7 @@ function openHtml(h: string) {
   /** Everything a learner sees or hears. */
   const all = (): unknown => ({ prompt: text('prompt'), feedback: text('feedback'), sr: text('sr'), strip: doc.getElementById('notestrip').getAttribute('aria-label'),
     marks: [...doc.querySelectorAll('#notestrip span')].map((t: any) => t.getAttribute('class') ?? ''),
-    seats: [...doc.querySelectorAll('.seg')].map((g: any) => `${g.getAttribute('class')}|${g.getAttribute('aria-label') ?? ''}|${g.getAttribute('tabindex') ?? ''}|${g.textContent}`),
+    seats: [...doc.querySelectorAll('.seg')].map((g: any) => `${g.getAttribute('class')}|${labelOf(g)}|${g.getAttribute('tabindex') ?? ''}|${g.textContent}`),
     words: [...Array(12)].map((_, k) => words(k)), tris: doc.querySelectorAll('polygon.aug-tri').length });
   return { win, doc, errors, click, seg, text, tile, lit, words, all,
     major: (k: number) => click(seg('major', k)), outer: (k: number) => click(seg('aug', k)), name: (n: string) => click(tile(n)) };
@@ -140,9 +141,9 @@ test('1167 C2: the gold follows the key counted from: to E after E, staying on C
   p.outer(5); same(p.lit('aug'), [5]); p.major(9); same(p.lit('aug'), [9]); p.major(1);
   p.outer(2); p.major(6); p.major(10); p.outer(3); p.major(7); p.major(11); same(p.lit('aug'), []);
 });
-test('1167 C3: no tooltip and nothing new carries a label: no title, and the same 26 elements have an aria-label at the start and with a hint showing', () => {
-  const p = open(); assert.equal(p.doc.querySelectorAll('[aria-label]').length, 26);
-  p.outer(4); assert.equal(p.doc.querySelectorAll('[aria-label]').length, 26);
+test('1167 C3 (changed by 1179): no tooltip and nothing new carries a label: no title, and the same 2 elements have an aria-label at the start and with a hint showing (26 before 1179: the 24 seats are named by hidden spans now)', () => {
+  const p = open(); assert.equal(p.doc.querySelectorAll('[aria-label]').length, 2); assert.equal(p.doc.querySelectorAll('.seg.major[aria-labelledby], .seg.minor[aria-labelledby]').length, 24);
+  p.outer(4); assert.equal(p.doc.querySelectorAll('[aria-label]').length, 2); assert.equal(p.doc.querySelectorAll('.seg.major[aria-labelledby], .seg.minor[aria-labelledby]').length, 24);
   assert.equal(p.doc.querySelectorAll('[title]').length, 0); assert.equal(p.doc.querySelectorAll('svg title').length, 0);
 });
 test('1167 D: CONTROL - the check can fail: the same page with a wrong key distance in the hint goes red on both the seen line and the announcement; the undamaged page passes', () => {

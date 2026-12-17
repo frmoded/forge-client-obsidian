@@ -11,6 +11,8 @@ import { test } from 'node:test';
 import { Window } from 'happy-dom';
 
 import { seeded } from './test-support/interval-ear-core-checks.ts';
+import { accessibleName } from './test-support/accessible-name.ts';
+import { labelOf } from './test-support/wheel-names-1179.ts';   // 2026-12-17-1179: a seat's name is the hidden span it points at; the transcript hash reads it where it read the aria-label (the golden hash stays)
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const VAULT = path.join(ROOT, 'assets/vaults/music-theory');
@@ -36,11 +38,11 @@ function open(h = page()) {
   const click = (ring: string, k: number) => seg(ring, k).dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
   const text = (id: string): string => doc.getElementById(id).textContent.trim();
   const counts = (ring: string): string[][] => [...doc.querySelectorAll(`.seg.${ring}`)].map((g: any) => [...g.querySelectorAll('text.count')].map((t: any) => (t.textContent ?? '').trim()));
-  const labels = (): string[] => [...doc.querySelectorAll('.seg.major')].map((g: any) => g.getAttribute('aria-label') ?? '');
+  const labels = (): string[] => [...doc.querySelectorAll('.seg.major')].map((g: any) => accessibleName(g));   // 2026-12-17-1179: the NAME (the hidden span the seat points at), no longer an aria-label
   /** Everything the exercise shows or says EXCEPT the counts. */
   const outside = (): unknown => ({ prompt: text('prompt'), feedback: text('feedback'), sr: text('sr'), strip: doc.getElementById('notestrip').getAttribute('aria-label'),
     tiles: [...doc.querySelectorAll('#notestrip span')].map((t: any) => `${t.textContent}:${t.getAttribute('class') ?? ''}`),
-    seats: [...doc.querySelectorAll('.seg')].map((g: any) => `${g.getAttribute('class')}|${g.getAttribute('aria-label') ?? ''}|${g.getAttribute('tabindex') ?? ''}|${(g.querySelector('text.name')?.textContent ?? '').trim()}`),
+    seats: [...doc.querySelectorAll('.seg')].map((g: any) => `${g.getAttribute('class')}|${labelOf(g)}|${g.getAttribute('tabindex') ?? ''}|${(g.querySelector('text.name')?.textContent ?? '').trim()}`),
     words: [...Array(12)].map((_, k) => text(`aug-words-${k}`)), tris: doc.querySelectorAll('polygon.aug-tri').length });
   return { doc, errors, seg, click, text, counts, labels, outside };
 }
@@ -88,13 +90,13 @@ test('1170 4: nothing else moved: the words, the announcements, the strip, every
   const p = open(page().replace(COUNT_WORDS_JS, '')); const t: unknown[] = []; walk(p, (step) => { t.push([step, p.outside()]); });
   assert.equal(t.length, 15); assert.equal(crypto.createHash('sha256').update(JSON.stringify(t)).digest('hex').slice(0, 16), GOLDEN_OUTSIDE, 'the transcript hash');
 });
-test('1170 5: no tooltip, and no new element carries an aria-label', () => {
+test('1170 5 (changed by 1179): no tooltip, and no new element carries an aria-label (2 elements do: the wheel and the strip; 26 before 1179, when the 24 seats did)', () => {
   const p = open(); assert.equal(p.doc.querySelectorAll('[title]').length, 0); assert.equal(p.doc.querySelectorAll('svg title').length, 0);
-  assert.equal(p.doc.querySelectorAll('[aria-label]').length, 26);
+  assert.equal(p.doc.querySelectorAll('[aria-label]').length, 2); assert.equal(p.doc.querySelectorAll('.seg.major[aria-labelledby], .seg.minor[aria-labelledby]').length, 24);
 });
 test('1170 6: CONTROL - the checks can fail: a wrong count, a count on an outer seat, the option off and a label without its words each go red', () => {
   const p = open(); (p.seg('major', 2).querySelector('text.count') as any).textContent = '3♯'; same(countFailures(p), ['major seat 2 says "3♯", not "2♯"']);
   const q = open(); const t = q.doc.createElementNS('http://www.w3.org/2000/svg', 'text'); t.setAttribute('class', 'count'); q.seg('aug', 0).appendChild(t); same(countFailures(q), ['aug seat 0 has a count']);
   const off = page().replace('counts: true', 'counts: false'); assert.notEqual(off, page(), 'the control\'s premise: the page says counts: true'); assert.equal(countFailures(open(off)).length, 12);
-  const r = open(); r.seg('major', 2).setAttribute('aria-label', 'D major'); assert.equal(labelFailures(r).length, 1);
+  const r = open(); r.doc.getElementById(r.seg('major', 2).getAttribute('aria-labelledby')).textContent = 'D major'; assert.equal(labelFailures(r).length, 1);
 });

@@ -2,7 +2,7 @@
       g = segs[r][k]; role = m[0] === k ? "first key" : m.length > 1 && m[1] === k ? "second key" : "";
       cls = "seg " + r + (m[0] === k ? " lit" : m.length > 1 && m[1] === k ? " second" : "") + (soundingKey === k ? " sounding" : "");
       g.setAttribute("class", cls);
-      g.setAttribute("aria-label", (r === "major" ? hdWords(k) : ciMinorWords(k, false) + " minor, the relative minor of " + hdWords(k)) + (role ? ", " + role : ""));
+      seatNames.say(g, (r === "major" ? hdWords(k) : ciMinorWords(k, false) + " minor, the relative minor of " + hdWords(k)) + (role ? ", " + role : ""));
     }
     $("prompt").textContent = mode === "pick" ? hdPickPrompt(state.picks) : "Pair " + mode + " is on the wheel: " + hdPairText(marked()) + ".";
     var facts = $("facts"); facts.textContent = ""; hdPickRows(state.picks).forEach(function (t) { var d = document.createElement("div"); d.textContent = t; facts.appendChild(d); });

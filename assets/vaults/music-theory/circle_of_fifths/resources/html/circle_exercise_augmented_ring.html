@@ -472,7 +472,8 @@
     for (ring in segs) (function (r) {
       for (i = 0; i < 12; i++) (function (k) {
         var rOut = r === "major" ? WHEEL.r0 : WHEEL.r1, rIn = r === "major" ? WHEEL.r1 : WHEEL.r2, a0 = k * 30 - 15, a1 = k * 30 + 15, mid = (rOut + rIn) / 2;
-        var g = el("g", { "class": "seg " + r, "data-sector": k, "data-ring": r, role: "button", tabindex: "-1" }, svg);
+        var g = el("g", { "class": "seg " + r, "data-sector": k, "data-ring": r, role: "button", tabindex: "-1" }, svg), wid = opts.labelOf ? opts.labelOf(r, k) : null;
+        if (wid) g.setAttribute("aria-labelledby", wid);
         el("path", { d: wheelPath(rOut, rIn, a0, a1) }, g);
         var both = k === 6, name = r === "major" ? (both ? ciName(6, false) + " " + ciName(6, true) : ciName(k, false)) : (both ? ciMinorName(6, false) + " " + ciMinorName(6, true) : ciMinorName(k, false));
         var lab = r === "major" ? (opts.counts ? wheelXY(mid + 8, k * 30) : wheelXY(mid, k * 30)) : wheelXY(mid, k * 30);
@@ -494,6 +495,18 @@
     segs.major[0].setAttribute("tabindex", "0"); segs.minor[0].setAttribute("tabindex", "0");
     if (ringMode !== "off") segs.aug = wheelAugSeats(svg, ringMode, opts);
     return segs;
+  }
+  // 2026-12-17-1179 (circle-family step 5): the NAMING HOOK. `opts.labelOf(ring, k)` returns the id of a hidden span for the seat of that ring ("major" or "minor") and sector (nothing: the seat is left as it is); the seat points at it with aria-labelledby, so no
+  // seat of a wheel carries an aria-label (an aria-label is drawn as a tooltip by some browsers: zero tooltips). A page that gives no hook gets exactly the wheel it always got. `wheelSeatNames(svg)` is the usual supplier: one span per seat in a hidden box
+  // (`sr`) next to the wheel's box; `labelOf` is the hook, `say(g, text)` sets what the seat reads (the page calls it wherever it used to set the aria-label), `words(g)` gives the words back.
+  function wheelSeatNames(svg) {
+    var box = document.createElement("div"); box.className = "sr"; box.id = "seatwords"; svg.parentNode.parentNode.insertBefore(box, svg.parentNode.nextSibling);
+    function span(g) { return document.getElementById(g.getAttribute("aria-labelledby")); }
+    return {
+      labelOf: function (ring, k) { var s = document.createElement("span"); s.id = "seat-words-" + ring + "-" + k; box.appendChild(s); return s.id; },
+      say: function (g, text) { var s = span(g); if (s.textContent !== text) s.textContent = text; },
+      words: function (g) { return span(g).textContent; }
+    };
   }
   // ==== circle wheel END ===========================================================================================================================
   // ==== circle ring page BEGIN (2026-11-23-1025, one level 2026-11-24-1038) ======================================================================
@@ -530,7 +543,7 @@
   // ==== circle strip view END ======================================================================================================================
   var CFG = { outerRing: "on", augBlank: true, counts: true };                                                              // 2026-12-14-1149: this exercise builds the outer ring: the seats are buttons and start without a name
   // 2026-12-16-1170 (driver: "always show the sharp/flat count once we know in theory how they are done"): counts: true, as in the inner-ring exercise.
-  var segs = buildWheel($("wheel"), { counts: CFG.counts, outerRing: CFG.outerRing, augBlank: CFG.augBlank, words: $("augwords"), onPick: function (ring, k) { if (ring === "major") apply(auTapNote(state, k), k); else if (ring === "aug") { var r = auTapOuter(state, k); apply(r, k); if (r.event === "round" && byKey) auToMiddle(); } } }); rgKeyboardRing(segs, "major"); var labels = rgLabels(segs);
+  var seatNames = wheelSeatNames($("wheel")); var segs = buildWheel($("wheel"), { labelOf: seatNames.labelOf, counts: CFG.counts, outerRing: CFG.outerRing, augBlank: CFG.augBlank, words: $("augwords"), onPick: function (ring, k) { if (ring === "major") apply(auTapNote(state, k), k); else if (ring === "aug") { var r = auTapOuter(state, k); apply(r, k); if (r.event === "round" && byKey) auToMiddle(); } } }); rgKeyboardRing(segs, "major"); var labels = rgLabels(segs);
   segs.aug[6].querySelector("tspan").setAttribute("dy", "-5");                                                    // 2026-12-16-1169: the two-line label at the size of the others: its first line up, so both lines are inside the seat
   // 2026-12-16-1176: no triangle line or point covers a count or a key name (the triangles stay as they are): each count 2 px further out, and the two-line D♯m / E♭m at 10 px and higher up
   segs.major.forEach(function (g, k) { var t = g.querySelector("text.count"), a = k * Math.PI / 6; if (t) { t.setAttribute("x", (+t.getAttribute("x") + 2 * Math.sin(a)).toFixed(1)); t.setAttribute("y", (+t.getAttribute("y") - 2 * Math.cos(a)).toFixed(1)); } });
@@ -565,8 +578,8 @@
     for (k = 0; k < 12; k++) {
       labels.name("major", k, "full"); labels.name("minor", k, "full");
       cls = "seg major" + (foundNow[k] ? " found" : state.wrong.indexOf(k) >= 0 ? " wrong" : playing ? " open" : "") + (playing && k === state.root ? " tonic" : "");
-      segs.major[k].setAttribute("class", cls); segs.major[k].setAttribute("aria-label", rgMajorTitle(k) + (foundNow[k] ? ", in the chord" : playing ? "" : ", waiting for the next chord") + (segs.major[k].querySelector("text.count") ? ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false)) : ""));
-      segs.minor[k].setAttribute("class", "seg minor"); segs.minor[k].setAttribute("aria-label", rgMinorTitle(k));   // 2026-12-15-1158: the inner ring (the relative minors) is GIVEN, as the middle ring is: named from the first render, not a button, never "empty"
+      segs.major[k].setAttribute("class", cls); seatNames.say(segs.major[k], rgMajorTitle(k) + (foundNow[k] ? ", in the chord" : playing ? "" : ", waiting for the next chord") + (segs.major[k].querySelector("text.count") ? ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false)) : ""));
+      segs.minor[k].setAttribute("class", "seg minor"); seatNames.say(segs.minor[k], rgMinorTitle(k));   // 2026-12-15-1158: the inner ring (the relative minors) is GIVEN, as the middle ring is: named from the first render, not a button, never "empty"
       segs.aug[k].setAttribute("class", "seg aug" + (state.named[k] ? " found" : "") + (between && !state.named[k] ? " open" : "") + ((between && k === next) || k === auGold(state) ? " lit" : ""));
       wheelAugLabel(segs.aug[k], k, state.named[k]); $("aug-words-" + k).textContent = auSeatWords(state, k);
     }

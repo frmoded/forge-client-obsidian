@@ -12,6 +12,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import * as gen from '../scripts/dev/make-circle-gadgets.mjs';
+import { undo1179 } from './test-support/wheel-names-1179.ts';
 
 const { buildCircleGadget, CIRCLE_FILES, EXERCISE_SLOTS } = gen as any;
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
@@ -90,7 +91,7 @@ test('1154.3: the bytes moved by the expected lines only, per exercise (the pre-
   for (const ask of MOVED) {
     const now = read(DIR + BEFORE[ask].file);
     assert.ok(now.includes(NEW_HEADER + '\n'), `${ask}: the header names the one template`);
-    const restored = undo[ask](now.replace(NEW_HEADER, OLD_HEADER(BEFORE[ask].oldTemplate)));
+    const restored = undo[ask](undo1179(now).replace(NEW_HEADER, OLD_HEADER(BEFORE[ask].oldTemplate)));   // 2026-12-17-1179: the naming hook is undone first (undo1179, pinned exact in wheel-naming-hook-1179.test.ts)
     assert.equal(sha(restored), BEFORE[ask].sha, `${ask}: undoing the expected lines gives the pre-1154 file, byte for byte`);
   }
 });

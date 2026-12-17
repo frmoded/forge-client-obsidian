@@ -367,7 +367,8 @@
     for (ring in segs) (function (r) {
       for (i = 0; i < 12; i++) (function (k) {
         var rOut = r === "major" ? WHEEL.r0 : WHEEL.r1, rIn = r === "major" ? WHEEL.r1 : WHEEL.r2, a0 = k * 30 - 15, a1 = k * 30 + 15, mid = (rOut + rIn) / 2;
-        var g = el("g", { "class": "seg " + r, "data-sector": k, "data-ring": r, role: "button", tabindex: "-1" }, svg);
+        var g = el("g", { "class": "seg " + r, "data-sector": k, "data-ring": r, role: "button", tabindex: "-1" }, svg), wid = opts.labelOf ? opts.labelOf(r, k) : null;
+        if (wid) g.setAttribute("aria-labelledby", wid);
         el("path", { d: wheelPath(rOut, rIn, a0, a1) }, g);
         var both = k === 6, name = r === "major" ? (both ? ciName(6, false) + " " + ciName(6, true) : ciName(k, false)) : (both ? ciMinorName(6, false) + " " + ciMinorName(6, true) : ciMinorName(k, false));
         var lab = r === "major" ? (opts.counts ? wheelXY(mid + 8, k * 30) : wheelXY(mid, k * 30)) : wheelXY(mid, k * 30);
@@ -390,9 +391,21 @@
     if (ringMode !== "off") segs.aug = wheelAugSeats(svg, ringMode, opts);
     return segs;
   }
+  // 2026-12-17-1179 (circle-family step 5): the NAMING HOOK. `opts.labelOf(ring, k)` returns the id of a hidden span for the seat of that ring ("major" or "minor") and sector (nothing: the seat is left as it is); the seat points at it with aria-labelledby, so no
+  // seat of a wheel carries an aria-label (an aria-label is drawn as a tooltip by some browsers: zero tooltips). A page that gives no hook gets exactly the wheel it always got. `wheelSeatNames(svg)` is the usual supplier: one span per seat in a hidden box
+  // (`sr`) next to the wheel's box; `labelOf` is the hook, `say(g, text)` sets what the seat reads (the page calls it wherever it used to set the aria-label), `words(g)` gives the words back.
+  function wheelSeatNames(svg) {
+    var box = document.createElement("div"); box.className = "sr"; box.id = "seatwords"; svg.parentNode.parentNode.insertBefore(box, svg.parentNode.nextSibling);
+    function span(g) { return document.getElementById(g.getAttribute("aria-labelledby")); }
+    return {
+      labelOf: function (ring, k) { var s = document.createElement("span"); s.id = "seat-words-" + ring + "-" + k; box.appendChild(s); return s.id; },
+      say: function (g, text) { var s = span(g); if (s.textContent !== text) s.textContent = text; },
+      words: function (g) { return span(g).textContent; }
+    };
+  }
   // ==== circle wheel END ===========================================================================================================================
-  var segs = buildWheel($("wheel"), { counts: false, onPick: function (ring, k) { var r = n3Tap(state, k); if (r.event === "ignored") return; state = r.state; if (r.first) scores = exTried(scores, level); if (r.event === "built") scores = exBuilt(scores, level); render(n3Announce(state, r.event)); } });
-  Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, k) { g.setAttribute("aria-label", r === "major" ? (k === 6 ? ciName(6, false) + " or " + ciName(6, true) + " major" : ciKeyTitle(k, false)) : (k === 6 ? ciMinorName(6, false) + " or " + ciMinorName(6, true) + " minor" : ciMinorTitle(k, false))); }); });
+  var seatNames = wheelSeatNames($("wheel")); var segs = buildWheel($("wheel"), { labelOf: seatNames.labelOf, counts: false, onPick: function (ring, k) { var r = n3Tap(state, k); if (r.event === "ignored") return; state = r.state; if (r.first) scores = exTried(scores, level); if (r.event === "built") scores = exBuilt(scores, level); render(n3Announce(state, r.event)); } });
+  Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, k) { seatNames.say(g, r === "major" ? (k === 6 ? ciName(6, false) + " or " + ciName(6, true) + " major" : ciKeyTitle(k, false)) : (k === 6 ? ciMinorName(6, false) + " or " + ciMinorName(6, true) + " minor" : ciMinorTitle(k, false))); }); });
   function render(announce) {
     var done = state.phase === "done", r, k, g, cls;
     for (r in segs) for (k = 0; k < 12; k++) {

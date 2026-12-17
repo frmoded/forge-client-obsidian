@@ -8,6 +8,8 @@ import { Window } from 'happy-dom';
 
 // @ts-expect-error the generator is a plain .mjs module
 import { PROGRESSION_FILES, buildProgressionGadget } from '../scripts/dev/make-progression-gadget.mjs';
+import { accessibleName } from './test-support/accessible-name.ts';
+import { labelOf, undo1179 } from './test-support/wheel-names-1179.ts';
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const DIR = 'chord_progressions/resources/html/';
@@ -53,12 +55,17 @@ function walk(p: Page, after: (step: string) => void): void {
 }
 const COUNT_WORDS = /, (no sharps or flats|6 sharps or 6 flats|\d (sharp|flat)s?)$/;
 /** Everything the page shows or says EXCEPT the counts and the count words. */
+/** A mark's attributes as the transcripts before 1179 saw them: the key pages' marks had an aria-label (its words cut off up to the "Drag it to ..." tail); now the mark points at a hidden span, and the tail stands where the label's tail stood. */
+function markAttrs(p: Page, g: any): string {
+  const a = [...g.attributes].map((x: any) => `${x.name}=${x.value}`).join(' ');
+  return p.doc.getElementById('wheel-words') ? a : a.replace(/aria-labelledby=mark-words-\d+/, 'Drag it to another seat, or press the left or right arrow key.').replace(/aria-label=.*?\. Drag/, 'Drag');
+}
 function outside(p: Page): unknown {
   const text = (id: string): string => p.doc.getElementById(id)?.textContent ?? '';
   const attrs = (e: any): string => [...e.attributes].map((a: any) => `${a.name}=${a.value}`).join(' ');
   return {
-    seats: [...p.doc.querySelectorAll('#wheel .seg')].map((g: any) => { const t = g.querySelector('text.name'); return [g.getAttribute('class'), (g.getAttribute('aria-label') ?? '').replace(COUNT_WORDS, ''), g.getAttribute('tabindex'), t.textContent, t.getAttribute('x'), t.getAttribute('y'), [...t.querySelectorAll('tspan')].map((s: any) => `${s.getAttribute('x')}/${s.getAttribute('dy')}`).join(',')].join('|'); }),
-    marks: [...p.doc.querySelectorAll('#wheel .mark')].map((g: any) => attrs(g).replace(/aria-label=.*?\. Drag/, 'Drag') + [...g.querySelectorAll('circle')].map(attrs).join(';')),
+    seats: [...p.doc.querySelectorAll('#wheel .seg')].map((g: any) => { const t = g.querySelector('text.name'); return [g.getAttribute('class'), labelOf(g).replace(COUNT_WORDS, ''), g.getAttribute('tabindex'), t.textContent, t.getAttribute('x'), t.getAttribute('y'), [...t.querySelectorAll('tspan')].map((s: any) => `${s.getAttribute('x')}/${s.getAttribute('dy')}`).join(',')].join('|'); }),
+    marks: [...p.doc.querySelectorAll('#wheel .mark')].map((g: any) => markAttrs(p, g) + [...g.querySelectorAll('circle')].map(attrs).join(';')),
     arrows: [...p.doc.querySelectorAll('#wheel .move *')].map(attrs),
     said: [text('chords'), text('verdict'), text('moves'), text('sr')],
   };
@@ -98,11 +105,11 @@ test('1175 2: and they hold through a full interaction walk on each page: every 
 test('1175 3: the seats of the four pages that label their seats end the label with the count words, after the job on the jobs page; the free page\'s seats still have no label', () => {
   for (const f of files) {
     const p = open(build(f));
-    const labels = majors(p).map((g) => g.getAttribute('aria-label'));
-    if (f === FREE) { assert.deepEqual(labels, Array(12).fill(null), f); continue; }
+    const labels = majors(p).map((g) => accessibleName(g));
+    if (f === FREE) { assert.deepEqual(majors(p).map((g) => [g.getAttribute('aria-label'), g.getAttribute('aria-labelledby')]), Array(12).fill([null, null]), f); continue; }
     labels.forEach((l, k) => { assert.ok(l!.endsWith(`, ${WORDS[k]}`) && l!.split(WORDS[k]).length === 2, `${f}, seat ${k}: ${l}`); });
   }
-  const jobs = majors(open(build(DIR + 'progression_jobs_on_the_wheel.html'))).map((g) => g.getAttribute('aria-label'));
+  const jobs = majors(open(build(DIR + 'progression_jobs_on_the_wheel.html'))).map((g) => accessibleName(g));
   assert.match(jobs[11]!, /subdominant, 1 flat$/);
 });
 for (const f of files) {
@@ -111,7 +118,7 @@ for (const f of files) {
   });
 }
 test('1175 5: with the flag off the generator writes the five files byte for byte as they were before this change', () => {
-  for (const f of files) assert.equal(sha(build(f, { counts: false })), before(f).whole, f);
+  for (const f of files) assert.equal(sha(undo1179(build(f, { counts: false }))), before(f).whole, f);   // 2026-12-17-1179: with the naming hook taken back (undo1179, pinned exact in wheel-naming-hook-1179.test.ts)
 });
 test('1175 6: no tooltip on any of the five', () => {
   for (const f of files) { const p = open(build(f)); assert.equal(p.doc.querySelectorAll('[title]').length + p.doc.querySelectorAll('svg title').length, 0, f); }

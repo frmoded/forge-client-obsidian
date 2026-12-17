@@ -83,6 +83,7 @@
 <span id="drag" class="sr">Each numbered mark is one step of the progression. Drag it to any seat of the wheel, a major chord on the middle ring or a minor chord on the inner ring, or focus it and press the left or right arrow key.</span>
 <!-- free END -->
 <!-- key BEGIN -->
+<span id="mark-words" class="sr"></span>
 <div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: major keys on the middle ring, their relative minors on the inner ring. The numbered marks are the roots of the chords, in order."></svg></div>
 <!-- key END -->
 <!-- free BEGIN -->
@@ -293,7 +294,8 @@
   var sector = 0, numerals = [], bad = "";                               // bad: the plain sentence when a written list cannot be read
   var wheel = $("wheel"), own = $("own"), key = $("key"), prog = $("prog"), more = $("more"), less = $("less"), k;
 <!-- key BEGIN -->
-  var segs = buildWheel(wheel, { counts: @@COUNTS@@, onPick: function (ring, k) { sector = k; key.value = String(k); stopSound(); draw(); } });
+  var seatNames = wheelSeatNames(wheel);                                                                       // 2026-12-17-1179: a seat's name is a hidden span it points at (aria-labelledby), never an aria-label
+  var segs = buildWheel(wheel, { counts: @@COUNTS@@, labelOf: seatNames.labelOf, onPick: function (ring, k) { sector = k; key.value = String(k); stopSound(); draw(); } });
 <!-- key END -->
 <!-- free BEGIN -->
   var segs = buildWheel(wheel, { counts: @@COUNTS@@, onPick: function () {} });                    // no key to pick: a seat is no button (the marks are what moves)
@@ -345,7 +347,7 @@
     Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, j) {
       var seat = pgSeatAt(sector, r, j), job = CFG.jobs && seat >= 0 ? PG_JOBS[PG_SEATS[seat].numeral] || "" : "", cls = "seg " + r + (r === "major" && j === sector ? " tonic" : "") + (job ? " job-" + (job === "tonic" ? "tonic" : job === "dominant" ? "dom" : "sub") : "") + (dropSeg && dropSeg.ring === r && dropSeg.sector === j ? " drop" : "");
 <!-- key BEGIN -->
-      g.setAttribute("class", cls); g.setAttribute("aria-label", segWords[r][j] + (job ? ", " + job : ""));
+      g.setAttribute("class", cls); seatNames.say(g, segWords[r][j] + (job ? ", " + job : ""));
 <!-- key END -->
 <!-- free BEGIN -->
       g.setAttribute("class", cls);                                                          // a seat is no control here: its drawn name is its words
@@ -356,7 +358,7 @@
   var paintSegsBare = paintSegs;                                                                                  // 2026-12-16-1175: a middle-ring seat's label ends with the count it prints
   paintSegs = function (dropSeg) {
     paintSegsBare(dropSeg);
-    segs.major.forEach(function (g, k) { g.setAttribute("aria-label", g.getAttribute("aria-label") + ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false))); });
+    segs.major.forEach(function (g, k) { seatNames.say(g, seatNames.words(g) + ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false))); });
   };
 <!-- countwords END -->
   /** 2026-12-11-1145 C.2 (CCQA on c5eb26e: with marks 2 and 4 on one seat the 1 to 2 arrowhead was under mark 4): where move `idx` ends. The head sits on the circle of its target mark (the point facing the mark it comes from, as always); when another mark of the wheel would cover the head, the point turns round the target's circle by 15 degrees at a time, to the nearest side that is clear (up to a quarter turn each way), and the line runs from the source mark's edge to it. `ux`, `uy`: the direction the arrow travels. */
@@ -393,15 +395,10 @@
   function drawMarks(chords, pos) {
     clear(markLayer); shown = [];
     chords.forEach(function (c, idx) {
-<!-- key BEGIN -->
-      var g = el("g", { "class": "mark " + c.ring + (c.hollow ? " hollow" : ""), "data-step": String(idx + 1), "data-numeral": c.numeral, "data-root": c.root, "data-ring": c.ring, "data-sector": String(c.sector), "data-hollow": c.hollow ? "true" : "false",
-        role: "button", tabindex: "0", "aria-label": markLabel(c, idx, chords.length), "aria-describedby": "drag" }, markLayer);
-<!-- key END -->
-<!-- free BEGIN -->
+      // 2026-12-17-1179: the key pages name their marks the way the free page does (the key pages had an aria-label on each mark)
       var words = $("mark-words-" + idx) || $("mark-words").appendChild(document.createElement("span")); words.id = "mark-words-" + idx; words.textContent = markLabel(c, idx, chords.length);    // the mark's name: a hidden span (no aria-label)
       var g = el("g", { "class": "mark " + c.ring + (c.hollow ? " hollow" : ""), "data-step": String(idx + 1), "data-numeral": c.numeral, "data-root": c.root, "data-ring": c.ring, "data-sector": String(c.sector), "data-hollow": c.hollow ? "true" : "false",
         role: "button", tabindex: "0", "aria-labelledby": "mark-words-" + idx, "aria-describedby": "drag" }, markLayer);
-<!-- free END -->
       el("circle", { "class": "dot", cx: pos[idx].x.toFixed(1), cy: pos[idx].y.toFixed(1), r: MARK_R }, g);
       el("circle", { "class": "hit", cx: pos[idx].x.toFixed(1), cy: pos[idx].y.toFixed(1), r: HIT_R }, g);
       var t = el("text", { x: pos[idx].x.toFixed(1), y: (pos[idx].y + 3.6).toFixed(1) }, g); t.textContent = String(idx + 1);

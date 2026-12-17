@@ -17,6 +17,7 @@ import { test } from 'node:test';
 import { Window } from 'happy-dom';
 
 import { seeded } from './test-support/interval-ear-core-checks.ts';
+import { labelOf, undo1179 } from './test-support/wheel-names-1179.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const VAULT = path.join(ROOT, 'assets/vaults/music-theory');
@@ -46,7 +47,7 @@ function open(file: string, seed = 7, transform: (h: string) => string = (h) => 
     keydown: (e: any, k: string) => e.dispatchEvent(new win.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })),
     text: (id: string): string => doc.getElementById(id).textContent.trim(),
     names: (ring: string): string[] => [...doc.querySelectorAll(`.seg.${ring}`)].map((g: any) => (g.querySelector('text.name')?.textContent ?? '').trim()),
-    labels: (ring: string): string[] => [...doc.querySelectorAll(`.seg.${ring}`)].map((g: any) => g.getAttribute('aria-label') ?? ''),
+    labels: (ring: string): string[] => [...doc.querySelectorAll(`.seg.${ring}`)].map((g: any) => labelOf(g)),   // 2026-12-17-1179 (1179): a seat's name is the hidden span it points at, no longer an aria-label: the test reads the NAME
     classes: (ring: string): string[] => [...doc.querySelectorAll(`.seg.${ring}`)].map((g: any) => g.getAttribute('class') ?? ''),
   };
 }
@@ -105,7 +106,8 @@ const before1167 = (h: string): string => {
   return h.replace(hint, hint + ' return "";').replace(gold, gold + ' return -1;');
 };
 // 2026-12-16-1170: and it gained the sharps / flats counts on the middle ring (src/outer-ring-counts-1170.test.ts); opened with that option off (no printed count, so no count words either)
-const before1170 = (h: string): string => { assert.ok(h.includes('counts: true'), 'the option 1170 added'); return before1167(h).replace('counts: true', 'counts: false'); };
+// 2026-12-17-1179: and its seats are named by hidden spans (the naming hook); the page's script is opened with that taken back too (undo1179, pinned exact in wheel-naming-hook-1179.test.ts)
+const before1170 = (h: string): string => { assert.ok(h.includes('counts: true'), 'the option 1170 added'); return before1167(undo1179(h)).replace('counts: true', 'counts: false'); };
 test('1158 D5: everything but the inner ring is what it was: the words, the verdicts (wrong / found), the finished line, the outer names, the triangles and the tab stops hash to the pre-1158 transcript', () => {
   const p = open(AUG, 7, before1170); const t: unknown[] = []; walk(p, (step) => { t.push([step, outside(p)]); });
   assert.equal(t.length, 9); assert.equal(sha16(JSON.stringify(t)), GOLDEN_OUTSIDE);
@@ -116,8 +118,9 @@ test('1158 D6: the middle-ring exercise (same lines) is NOT changed: its inner r
   const m = open(MIDDLE); same(m.names('minor'), Array(12).fill('')); assert.equal(m.labels('minor').every((l) => l === 'Inner ring, empty'), true); assert.equal(m.classes('minor').every((c) => /\bempty\b/.test(c)), true);
   const i = open(INNER); same(i.names('minor'), Array(12).fill('')); assert.equal(i.classes('minor').every((c) => /\bempty\b/.test(c)), true, 'the inner-ring exercise starts with an empty inner ring');
 });
-test('1158 D7: no tooltip (no title attribute, no title element) and the same 26 elements carry an aria-label as before (nothing new)', () => {
+test('1158 D7 (changed by 1179): no tooltip (no title attribute, no title element); the 24 middle- and inner-ring seats are named by hidden spans (aria-labelledby) and only the two elements outside the seats still carry an aria-label', () => {
   const p = open(AUG); assert.equal(p.doc.querySelectorAll('[title]').length, 0); assert.equal(p.doc.querySelectorAll('svg title').length, 0);
   const withAria = [...p.doc.querySelectorAll('[aria-label]')].map((e: any) => e.getAttribute('class') ?? e.tagName).sort();
-  assert.equal(withAria.filter((c) => /seg minor/.test(c)).length, 12); assert.equal(withAria.length, 26, 'the number of elements that carry an aria-label (26 in the page before 1158: the twelve minor and twelve major seats and two more)');
+  assert.equal(withAria.filter((c) => /seg/.test(c)).length, 0, 'no seat carries an aria-label any more (1179)'); assert.equal(withAria.length, 2, 'the wheel and the note strip: the two that were not seats (26 before 1179 with the twenty-four seats)');
+  assert.equal(p.doc.querySelectorAll('.seg.minor[aria-labelledby], .seg.major[aria-labelledby]').length, 24, 'the twelve minor and twelve major seats each point at their hidden span');
 });

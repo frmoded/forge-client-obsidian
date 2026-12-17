@@ -11,6 +11,7 @@ import { Window } from 'happy-dom';
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
 import { PROGRESSION_FILES as ALL_PROGRESSION_FILES, PROGRESSION_GADGETS, buildProgressionGadget } from '../scripts/dev/make-progression-gadget.mjs';
+import { accessibleName } from './test-support/accessible-name.ts';   // 2026-12-17-1179: a seat's or mark's name is the hidden span it points at: these tests read the NAME
 // 2026-12-10-1139 (deliberate): the generator also writes a fifth, FREE variant (no key; src/progression-free-1139.test.ts pins it). Every line of this file is about the KEY variants, so it reads the four of them.
 const PROGRESSION_FILES = ALL_PROGRESSION_FILES.filter((f: string) => (PROGRESSION_GADGETS[f].cfg.scope ?? 'key') === 'key');
 
@@ -174,12 +175,12 @@ test('the reorder gadget: the readout is the chord names in order (C, G, Am, F; 
 test('the jobs gadget: the seats of the key are coloured by their job (the six seats of the key, iii uncoloured), the colour follows the key, the readout and the seats name the job (colour is not the only cue), the legend has the three words', () => {
   const { win, doc } = page(JOBS), jobs = (): Record<string, string> => { const o: Record<string, string> = {}; for (const s of doc.querySelectorAll('#wheel .seg')) { const m = /job-(tonic|sub|dom)/.exec(s.getAttribute('class')); if (m) o[s.getAttribute('data-ring') + s.getAttribute('data-sector')] = m[1]; } return o; };
   assert.deepEqual(jobs(), { major0: 'tonic', minor0: 'tonic', major11: 'sub', minor11: 'sub', major1: 'dom' });
-  assert.match(doc.querySelector('#wheel .seg.major[data-sector="1"]').getAttribute('aria-label'), /, dominant, 1 sharp$/); assert.match(doc.querySelector('#wheel .seg.minor[data-sector="11"]').getAttribute('aria-label'), /, subdominant$/); assert.doesNotMatch(doc.querySelector('#wheel .seg.minor[data-sector="1"]').getAttribute('aria-label'), /tonic|dominant/);
+  assert.match(accessibleName(doc.querySelector('#wheel .seg.major[data-sector="1"]')), /, dominant, 1 sharp$/); assert.match(accessibleName(doc.querySelector('#wheel .seg.minor[data-sector="11"]')), /, subdominant$/); assert.doesNotMatch(accessibleName(doc.querySelector('#wheel .seg.minor[data-sector="1"]')), /tonic|dominant/);
   change(win, doc.getElementById('key'), '1'); assert.deepEqual(jobs(), { major1: 'tonic', minor1: 'tonic', major0: 'sub', minor0: 'sub', major2: 'dom' }); change(win, doc.getElementById('key'), '0');
   const legend = doc.getElementById('legend').textContent; assert.match(legend, /tonic: home/); assert.match(legend, /subdominant: the leaving/); assert.match(legend, /dominant: the pull/); assert.equal(doc.querySelectorAll('#legend .sw').length, 3);
   keyDown(win, markEls(doc)[0], 'ArrowRight'); keyDown(win, markEls(doc)[0], 'ArrowRight');       // I to V to iii
   assert.equal(numeralsOf(doc).split(' ')[0], 'iii'); assert.match(doc.getElementById('chords').textContent, /^C major: 1 Em, 2 F \(subdominant\)/, 'iii has no job word');
-  assert.match(markEls(doc)[1].getAttribute('aria-label'), /, subdominant\./); assert.match(markEls(doc)[2].getAttribute('aria-label'), /, dominant\./);
+  assert.match(accessibleName(markEls(doc)[1]), /, subdominant\./); assert.match(accessibleName(markEls(doc)[2]), /, dominant\./);
   change(win, doc.getElementById('prog'), 'I-ii-V-I'); assert.equal(doc.getElementById('chords').textContent, 'C major: 1 C (tonic), 2 Dm (subdominant), 3 G (dominant), 4 C (tonic).');
 });
 
@@ -211,7 +212,7 @@ test('keys: a mark takes focus, the right arrow moves its step to the next seat 
 test('keys in the other gadgets: a step moved back onto a preset selects that preset again; the sentence for a screen reader names the step and the chord', () => {
   const { win, doc } = page(REORDER); keyDown(win, markEls(doc)[1], 'ArrowRight'); assert.equal(doc.getElementById('prog').value, 'own'); keyDown(win, markEls(doc)[1], 'ArrowLeft'); assert.equal(doc.getElementById('prog').value, 'I-V-vi-IV');
   keyDown(win, markEls(doc)[0], 'ArrowRight'); assert.match(doc.getElementById('sr').textContent, /^Step 1 is now G major\. G major, then G major, then A minor, then F major\./);
-  assert.match(markEls(doc)[0].getAttribute('aria-label'), /^Step 1 of 4, G major\. Drag it to another seat, or press the left or right arrow key\.$/); assert.equal(markEls(doc)[0].getAttribute('aria-describedby'), 'drag'); assert.match(doc.getElementById('drag').textContent, /Drag it to another seat/);
+  assert.match(accessibleName(markEls(doc)[0]), /^Step 1 of 4, G major\. Drag it to another seat, or press the left or right arrow key\.$/); assert.equal(markEls(doc)[0].getAttribute('aria-describedby'), 'drag'); assert.match(doc.getElementById('drag').textContent, /Drag it to another seat/);
 });
 
 // ---- the pointer route: mouse, touch and pen --------------------------------------------------------------------------------------------------------------

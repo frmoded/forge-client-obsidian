@@ -499,7 +499,8 @@
     for (ring in segs) (function (r) {
       for (i = 0; i < 12; i++) (function (k) {
         var rOut = r === "major" ? WHEEL.r0 : WHEEL.r1, rIn = r === "major" ? WHEEL.r1 : WHEEL.r2, a0 = k * 30 - 15, a1 = k * 30 + 15, mid = (rOut + rIn) / 2;
-        var g = el("g", { "class": "seg " + r, "data-sector": k, "data-ring": r, role: "button", tabindex: "-1" }, svg);
+        var g = el("g", { "class": "seg " + r, "data-sector": k, "data-ring": r, role: "button", tabindex: "-1" }, svg), wid = opts.labelOf ? opts.labelOf(r, k) : null;
+        if (wid) g.setAttribute("aria-labelledby", wid);
         el("path", { d: wheelPath(rOut, rIn, a0, a1) }, g);
         var both = k === 6, name = r === "major" ? (both ? ciName(6, false) + " " + ciName(6, true) : ciName(k, false)) : (both ? ciMinorName(6, false) + " " + ciMinorName(6, true) : ciMinorName(k, false));
         var lab = r === "major" ? (opts.counts ? wheelXY(mid + 8, k * 30) : wheelXY(mid, k * 30)) : wheelXY(mid, k * 30);
@@ -521,6 +522,18 @@
     segs.major[0].setAttribute("tabindex", "0"); segs.minor[0].setAttribute("tabindex", "0");
     if (ringMode !== "off") segs.aug = wheelAugSeats(svg, ringMode, opts);
     return segs;
+  }
+  // 2026-12-17-1179 (circle-family step 5): the NAMING HOOK. `opts.labelOf(ring, k)` returns the id of a hidden span for the seat of that ring ("major" or "minor") and sector (nothing: the seat is left as it is); the seat points at it with aria-labelledby, so no
+  // seat of a wheel carries an aria-label (an aria-label is drawn as a tooltip by some browsers: zero tooltips). A page that gives no hook gets exactly the wheel it always got. `wheelSeatNames(svg)` is the usual supplier: one span per seat in a hidden box
+  // (`sr`) next to the wheel's box; `labelOf` is the hook, `say(g, text)` sets what the seat reads (the page calls it wherever it used to set the aria-label), `words(g)` gives the words back.
+  function wheelSeatNames(svg) {
+    var box = document.createElement("div"); box.className = "sr"; box.id = "seatwords"; svg.parentNode.parentNode.insertBefore(box, svg.parentNode.nextSibling);
+    function span(g) { return document.getElementById(g.getAttribute("aria-labelledby")); }
+    return {
+      labelOf: function (ring, k) { var s = document.createElement("span"); s.id = "seat-words-" + ring + "-" + k; box.appendChild(s); return s.id; },
+      say: function (g, text) { var s = span(g); if (s.textContent !== text) s.textContent = text; },
+      words: function (g) { return span(g).textContent; }
+    };
   }
   // ==== circle wheel END ===========================================================================================================================
   // ==== circle ring page BEGIN (2026-11-23-1025, one level 2026-11-24-1038) ======================================================================
@@ -548,7 +561,7 @@
   }
   // ==== circle ring page END ======================================================================================================================
   var CFG = { outerRing: "grey" };                                                                              // 2026-12-14-1154 (the driver's R3): the wheel draws the outer (augmented) ring as twelve pale seats here, like the two ring exercises before it; this page lives in the middle ring note
-  var segs = buildWheel($("wheel"), { counts: true, outerRing: CFG.outerRing, onPick: function (ring, k) { apply(c3Pick(state, k), k); } }); rgKeyboardRing(segs, "major"); var labels = rgLabels(segs);
+  var seatNames = wheelSeatNames($("wheel")); var segs = buildWheel($("wheel"), { labelOf: seatNames.labelOf, counts: true, outerRing: CFG.outerRing, onPick: function (ring, k) { apply(c3Pick(state, k), k); } }); rgKeyboardRing(segs, "major"); var labels = rgLabels(segs);
   // The scale on the staff, drawn by the scale view: no key signature, each sharp or flat before its note. The scale view rings the first and the LAST note it is given as the key note; here the last is the seventh, so its ring is taken off.
   function c3DrawScale(c, alt) {
     var p = c3StaffNotes(c, alt); drawStaff(p.notes, p.midis);
@@ -567,7 +580,7 @@
       labels.count(k, state.counts[k] !== null);
       cls = (state.counts[k] !== null ? " found" : done ? " empty" : " empty open") + (!done && k === next ? " lit" : "");
       segs.major[k].setAttribute("class", "seg major" + cls); segs.minor[k].setAttribute("class", "seg minor" + cls);
-      segs.major[k].setAttribute("aria-label", ciKeyTitle(k, false) + (state.counts[k] !== null ? ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false)) : ", empty count" + (!done && k === next ? ", lit" : ""))); segs.minor[k].setAttribute("aria-label", ciMinorTitle(k, false));
+      seatNames.say(segs.major[k], ciKeyTitle(k, false) + (state.counts[k] !== null ? ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false)) : ", empty count" + (!done && k === next ? ", lit" : ""))); seatNames.say(segs.minor[k], ciMinorTitle(k, false));
     }
     if (state.look !== null) c3DrawScale(state.look, state.lookFlat); else if (done || next < 0) { ciStaffBase(); staff.setAttribute("aria-label", "Treble staff, empty"); } else c3DrawScale(next, state.flat6);
     rgTabStop(segs.major, next);

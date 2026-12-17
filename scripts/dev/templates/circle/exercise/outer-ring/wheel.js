@@ -1,1 +1,1 @@
-  var segs = buildWheel($("wheel"), { counts: false, outerRing: CFG.outerRing, onPick: function (ring, k) { if (ring === "major") apply(o1Pick(state, k), k); } }); rgKeyboardRing(segs, "major"); var labels = rgLabels(segs);
+  var seatNames = wheelSeatNames($("wheel")); var segs = buildWheel($("wheel"), { labelOf: seatNames.labelOf, counts: false, outerRing: CFG.outerRing, onPick: function (ring, k) { if (ring === "major") apply(o1Pick(state, k), k); } }); rgKeyboardRing(segs, "major"); var labels = rgLabels(segs);

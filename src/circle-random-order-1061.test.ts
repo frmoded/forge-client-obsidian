@@ -13,6 +13,7 @@ import { test } from 'node:test';
 import { Window } from 'happy-dom';
 
 import { gadgetCaptionOf } from '../scripts/dev/caption-core.mjs';
+import { accessibleName } from './test-support/accessible-name.ts';   // 2026-12-17-1179: a seat's name is the hidden span it points at, so these tests read the NAME, not an aria-label
 import { pureOf, seeded } from './test-support/interval-ear-core-checks.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -206,7 +207,7 @@ test('1061 outer page: tap the seventh slot first and the question follows; the 
   let p = open(OUTER); same(p.errors, []); same(p.lit('major'), [1]);
   p.click(p.seg('major', 6)); same(p.lit('major'), [6]);
   assert.equal(p.text('prompt'), 'Exercise: build the middle ring. C is given at the top. Count seven half steps up, six times, from C and tap that key.'); assert.equal(p.text('sr'), 'Count seven half steps up, six times, from C and tap that key.');
-  assert.equal(p.seg('major', 6).getAttribute('aria-label'), 'Empty slot at six o\'clock, lit'); assert.equal(p.seg('major', 1).getAttribute('aria-label'), 'Empty slot at one o\'clock'); assert.equal(p.seg('major', 0).getAttribute('aria-label'), 'C major');
+  assert.equal(accessibleName(p.seg('major', 6)), 'Empty slot at six o\'clock, lit'); assert.equal(accessibleName(p.seg('major', 1)), 'Empty slot at one o\'clock'); assert.equal(accessibleName(p.seg('major', 0)), 'C major');
   p.click(p.tile(1)); assert.match(p.text('prompt'), /G is not seven half steps up, six times, from C\.$/); assert.match(p.tile(1).getAttribute('class'), /wrongbtn/);
   p.click(p.seg('major', 3)); same(p.lit('major'), [3]); assert.equal(p.count('#bank button.wrongbtn'), 0, 'the marks go with the slot');
   p.click(p.seg('major', 6)); p.click(p.tile(6)); assert.equal(p.count('.seg.major.found'), 2); assert.match(p.seg('major', 6).getAttribute('class'), /\bfound\b/); same(p.lit('major'), [1]); same(p.marked(), [3], 'the strip: C, the key slot 1 counts from (2026-11-29-1065)');
@@ -224,7 +225,7 @@ test('1061 inner page: tap any empty minor slot first; the major above it is mar
   let p = open(INNER); same(p.errors, []); same(p.lit('minor'), [0]);
   p.click(p.seg('minor', 6)); same(p.lit('minor'), [6]); assert.match(p.seg('major', 6).getAttribute('class'), /\btonic\b/); assert.equal(p.count('.seg.major.tonic'), 1); same(p.marked(), [9]);
   assert.equal(p.text('prompt'), 'Exercise: build the inner ring. Tap the relative minor of F♯/G♭ major: it goes under F♯/G♭.'); assert.equal(p.text('sr'), 'Tap the relative minor of F♯/G♭ major: it goes under F♯/G♭.');
-  assert.equal(p.seg('minor', 6).getAttribute('aria-label'), 'Empty slot under F♯/G♭ major, lit'); assert.equal(p.seg('minor', 1).getAttribute('aria-label'), 'Empty slot under G major');
+  assert.equal(accessibleName(p.seg('minor', 6)), 'Empty slot under F♯/G♭ major, lit'); assert.equal(accessibleName(p.seg('minor', 1)), 'Empty slot under G major');
   p.click(p.tile(6)); assert.equal(p.count('.seg.minor.found'), 1); assert.match(p.seg('minor', 6).getAttribute('class'), /\bfound\b/); same(p.lit('minor'), [0]); same(p.marked(), [3]);
   p.click(p.seg('minor', 6)); assert.equal(p.text('sr'), 'D♯/E♭ minor is already placed.'); same(p.lit('minor'), [0]);
   const body = p.doc.body.innerHTML; p.click(p.seg('major', 4)); assert.equal(p.doc.body.innerHTML, body, 'the outer ring is not tapped in this exercise');
@@ -236,7 +237,7 @@ test('1061 inner page: tap any empty minor slot first; the major above it is mar
 test('1061 counts page: tap a key on either ring first; the tapped count goes to it (2026-11-30-1068z: nothing is typed); a counted key says so', () => {
   let p = open(COUNTS); same(p.errors, []); same(p.lit('major'), [0]);
   p.click(p.seg('major', 9)); same(p.lit('major'), [9]); same(p.lit('minor'), [9]); assert.equal(p.text('prompt'), 'Exercise: add the number of sharps or flats. E♭ major is lit. Count the sharps or flats in its scale on the staff, then tap the count.');
-  assert.equal(p.text('sr'), 'E♭ major is lit. Count the sharps or flats in its scale on the staff, then tap the count.'); assert.equal(p.seg('major', 9).getAttribute('aria-label'), 'E♭ major, empty count, lit');
+  assert.equal(p.text('sr'), 'E♭ major is lit. Count the sharps or flats in its scale on the staff, then tap the count.'); assert.equal(accessibleName(p.seg('major', 9)), 'E♭ major, empty count, lit');
   p.click(p.btn(-3)); assert.equal(p.doc.querySelector('.seg.major[data-sector="9"] .count')!.textContent, '3♭'); same(p.lit('major'), [0]);
   assert.equal([...p.doc.querySelectorAll('.seg.major .count')].filter((c: any) => c.textContent !== '').length, 1);
   p.click(p.seg('minor', 4)); same(p.lit('major'), [4]); p.click(p.btn(4)); assert.equal(p.doc.querySelector('.seg.major[data-sector="4"] .count')!.textContent, '4♯');

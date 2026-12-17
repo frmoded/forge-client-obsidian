@@ -78,8 +78,9 @@
 <!-- dim BEGIN -->
 @@CIRCLE_DIM_VIEW@@
 <!-- dim END -->
-  var segs = buildWheel($("wheel"), { counts: true, onPick: function (ring, k) { choose(k, k === 6 && k === cur ? !curAlt : false); } });
-  Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, k) { g.setAttribute("aria-label", r === "major" ? ciKeyWords(k, false) + (k === 6 ? " or " + ciKeyWords(6, true) : "") + ", " + ciCountWords(k, false) + (k === 6 ? " or " + ciCountWords(6, true) : "") : ciMinorKeyWords(k, false) + (k === 6 ? " or " + ciMinorKeyWords(6, true) : "") + ", the relative minor of " + ciKeyWords(k, false)); }); });
+  var seatNames = wheelSeatNames($("wheel"));                                                                          // 2026-12-17-1179: a seat's name is a hidden span it points at (aria-labelledby), never an aria-label
+  var segs = buildWheel($("wheel"), { counts: true, labelOf: seatNames.labelOf, onPick: function (ring, k) { choose(k, k === 6 && k === cur ? !curAlt : false); } });
+  Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, k) { seatNames.say(g, r === "major" ? ciKeyWords(k, false) + (k === 6 ? " or " + ciKeyWords(6, true) : "") + ", " + ciCountWords(k, false) + (k === 6 ? " or " + ciCountWords(6, true) : "") : ciMinorKeyWords(k, false) + (k === 6 ? " or " + ciMinorKeyWords(6, true) : "") + ", the relative minor of " + ciKeyWords(k, false)); }); });
 <!-- dim BEGIN -->
   // 2026-12-10-1140: the diminished ring (this variant only). A press on a seat chooses its key, as a press on the key would, sounds the diminished triad and says whose vii° it is. `fromDim` tells render() the
   // choice came from the ring (the seat and its key's seat are outlined together); a choice on the major or minor ring clears it. It is set before the seat's own handler runs (capture on the wheel).

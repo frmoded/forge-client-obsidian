@@ -116,6 +116,7 @@
 <span class="fld"><button type="button" id="less" class="step" aria-label="Remove the last step">−</button><button type="button" id="more" class="step" aria-label="Add a step">+</button></span>
 </div>
 <span id="drag" class="sr">Each numbered mark is one step of the progression. Drag it to another seat of the key, or focus it and press the left or right arrow key.</span>
+<span id="mark-words" class="sr"></span>
 <div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: major keys on the middle ring, their relative minors on the inner ring. The numbered marks are the roots of the chords, in order."></svg></div>
 <div class="legend" id="legend"><span><i class="sw job-tonic"></i>tonic: home</span><span><i class="sw job-sub"></i>subdominant: the leaving</span><span><i class="sw job-dom"></i>dominant: the pull</span></div>
 <div id="chords"></div>
@@ -549,7 +550,8 @@
     for (ring in segs) (function (r) {
       for (i = 0; i < 12; i++) (function (k) {
         var rOut = r === "major" ? WHEEL.r0 : WHEEL.r1, rIn = r === "major" ? WHEEL.r1 : WHEEL.r2, a0 = k * 30 - 15, a1 = k * 30 + 15, mid = (rOut + rIn) / 2;
-        var g = el("g", { "class": "seg " + r, "data-sector": k, "data-ring": r, role: "button", tabindex: "-1" }, svg);
+        var g = el("g", { "class": "seg " + r, "data-sector": k, "data-ring": r, role: "button", tabindex: "-1" }, svg), wid = opts.labelOf ? opts.labelOf(r, k) : null;
+        if (wid) g.setAttribute("aria-labelledby", wid);
         el("path", { d: wheelPath(rOut, rIn, a0, a1) }, g);
         var both = k === 6, name = r === "major" ? (both ? ciName(6, false) + " " + ciName(6, true) : ciName(k, false)) : (both ? ciMinorName(6, false) + " " + ciMinorName(6, true) : ciMinorName(k, false));
         var lab = r === "major" ? (opts.counts ? wheelXY(mid + 8, k * 30) : wheelXY(mid, k * 30)) : wheelXY(mid, k * 30);
@@ -572,11 +574,24 @@
     if (ringMode !== "off") segs.aug = wheelAugSeats(svg, ringMode, opts);
     return segs;
   }
+  // 2026-12-17-1179 (circle-family step 5): the NAMING HOOK. `opts.labelOf(ring, k)` returns the id of a hidden span for the seat of that ring ("major" or "minor") and sector (nothing: the seat is left as it is); the seat points at it with aria-labelledby, so no
+  // seat of a wheel carries an aria-label (an aria-label is drawn as a tooltip by some browsers: zero tooltips). A page that gives no hook gets exactly the wheel it always got. `wheelSeatNames(svg)` is the usual supplier: one span per seat in a hidden box
+  // (`sr`) next to the wheel's box; `labelOf` is the hook, `say(g, text)` sets what the seat reads (the page calls it wherever it used to set the aria-label), `words(g)` gives the words back.
+  function wheelSeatNames(svg) {
+    var box = document.createElement("div"); box.className = "sr"; box.id = "seatwords"; svg.parentNode.parentNode.insertBefore(box, svg.parentNode.nextSibling);
+    function span(g) { return document.getElementById(g.getAttribute("aria-labelledby")); }
+    return {
+      labelOf: function (ring, k) { var s = document.createElement("span"); s.id = "seat-words-" + ring + "-" + k; box.appendChild(s); return s.id; },
+      say: function (g, text) { var s = span(g); if (s.textContent !== text) s.textContent = text; },
+      words: function (g) { return span(g).textContent; }
+    };
+  }
   // ==== circle wheel END ===========================================================================================================================
   var MARK_R = 7, HIT_R = 11, MARK_RADIUS = { major: 136, minor: 65.5 }, now = -1, timers = [], ctx = null, shown = [], drag = null;
   var sector = 0, numerals = [], bad = "";                               // bad: the plain sentence when a written list cannot be read
   var wheel = $("wheel"), own = $("own"), key = $("key"), prog = $("prog"), more = $("more"), less = $("less"), k;
-  var segs = buildWheel(wheel, { counts: true, onPick: function (ring, k) { sector = k; key.value = String(k); stopSound(); draw(); } });
+  var seatNames = wheelSeatNames(wheel);                                                                       // 2026-12-17-1179: a seat's name is a hidden span it points at (aria-labelledby), never an aria-label
+  var segs = buildWheel(wheel, { counts: true, labelOf: seatNames.labelOf, onPick: function (ring, k) { sector = k; key.value = String(k); stopSound(); draw(); } });
   // 2026-12-16-1175: the sharps / flats counts. The wheel's own placement moves each key name outward, under this page's chord marks, so the name goes back to the middle of its seat and the count is drawn at the seat's inner edge.
   segs.major.forEach(function (g, k) {
     var n = wheelXY((WHEEL.r0 + WHEEL.r1) / 2, k * 30), c = wheelXY(WHEEL.r1 + 7, k * 30), t = g.querySelector("text.name"), ct = g.querySelector("text.count");
@@ -611,13 +626,13 @@
   function paintSegs(dropSeg) {
     Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, j) {
       var seat = pgSeatAt(sector, r, j), job = CFG.jobs && seat >= 0 ? PG_JOBS[PG_SEATS[seat].numeral] || "" : "", cls = "seg " + r + (r === "major" && j === sector ? " tonic" : "") + (job ? " job-" + (job === "tonic" ? "tonic" : job === "dominant" ? "dom" : "sub") : "") + (dropSeg && dropSeg.ring === r && dropSeg.sector === j ? " drop" : "");
-      g.setAttribute("class", cls); g.setAttribute("aria-label", segWords[r][j] + (job ? ", " + job : ""));
+      g.setAttribute("class", cls); seatNames.say(g, segWords[r][j] + (job ? ", " + job : ""));
     }); });
   }
   var paintSegsBare = paintSegs;                                                                                  // 2026-12-16-1175: a middle-ring seat's label ends with the count it prints
   paintSegs = function (dropSeg) {
     paintSegsBare(dropSeg);
-    segs.major.forEach(function (g, k) { g.setAttribute("aria-label", g.getAttribute("aria-label") + ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false))); });
+    segs.major.forEach(function (g, k) { seatNames.say(g, seatNames.words(g) + ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false))); });
   };
   /** 2026-12-11-1145 C.2 (CCQA on c5eb26e: with marks 2 and 4 on one seat the 1 to 2 arrowhead was under mark 4): where move `idx` ends. The head sits on the circle of its target mark (the point facing the mark it comes from, as always); when another mark of the wheel would cover the head, the point turns round the target's circle by 15 degrees at a time, to the nearest side that is clear (up to a quarter turn each way), and the line runs from the source mark's edge to it. `ux`, `uy`: the direction the arrow travels. */
   function arrowTip(pos, idx, hs) {
@@ -653,8 +668,10 @@
   function drawMarks(chords, pos) {
     clear(markLayer); shown = [];
     chords.forEach(function (c, idx) {
+      // 2026-12-17-1179: the key pages name their marks the way the free page does (the key pages had an aria-label on each mark)
+      var words = $("mark-words-" + idx) || $("mark-words").appendChild(document.createElement("span")); words.id = "mark-words-" + idx; words.textContent = markLabel(c, idx, chords.length);    // the mark's name: a hidden span (no aria-label)
       var g = el("g", { "class": "mark " + c.ring + (c.hollow ? " hollow" : ""), "data-step": String(idx + 1), "data-numeral": c.numeral, "data-root": c.root, "data-ring": c.ring, "data-sector": String(c.sector), "data-hollow": c.hollow ? "true" : "false",
-        role: "button", tabindex: "0", "aria-label": markLabel(c, idx, chords.length), "aria-describedby": "drag" }, markLayer);
+        role: "button", tabindex: "0", "aria-labelledby": "mark-words-" + idx, "aria-describedby": "drag" }, markLayer);
       el("circle", { "class": "dot", cx: pos[idx].x.toFixed(1), cy: pos[idx].y.toFixed(1), r: MARK_R }, g);
       el("circle", { "class": "hit", cx: pos[idx].x.toFixed(1), cy: pos[idx].y.toFixed(1), r: HIT_R }, g);
       var t = el("text", { x: pos[idx].x.toFixed(1), y: (pos[idx].y + 3.6).toFixed(1) }, g); t.textContent = String(idx + 1);

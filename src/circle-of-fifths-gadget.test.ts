@@ -16,6 +16,7 @@ import { audioStub } from './test-support/web-audio-stub.ts';
 import { pureOf, seeded } from './test-support/interval-ear-core-checks.ts';
 import { withoutGeneratedHeader } from '../scripts/dev/gadget-template-core.mjs';
 import { gadgetSha } from './test-support/gadget-shas.ts';
+import { accessibleName } from './test-support/accessible-name.ts';   // 2026-12-17-1179: a seat's name is the hidden span it points at: the tests that read a seat's label read its NAME
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const VAULT = path.join(ROOT, 'assets/vaults/music-theory');
@@ -638,7 +639,7 @@ test('hear the distance in a page: the wheel on top, a prompt, no facts; Play is
   assert.equal(p.text('prompt'), 'Pick two keys on the wheel to compare them.'); same(facts(p), []); assert.equal((p.doc.getElementById('play') as any).disabled, true, 'nothing to play yet'); assert.equal(p.count('.seg.lit') + p.count('.seg.second'), 0); assert.equal(p.stub.osc.length, 0, 'nothing plays by itself');
   p.click(p.seg('major', 0)); assert.equal(p.text('prompt'), 'C major is marked. Tap a second key (the same one again is fine).'); same(facts(p), ['C major: C D E F G A B']); assert.equal(p.count('.seg.lit'), 2, 'the key is marked on both rings'); assert.equal((p.doc.getElementById('play') as any).disabled, true); assert.match(p.text('sr'), /^C major is marked\. Tap a second key\.$/);
   p.click(p.seg('minor', 1)); assert.equal(p.text('prompt'), 'C major and G major are marked. Tap a key to start a new pair.', 'the inner ring picks the same key'); same(facts(p), ['C major: C D E F G A B', 'G major: G A B C D E F♯', 'C major shares 6 of 7 notes with G major, one step apart.', 'Shared: C, D, E, G, A and B. Different: C has F, G has F♯.']);
-  assert.equal(p.count('.seg.lit'), 2); assert.equal(p.count('.seg.second'), 2); assert.match(p.seg('major', 0).getAttribute('class'), /\blit\b/); assert.match(p.seg('major', 1).getAttribute('class'), /\bsecond\b/); assert.match(p.seg('major', 1).getAttribute('aria-label'), /^G major, second key$/); assert.match(p.seg('major', 0).getAttribute('aria-label'), /^C major, first key$/); assert.equal((p.doc.getElementById('play') as any).disabled, false);
+  assert.equal(p.count('.seg.lit'), 2); assert.equal(p.count('.seg.second'), 2); assert.match(p.seg('major', 0).getAttribute('class'), /\blit\b/); assert.match(p.seg('major', 1).getAttribute('class'), /\bsecond\b/); assert.match(accessibleName(p.seg('major', 1)), /^G major, second key$/); assert.match(accessibleName(p.seg('major', 0)), /^C major, first key$/); assert.equal((p.doc.getElementById('play') as any).disabled, false);
   assert.equal(p.text('sr'), 'C major and G major. C major shares 6 of 7 notes with G major, one step apart. C has F, G has F sharp.', 'announced in words');
   p.click(p.seg('major', 8)); assert.equal(p.text('prompt'), 'A♭ major is marked. Tap a second key (the same one again is fine).', 'a third tap starts a new pair'); assert.equal(p.count('.seg.second'), 0); assert.equal(p.count('.seg.lit'), 2); same(facts(p), ['A♭ major: A♭ B♭ C D♭ E♭ F G']);
   p.click(p.seg('major', 8)); same(facts(p).slice(2), ['A♭ major shares 7 of 7 notes with A♭ major: the same key.', 'Shared: A♭, B♭, C, D♭, E♭, F and G. Different: none.'], 'the same key twice');
