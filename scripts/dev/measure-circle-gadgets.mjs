@@ -452,8 +452,15 @@ for (const f of AUG_FILES) for (const width of [800, 700, 360]) {
     const seat = (ring, k) => g.press(`.seg.${ring}[data-sector="${k}"] path`);
     verdict[`${tag}_realStartsFromC`] = (await text('#prompt')) === 'Exercise: build the outer ring. C is given at the top. Count four half steps up from C and tap that key, then count four more.' && (await count('.seg.major.found')) === 1 && (await count('.seg.aug.found')) === 0;
     await seat('major', 3); await note('wrong'); verdict[`${tag}_realWrongNoteSaysHowFar`] = (await text('#feedback')) === 'A is nine half steps above C, not four or eight.' && (await count('.seg.major.wrong')) === 1;
-    await seat('aug', 1); verdict[`${tag}_realOuterSeatInsideARoundDoesNothing`] = (await count('.seg.aug.found')) === 0 && (await text('#feedback')) === 'A is nine half steps above C, not four or eight.';
-    await seat('major', 4); await note('oneRight'); await seat('major', 8); await note('chord');
+    // 2026-12-17-1180: an empty outer seat tapped while a round is open is ANSWERED since 1167: the hint "First close this triangle: tap the key four half steps above C on the middle ring." is seen (#feedback) and announced (#sr), replaces the wrong-answer line, moves nothing in the round (no outer seat filled, no triangle, the prompt, the lit middle seats and the red one unchanged), and the next ACCEPTED tap (E, the right key) clears it. Before 1180 this verdict was `realOuterSeatInsideARoundDoesNothing` and expected the old wrong-answer line, so it was false since 1167 (3 false in the 1179 run).
+    const HINT = 'First close this triangle: tap the key four half steps above C on the middle ring.';
+    const round = () => g.probe(`JSON.stringify([document.querySelectorAll('.seg.aug.found').length, document.querySelectorAll('polygon.aug-tri').length, document.querySelectorAll('.seg.major.found').length, document.querySelectorAll('.seg.major.wrong').length, (document.getElementById('prompt') || {}).textContent])`);
+    const roundBefore = await round();
+    await seat('aug', 1); const hintSeen = await text('#feedback'), hintSaid = await text('#sr'), roundAfter = await round();
+    await seat('major', 4); const hintGone = await text('#feedback');
+    verdict[`${tag}_realOuterSeatInsideARoundGivesTheHint`] = /^First close this triangle/.test(hintSeen) && hintSeen === HINT && hintSaid === hintSeen && roundAfter === roundBefore && JSON.parse(roundAfter)[0] === 0 && JSON.parse(roundAfter)[1] === 0 && hintGone === '';
+    numbers[`${tag}_hint1180`] = { seen: hintSeen, announced: hintSaid, roundBefore, roundAfter, afterNextAcceptedTap: hintGone };
+    await note('oneRight'); await seat('major', 8); await note('chord');
     verdict[`${tag}_realRightChordLightsTheTriangleAndNamesItsSeats`] = (await count('polygon.aug-tri')) === 1 && (await count('.seg.aug.found')) === 3 && JSON.stringify(await g.probe(`[0, 4, 8].map(function (k) { return document.querySelector('.seg.aug[data-sector="' + k + '"] text').textContent; })`)) === JSON.stringify(['C+', 'E+', 'A♭+']) && (await text('#feedback')) === 'C+, E+ and A♭+ are one chord with three names. Tap an empty outer seat for the next chord.';
     await g.shot(`${f}-chord1-${width}`, Math.max(...heights));
     await seat('aug', 5); verdict[`${tag}_realEmptyOuterSeatStartsTheNextChord`] = /^Exercise: build the outer ring\. B is given\. /.test(await text('#prompt')) && (await count('.seg.major.found')) === 4;
