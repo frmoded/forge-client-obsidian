@@ -16,7 +16,8 @@ const VAULT = arg('--vault', path.join(os.homedir(), 'projects/music-theory')).r
 const OUT = arg('--out', path.join(os.homedir(), '.forge-mem-evidence/measure/circle-explorer-1090')).replace(/^~/, os.homedir());
 fs.mkdirSync(OUT, { recursive: true });
 const FILE = 'circle_of_fifths/resources/html/circle_of_fifths.html';
-const EMBEDS = { 'circle_of_fifths/fun with the fifths': 674, 'triads/triads in a key': 746 };
+// 2026-12-17-1182 (deliberate): the notes `triads in a key` (merged into `names for triads`, which embeds no explorer) and `fun with the fifths` (deleted in 1129) are gone; the only note that embeds this file now is `walking the circle of fifths` (746, the diminished-ring variant sits in `triads and the circle of fifths`). These heights only feed the `fits` numbers below, not a verdict.
+const EMBEDS = { 'chord_progressions/walking the circle of fifths': 746 };
 const INSTRUMENT = `<script>(function () {
   var A = window.AudioContext;
   window.AudioContext = class extends A { createOscillator() { var o = super.createOscillator(), s = o.start.bind(o); o.start = function (t) { parent.postMessage({ hz: o.frequency.value }, '*'); return s(t); }; return o; } };

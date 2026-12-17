@@ -21,7 +21,7 @@ export const TRIAD_SCRIPT = 'scripts/dev/make-triad-gadgets.mjs';
 export const TRIAD_FILES = [
   { file: 'triads/resources/html/triad_ear_name_the_triad.html', template: 'name-the-triad.template.html' },                // the note `hearing triads`
   { file: 'triads/resources/html/triad_build_the_triads_of_a_key.html', template: 'triads-of-a-key.template.html' },       // 2026-12-03-1091: the note `triads of a key`
-  { file: 'triads/resources/html/triad_build_a_triad.html', template: 'build-a-triad.template.html' },                     // 2026-12-03-1092: the note `four kinds of triad`
+  { file: 'triads/resources/html/triad_build_a_triad.html', template: 'build-a-triad.template.html' },                     // 2026-12-03-1092: the note `four kinds of triad`   // 2026-12-17-1182: that note was merged into `triads/names for triads` (467 high), which now embeds this gadget
 ];
 const CIRCLE = path.join(ROOT, 'scripts/dev/templates/circle');
 /** The gadget's text from its template: the piano voice of the Scales player in, the caption of captions.json in. Pure apart from reading the two inputs. */

@@ -46,9 +46,9 @@ title: Same key, a different start
 caption: Try it: pick a note, a scale, an instrument and a scale degree to start on.
 ```
 
-That's a bigger deal than it looks. Every scale degree of the key can be a starting point. Seven degrees, seven triads, all out of one key. They don't come out the same, either: **D, F, A** has a darker color than **C, E, G**, and one of the seven is a real oddball. [[triads in a key]] lines them all up.
+That's a bigger deal than it looks. Every scale degree of the key can be a starting point. Seven degrees, seven triads, all out of one key. They don't come out the same, either: **D, F, A** has a darker color than **C, E, G**, and one of the seven is a real oddball. [[names for triads]] lines them all up.
 
-Next: [[the four kinds of triad]], or what two stacked thirds can make.
+Next: [[names for triads]], or what to call the triads you just built.
 
 <div style="
   display:flex;
@@ -62,5 +62,5 @@ Next: [[the four kinds of triad]], or what two stacked thirds can make.
   margin:10px 0;
 ">
 <span>&uarr; <a class="internal-link" data-href="Triads - basic chords" href="Triads - basic chords" style="color:#1963D1;">Triads - basic chords</a></span>
-<span><a class="internal-link" data-href="the four kinds of triad" href="the four kinds of triad" style="color:#1963D1;">the four kinds of triad</a> &rarr;</span>
+<span><a class="internal-link" data-href="names for triads" href="names for triads" style="color:#1963D1;">names for triads</a> &rarr;</span>
 </div>

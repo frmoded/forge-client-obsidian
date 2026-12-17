@@ -17,7 +17,7 @@ Six chords, one block, two rings deep.
 
 Why one block? Neighbours on the wheel share six of their seven notes: C major and G major differ only by F♯. So the keys F, C and G are close cousins, and together they hold exactly C's six triads. Each one is the home chord of one of those three keys, or of one key's relative minor.
 
-The seventh doesn't get a seat on those two rings. B diminished, vii°, is neither major nor minor, and two rings only hold major and minor triads. So give it a ring of its own. In the wheel below there is a diminished ring around the outside, rose coloured, with twelve diminished triads, one over each key. B° sits over C because B is C's vii°, one half step under the home note, and that is why it pulls: B° wants to go home to C. It's the oddball again, the same B from [[triads in a key]]. An augmented triad still has no seat here: it belongs to no single key, so it gets its own ring, [[building the outer ring of the circle|the outer one]].
+The seventh doesn't get a seat on those two rings. B diminished, vii°, is neither major nor minor, and two rings only hold major and minor triads. So give it a ring of its own. In the wheel below there is a diminished ring around the outside, rose coloured, with twelve diminished triads, one over each key. B° sits over C because B is C's vii°, one half step under the home note, and that is why it pulls: B° wants to go home to C. It's the oddball again, the same B from [[names for triads]]. An augmented triad still has no seat here: it belongs to no single key, so it gets its own ring, [[building the outer ring of the circle|the outer one]].
 
 Now slide the block. In G major it's C, G, D on the middle ring over Am, Em, Bm on the inner. One step clockwise and the whole block moves one place. Changing key is sliding the block; [[using the circle of fifths]] has the rest of the wheel's tricks.
 
@@ -43,7 +43,7 @@ Next chapter: [[Chord progressions]].
   padding:6px 2px;
   margin:10px 0;
 ">
-<span>&larr; <a class="internal-link" data-href="triads in a key" href="triads in a key" style="color:#1963D1;">triads in a key</a></span>
+<span>&larr; <a class="internal-link" data-href="hearing triads" href="hearing triads" style="color:#1963D1;">hearing triads</a></span>
 <span>&uarr; <a class="internal-link" data-href="Triads - basic chords" href="Triads - basic chords" style="color:#1963D1;">Triads - basic chords</a></span>
 <span><a class="internal-link" data-href="Chord progressions" href="Chord progressions" style="color:#1963D1;">Chord progressions</a> &rarr;</span>
 </div>

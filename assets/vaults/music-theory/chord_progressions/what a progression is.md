@@ -33,7 +33,7 @@ chord_progressions/resources/html/progression_play_and_reorder.html
 
 Same four chords. I V vi IV starts at home and wanders off. vi IV I V starts on the minor chord, sounds a little wistful, and only lands home halfway through. You didn't change a single note. You changed the order.
 
-The numerals are the ones from [[triads in a key]]: in C, I V vi IV is C, G, Am, F.
+The numerals are the ones from [[names for triads]]: in C, I V vi IV is C, G, Am, F.
 
 Why does order matter so much? Because chords don't all do the same job. Some feel like home, some feel like leaving, some can't wait to get back.
 

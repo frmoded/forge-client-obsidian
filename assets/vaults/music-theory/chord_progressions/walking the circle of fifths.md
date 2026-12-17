@@ -15,7 +15,7 @@ caption: Try it: tap D on the wheel, then G, then C. That's the walk.
 
 A **circle progression** walks the whole way: roots falling by fifths through all seven chords of the [[building a triad#^def-key|key]]. In C that's I IV vii° iii vi ii V I, roots C F B E A D G C. ^def-circle-progression
 
-Every step falls a perfect fifth except one. F down to B is a diminished fifth, a tritone, because C major has no B♭. That's the oddball again, the same B that makes the diminished triad in [[triads in a key]]. On the wheel, F to B is a jump across, not a step.
+Every step falls a perfect fifth except one. F down to B is a diminished fifth, a tritone, because C major has no B♭. That's the oddball again, the same B that makes the diminished triad in [[names for triads]]. On the wheel, F to B is a jump across, not a step.
 
 Watch the walk instead of picturing it: every root, one arrow at a time, and the one long jump across. The widget's list has both walks, the short one and the long one.
 

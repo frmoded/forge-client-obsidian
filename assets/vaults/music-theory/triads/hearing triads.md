@@ -34,7 +34,7 @@ chord_progressions/resources/html/progression_on_the_wheel.html
 caption: Try it: pick I vi IV V, then ii V I, press Play, and say major or minor for each chord.
 ```
 
-Answers: round 2 is major, minor, major, major. Round 3 is minor, major, major. Got them? Why those chords come out major or minor in the first place is the next note, [[triads in a key]]. The progression in round 2 alone has carried a frankly embarrassing number of pop songs.
+Answers: round 2 is major, minor, major, major. Round 3 is minor, major, major. Got them? Why those chords come out major or minor in the first place is back in [[names for triads]]. The progression in round 2 alone has carried a frankly embarrassing number of pop songs.
 
 Missed one? Play it again and sing the middle note of each chord. If you can sing it, you can hear it.
 
@@ -53,5 +53,5 @@ Where next: flip the notes of a triad with [[inversion]], add a fourth note with
 ">
 <span>&larr; <a class="internal-link" data-href="building the outer ring of the circle" href="building the outer ring of the circle" style="color:#1963D1;">building the outer ring of the circle</a></span>
 <span>&uarr; <a class="internal-link" data-href="Triads - basic chords" href="Triads - basic chords" style="color:#1963D1;">Triads - basic chords</a></span>
-<span><a class="internal-link" data-href="triads in a key" href="triads in a key" style="color:#1963D1;">triads in a key</a> &rarr;</span>
+<span><a class="internal-link" data-href="triads and the circle of fifths" href="triads and the circle of fifths" style="color:#1963D1;">triads and the circle of fifths</a> &rarr;</span>
 </div>

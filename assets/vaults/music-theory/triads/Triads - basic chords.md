@@ -1,5 +1,5 @@
 ---
-description: "A first look at triads: how three stacked notes make a chord, which scale degree to start on, the four kinds, how they sound, and the seven triads of a key with their names, and where they sit on the circle of fifths."
+description: "A first look at triads: how three stacked notes make a chord, the names of the four kinds and of the seven triads of a key, how they sound, the augmented ring, and where they sit on the circle of fifths."
 ---
 The circle of fifths gave you the wheel of keys. Now put chords on it. The simplest chord is the [[building a triad#^def-triad|triad]]: three notes, stacked in thirds, pulled straight out of a scale you already know. Triads are the bricks most of the music you've heard is built from, and they're simpler than their reputation.
 
@@ -7,14 +7,13 @@ A **chord** is three or more notes sounding together. ^def-chord
 
 A [[building a triad#^def-triad|triad]] is a special chord of three notes stacked in thirds.
 
-This chapter builds them from scratch and shows you which scale degree to start on, sorts them into four kinds, makes your ears do the work, and ends with the seven that live in every major [[building a triad#^def-key|key]], names and all.
+This chapter builds them from scratch, names them (the four kinds, and the seven that live in every major [[building a triad#^def-key|key]]), makes your ears do the work, and ends by putting them on the wheel.
 
-1. [[building a triad]] — a triad is the 1st, 3rd and 5th notes of a scale; pick a scale degree to start on.
-2. [[the four kinds of triad]] — major, minor, diminished, augmented, told by two thirds.
+1. [[building a triad]] — a triad is the 1st, 3rd and 5th notes of a scale, that is all.
+2. [[names for triads]] — nothing new, just names: the four kinds, the seven triads of a key, chord symbols and Roman numerals.
 3. [[building the outer ring of the circle]] — the augmented triad gets a ring of its own on the wheel.
 4. [[hearing triads]] — what each kind sounds like, and a round of play.
-5. [[triads in a key]] — the seven triads of a major key, their names, and why I, IV and V get top billing.
-6. [[triads and the circle of fifths]] — the six main triads of a key sit in one block of the wheel.
+5. [[triads and the circle of fifths]] — the six main triads of a key sit in one block of the wheel.
 
 <div style="
   display:flex;

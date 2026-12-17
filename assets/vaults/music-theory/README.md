@@ -46,7 +46,7 @@ music-theory/
 ├── rhythm/             # concept: meter, note values, tuplets
 ├── scales/             # concept: scales, interval patterns
 ├── circle_of_fifths/    # chapter: the wheel of keys, with widgets
-├── triads/              # chapter: building triads, the four kinds, triads in a key
+├── triads/              # chapter: building triads, names for triads, hearing them, the circle
 ├── chord_progressions/  # chapter: what a progression is, jobs, endings, the wheel
 ├── tuning/              # concept: tuning systems and temperaments
 ├── music_instruments/   # the instruments behind the notes

@@ -11,17 +11,17 @@ Every term defined so far, each linked to the paragraph that defines it; Interva
 
 ## Triads - basic chords
 
-- [[the four kinds of triad#^def-augmented-triad|augmented triad]] — two major thirds stacked; the fifth stretched to eight
+- [[names for triads#^def-augmented-triad|augmented triad]] — two major thirds stacked; the fifth stretched to eight
 - [[Triads - basic chords#^def-chord|chord]] — three or more notes sounding together
-- [[triads in a key#^def-chord-symbol|chord symbol]] — the absolute name of a chord: C, Dm, B°
-- [[the four kinds of triad#^def-diminished-triad|diminished triad]] — two minor thirds stacked; the fifth squeezed to six
+- [[names for triads#^def-chord-symbol|chord symbol]] — the absolute name of a chord: C, Dm, B°
+- [[names for triads#^def-diminished-triad|diminished triad]] — two minor thirds stacked; the fifth squeezed to six
 - [[building a triad#^def-key|key]] — home base: a note and a scale, seven chords
-- [[the four kinds of triad#^def-major-third|major third]] — a third four half steps wide: C up to E
-- [[the four kinds of triad#^def-major-triad|major triad]] — a major third under a minor third: C, E, G
-- [[the four kinds of triad#^def-minor-third|minor third]] — a third three half steps wide: C up to E♭
-- [[the four kinds of triad#^def-minor-triad|minor triad]] — a minor third under a major third: C, E♭, G
-- [[triads in a key#^def-primary-chords|primary chords]] — I, IV and V: together they cover the scale
-- [[triads in a key#^def-roman-numeral|Roman numeral]] — a chord's place in the key: number plus mark
+- [[names for triads#^def-major-third|major third]] — a third four half steps wide: C up to E
+- [[names for triads#^def-major-triad|major triad]] — a major third under a minor third: C, E, G
+- [[names for triads#^def-minor-third|minor third]] — a third three half steps wide: C up to E♭
+- [[names for triads#^def-minor-triad|minor triad]] — a minor third under a major third: C, E♭, G
+- [[names for triads#^def-primary-chords|primary chords]] — I, IV and V: together they cover the scale
+- [[names for triads#^def-roman-numeral|Roman numeral]] — a chord's place in the key: number plus mark
 - [[building a triad#^def-root|root]] — the 1st note of a triad, which names it
 - [[building a triad#^def-scale-degree|scale degree]] — a note's place in the scale, counted from where you start
 - [[building a triad#^def-third|third]] — the 3rd note of a triad; it sets the mood

@@ -1,5 +1,6 @@
 // 2026-12-10-1140: a third, outermost ring of twelve diminished seats on the circle explorer. Three notes embed the explorer (`triads and the circle of fifths`, `triads in a key`, `walking the circle of fifths`), so the ring
 // is a VARIANT file, circle_of_fifths_with_diminished.html, built by make-circle-gadgets.mjs from the SAME template as the explorer: the template's `dim` blocks are kept for the variant and dropped whole for the explorer.
+// 2026-12-17-1182: `triads in a key` (the second of the three notes named above) was merged into `triads/names for triads`, which embeds no explorer, so two notes embed one now: `triads and the circle of fifths` (the diminished-ring variant, since 1141) and `walking the circle of fifths`. No assertion here named the note, so no pin moved.
 // The shared wheel block (circle-wheel-view.js) is not touched: the ring is its own block (circle-dim-view.js, circle-dim-core.js), so every gadget that carries the wheel stays byte for byte as shipped (P3, pinned below).
 // The seat at sector i is the diminished triad on the leading tone of the major key of sector i (the key's 7th degree, as the scale core spells it), so it sits right above the key whose vii° it is.
 // The page runs in happy-dom from what the generator writes into a scratch vault; its heights in real Chrome: scripts/dev/measure-circle-dim-1140.mjs.
