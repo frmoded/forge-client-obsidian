@@ -2,24 +2,24 @@
   "doc": "SHA-256 of every generated gadget of the circle family. whole = the file as committed; minusHeader = the file without the generator header line. Move it with: node scripts/dev/update-gadget-shas.mjs (one command per step; commit this file). Read it with src/test-support/gadget-shas.ts.",
   "files": {
     "chord_progressions/resources/html/progression_cadences_on_the_wheel.html": {
-      "whole": "76dad7dc0ba62b26b0cb60ff5e43ebb7edb7cb9b77567984e3e2df6d4ba2c561",
-      "minusHeader": "7a0c8def05a0fa2bc2490e2e9f1670007c76376cf8e1cbd2b4ee19dc7c1d83f8"
+      "whole": "c00b42579f1de34996daa1cd488557c18ac3b8eaa98950158a748c6e6ba0679c",
+      "minusHeader": "2add5745da8096e7a61b3c23ec21b7556fbcfdb401da2f74889ad5c90863843a"
     },
     "chord_progressions/resources/html/progression_free_on_the_wheel.html": {
-      "whole": "dbc5061c01c3629996a2703e8d4666d2080a7047718a742a40dec71c6a68e85e",
-      "minusHeader": "05d7d991302ee1a20100f75e7e4929bca91e0b5b2958eb11dbf93fc396280867"
+      "whole": "b643f33b9c77974b4283230b2500eb930c45e76437712bbe95dab5baf2eddffc",
+      "minusHeader": "80ccdfda357da042d97ca9b852dc071e834c04a335e09a61c12740859888c6eb"
     },
     "chord_progressions/resources/html/progression_jobs_on_the_wheel.html": {
-      "whole": "ac9669ce4d2b9048823ccb90587d38a6a6720a2afc2a78bc968dd0452824f16e",
-      "minusHeader": "614915c4f7d196bc90ff35612337cb08cf00fa51290608aaab3fa0eba028920b"
+      "whole": "a92472710fec2f979b153093730a46071cdc517487d17a8ff17709ece8d24418",
+      "minusHeader": "1a334cee23dc582bc42117c488064eb8a3e48da199aff6f83abd4925a71917d1"
     },
     "chord_progressions/resources/html/progression_on_the_wheel.html": {
-      "whole": "92b267d55a3d26ca1ecb39e014cd1ed7281344913bdf25b76677e4f67ef75855",
-      "minusHeader": "48c4f1a306693b0a375179afcef98dd90c5bc4a45fe71e883fa2383d1e35f978"
+      "whole": "4b3074239605be70eb7fe6f26798d5ae89f4207abfe72b98748ca4aed1ac0d3d",
+      "minusHeader": "ca21881e9f5108f06406ad818d6aba618641b1a88f06df31b6bddbb25e639cbe"
     },
     "chord_progressions/resources/html/progression_play_and_reorder.html": {
-      "whole": "9442018f5ace28559c1bfa9958ae74733adf0a910168489ff360b84ceeea6af3",
-      "minusHeader": "2fbfb211c459339d32ecdda2b089f7080edf58e56dbd061209e4b54a3601a120"
+      "whole": "f71bb5ef0502a3d19a7694ad1d48b4f925b39a7a7f1cf27e5b2ed157d77675ce",
+      "minusHeader": "d7b022844efb6d9b43df8b470bd645c825002dd11de6178144cda1c13678f1d9"
     },
     "circle_of_fifths/resources/html/circle_exercise_augmented_ring.html": {
       "whole": "77e6015fb9f7d8d182e399516df52d5a10f6b13e281ffa516f440fdee0e57abb",

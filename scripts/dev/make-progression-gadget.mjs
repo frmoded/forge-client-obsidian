@@ -16,16 +16,16 @@ export const PROGRESSION_FILE = DIR + 'progression_on_the_wheel.html';
 const preset = (text, label = text, id = text.replace(/ /g, '-')) => ({ id, text, label });
 /** The progression gadgets (five since 1139): the page's title and the config line (which optional pieces it has). Everything else, the engine, is the same text in all of them (a test pins it). */
 export const PROGRESSION_GADGETS = {
-  [PROGRESSION_FILE]: { title: 'A progression on the wheel', cfg: { start: 'ii-V-I', typed: true, arrows: 'fifths', moves: true, verdict: 'fifths', jobs: false, lastHeavy: false, chordsLine: 'full',
+  [PROGRESSION_FILE]: { title: 'A progression on the wheel', counts: true, cfg: { start: 'ii-V-I', typed: true, arrows: 'fifths', moves: true, verdict: 'fifths', jobs: false, lastHeavy: false, chordsLine: 'full',
     presets: [preset('ii V I'), preset('I IV V I'), preset('I vi IV V'), preset('I V vi IV'), preset('I IV vii° iii vi ii V I', 'the circle progression', 'circle')] } },
-  [DIR + 'progression_jobs_on_the_wheel.html']: { title: 'The jobs of the chords on the wheel', cfg: { start: 'I-IV-V-I', typed: false, arrows: 'fifths', moves: true, verdict: 'fifths', jobs: true, lastHeavy: false, chordsLine: 'full',
+  [DIR + 'progression_jobs_on_the_wheel.html']: { title: 'The jobs of the chords on the wheel', counts: true, cfg: { start: 'I-IV-V-I', typed: false, arrows: 'fifths', moves: true, verdict: 'fifths', jobs: true, lastHeavy: false, chordsLine: 'full',
     presets: [preset('I IV V I'), preset('I ii V I'), preset('I vi IV V')] } },
-  [DIR + 'progression_play_and_reorder.html']: { title: 'Play and reorder a progression', cfg: { start: 'I-V-vi-IV', typed: false, arrows: 'plain', moves: false, verdict: 'none', jobs: false, lastHeavy: false, chordsLine: 'names',
+  [DIR + 'progression_play_and_reorder.html']: { title: 'Play and reorder a progression', counts: true, cfg: { start: 'I-V-vi-IV', typed: false, arrows: 'plain', moves: false, verdict: 'none', jobs: false, lastHeavy: false, chordsLine: 'names',
     presets: [preset('I V vi IV'), preset('vi IV I V'), preset('I vi IV V')], random: true } },
-  [DIR + 'progression_cadences_on_the_wheel.html']: { title: 'Four ways to end a progression', cfg: { start: 'I-IV-V-I', typed: false, arrows: 'plain', moves: false, verdict: 'cadence', jobs: false, lastHeavy: true, chordsLine: 'full',
+  [DIR + 'progression_cadences_on_the_wheel.html']: { title: 'Four ways to end a progression', counts: true, cfg: { start: 'I-IV-V-I', typed: false, arrows: 'plain', moves: false, verdict: 'cadence', jobs: false, lastHeavy: true, chordsLine: 'full',
     presets: [preset('I IV V I', 'authentic: I IV V I'), preset('I V IV I', 'plagal: I V IV I'), preset('I IV V', 'half: I IV V'), preset('I IV V vi', 'deceptive: I IV V vi')] } },
   // 2026-12-10-1139: the FREE variant: no key; the 24 seats of the wheel are the chords, named by symbol (the template's `free` blocks in place of its `key` blocks). Diminished and augmented chords are not offered (they have no seat).
-  [DIR + 'progression_free_on_the_wheel.html']: { title: 'Any chords on the wheel', cfg: { scope: 'free', start: 'C-Am-F-G', typed: true, arrows: 'plain', moves: false, verdict: 'none', jobs: false, lastHeavy: false, chordsLine: 'names',
+  [DIR + 'progression_free_on_the_wheel.html']: { title: 'Any chords on the wheel', counts: true, cfg: { scope: 'free', start: 'C-Am-F-G', typed: true, arrows: 'plain', moves: false, verdict: 'none', jobs: false, lastHeavy: false, chordsLine: 'names',
     presets: [preset('C Am F G'), preset('C E♭ B♭ F'), preset('Am G F E')], random: true } },
 };
 const SCRIPT = 'scripts/dev/make-progression-gadget.mjs', TEMPLATE = 'scripts/dev/templates/progressions/progression-on-the-wheel.template.html';
@@ -44,11 +44,14 @@ const rd = (dir, f) => fs.readFileSync(path.join(dir, f), 'utf8').replace(/\n$/,
 /** The gadget's text: the template filled from the circle templates and the Scales player, the dark theme last, the caption of captions.json inside the figure. Pure apart from reading its inputs. */
 export function buildProgressionGadget(vaultRoot, file = PROGRESSION_FILE, cfgOverride = {}) {   // cfgOverride: a test builds a gadget as if its config said something else (e.g. { random: false })
   const base = PROGRESSION_GADGETS[file]; if (!base) throw new Error(`${file} is not a progression gadget`);
-  const spec = { ...base, cfg: { ...base.cfg, ...cfgOverride } };
+  // 2026-12-16-1175: `counts` (the sharps / flats counts on the middle ring) is the page's own flag, not a line of its CFG: with it off the file is byte for byte what it was before the counts
+  const { counts = base.counts === true, ...cfgRest } = cfgOverride;
+  const spec = { ...base, cfg: { ...base.cfg, ...cfgRest } };
   const player = fs.readFileSync(path.join(vaultRoot, 'scales/resources/html/scale_player.html'), 'utf8');
   const { block, prelude } = playerBlocks(player);
   let template = rd(T, 'progression-on-the-wheel.template.html');
-  for (const [name, keep] of [['typed', spec.cfg.typed], ['jobs', spec.cfg.jobs], ['verdict', spec.cfg.verdict !== 'none'], ['moves', spec.cfg.moves], ['random', spec.cfg.random === true], ['key', spec.cfg.scope !== 'free'], ['free', spec.cfg.scope === 'free']]) template = optional(template, name, keep);
+  for (const [name, keep] of [['typed', spec.cfg.typed], ['jobs', spec.cfg.jobs], ['verdict', spec.cfg.verdict !== 'none'], ['moves', spec.cfg.moves], ['random', spec.cfg.random === true], ['key', spec.cfg.scope !== 'free'], ['free', spec.cfg.scope === 'free'], ['counts', counts], ['countwords', counts && spec.cfg.scope !== 'free']]) template = optional(template, name, keep);
+  template = template.replace(/@@COUNTS@@/g, String(counts));
   const filled = template
     .replace('@@HEAD@@', () => rd(CIRCLE, 'head.html').replace('@@TITLE@@', spec.title))
     .replace('@@VARIANT_CSS@@\n', () => (VARIANT_CSS[file] ? VARIANT_CSS[file] + '\n' : ''))

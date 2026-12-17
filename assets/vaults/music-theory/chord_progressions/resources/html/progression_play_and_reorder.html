@@ -574,7 +574,14 @@
   var MARK_R = 7, HIT_R = 11, MARK_RADIUS = { major: 136, minor: 65.5 }, now = -1, timers = [], ctx = null, shown = [], drag = null;
   var sector = 0, numerals = [], bad = "";                               // bad: the plain sentence when a written list cannot be read
   var wheel = $("wheel"), own = $("own"), key = $("key"), prog = $("prog"), more = $("more"), less = $("less"), k;
-  var segs = buildWheel(wheel, { counts: false, onPick: function (ring, k) { sector = k; key.value = String(k); stopSound(); draw(); } });
+  var segs = buildWheel(wheel, { counts: true, onPick: function (ring, k) { sector = k; key.value = String(k); stopSound(); draw(); } });
+  // 2026-12-16-1175: the sharps / flats counts. The wheel's own placement moves each key name outward, under this page's chord marks, so the name goes back to the middle of its seat and the count is drawn at the seat's inner edge.
+  segs.major.forEach(function (g, k) {
+    var n = wheelXY((WHEEL.r0 + WHEEL.r1) / 2, k * 30), c = wheelXY(WHEEL.r1 + 7, k * 30), t = g.querySelector("text.name"), ct = g.querySelector("text.count");
+    t.setAttribute("x", n.x.toFixed(1)); t.setAttribute("y", (n.y + 5).toFixed(1));
+    [].forEach.call(t.querySelectorAll("tspan"), function (s) { s.setAttribute("x", n.x.toFixed(1)); });
+    ct.setAttribute("x", c.x.toFixed(1)); ct.setAttribute("y", (c.y + 4).toFixed(1));
+  });
   var segWords = { major: [], minor: [] };
   Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, k) { segWords[r][k] = r === "major" ? ciKeyWords(k, false) + (k === 6 ? " or " + ciKeyWords(6, true) : "") : ciMinorKeyWords(k, false) + (k === 6 ? " or " + ciMinorKeyWords(6, true) : ""); }); });
   var overlay = el("g", { id: "overlay", "aria-hidden": "true", "pointer-events": "none" }, wheel), arrowLayer = el("g", { id: "arrows" }, overlay), markLayer = el("g", { id: "marks" }, wheel);
@@ -605,6 +612,11 @@
       g.setAttribute("class", cls); g.setAttribute("aria-label", segWords[r][j] + (job ? ", " + job : ""));
     }); });
   }
+  var paintSegsBare = paintSegs;                                                                                  // 2026-12-16-1175: a middle-ring seat's label ends with the count it prints
+  paintSegs = function (dropSeg) {
+    paintSegsBare(dropSeg);
+    segs.major.forEach(function (g, k) { g.setAttribute("aria-label", g.getAttribute("aria-label") + ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false))); });
+  };
   /** 2026-12-11-1145 C.2 (CCQA on c5eb26e: with marks 2 and 4 on one seat the 1 to 2 arrowhead was under mark 4): where move `idx` ends. The head sits on the circle of its target mark (the point facing the mark it comes from, as always); when another mark of the wheel would cover the head, the point turns round the target's circle by 15 degrees at a time, to the nearest side that is clear (up to a quarter turn each way), and the line runs from the source mark's edge to it. `ux`, `uy`: the direction the arrow travels. */
   function arrowTip(pos, idx, hs) {
     var a = pos[idx], b = pos[idx + 1], dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy), R = MARK_R + 1.5, steps = [0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90], first = null;
