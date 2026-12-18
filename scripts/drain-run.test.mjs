@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
-import { capMinutesFor, giveUpText, loadCaps, retryLine, retryableReason } from './dev/drain-run-core.mjs';
+import { capMinutesFor, giveUpText, loadCaps, reasonLine, retryLine, retryableReason } from './dev/drain-run-core.mjs';
 import { refusalSentence } from './dev/power-core.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -43,6 +43,12 @@ test('the one log line per retry and the one give-up paragraph name what was tri
   assert.match(l, /retry 2/); assert.match(l, /refused by the memory guard/); assert.match(l, /memory pressure high, wait/); assert.match(l, /7 of 45 minutes/); assert.doesNotMatch(l, /\n/);
   const g = giveUpText({ tries: 3, budgetMin: 45, reasons: ['refused by the memory guard: compressor 6.4 GB', 'stopped by the memory guard: tree 6.2 GB'] });
   assert.match(g, /gave up after 45 minutes/); assert.match(g, /3 tries/); assert.match(g, /compressor 6\.4 GB/); assert.match(g, /ask the driver/i);
+});
+
+test('reasonLine picks the line that says WHY (the heavy guard ends with advice, "nothing was started"), else the last line', () => {
+  const guard = 'heavy-guard: memory pressure high, wait (x): compressed memory 7416 MB is over 6144 MB\nheavy-guard: also running: Google Chrome (22 processes, 3324 MB)\nheavy-guard: nothing was started. Close what you can and run it again';
+  assert.match(reasonLine(guard), /memory pressure high/); assert.match(reasonLine('a\nthe Mac is on battery below 20 % (17 %)\ntail'), /battery below 20/);
+  assert.equal(reasonLine('one\ntwo\n'), 'two'); assert.equal(reasonLine(''), ''); assert.equal(reasonLine(undefined), '');
 });
 
 test('THE CAP: a run over its cap is killed with its whole process group (the grandchild too), says "killed at N minutes", exits 77, and is not retried', async () => {

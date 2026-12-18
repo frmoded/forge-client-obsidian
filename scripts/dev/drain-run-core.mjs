@@ -23,6 +23,12 @@ export function retryableReason(code, text = '') {
   return null;
 }
 
+/** The line of a run's last output that says WHY it was refused or stopped (the guard prints three lines; the last one is advice), else the last line. */
+export function reasonLine(tail) {
+  const lines = String(tail ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
+  return [...lines].reverse().find((l) => /memory pressure high|stopped by the memory guard|the Mac is on battery below|matrix start/.test(l)) ?? lines[lines.length - 1] ?? '';
+}
+
 const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
 
 export function retryLine({ n, why, last, waitedS, usedMin, budgetMin }) {

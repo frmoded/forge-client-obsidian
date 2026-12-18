@@ -10,7 +10,7 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { capMinutesFor, giveUpText, loadCaps, retryLine, retryableReason } from './drain-run-core.mjs';
+import { capMinutesFor, giveUpText, loadCaps, reasonLine, retryLine, retryableReason } from './drain-run-core.mjs';
 import { clearStale } from './heavy-lock.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -70,9 +70,9 @@ for (;;) {
   const r = await runOnce();
   const why = r.killed ? null : retryableReason(r.code, r.tail);
   if (!why || retryMin <= 0) process.exit(r.code);
-  reasons.push(`${why}: ${r.tail.trim().split('\n').slice(-1)[0] ?? ''}`);
+  reasons.push(`${why}: ${reasonLine(r.tail)}`);
   const usedMs = Date.now() - start;
   if (usedMs + gapMs >= retryMin * 60000) { console.error(giveUpText({ tries, budgetMin: fmt(retryMin), reasons })); process.exit(r.code); }
-  console.error(retryLine({ n: tries, why, last: r.tail.trim().split('\n').slice(-1)[0], waitedS: Number((gapMs / 1000).toFixed(2)), usedMin: fmt(usedMs / 60000), budgetMin: fmt(retryMin) }));
+  console.error(retryLine({ n: tries, why, last: reasonLine(r.tail), waitedS: Number((gapMs / 1000).toFixed(2)), usedMin: fmt(usedMs / 60000), budgetMin: fmt(retryMin) }));
   await sleep(gapMs);
 }
