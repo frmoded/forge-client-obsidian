@@ -13,7 +13,8 @@ import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { stripSvgCaption } from './caption-core.mjs';
 import { countVerdicts } from './verdict-count.mjs';
-countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every exit, a crash included
+import { probeVerdicts, trackProbe } from './probe-errors-core.mjs';   // 2026-12-18-1195: a probe that answers 'ERR ...' (a tap on a missing element) is a FALSE verdict naming the element and the step
+countVerdicts(() => { try { reportLeftoverProbeErrors(); } catch { /* nothing mounted yet */ } return verdict; }); // 1142 A.2: the verdict count is printed on every exit, a crash included; 1195: the missing elements found so far are counted in it too
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
 const VAULT = arg('--vault', path.join(os.homedir(), 'projects/music-theory')).replace(/^~/, os.homedir());
@@ -28,6 +29,11 @@ const INSTRUMENT = `<script>(function () {
   window.addEventListener('message', function (e) { if (e.data && e.data.q) { var r; try { r = (0, eval)(e.data.q); } catch (x) { r = 'ERR ' + x; } parent.postMessage({ a: e.data.id, r: r }, '*'); } });
 })();</script>
 `;
+// 2026-12-18-1195: every mount keeps the ERR answers of its probe; the first loop and the level walk report theirs per (file, width), reportLeftoverProbeErrors() reports every other mount's at the end
+const MOUNTS = []; let STEP = '';
+process.on('exit', () => { try { reportLeftoverProbeErrors(); const names = Object.keys(verdict).filter((k) => /_missing /.test(k) && verdict[k] !== true); if (names.length) fs.writeSync(1, `missing elements (${names.length}), each a false verdict:\n  ${names.slice(0, 30).join('\n  ')}${names.length > 30 ? `\n  ... and ${names.length - 30} more` : ''}\n`); } catch { /* nothing to say */ } });   // also on a crash: the names, not only the count
+function reportProbeErrors(tag, g) { if (g.reported) return; g.reported = true; Object.assign(verdict, probeVerdicts(tag, g.probeErrors)); }
+function reportLeftoverProbeErrors() { for (const g of MOUNTS) reportProbeErrors(g.tag, g); }
 async function mount(file, width) {
   const served = fs.readFileSync(path.join(VAULT, file), 'utf8').replace('<script>', INSTRUMENT + '<script>');
   const host = `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff">
@@ -40,13 +46,13 @@ async function mount(file, width) {
 </script>`;
   const page = await openPage({ dir: VAULT, width: width + 20, height: 960, pageHtml: host });
   await sleep(700);
-  const probe = (js) => page.ev(`window.probe(${JSON.stringify(js)})`);
+  const probeErrors = [], probe = trackProbe((js) => page.ev(`window.probe(${JSON.stringify(js)})`), probeErrors, () => STEP);
   const centre = async (sel) => { const r = await probe(`(function () { var e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; var b = e.getBoundingClientRect(); return b.width > 0 ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null; })()`); if (!r || typeof r !== 'object') throw new Error(`no visible ${sel}`); return r; };
   const press = async (sel) => { const c = await centre(sel); await page.click(c.x, c.y); await sleep(120); };
   // 2026-11-30-1067z: the ring pages have no Start over; the note opened again is the frame loaded again
   const reload = async () => { await page.ev(`(function () { var f = document.getElementById('f'); window.__loaded = false; f.onload = function () { window.__loaded = true; }; f.src = f.src; return 1; })()`); for (let i = 0; i < 200 && !(await page.ev('window.__loaded === true')); i++) await sleep(25); await sleep(250); };
-  return {
-    page, probe, press, reload,
+  const mounted = {
+    page, probe, press, reload, probeErrors, tag: `${file.replace(/^.*\//, '').replace(/\.html$/, '')}@${width}`, reported: false,
     height: () => probe('Math.ceil(document.body.getBoundingClientRect().height)'),
     hOverflow: () => probe('document.documentElement.scrollWidth - document.documentElement.clientWidth'),
     setHeight: (h) => page.ev(`document.getElementById('f').style.height = '${h}px'`),
@@ -55,19 +61,22 @@ async function mount(file, width) {
     shot: async (name, h) => { for (const scheme of ['light', 'dark', 'light']) {          // 2026-11-30-1078: back to light afterwards: the pages follow the theme now, and the checks that follow read light colours
  await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }); await sleep(120); await page.shot(path.join(OUT, `${name}-${scheme}.png`), { x: 0, y: 0, width, height: h }); } },
   };
+  MOUNTS.push(mounted); STEP = mounted.tag;
+  return mounted;
 }
 const DIR = 'circle_of_fifths/resources/html/';
 const NAMES = ['C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'D♭', 'A♭', 'E♭', 'B♭', 'F'];
 const SIGNED = (i, alt) => i === 6 ? (alt ? -6 : 6) : i < 6 ? i : i - 12;
 const SECTOR_OF = (name) => NAMES.indexOf(name) >= 0 ? NAMES.indexOf(name) : name === 'G♭' ? 6 : -1;
 const verdict = {}, numbers = { heights: {} };
+const EMBED_1194 = { circle_exercise_neighbours: 509, circle_exercise_hear_distance: 654, circle_exercise_key_to_signature: 284, circle_exercise_signature_to_key: 597 };   // the notes' embed numbers (content + the plugin's 4 px, 1194): the frame of every state must fit
 const keyRandom = (i, alt) => i === 6 ? [(6.5) / 12, alt ? 0.25 : 0.75] : [(i + 0.5) / 12];
 for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle_exercise_signature_to_key', 'circle_exercise_neighbours', 'circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_exercise_signature_counts', 'circle_exercise_hear_distance'].filter((x) => !only || only.split(',').some((o) => x.includes(o)))) {
   numbers.heights[f] = {};
   for (const width of f === 'circle_exercise_outer_ring' ? [800, 700, 360] : [800, 360]) {         // 2026-11-27-1051: the outer-ring file (the middle ring since 2026-12-14-1149) also in a 700 px column
     const g = await mount(DIR + f + '.html', width); const hs = new Set(); const tag = `${f}${width}`;
     const click = (sel) => g.probe(`(function(){ var e = document.querySelector(${JSON.stringify(sel)}); e.dispatchEvent(new MouseEvent('click', { bubbles: true })); return 1; })()`);
-    let nSamples = 0; const byLabel = {}; const bare = new Set(); const sample = async (label) => { const h = await g.height(); hs.add(h); nSamples++; byLabel[label] = h; if (RING) bare.add(h - await g.probe(`(function () { var e = document.getElementById('feedback'); return e && e.textContent ? Math.round(e.getBoundingClientRect().height + 6) : 0; })()`)); if ((await g.hOverflow()) > 0) verdict[`${tag}_${label}_horizontalScroll`] = false; return h; };
+    let nSamples = 0; const byLabel = {}; const bare = new Set(); const sample = async (label) => { STEP = `${tag} ${label}`; const h = await g.height(); hs.add(h); nSamples++; byLabel[label] = h; if (RING) bare.add(h - await g.probe(`(function () { var e = document.getElementById('feedback'); return e && e.textContent ? Math.round(e.getBoundingClientRect().height + 6) : 0; })()`)); if ((await g.hOverflow()) > 0) verdict[`${tag}_${label}_horizontalScroll`] = false; return h; };
     const text = (sel) => g.probe(`(function(){ var e = document.querySelector(${JSON.stringify(sel)}); return e ? e.textContent : null; })()`);
     const count = (sel) => g.probe(`document.querySelectorAll(${JSON.stringify(sel)}).length`);
     const seed = (i, alt) => g.probe(`(window.__rnd = ${JSON.stringify(keyRandom(i, alt))}, 1)`);
@@ -125,7 +134,7 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       const tiles = f !== 'circle_exercise_signature_counts', ring = f === 'circle_exercise_inner_ring' ? 'minor' : 'major';
       await sample('fresh');
       if (tiles) { for (let guard = 0; guard < 12; guard++) { const w = await wrongTile(await lit(ring)); if (!w) break; await click(`#${w}`); await sample(`wrong${guard}`); } }
-      else { const first = await lit('major'); for (const n of [1, 2, 3, 4, 5, 6, -1, -2, -3, -4, -5, -6, 0].filter((n) => n !== SIGNED(first, false))) { await click(`#${countId(n)}`); await sample(`wrong${n}`); } await g.probe(`(function(){ var t = document.getElementById('typed'); t.value = 'x'; document.getElementById('typedgo').dispatchEvent(new MouseEvent('click', { bubbles: true })); return 1; })()`); await sample('unreadable'); }
+      else { const first = await lit('major'); for (const n of [1, 2, 3, 4, 5, 6, -1, -2, -3, -4, -5, -6, 0].filter((n) => n !== SIGNED(first, false))) { await click(`#${countId(n)}`); await sample(`wrong${n}`); } /* 2026-12-18-1195: the typed-key step (#typed, #typedgo) is gone: the page has had nothing to type since 1068z (verdict _nothingToType) and the step had been failing unseen */ }
       await g.reload(); await sample('reloaded');
       for (let guard = 0; guard < 40 && !(await finished()); guard++) {
         const c = await lit(ring);
@@ -280,7 +289,7 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       verdict[`${tag}_nothingToType`] = (await count('input, textarea, #typedrow, #typedgo')) === 0;
       verdict[`${tag}_staffIsAlwaysShown`] = (await g.probe(`getComputedStyle(document.getElementById('staff')).display`)) !== 'none' && (await count('#nostaff')) === 0;
     } else {
-      await g.press('#level-easy'); await seed(0, false); await g.press('#again');
+      await g.press('#level-easy'); await seed(5, false); await g.press('#again'); await seed(0, false); await g.press('#again');   // 1195: the page never draws the same key twice in a row: a decoy on another key first
       for (const k of [11, 1, 6]) await g.press(`.seg.major[data-sector="${k}"]`);
       verdict[`${tag}_realFlowFindsNeighboursAndOpposite`] = /^Exercise done\. The neighbours of C major are F major/.test(await text('#prompt')) && /1\/1/.test(await text('#board'));
     }
@@ -298,8 +307,64 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
     verdict[`${tag}_pointerRestingChangesNothing`] = moved >= 3 && before.dom === after.dom && before.px === after.px;
     await sleep(150); verdict[`${tag}_realNoErrors`] = (await g.errs()).length === 0;
     await g.shot(`${f}-${width}`, [...hs][0] ?? 600);
+    if (f === 'circle_exercise_hear_distance') verdict[`${tag}_frameFitsTheNoteEmbed`] = Math.max(...hs) + 4 <= EMBED_1194[f];     // 2026-12-18-1195: hear the distance has one level and the loop above walks all of its states
+    reportProbeErrors(tag, g);
     g.page.close();
   }
+}
+// ---- 2026-12-18-1195 (from 1194): EVERY LEVEL of the three exercises that have levels. The loop above walks only some of them (neighbours and signature to key at hard, key to signature at easy and hard); the pages offer easy 5, medium 3 and hard 1 wrong taps, and every
+// ENDING (built, gave up, mixed). Per level and per key (12, both spellings of sector 6), after every tap one height and one horizontal-overflow reading. THE PAGE NEVER DRAWS THE SAME KEY TWICE IN A ROW (a repeated seed gives another key), so every exercise starts after a DECOY on another key.
+// Every tap waits for its element (a missing one is a false verdict through the probe tracker, naming it and the step), and the endings are counted: a walk that taps nothing cannot be true.
+const ATTEMPTS = { easy: 5, medium: 3, hard: 1 }, SHARPS = [3, 0, 4, 1, 5, 2, 6], FLATS = [6, 2, 5, 1, 4, 0, 3];       // letters C=0 .. B=6, in the order of the sharps (F C G D A E B) and of the flats (B E A D G C F)
+const LEVEL_FILES = ['circle_exercise_neighbours', 'circle_exercise_signature_to_key', 'circle_exercise_key_to_signature'].filter((x) => !only || only.split(',').some((o) => x.includes(o)));
+numbers.levelWalk = {};
+for (const f of LEVEL_FILES) for (const width of [700, 360]) {
+  const g = await mount(DIR + f + '.html', width); const tag = `${f}${width}_levels`;
+  const click = (sel) => g.probe(`(function(){ var e = document.querySelector(${JSON.stringify(sel)}); e.dispatchEvent(new MouseEvent('click', { bubbles: true })); return 1; })()`);
+  const text = (sel) => g.probe(`(function(){ var e = document.querySelector(${JSON.stringify(sel)}); return e ? e.textContent : null; })()`);
+  const seed = (i, alt) => g.probe(`(window.__rnd = ${JSON.stringify(keyRandom(i, alt))}, 1)`);
+  const present = async (sel) => { for (let i = 0; i < 40; i++) { if ((await g.probe(`!!document.querySelector(${JSON.stringify(sel)})`)) === true) return true; await sleep(25); } return false; };
+  const hs = new Set(), endings = {}; let level = '', hmax = 0, n = 0;
+  const sample = async (label) => { STEP = `${tag} ${level} ${label}`; hs.add(await g.height()); n++; hmax = Math.max(hmax, await g.hOverflow()); };
+  const tap = async (sel, label) => { STEP = `${tag} ${level} ${label}`; await present(sel); await click(sel); await sleep(30); await sample(label); };      // a missing element: the probe answers ERR, the tracker records it, the verdict is false
+  const ending = async () => { const pr = (await text('#prompt')) ?? ''; const e = /^Exercise done/.test(pr) ? 'built' : /^Exercise over/.test(pr) ? 'gaveup' : 'open'; endings[`${level}:${e}`] = (endings[`${level}:${e}`] ?? 0) + 1; };
+  const fresh = async (lv, k, alt, label) => { level = lv; await click(`#level-${lv}`); await seed((k + 5) % 12, false); await click('#again'); await sleep(30); await seed(k, alt); await click('#again'); await sleep(30); await sample(`${label}_fresh`); };
+  await sample('load');
+  for (const lv of ['easy', 'medium', 'hard']) for (let k = 0; k < 12; k++) for (const alt of k === 6 ? [false, true] : [false]) {
+    const A = ATTEMPTS[lv], L = `k${k}${alt ? 'alt' : ''}`;
+    if (f === 'circle_exercise_neighbours') {
+      const T = [(k + 1) % 12, (k + 11) % 12, (k + 6) % 12], N = [...Array(12).keys()].filter((q) => q !== k && !T.includes(q)), major = (q) => `.seg.major[data-sector="${q}"]`;
+      await fresh(lv, k, alt, `${L}_a`); for (const q of T) await tap(major(q), `${L}_a_right${q}`); await ending();
+      await fresh(lv, k, alt, `${L}_b`); for (let j = 0; j < A; j++) await tap(major(N[j]), `${L}_b_wrong${j}`); await ending();
+      await fresh(lv, k, alt, `${L}_c`); await tap(major(T[0]), `${L}_c_right`); for (let j = 0; j < A; j++) await tap(major(N[j + 2]), `${L}_c_wrong${j}`); await ending();
+      await fresh(lv, k, alt, `${L}_d`); for (let j = 0; j < A - 1; j++) await tap(major(N[j + 4]), `${L}_d_wrong${j}`); for (const q of T) await tap(major(q), `${L}_d_right${q}`); await ending();
+    } else if (f === 'circle_exercise_key_to_signature') {
+      const sg = SIGNED(k, alt), counts = await g.probe(`Array.prototype.map.call(document.querySelectorAll('#counts button'), function (b) { return b.id; })`);
+      const idOf = (q) => q === 0 ? 'count-0' : q > 0 ? `count-s${q}` : `count-f${-q}`, right = idOf(sg), wrongIds = (Array.isArray(counts) ? counts : []).filter((x) => x !== right);
+      const targets = sg > 0 ? SHARPS.slice(0, sg) : sg < 0 ? FLATS.slice(0, -sg) : [], others = [0, 1, 2, 3, 4, 5, 6].filter((x) => !targets.includes(x)), pick = (x) => `.pick[data-letter="${x}"]`;
+      await fresh(lv, k, alt, `${L}_a`); for (let j = 0; j < A; j++) await tap(`#${wrongIds[j]}`, `${L}_a_wrongcount${j}`); await ending();
+      await fresh(lv, k, alt, `${L}_b`); await tap(`#${right}`, `${L}_b_count`); for (let j = 0; j < Math.min(A, others.length) && sg !== 0; j++) await tap(pick(others[j]), `${L}_b_wrongnote${j}`); await ending();
+      await fresh(lv, k, alt, `${L}_c`); await tap(`#${right}`, `${L}_c_count`); for (const x of targets) await tap(pick(x), `${L}_c_right${x}`); await ending();
+      await fresh(lv, k, alt, `${L}_d`); for (let j = 0; j < A - 1; j++) await tap(`#${wrongIds[j]}`, `${L}_d_wrongcount${j}`); await tap(`#${right}`, `${L}_d_count`); for (const x of targets) await tap(pick(x), `${L}_d_right${x}`); await ending();
+      await fresh(lv, k, alt, `${L}_e`); await tap(`#${right}`, `${L}_e_count`); for (let j = 0; j < Math.min(A - 1, others.length) && sg !== 0; j++) await tap(pick(others[j]), `${L}_e_wrongnote${j}`); for (const x of targets) await tap(pick(x), `${L}_e_right${x}`); await ending();
+    } else {
+      const mj = (q) => `.seg.major[data-sector="${q}"]`, mn = (q) => `.seg.minor[data-sector="${q}"]`, W = [], MN = [];
+      for (let q = 0; q < 12; q++) if (q !== k) { W.push(mj(q)); W.push(mn(q)); MN.push(mn(q)); }     // after the major is found a second tap on the major ring is IGNORED by the page: the wrong taps of path c go on the minor ring
+      await fresh(lv, k, alt, `${L}_a`); await tap(mj(k), `${L}_a_major`); await tap(mn(k), `${L}_a_minor`); await ending();
+      await fresh(lv, k, alt, `${L}_b`); for (let j = 0; j < A; j++) await tap(W[j], `${L}_b_wrong${j}`); await ending();
+      await fresh(lv, k, alt, `${L}_c`); await tap(mj(k), `${L}_c_major`); for (let j = 0; j < A; j++) await tap(MN[j], `${L}_c_wrong${j}`); await ending();
+      await fresh(lv, k, alt, `${L}_d`); for (let j = 0; j < A - 1; j++) await tap(W[j + 3], `${L}_d_wrong${j}`); await tap(mn(k), `${L}_d_minor`); await tap(mj(k), `${L}_d_major`); await ending();
+    }
+  }
+  const tallest = Math.max(...hs);
+  numbers.levelWalk[tag] = { heights: [...hs].sort((a, b) => a - b), statesSampled: n, endings, horizontalOverflowMax: hmax };
+  verdict[`${tag}_oneHeightInEveryStateAndLevel`] = hs.size === 1;
+  verdict[`${tag}_noHorizontalScrollInAnyState`] = hmax <= 0;
+  verdict[`${tag}_noPageErrors`] = (await g.errs()).length === 0;
+  verdict[`${tag}_everyLevelBuiltAtLeast24AndGaveUpAtLeast13Times`] = ['easy', 'medium', 'hard'].every((lv) => (endings[`${lv}:built`] ?? 0) >= 24 && (endings[`${lv}:gaveup`] ?? 0) >= 13);
+  verdict[`${tag}_frameFitsTheNoteEmbed`] = tallest + 4 <= EMBED_1194[f];
+  reportProbeErrors(tag, g);
+  g.page.close();
 }
 // ---- 2026-11-30-1066: the ring exercises in NARROW embeds (CCQA saw about 200 and 230 px inside a 360 and 400 px window) and at 360, 400, 700 and 800: every button label whole inside its button, no side scroll, never taller than the note's embed -------------------------------
 const EMBED = { circle_exercise_outer_ring: 642, circle_exercise_inner_ring: 625, circle_exercise_signature_counts: 676 };
@@ -542,6 +607,7 @@ if (!only || only.split(',').some((o) => '1078'.includes(o) && o === '1078')) {
     q.close();
   }
 }
+reportLeftoverProbeErrors();
 console.log(JSON.stringify(numbers));
 console.log(JSON.stringify(verdict, null, 1));
 const ok = Object.values(verdict).every((v) => v === true);
