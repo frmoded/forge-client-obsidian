@@ -1,0 +1,18 @@
+{
+  "why": "2026-12-18-1193 (driver, 2026-12-17, '[12] accept recommendation'). Normal wall minutes of the long runs of a drain, from the 1191 profile (projects/cc-speed-profile-2026-12-17.md, section 3); scripts/dev/drain-run.mjs kills a run at factor x normal (rounded UP to a whole minute, never under floorMinutes). A key matches when it is a substring of the basename of a word of the command (a word with a space or starting with a dash is skipped). First match wins. An unknown command gets factor x defaultNormalMinutes = 24.",
+  "factor": 2,
+  "defaultNormalMinutes": 12,
+  "floorMinutes": 2,
+  "normalMinutes": {
+    "measure-circle-gadgets": 10,
+    "measure-figures": 11.5,
+    "transcript": 10.5,
+    "measure-circle-explorer": 2,
+    "sweep": 0.67,
+    "walk": 1.83,
+    "test:chunked": 6,
+    "test-chunked": 6,
+    "run-tests": 6,
+    "drain-matrix": 6
+  }
+}

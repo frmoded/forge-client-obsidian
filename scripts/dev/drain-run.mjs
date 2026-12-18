@@ -1,0 +1,78 @@
+// 2026-12-18-1193 (driver, 2026-12-17, "[12] accept recommendation": speed) - `node scripts/dev/drain-run.mjs [--cap-min N] [--retry-min N] -- <command...>`: the ONE wrapper a drain's long run goes through (a measure, the frozen transcript, a sweep, a suite run, the matrix),
+// usually in front of scripts/heavy-guard.sh:  node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-circle-gadgets.mjs
+//   CAP     a run still going after its cap is killed with its WHOLE process group (SIGTERM, then SIGKILL after FORGE_DRAIN_KILL_GRACE_MS, 5000), a stale heavy lock is cleared, and it prints "drain-run: killed at N minutes (cap M ...)" and exits 77 (never retried: a hang needs a look;
+//           the FEEDBACK says "killed at N minutes"). The cap is --cap-min, else twice the command's normal wall time from scripts/dev/run-caps.json (the 1191 profile), default 2 x 12 minutes.
+//   RETRY   --retry-min N (default 0 = none, as before): a run the memory guard REFUSED (exit 75) or STOPPED (76), or the matrix start refused for a battery under 20 % (exit 1 and its sentence), is started again after FORGE_DRAIN_RETRY_GAP_S (60) seconds, ONE log line per retry,
+//           until N minutes have passed since the first start (a drain uses 45); then it stops with the last exit code and ONE paragraph that says what was tried: the drain asks the driver that one question. An ordinary failure is never retried.
+//           The cap counts RUNNING time: while the guard or the matrix prints a "waiting for memory" / "waiting for the matrix start" line the clock stands still (90 s after each line), so a legitimate start wait is never killed.
+//   It changes NO limit: it reads exit codes and the last lines of output only (a test pins that no limit name appears in it).  Exit codes: the command's own; 77 = killed at the cap; 2 usage; 127 the command could not start.
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { capMinutesFor, giveUpText, loadCaps, retryLine, retryableReason } from './drain-run-core.mjs';
+import { clearStale } from './heavy-lock.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const num = (v, name) => { const n = Number(v); if (!(v !== '' && Number.isFinite(n) && n >= 0)) { console.error(`drain-run: ${name} needs a number of minutes (0 or more), got '${v}'`); process.exit(2); } return n; };
+const fmt = (m) => String(Number(m.toFixed(2)));
+
+const argv = process.argv.slice(2), dash = argv.indexOf('--');
+const opts = dash >= 0 ? argv.slice(0, dash) : argv, command = dash >= 0 ? argv.slice(dash + 1) : [];
+let capOpt = null, retryMin = 0;
+for (let i = 0; i < opts.length; i++) {
+  if (opts[i] === '--cap-min') capOpt = num(opts[++i] ?? '', '--cap-min');
+  else if (opts[i] === '--retry-min') retryMin = num(opts[++i] ?? '', '--retry-min');
+  else { console.error(`drain-run: unknown option ${opts[i]}`); process.exit(2); }
+}
+if (command.length === 0) { console.error('usage: drain-run.mjs [--cap-min N] [--retry-min N] -- <command...>'); process.exit(2); }
+
+const table = loadCaps(path.join(HERE, 'run-caps.json'));
+const cap = capOpt != null ? { minutes: capOpt, normal: null } : capMinutesFor(command, table);
+const gapMs = Number(process.env.FORGE_DRAIN_RETRY_GAP_S ?? 60) * 1000, graceMs = Number(process.env.FORGE_DRAIN_KILL_GRACE_MS ?? 5000), windowMs = Number(process.env.FORGE_DRAIN_WAIT_WINDOW_S ?? 90) * 1000;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function runOnce() {
+  return new Promise((resolve) => {
+    const child = spawn(command[0], command.slice(1), { stdio: ['inherit', 'pipe', 'pipe'], detached: true });   // its own process group: the cap kills every descendant
+    let tail = '', killed = false;
+    const keep = (b) => { tail = (tail + b.toString()).slice(-4000); };
+    child.stdout.on('data', (b) => { keep(b); process.stdout.write(b); });
+    child.stderr.on('data', (b) => { keep(b); process.stderr.write(b); });
+    // The cap counts RUNNING time, not waiting: the heavy guard and the matrix print "waiting for memory: ..." / "waiting for the matrix start: ..." (one line per 30 to 60 s) while they wait for the machine; the clock stands still for FORGE_DRAIN_WAIT_WINDOW_S (90) after each such line.
+    const t0 = Date.now(); let lastWait = 0, ran = 0, last = t0;
+    const watch = (b) => { if (/waiting for (memory|the matrix start)/.test(b.toString())) lastWait = Date.now(); };
+    child.stdout.on('data', watch); child.stderr.on('data', watch);
+    const tickMs = Math.max(20, Math.min(1000, cap.minutes * 6000)), capMs = cap.minutes * 60000;
+    const timer = setInterval(async () => {
+      const now = Date.now(); if (now - lastWait >= windowMs) ran += now - last; last = now;
+      if (ran < capMs || killed) return;
+      killed = true; clearInterval(timer);
+      const waited = (now - t0 - ran) / 60000;
+      console.error(`drain-run: killed at ${fmt(ran / 60000)} minutes (cap ${fmt(cap.minutes)}${cap.normal != null ? `, normal ${fmt(cap.normal)}` : ''}${waited >= 0.01 ? `; not counted: ${fmt(waited)} minutes of waiting for memory` : ''}): ${command.slice(0, 4).join(' ')}`);
+      try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ }
+      await sleep(graceMs);
+      try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ }
+      await sleep(100);
+      try { clearStale(process.env); } catch { /* no lock */ }
+      resolve({ code: 77, tail, killed: true });
+    }, tickMs);
+    for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { try { process.kill(-child.pid, sig); } catch { /* gone */ } });
+    child.on('error', (e) => { clearInterval(timer); console.error(`drain-run: could not start ${command[0]}: ${e.message}`); resolve({ code: 127, tail: '' }); });
+    child.on('exit', (code, signal) => { if (killed) return; clearInterval(timer); try { process.kill(-child.pid, 'SIGKILL'); } catch { /* group already empty */ } resolve({ code: code ?? (signal ? 1 : 0), tail }); });
+  });
+}
+
+const start = Date.now(), reasons = [];
+let tries = 0;
+for (;;) {
+  tries++;
+  const r = await runOnce();
+  const why = r.killed ? null : retryableReason(r.code, r.tail);
+  if (!why || retryMin <= 0) process.exit(r.code);
+  reasons.push(`${why}: ${r.tail.trim().split('\n').slice(-1)[0] ?? ''}`);
+  const usedMs = Date.now() - start;
+  if (usedMs + gapMs >= retryMin * 60000) { console.error(giveUpText({ tries, budgetMin: fmt(retryMin), reasons })); process.exit(r.code); }
+  console.error(retryLine({ n: tries, why, last: r.tail.trim().split('\n').slice(-1)[0], waitedS: Number((gapMs / 1000).toFixed(2)), usedMin: fmt(usedMs / 60000), budgetMin: fmt(retryMin) }));
+  await sleep(gapMs);
+}
