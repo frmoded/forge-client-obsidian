@@ -3,11 +3,13 @@
 > "All musicians are subconsciously mathematicians."
 > Thelonious Monk
 
-A Forge vault for composing music with music21 in your Obsidian-based snippet workflow. (Renamed from `forge-music` in the Phase 5 two-vault split, 2026-08-06; sibling vault [music-core](https://github.com/frmoded/music-core) is the composition-primitive authoring surface.)
+A music theory course, written as an Obsidian vault: notes to read, widgets to play with, and recordings to listen to. Chapters are being published as a website too, one at a time, from the same notes and widgets. Writing music in code (Forge and music21) lives in the sandbox, not in this vault.
 
 ## What's inside
 
-Two halves. The **theory** half is prose-and-practice: what a note, an interval, a scale, a chord, a rhythm, a melody, a texture, a piece of counterpoint or jazz or twentieth-century harmony actually is, each concept note explained so you build or hear it yourself rather than just read about it — a note that doesn't make you play or build something at least once has skipped the point. The **composition** half is a small library of data snippets — the rhythm patterns in `rhythm_data/` and the percussion notation in `percussion/`. Each snippet is a Forge action that returns a `music21.stream.Score` (or a list of pitches, for the scale helpers); the plugin renders the result via Verovio in the Forge panel.
+A course in prose and practice: what a note, an interval, a scale, a chord, a rhythm, a melody, a texture, a piece of counterpoint or jazz or twentieth-century harmony actually is, each concept note explained so you build or hear it yourself rather than just read about it — a note that doesn't make you play or build something at least once has skipped the point.
+
+The widgets are small stand-alone HTML pages in each chapter's `resources/html/` folder (the circle of fifths, the piano, the monochord, tuning, scales, triads, progressions); a note embeds them, and the website serves the same files for the chapters published so far. The recordings are `.mp3` files in `resources/audio/` (the notes and scales chapters). A few data notes (`rhythm_data/`, `percussion/`) hold rhythm patterns and percussion notation.
 
 Concept navigation, if you're starting from theory:
 
@@ -64,52 +66,10 @@ music-theory/
 └── percussion/         # percussion notation
 ```
 
-## How to use
+## Using it
 
-The music-theory vault is **bundled** with the forge-client-obsidian plugin (as `forge-music` from v0.2.25 to v0.2.332; as `music-theory` from v0.2.333) — there's no separate install step. To activate it inside an existing Obsidian vault:
-
-1. Edit your vault's `forge.toml` and set `domains = ["music"]` (or add `"music"` to an existing list).
-2. Cmd-Q out of Obsidian and re-open it (a plain "Reload app without saving" may not refresh the bundle short-circuit).
-3. The plugin extracts `music-theory/` into your vault root automatically (a pre-rename `forge-music/` dir, if present, is parked as `forge-music.bak.legacy/`).
-
-## Authoring new snippets
-
-Write new `.md` files in your vault root (vault-root files override bundled-library snippets via A4 shadow resolution). Follow the V2 note conventions:
-
-- Frontmatter: `type: action` (or `data`).
-- One `# Description` section (intent-level prose), one `# Recipe` section (`Let X = Call [[name]] with k=v.` chains; implicit-locking generates `# Python` on first Forge-click).
-- Use `[[note name]]` in Recipe to compose other notes — bare names resolve to siblings in your current subdir first, then walk the resolution order.
-
-## Music-domain globals (pre-injected; do NOT import)
-
-When a vault declares `domains = ["music"]`, snippets get these names in scope automatically:
-
-**music21 modules**: `music21`, `stream`, `note`, `chord`, `meter`, `key`, `tempo`, `pitch`, `duration`, `instrument`, `harmony`, `roman`.
-
-**Composition helpers** (from `forge.music.lib`):
-- `bar(*items, time_signature=, number=)` → Measure (auto-pads trailing rest).
-- `voices(*streams, instruments=)` → Score (parallel / overlay).
-- `sequence(*streams)` → Score (linear; groups by instrument identity across sections).
-- `repeat(stream, n)` → Score (n copies end-to-end).
-- `minor_pentatonic(key_or_tonic, octave_range=(4,5), include_blue=False)` → list[Pitch].
-- `major_pentatonic(key_or_tonic, octave_range=(4,5))` → list[Pitch].
-
-**Base names** (always available, all domains): `random`, `math`, `numpy`.
-
-For blues vocal/instrumental lines, prefer `minor_pentatonic` even when the source key is in major mode — the minor-pentatonic-over-major-progression pattern is the blues convention.
-
-## Status
-
-Active. v0.3.4 is the first version where every snippet is `lib.bar()` / `minor_pentatonic` / `major_pentatonic`-aware and the inert top-level scaffolds have been removed. Verified end-to-end via the plugin's Pyodide engine since plugin v0.2.27 (music21 bundling).
-
-Bumps follow `v0.<feature>.<fix>` semantics in this vault. Releases are tagged on `origin/main`.
+Open the folder as an Obsidian vault, or let the Forge plugin bundle it: it is shipped inside [forge-client-obsidian](https://github.com/frmoded/forge-client-obsidian) as `music-theory`. `forge.toml` declares `domains = ["music"]`; the vault imports no other vault.
 
 ## License
 
 Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE) for details.
-
-## Part of the Forge ecosystem
-
-- Main engine: https://github.com/frmoded/forge
-- Plugin (the bundled distribution path): https://github.com/frmoded/forge-client-obsidian
-- Sibling vaults: https://github.com/frmoded/music-core (composition-primitive authoring), https://github.com/frmoded/forge-moda
