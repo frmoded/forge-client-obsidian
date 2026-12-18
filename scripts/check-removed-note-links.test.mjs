@@ -44,12 +44,27 @@ test('README.md and the *_bu.md backups are reported on their own lines and do n
   assert.equal(r.problems, 4 + 3 + 1, 'links + wording + ambiguous outside README and the backups');
 });
 
-test('a clean vault gives 0 problems; an empty removal set or no notes THROWS (looked-at-nothing is never "clean")', () => {
+test('a clean vault gives 0 problems; an empty removal set or no notes THROWS (looked-at-nothing is never "clean"); an entry whose note is already gone is reported as absent, not an error', () => {
   const clean = [{ rel: 'a.md', text: 'See [[b]].\n' }, { rel: 'b.md', text: 'B\n' }, { rel: 'gone/x.md', text: 'Press Run [[a]]\n' }];
   assert.equal(checkRemovedNoteLinks({ notes: clean, removed: ['gone/x.md'] }).problems, 0);
   assert.throws(() => checkRemovedNoteLinks({ notes: clean, removed: [] }), /empty removal/);
   assert.throws(() => checkRemovedNoteLinks({ notes: [], removed: ['gone/x.md'] }), /no notes/);
-  assert.throws(() => checkRemovedNoteLinks({ notes: clean, removed: ['nothere/y.md'] }), /not in the vault/, 'a removal entry that names no note is a typo, not a pass');
+  const r = checkRemovedNoteLinks({ notes: clean, removed: ['gone/x.md', 'nothere/y.md'] });
+  assert.deepEqual(r.absent, ['nothere/y.md']); assert.equal(r.problems, 0);
+});
+
+test('AFTER step 3b: with the removed notes gone from the vault, a link left pointing at one is still found (a bare name, a path with a heading, a data-href), and a name shared with a kept note is still ambiguous', () => {
+  const notes = [
+    { rel: 'keep/x.md', text: 'kept\n' },
+    { rel: 'a.md', text: 'one [[gone/y]] two [[gone/y#h|alias]]\nthree [[y]]\n<a class="internal-link" data-href="gone/y" href="gone/y">y</a>\nand [[x]] names both a kept note and a removed one\nPress Run\n' },
+    { rel: 'b.md', text: 'clean [[keep/x]]\n' },
+  ];
+  const r = checkRemovedNoteLinks({ notes, removed: ['gone/y.md', 'gone/x.md'] });
+  assert.deepEqual(r.absent, ['gone/y.md', 'gone/x.md']);
+  assert.deepEqual(lines(r.links), ['a.md:1', 'a.md:1', 'a.md:2', 'a.md:3']);
+  assert.deepEqual(r.ambiguous.map((a) => [a.file, a.line, a.target]), [['a.md', 4, 'x']]);
+  assert.equal(r.wording.length, 1);
+  assert.equal(r.problems, 4 + 1 + 1);
 });
 
 test('the script: exit 1 and the lines for the fixture vault; exit 0 for a clean one; exit 2 on bad usage', () => {

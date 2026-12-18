@@ -2,7 +2,9 @@
 // `removed` = the removal set as `rel`s. A link is a wikilink `[[target#heading|alias]]` (an embed `![[...]]` included) or a `data-href="target"` of a nav block, from a note OUTSIDE the set. A target is resolved the way Obsidian
 // does: an exact path wins; otherwise every note whose path ends with `/target` (a bare name is the last part). All candidates in the set = a link into it; some in the set and some not = AMBIGUOUS (listed, never hidden:
 // `[[chord_progression]]` names both the action note and the teaching note); none = not our business (a dead link is another check). The three wordings "Press Run", "Forge-click", "click Run" (any letter case) are
-// reported outside the set too. README.md and the `*_bu.md` backups are reported on their own and are not problems (allowed to remain until later). It THROWS when it looked at nothing (no notes, an empty set, a set entry that names no note).
+// reported outside the set too. README.md and the `*_bu.md` backups are reported on their own and are not problems (allowed to remain until later). It THROWS when it looked at nothing (no notes, an empty set).
+// It works both BEFORE step 3b and AFTER it: a removed note's name stays in the resolution pool whether or not its file is still in the vault (so a link left pointing at a deleted note is still found, not read as a dead link nobody
+// owns), and the entries whose file is already gone are returned as `absent` (information, not an error: the list itself is pinned by scripts/removed-notes-fixtures.test.mjs).
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -30,10 +32,10 @@ export function readVaultNotes(dir) {
 export function checkRemovedNoteLinks({ notes, removed }) {
   if (!Array.isArray(notes) || notes.length === 0) throw new Error('checkRemovedNoteLinks: no notes were given — it looked at nothing');
   if (!Array.isArray(removed) || removed.length === 0) throw new Error('checkRemovedNoteLinks: an empty removal set — it looked at nothing');
-  const all = notes.map((n) => n.rel);
-  for (const r of removed) if (!all.includes(r)) throw new Error(`checkRemovedNoteLinks: "${r}" is on the removal set but not in the vault (a typo, or already deleted)`);
+  const present = notes.map((n) => n.rel);
+  const absent = removed.filter((r) => !present.includes(r));
   const set = new Set(removed);
-  const lower = all.map((rel) => ({ rel, key: stem(rel).toLowerCase() }));
+  const lower = [...new Set([...present, ...removed])].map((rel) => ({ rel, key: stem(rel).toLowerCase() }));
   const resolve = (target) => {
     const t = target.toLowerCase();
     if (t === '') return [];
@@ -59,5 +61,5 @@ export function checkRemovedNoteLinks({ notes, removed }) {
     });
   }
   const m = buckets.main;
-  return { links: m.links, ambiguous: m.ambiguous, wording: m.wording, readme: buckets.readme, backups: buckets.backups, notes: notes.length, inSet: set.size, problems: m.links.length + m.ambiguous.length + m.wording.length };
+  return { links: m.links, ambiguous: m.ambiguous, wording: m.wording, readme: buckets.readme, backups: buckets.backups, notes: notes.length, inSet: set.size, absent, problems: m.links.length + m.ambiguous.length + m.wording.length };
 }

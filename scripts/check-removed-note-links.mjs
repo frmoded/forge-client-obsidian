@@ -28,7 +28,7 @@ let r;
 try { r = checkRemovedNoteLinks({ notes: readVaultNotes(dir), removed }); } catch (e) { console.error(String(e.message ?? e)); process.exit(2); }
 
 const out = (s = '') => console.log(s);
-out(`check-removed-note-links: ${path.resolve(dir)} (${r.notes} notes, ${r.inSet} in the removal set of "${vaultName}")`);
+out(`check-removed-note-links: ${path.resolve(dir)} (${r.notes} notes, ${r.inSet} in the removal set of "${vaultName}"${r.absent.length > 0 ? `, ${r.absent.length} of them already gone from the vault` : ''})`);
 const section = (title, rows, fmt) => { out(`\n${title} (${rows.length})`); for (const x of rows) out(`  ${fmt(x)}`); };
 section('LINKS into the removal set from notes outside it', r.links, (l) => `${l.file}:${l.line}  ${l.raw}  ->  ${l.note}`);
 section('AMBIGUOUS names (a removed note and a kept note share them)', r.ambiguous, (l) => `${l.file}:${l.line}  ${l.raw}  ->  ${l.candidates.join(' | ')}`);
