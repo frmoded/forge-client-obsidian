@@ -144,7 +144,8 @@ function page(): { win: any; doc: any; audio: ReturnType<typeof audioStub>; time
 const change = (win: any, el: any, value: string): void => { el.value = value; el.dispatchEvent(new win.Event('change', { bubbles: true })); };
 const typeIn = (win: any, el: any, value: string): void => { el.value = value; el.dispatchEvent(new win.Event('input', { bubbles: true })); };
 const marks = (doc: any): any[] => [...doc.querySelectorAll('#marks .mark')].map((m: any) => ({ step: +m.getAttribute('data-step'), root: m.getAttribute('data-root'), ring: m.getAttribute('data-ring'), sector: +m.getAttribute('data-sector'), hollow: m.getAttribute('data-hollow') === 'true', cls: m.getAttribute('class') }));
-const arrows = (doc: any): string[] => [...doc.querySelectorAll('#arrows .move')].map((m: any) => `${m.getAttribute('data-from')}>${m.getAttribute('data-to')}:${m.getAttribute('data-kind')}:${m.querySelector('line').getAttribute('class')}`);
+// 2026-12-18-1185: a move arrow is a <path> now (a curve), no longer a <line>; its class is what this reads
+const arrows = (doc: any): string[] => [...doc.querySelectorAll('#arrows .move')].map((m: any) => `${m.getAttribute('data-from')}>${m.getAttribute('data-to')}:${m.getAttribute('data-kind')}:${m.querySelector('.arrow').getAttribute('class')}`);
 
 test('the page: the controls start on C and ii V I; the wheel has its 24 sectors (the C sector marked as home); three marks numbered 1 2 3, two solid arrows, the readout; no page error', () => {
   const { doc } = page();

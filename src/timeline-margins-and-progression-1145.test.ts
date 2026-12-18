@@ -72,8 +72,8 @@ const hiddenHeads = (doc: any): string[] => {
 test('1145 C.2: with two marks on one seat the arrowhead is not under another mark (`C F G F`, CCQA\'s case), and a head still ends on its target mark\'s circle', () => {
   const { doc, type } = freePage(); type('C F G F');
   assert.deepEqual(hiddenHeads(doc), []);
-  const { marks, heads } = geometry(doc);
-  for (const h of heads) { const t = marks.find((k) => k.step === h.to)!, tip = h.pts[0]; const d = Math.hypot(tip.x - t.x, tip.y - t.y); assert.ok(d >= t.r && d <= t.r + 3, `the tip of ${h.from}>${h.to} is ${d.toFixed(1)} from its mark's centre (r ${t.r})`); }
+  const { marks, heads } = geometry(doc);   // 2026-12-18-1185: the head now stops 5 px short of its mark's circle (was 1.5), so the bound is r + 5.3 (was r + 3)
+  for (const h of heads) { const t = marks.find((k) => k.step === h.to)!, tip = h.pts[0]; const d = Math.hypot(tip.x - t.x, tip.y - t.y); assert.ok(d >= t.r && d <= t.r + 5.3, `the tip of ${h.from}>${h.to} is ${d.toFixed(1)} from its mark's centre (r ${t.r})`); }
 });
 
 test('1145 C.2: no arrowhead of any four chords from C F G Am Dm with at most TWO marks on a seat is under a mark that is not its target (the property over 540 of the 625 progressions, not one case)', () => {

@@ -58,7 +58,7 @@ async function mount(file, width) {
 }
 /** Everything Chrome draws, as numbers (page coordinates: the iframe sits at 0,0). */
 const LOOK = `(function () {
-  var wheel = document.getElementById('wheel'), wr = wheel.getBoundingClientRect(), k = wr.width / 300, out = { marks: [], arrows: [], moves: [], chords: document.getElementById('chords').textContent, verdict: (document.getElementById('verdict') || {}).textContent || '', prog: document.getElementById('prog').value, own: (document.getElementById('own') || {}).value };
+  var wheel = document.getElementById('wheel'), wr = wheel.getBoundingClientRect(), k = wr.width / 300, out = { k: k, marks: [], arrows: [], moves: [], chords: document.getElementById('chords').textContent, verdict: (document.getElementById('verdict') || {}).textContent || '', prog: document.getElementById('prog').value, own: (document.getElementById('own') || {}).value };
   function rgb(s) { var m = /rgba?\\(([^)]+)\\)/.exec(s); if (!m) return null; var p = m[1].split(/[ ,\\/]+/).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; }
   Array.prototype.forEach.call(document.querySelectorAll('#marks .mark'), function (g) {
     var c = g.querySelector('.dot'), b = c.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2, dx = cx - (wr.left + wr.width / 2), dy = cy - (wr.top + wr.height / 2), r = Math.sqrt(dx * dx + dy * dy) / k;
@@ -67,8 +67,8 @@ const LOOK = `(function () {
       cx: cx, cy: cy, rr: b.width / 2, insideWheel: r + 7.5 <= 144.5, textOk: tb.left >= b.left - 0.5 && tb.right <= b.right + 0.5 && tb.top >= b.top - 0.5 && tb.bottom <= b.bottom + 0.5, strokeW: parseFloat(cs.strokeWidth), cls: g.getAttribute('class'), hitR: g.querySelector('.hit').getBoundingClientRect().width / 2 });
   });
   Array.prototype.forEach.call(document.querySelectorAll('#arrows .move'), function (g) {
-    var l = g.querySelector('line'), cs = getComputedStyle(l);
-    out.arrows.push({ from: +g.getAttribute('data-from'), to: +g.getAttribute('data-to'), kind: g.getAttribute('data-kind'), dash: cs.strokeDasharray, w: parseFloat(cs.strokeWidth), x1: wr.left + l.x1.baseVal.value * k, y1: wr.top + l.y1.baseVal.value * k, x2: wr.left + l.x2.baseVal.value * k, y2: wr.top + l.y2.baseVal.value * k });
+    var l = g.querySelector('.arrow'), cs = getComputedStyle(l), s0 = l.getPointAtLength(0), s1 = l.getPointAtLength(l.getTotalLength());   // 2026-12-18-1185: a move arrow is a <path> now (a curve); its ends are the stroke's first and last points
+    out.arrows.push({ from: +g.getAttribute('data-from'), to: +g.getAttribute('data-to'), kind: g.getAttribute('data-kind'), dash: cs.strokeDasharray, w: parseFloat(cs.strokeWidth), x1: wr.left + s0.x * k, y1: wr.top + s0.y * k, x2: wr.left + s1.x * k, y2: wr.top + s1.y * k });
   });
   out.moves = Array.prototype.map.call(document.querySelectorAll('#moves li'), function (l) { return l.textContent; });
   function bgOf(e) { for (var n = e; n && n.nodeType === 1; n = n.parentNode) { var c = rgb(getComputedStyle(n).backgroundColor); if (c && c.a > 0.99) return c; } return rgb(getComputedStyle(document.body).backgroundColor); }
@@ -107,7 +107,7 @@ for (const G of GADGETS) for (const width of WIDTHS) {
       await g.probe(PICK(keyIdx, p)); const look = await g.probe(LOOK), h = await sampleH(); hsFirst[h] ??= `${scheme} key${keyIdx} ${p}`; hscroll = Math.max(hscroll, await g.hOverflow());
       if (look.marks.some((m) => !markInOwnSeat(m))) placeOk = false;
       look.marks.forEach((m) => { if (!m.insideWheel || !m.textOk) markOk = false; });
-      look.arrows.forEach((a) => { const m1 = look.marks[a.from - 1], m2 = look.marks[a.to - 1]; if (!near({ x: a.x1, y: a.y1 }, { x: m1.cx, y: m1.cy }, m1.rr + 5) || !near({ x: a.x2, y: a.y2 }, { x: m2.cx, y: m2.cy }, m2.rr + 12)) arrowOk = false; });
+      look.arrows.forEach((a) => { const m1 = look.marks[a.from - 1], m2 = look.marks[a.to - 1]; if (!near({ x: a.x1, y: a.y1 }, { x: m1.cx, y: m1.cy }, m1.rr + 5 * look.k + 1) || !near({ x: a.x2, y: a.y2 }, { x: m2.cx, y: m2.cy }, m2.rr + 14 * look.k)) arrowOk = false; });
       look.words.forEach((w) => { if (w.ratio < (w.min ?? 4.5)) { words = false; if (w.ratio < worstContrast.ratio) worstContrast = { ...w, scheme, keyIdx, p }; } });
       if (scheme === 'dark' ? look.pageLum > 0.05 : look.pageLum < 0.9) themeOk = false;
     }
@@ -132,7 +132,7 @@ for (const G of GADGETS) for (const width of WIDTHS) {
   for (let i = 1; i <= 8; i++) { await P.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.cx + (to.x - from.cx) * i / 8, y: from.cy + (to.y - from.cy) * i / 8, button: 'left', buttons: 1 }); await sleep(20); }
   const mid = await g.probe(LOOK); const dragged = mid.marks[step];
   verdict[`${tag}_mouseDrag_markFollowsThePointer`] = near({ x: dragged.cx, y: dragged.cy }, to, 3) && /drag/.test(dragged.cls); verdict[`${tag}_mouseDrag_readoutChangesBeforeTheDrop`] = mid.chords !== look.chords && (G.moves ? mid.moves.join('|') !== look.moves.join('|') : true);
-  verdict[`${tag}_mouseDrag_arrowsFollow`] = mid.arrows.length > 0 && mid.arrows.every((a) => { const m2 = mid.marks[a.to - 1], m1 = mid.marks[a.from - 1]; return near({ x: a.x2, y: a.y2 }, { x: m2.cx, y: m2.cy }, m2.rr + 12) && near({ x: a.x1, y: a.y1 }, { x: m1.cx, y: m1.cy }, m1.rr + 5); }) && !mid.marks.slice(0, 0).length;
+  verdict[`${tag}_mouseDrag_arrowsFollow`] = mid.arrows.length > 0 && mid.arrows.every((a) => { const m2 = mid.marks[a.to - 1], m1 = mid.marks[a.from - 1]; return near({ x: a.x2, y: a.y2 }, { x: m2.cx, y: m2.cy }, m2.rr + 14 * mid.k) && near({ x: a.x1, y: a.y1 }, { x: m1.cx, y: m1.cy }, m1.rr + 5 * mid.k + 1); }) && !mid.marks.slice(0, 0).length;
   verdict[`${tag}_mouseDrag_dropSeatMarked`] = (await g.probe(`document.querySelectorAll('#wheel .seg.drop').length`)) === 1;
   await P.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: to.x, y: to.y, button: 'left', buttons: 0, clickCount: 1 }); await sleep(120); let after = await g.probe(LOOK);
   const want = s0.split(' '); want[step] = mouseTo[2]; verdict[`${tag}_mouseDrag_dropPlaysTheChord`] = after.marks.map((m) => m.numeral).join(' ') === want.join(' ') && after.prog === 'own' && (G.typed ? after.own === want.join(' ') : true) && after.active === `mark${step + 1}`;

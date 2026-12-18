@@ -112,9 +112,9 @@ test('1142 B: one mark per seat is where it always was (on its seat\'s line, at 
   const lines = [...p2.doc.querySelectorAll('#arrows .move')];
   assert.equal(lines.length, 3, 'IV to V, V to IV, IV to V: three move lines');
   for (const g of lines) {
-    const l = g.querySelector('line'), from = dotOf(ms[+g.getAttribute('data-from') - 1]), to = dotOf(ms[+g.getAttribute('data-to') - 1]), tip = g.querySelector('polygon').getAttribute('points').split(' ')[0].split(',').map(Number);
-    assert.ok(Math.hypot(+l.getAttribute('x1') - from.x, +l.getAttribute('y1') - from.y) <= MARK_R + 2, 'the line starts at its mark');
-    assert.ok(Math.hypot(tip[0] - to.x, tip[1] - to.y) <= MARK_R + 2, 'the arrowhead ends at the next mark');
+    const l = g.querySelector('.arrow'), start = (l.getAttribute('d') as string).match(/-?\d+(\.\d+)?/g)!.map(Number), from = dotOf(ms[+g.getAttribute('data-from') - 1]), to = dotOf(ms[+g.getAttribute('data-to') - 1]), tip = g.querySelector('polygon').getAttribute('points').split(' ')[0].split(',').map(Number);
+    assert.ok(Math.abs(Math.hypot(start[0]! - from.x, start[1]! - from.y) - (MARK_R + 5)) <= 0.3, 'the arrow starts 5 px short of its mark');   // 2026-12-18-1185: a curve (path) that starts and ends 5 px short of its marks (it was a line, 1.5 px short)
+    assert.ok(Math.abs(Math.hypot(tip[0] - to.x, tip[1] - to.y) - (MARK_R + 5)) <= 0.3, 'the arrowhead ends 5 px short of the next mark');
   }
   void win;
 });

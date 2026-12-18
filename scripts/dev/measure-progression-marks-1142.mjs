@@ -64,7 +64,7 @@ const MARKS = `(function () {
     out.marks.push({ step: +g.getAttribute('data-step'), ring: g.getAttribute('data-ring'), sector: +g.getAttribute('data-sector'), cx: cx, cy: cy, r: b.width / 2, rad: Math.sqrt(dx * dx + dy * dy), ang: (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360,
       num: { l: t.left, r: t.right, t: t.top, b: t.bottom, w: t.width }, hitIsOwn: !!on && on === g, hitStep: on ? +on.getAttribute('data-step') : null });
   });
-  Array.prototype.forEach.call(document.querySelectorAll('#arrows .move'), function (m) { var l = m.querySelector('line'), p = m.querySelector('polygon'); if (!l) return; var a = l.getBoundingClientRect(); out.lines.push({ from: +m.getAttribute('data-from'), to: +m.getAttribute('data-to'), x1: +l.getAttribute('x1') * k + wr.left, y1: +l.getAttribute('y1') * k + wr.top, tip: p ? p.getAttribute('points').split(' ')[0].split(',').map(Number).map(function (v, i) { return v * k + (i ? wr.top : wr.left); }) : null }); });
+  Array.prototype.forEach.call(document.querySelectorAll('#arrows .move'), function (m) { var l = m.querySelector('.arrow'), p = m.querySelector('polygon'); if (!l) return; var s0 = l.getPointAtLength(0); out.lines.push({ from: +m.getAttribute('data-from'), to: +m.getAttribute('data-to'), x1: s0.x * k + wr.left, y1: s0.y * k + wr.top, tip: p ? p.getAttribute('points').split(' ')[0].split(',').map(Number).map(function (v, i) { return v * k + (i ? wr.top : wr.left); }) : null }); });
   return JSON.stringify(out);
 })()`;
 const WIDE = `JSON.stringify({ wrap: Math.round(document.querySelector('.wrap').getBoundingClientRect().width), wheel: Math.round(document.getElementById('wheel').getBoundingClientRect().width), vw: document.documentElement.clientWidth,
@@ -108,7 +108,8 @@ for (const width of WIDTHS) {
       verdict[`reorder_${width}_B_twoMarksOnOneSeat_bothNumbersReadable`] = m.marks.every((x) => x.hitIsOwn);
       verdict[`reorder_${width}_B_twoMarksOnOneSeat_dotsApart`] = apart(a, b, m.k) && apart(c, d, m.k);
       verdict[`reorder_${width}_B_everyMarkInsideItsSeat`] = m.marks.every(inSeat);
-      verdict[`reorder_${width}_B_everyMoveLineJoinsItsTwoMarks`] = m.lines.length === 3 && m.lines.every((l) => { const f = m.marks[l.from - 1], t = m.marks[l.to - 1]; return Math.hypot(l.x1 - f.cx, l.y1 - f.cy) <= f.r + 3 && l.tip && Math.hypot(l.tip[0] - t.cx, l.tip[1] - t.cy) <= t.r + 3; });
+      // 2026-12-18-1185: an arrow stands 5 px (wheel units) off each of its marks, so the ends are within the mark's radius + 5 px (scaled) + 1
+      verdict[`reorder_${width}_B_everyMoveLineJoinsItsTwoMarks`] = m.lines.length === 3 && m.lines.every((l) => { const f = m.marks[l.from - 1], t = m.marks[l.to - 1]; return Math.hypot(l.x1 - f.cx, l.y1 - f.cy) <= f.r + 5 * m.k + 1 && l.tip && Math.hypot(l.tip[0] - t.cx, l.tip[1] - t.cy) <= t.r + 5 * m.k + 1; });
     }
     g.page.close();
   }

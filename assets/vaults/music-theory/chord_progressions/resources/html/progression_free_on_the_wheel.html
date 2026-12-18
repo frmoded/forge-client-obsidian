@@ -619,30 +619,66 @@
       g.setAttribute("class", cls);                                                          // a seat is no control here: its drawn name is its words
     }); });
   }
-  /** 2026-12-11-1145 C.2 (CCQA on c5eb26e: with marks 2 and 4 on one seat the 1 to 2 arrowhead was under mark 4): where move `idx` ends. The head sits on the circle of its target mark (the point facing the mark it comes from, as always); when another mark of the wheel would cover the head, the point turns round the target's circle by 15 degrees at a time, to the nearest side that is clear (up to a quarter turn each way), and the line runs from the source mark's edge to it. `ux`, `uy`: the direction the arrow travels. */
-  function arrowTip(pos, idx, hs) {
-    var a = pos[idx], b = pos[idx + 1], dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy), R = MARK_R + 1.5, steps = [0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90], first = null;
-    for (var s = 0; s < steps.length; s++) {
-      var th = steps[s] * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th), px = (-dx / len) * c + (dy / len) * sn, py = (-dx / len) * sn - (dy / len) * c;
-      var tx = b.x + px * R, ty = b.y + py * R, vx = tx - a.x, vy = ty - a.y, vl = Math.sqrt(vx * vx + vy * vy), ux = vx / vl, uy = vy / vl, bx = tx - ux * 8 * hs, by = ty - uy * 8 * hs;
-      var pts = [[tx, ty], [bx - uy * 3.5 * hs, by + ux * 3.5 * hs], [bx + uy * 3.5 * hs, by - ux * 3.5 * hs], [(tx + bx) / 2, (ty + by) / 2]], clear = true;
-      for (var k = 0; k < pos.length && clear; k++) { if (k === idx + 1) continue; for (var q = 0; q < pts.length; q++) if (Math.sqrt((pts[q][0] - pos[k].x) * (pts[q][0] - pos[k].x) + (pts[q][1] - pos[k].y) * (pts[q][1] - pos[k].y)) < MARK_R + 2) { clear = false; break; } }
-      var res = { x: tx, y: ty, ux: ux, uy: uy };
-      if (s === 0) first = res;
-      if (clear) return res;
+  /** 2026-12-18-1185 (CCQA on d2a4bc43, 2e: on the free wheel with C Am F G the 1 to 2 arrow was a vertical 1.8 px line through the middle of the `C` and of the `0` count under it, and the 2 to 3 arrowhead landed on the top bar of the `F`): an arrow is a curve, not a line, and it keeps clear of every key name and every count of the wheel. It starts and ends ARROW_GAP (5) px short of its marks and points at the centre of the mark it ends on. First it tries one gentle bow, to the side facing away from the wheel's centre and then to the other, growing; when no single bow is clear (a minor-ring mark sits just under its own name and has to leave sideways) it tries curves that leave and arrive at their own angles, the straightest first. `textBoxes`: where the names and counts are, from the texts' own attributes (a happy-dom page has no layout). */
+  var ARROW_GAP = 5, BOWS = [8, 16, 26, 38, 52, 70, 92, 120], TURNS = (function () { var a = [0, 20, -20, 40, -40, 60, -60, 80, -80, 100, -100, 125, -125, 150, -150], o = [], i, j; for (i = 0; i < a.length; i++) for (j = 0; j < a.length; j++) o.push([a[i], a[j]]); return o.sort(function (x, y) { return Math.abs(x[0]) + Math.abs(x[1]) - Math.abs(y[0]) - Math.abs(y[1]); }); })();
+  function textBoxes() {
+    var out = [];
+    [].forEach.call(wheel.querySelectorAll(".seg text.name, .seg text.count"), function (t) {
+      var cls = t.getAttribute("class") || "", fs = /\bcount\b/.test(cls) ? 10 : /\bboth\b/.test(cls) ? 11 : /\bsmall\b/.test(cls) ? 12 : 16, ts = t.querySelectorAll("tspan"), y = Number(t.getAttribute("y")), lines = ts.length ? [].slice.call(ts) : [t];
+      lines.forEach(function (e) {
+        var s = e.textContent, x = Number(e.getAttribute("x") || t.getAttribute("x")), w = s.length * fs * 0.62 / 2 + 2;
+        if (e !== t) y += Number(e.getAttribute("dy") || 0);
+        if (s) out.push({ x0: x - w, x1: x + w, y0: y - fs * 0.78 - 2, y1: y + fs * 0.22 + 2 });
+      });
+    });
+    return out;
+  }
+  /** What a candidate curve (P0 - P1 - P2 - T, a cubic) runs into: names and counts (path and head), another mark under the head, the edge of the page, other marks on the path. A lower score is a better way; 0 is clear. `ux`, `uy`: the direction at the head. */
+  function arrowScore(pos, idx, hs, boxes, p0, p1, p2, tp) {
+    var ex = tp.x - p2.x, ey = tp.y - p2.y, el2 = Math.sqrt(ex * ex + ey * ey), ux = ex / el2, uy = ey / el2, hx = tp.x - ux * 8 * hs, hy = tp.y - uy * 8 * hs, text = 0, onHead = 0, onMark = 0, off = 0, i, j, k;
+    var head = [[tp.x, tp.y], [hx - uy * 3.5 * hs, hy + ux * 3.5 * hs], [hx + uy * 3.5 * hs, hy - ux * 3.5 * hs], [(tp.x + hx) / 2, (tp.y + hy) / 2]];
+    for (i = 0; i <= 48; i++) {
+      var u = i / 48, v = 1 - u, w0 = v * v * v, w1 = 3 * v * v * u, w2 = 3 * v * u * u, w3 = u * u * u, qx = w0 * p0.x + w1 * p1.x + w2 * p2.x + w3 * tp.x, qy = w0 * p0.y + w1 * p1.y + w2 * p2.y + w3 * tp.y;
+      for (j = 0; j < boxes.length; j++) if (qx > boxes[j].x0 - 1.5 && qx < boxes[j].x1 + 1.5 && qy > boxes[j].y0 - 1.5 && qy < boxes[j].y1 + 1.5) { text++; break; }
+      if (qx < 3 || qx > 297 || qy < 3 || qy > 297) off++;
+      for (k = 0; k < pos.length; k++) if (k !== idx && k !== idx + 1 && (qx - pos[k].x) * (qx - pos[k].x) + (qy - pos[k].y) * (qy - pos[k].y) < (MARK_R + 1.5) * (MARK_R + 1.5)) { onMark++; break; }
     }
-    return first;
+    for (i = 0; i < head.length; i++) {
+      for (j = 0; j < boxes.length; j++) if (head[i][0] > boxes[j].x0 - 1.5 && head[i][0] < boxes[j].x1 + 1.5 && head[i][1] > boxes[j].y0 - 1.5 && head[i][1] < boxes[j].y1 + 1.5) { text += 4; break; }
+      for (k = 0; k < pos.length; k++) if (k !== idx + 1 && Math.sqrt((head[i][0] - pos[k].x) * (head[i][0] - pos[k].x) + (head[i][1] - pos[k].y) * (head[i][1] - pos[k].y)) < MARK_R + 2) { onHead++; break; }
+    }
+    return { score: text * 1000 + onHead * 500 + off * 300 + onMark, p0: p0, p1: p1, p2: p2, t: tp, ux: ux, uy: uy };
+  }
+  function arrowRoute(pos, idx, hs, boxes) {
+    var a = pos[idx], b = pos[idx + 1], dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy), R = MARK_R + ARROW_GAP, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, nx = -dy / len, ny = dx / len, best = null, bi, side, c, r;
+    if (nx * (mx - 150) + ny * (my - 150) < 0) { nx = -nx; ny = -ny; }
+    function keep(r) { if (!best || r.score < best.score) best = r; return best.score === 0; }
+    for (bi = 0; bi < BOWS.length; bi++) for (side = 1; side >= -1; side -= 2) {      // one bow: both ends face the control point, so the head points at the centre of its mark
+      var cx = mx + nx * BOWS[bi] * side, cy = my + ny * BOWS[bi] * side, ax = cx - a.x, ay = cy - a.y, al = Math.sqrt(ax * ax + ay * ay), bx = cx - b.x, by = cy - b.y, bl = Math.sqrt(bx * bx + by * by);
+      var p0 = { x: a.x + ax / al * R, y: a.y + ay / al * R }, tp = { x: b.x + bx / bl * R, y: b.y + by / bl * R };
+      if (keep(arrowScore(pos, idx, hs, boxes, p0, { x: p0.x + (cx - p0.x) * 2 / 3, y: p0.y + (cy - p0.y) * 2 / 3 }, { x: tp.x + (cx - tp.x) * 2 / 3, y: tp.y + (cy - tp.y) * 2 / 3 }, tp))) return best;
+    }
+    var base0 = Math.atan2(dy, dx), base1 = Math.atan2(-dy, -dx), k, ti;
+    for (ti = 0; ti < TURNS.length; ti++) for (k = 0.3; k < 0.6; k += 0.2) {              // leave at one angle, arrive at another (turns from the straight way, in degrees)
+      var d0 = base0 + TURNS[ti][0] * Math.PI / 180, d1 = base1 + TURNS[ti][1] * Math.PI / 180, q0 = { x: a.x + Math.cos(d0) * R, y: a.y + Math.sin(d0) * R }, q3 = { x: b.x + Math.cos(d1) * R, y: b.y + Math.sin(d1) * R };
+      if (keep(arrowScore(pos, idx, hs, boxes, q0, { x: q0.x + Math.cos(d0) * k * len, y: q0.y + Math.sin(d0) * k * len }, { x: q3.x + Math.cos(d1) * k * len, y: q3.y + Math.sin(d1) * k * len }, q3))) return best;
+    }
+    return best;
   }
   function drawArrows(chords, moves, pos) {
     clear(arrowLayer);
+    var boxes = textBoxes();
     moves.forEach(function (m, idx) {
-      var a = pos[idx], b = pos[idx + 1], dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy), ux, uy, x1, y1, x2, y2, hx, hy, last = CFG.lastHeavy && idx === moves.length - 1, kind = CFG.arrows === "plain" ? "plain" : m.fifth ? "fifth" : "other", hs = last ? 1.5 : 1;
-      if (m.same || len < 2 * MARK_R + 4) return;
-      var tip = arrowTip(pos, idx, hs); ux = tip.ux; uy = tip.uy; x1 = a.x + ux * (MARK_R + 1.5); y1 = a.y + uy * (MARK_R + 1.5); x2 = tip.x; y2 = tip.y;
+      var a = pos[idx], b = pos[idx + 1], dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy), last = CFG.lastHeavy && idx === moves.length - 1, kind = CFG.arrows === "plain" ? "plain" : m.fifth ? "fifth" : "other", hs = last ? 1.5 : 1;
+      if (m.same || len < 2 * (MARK_R + ARROW_GAP) + 4) return;
+      var r = arrowRoute(pos, idx, hs, boxes), ux = r.ux, uy = r.uy, te = 1 - Math.min(0.45, 5 * hs / (3 * Math.sqrt((r.t.x - r.p2.x) * (r.t.x - r.p2.x) + (r.t.y - r.p2.y) * (r.t.y - r.p2.y))));
+      function lerp(p, q) { return { x: p.x + (q.x - p.x) * te, y: p.y + (q.y - p.y) * te }; }
+      var l1 = lerp(r.p0, r.p1), l2 = lerp(r.p1, r.p2), l3 = lerp(r.p2, r.t), m1 = lerp(l1, l2), m2 = lerp(l2, l3), e = lerp(m1, m2);
+      function f(p) { return p.x.toFixed(1) + "," + p.y.toFixed(1); }
       var g = el("g", { "class": "move" + (last ? " last" : ""), "data-from": String(idx + 1), "data-to": String(idx + 2), "data-kind": kind }, arrowLayer);
-      el("line", { "class": "arrow " + kind + (last ? " last" : ""), x1: x1.toFixed(1), y1: y1.toFixed(1), x2: (x2 - ux * 5 * hs).toFixed(1), y2: (y2 - uy * 5 * hs).toFixed(1) }, g);
-      hx = x2 - ux * 8 * hs; hy = y2 - uy * 8 * hs;
-      el("polygon", { "class": "arrowhead", points: x2.toFixed(1) + "," + y2.toFixed(1) + " " + (hx - uy * 3.5 * hs).toFixed(1) + "," + (hy + ux * 3.5 * hs).toFixed(1) + " " + (hx + uy * 3.5 * hs).toFixed(1) + "," + (hy - ux * 3.5 * hs).toFixed(1) }, g);
+      el("path", { "class": "arrow " + kind + (last ? " last" : ""), d: "M" + f(r.p0) + " C" + f(l1) + " " + f(m1) + " " + f(e) }, g);
+      var hx = r.t.x - ux * 8 * hs, hy = r.t.y - uy * 8 * hs;
+      el("polygon", { "class": "arrowhead", points: r.t.x.toFixed(1) + "," + r.t.y.toFixed(1) + " " + (hx - uy * 3.5 * hs).toFixed(1) + "," + (hy + ux * 3.5 * hs).toFixed(1) + " " + (hx + uy * 3.5 * hs).toFixed(1) + "," + (hy - ux * 3.5 * hs).toFixed(1) }, g);
     });
   }
   function placeMark(g, p) {

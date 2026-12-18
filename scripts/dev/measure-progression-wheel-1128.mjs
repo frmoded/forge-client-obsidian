@@ -51,7 +51,7 @@ const PICK = (key, prog, own) => `(function () { var k = document.getElementById
   return 1; })()`;
 /** Everything Chrome draws, as numbers: each mark's ring and sector from the pixel position of its circle, the arrows, the colours. */
 const LOOK = `(function () {
-  var wheel = document.getElementById('wheel'), wr = wheel.getBoundingClientRect(), k = wr.width / 300, out = { marks: [], arrows: [], moves: [], chords: document.getElementById('chords').textContent, verdict: document.getElementById('verdict').textContent };
+  var wheel = document.getElementById('wheel'), wr = wheel.getBoundingClientRect(), k = wr.width / 300, out = { k: k, marks: [], arrows: [], moves: [], chords: document.getElementById('chords').textContent, verdict: document.getElementById('verdict').textContent };
   function rgb(s) { var m = /rgba?\\(([^)]+)\\)/.exec(s); if (!m) return null; var p = m[1].split(/[ ,\\/]+/).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; }
   Array.prototype.forEach.call(document.querySelectorAll('#marks .mark'), function (g) {
     var c = g.querySelector('circle'), b = c.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2, dx = cx - (wr.left + wr.width / 2), dy = cy - (wr.top + wr.height / 2), r = Math.sqrt(dx * dx + dy * dy) / k;
@@ -61,7 +61,7 @@ const LOOK = `(function () {
       text: ts.fill, textOk: tb.left >= b.left - 0.5 && tb.right <= b.right + 0.5 && tb.top >= b.top - 0.5 && tb.bottom <= b.bottom + 0.5, cx: cx, cy: cy, rr: b.width / 2, insideWheel: r + 7.5 <= 144.5, radius: Math.round(r * 10) / 10 });
   });
   Array.prototype.forEach.call(document.querySelectorAll('#arrows .move'), function (g) {
-    var l = g.querySelector('line'), lb = l.getBoundingClientRect(), cs = getComputedStyle(l), x1 = wr.left + l.x1.baseVal.value * k, y1 = wr.top + l.y1.baseVal.value * k, x2 = wr.left + l.x2.baseVal.value * k, y2 = wr.top + l.y2.baseVal.value * k;
+    var l = g.querySelector('.arrow'), cs = getComputedStyle(l), s0 = l.getPointAtLength(0), s1 = l.getPointAtLength(l.getTotalLength()), x1 = wr.left + s0.x * k, y1 = wr.top + s0.y * k, x2 = wr.left + s1.x * k, y2 = wr.top + s1.y * k;
     out.arrows.push({ from: +g.getAttribute('data-from'), to: +g.getAttribute('data-to'), kind: g.getAttribute('data-kind'), dash: cs.strokeDasharray, stroke: cs.stroke, w: parseFloat(cs.strokeWidth), x1: x1, y1: y1, x2: x2, y2: y2 });
   });
   out.moves = Array.prototype.map.call(document.querySelectorAll('#moves li'), function (l) { return l.textContent; });
@@ -92,7 +92,7 @@ for (const width of [328, 400, 640, 800]) {
       if (look.marks.some((m) => m.says !== m.drawn)) { placeOk = false; fell.push(`${keyIdx}-${p}: ${look.marks.map((m) => m.says + '/' + m.drawn).join(' ')}`); }
       const key = keyIdx === 0 ? 'C' : keyIdx === 1 ? 'G' : null; if (key && look.marks.map((m) => m.says).join(' ') !== SEATS[key][p]) seatOk = false;
       const kinds = look.arrows.map((a) => (a.dash === 'none' ? 'S' : 'D')).join(''); if (keyIdx === 0 || keyIdx === 1) { if (kinds !== FALL[p] || look.arrows.map((a) => (a.kind === 'fifth' ? 'S' : 'D')).join('') !== FALL[p]) arrowOk = false; }
-      look.arrows.forEach((a) => { const m1 = look.marks[a.from - 1], m2 = look.marks[a.to - 1]; if (!near({ x: a.x1, y: a.y1 }, { x: m1.cx, y: m1.cy }, m1.rr + 5) || !near({ x: a.x2, y: a.y2 }, { x: m2.cx, y: m2.cy }, m2.rr + 12)) ends = false; });
+      look.arrows.forEach((a) => { const m1 = look.marks[a.from - 1], m2 = look.marks[a.to - 1]; if (!near({ x: a.x1, y: a.y1 }, { x: m1.cx, y: m1.cy }, m1.rr + 5 * look.k + 1) || !near({ x: a.x2, y: a.y2 }, { x: m2.cx, y: m2.cy }, m2.rr + 14 * look.k)) ends = false; });
       look.marks.forEach((m) => { if (!m.insideWheel || !m.textOk) markOk = false; if (m.hollow) { const pageFill = look.page; if (m.fill !== `rgb(${pageFill.r}, ${pageFill.g}, ${pageFill.b})` || !(m.strokeW > 1.5)) hollowOk = false; } else if (m.fill === `rgb(${look.page.r}, ${look.page.g}, ${look.page.b})`) hollowOk = false; });
       if (p === 'circle') hollowOk = hollowOk && look.marks.filter((m) => m.hollow).length === 1 && /no seat/.test(look.chords);
       look.words.forEach((w) => { const need = w.min ?? 4.5; if (w.ratio < need) { words = false; if (w.ratio < worstContrast.ratio) worstContrast = { ...w, scheme, key: keyIdx, p }; } });

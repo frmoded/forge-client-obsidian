@@ -8,6 +8,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { test } from 'node:test';
 import { Window } from 'happy-dom';
+import { undo1185 } from './test-support/wheel-names-1185.ts';   // 2026-12-18-1185: the page's arrows changed after this test was written; its hash pin is of the page with 1185 taken back
 
 // @ts-expect-error the generator is a plain .mjs module
 import { PROGRESSION_FILES, buildProgressionGadget } from '../scripts/dev/make-progression-gadget.mjs';
@@ -67,7 +68,7 @@ test('1183 N2: every other name is where it was: the eleven other middle-ring na
   for (const f of files) assert.deepEqual(othersFailures(open(build(f)).doc), [], f);
 });
 test('1183 N3: everything on a page outside the counts block is byte for byte what it was before 1183 (the page with that block cut out hashes to the old value)', () => {
-  for (const f of files) { const h = build(f), m = BLOCK.exec(h); assert.ok(m, f); assert.equal(sha(h.replace(BLOCK, '')), OUTSIDE[path.basename(f)], f); }
+  for (const f of files) { const h = build(f), m = BLOCK.exec(h); assert.ok(m, f); assert.equal(sha(undo1185(h).replace(BLOCK, '')), OUTSIDE[path.basename(f)], f); }
 });
 test('1183 N4: CONTROL - the checks can fail: the old two-line layout is red on N1, a moved major name and a changed inner two-line name are red on N2', () => {
   const p = open(build(files[0]!)), g = seat(p.doc, 'major', 6), s = [...g.querySelectorAll('text.name tspan')];
