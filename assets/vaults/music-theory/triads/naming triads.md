@@ -1,5 +1,5 @@
 ---
-description: "Nothing new here: the names for the triads you have already built, by the size of their thirds, by chord symbol and by Roman numeral."
+description: "Nothing new here: the names for the triads you have already built, by the size of their thirds, by chord symbol and by Roman numeral, with all four kinds in one table."
 ---
 Nothing new in this note. Every triad here is one you already built in [[building a triad]]; all you get now is the name tags.
 
@@ -38,6 +38,15 @@ Read the qualities top to bottom: major, minor, minor, major, major, minor, dimi
 The **chord symbol** says which notes. It's absolute: C means C major, wherever you are. Minor gets an m: Dm. Diminished gets dim or a little circle: Bdim, B°. Augmented gets aug or a plus: Caug, C+. This is what's written over the lyrics on a lead sheet, and it's all a guitarist wants to know. ^def-chord-symbol
 
 The **Roman numeral** says where the chord sits in the key. The number is the scale degree you started on; the mark says what kind of triad came out: capital means major, small means minor, ° diminished, + augmented. In C major the seven triads read I ii iii IV V vi vii°. Move to G major and the numerals don't budge, the notes do: G, Am, Bm, C, D, Em, F♯°. That's why musicians talk in numerals. "It's a I–IV–V" travels. "It's C, F, G" only works in one key. ^def-roman-numeral
+
+All four on one sheet.
+
+| kind | thirds | on C | fifth | chord symbol | Roman numeral | where it lives in a major key |
+|---|---|---|---|---|---|---|
+| major | 4 + 3 | C E G | perfect, 7 | C | I IV V | the three major triads |
+| minor | 3 + 4 | C E♭ G | perfect, 7 | Cm | ii iii vi | the three minor triads |
+| diminished | 3 + 3 | C E♭ G♭ | squeezed, 6 | Cdim or C° | vii° | the seventh note, once |
+| augmented | 4 + 4 | C E G♯ | stretched, 8 | Caug or C+ | none | not in a major key |
 
 Three of those numerals get top billing: I, IV and V, the **primary chords**. Two reasons. ^def-primary-chords
 

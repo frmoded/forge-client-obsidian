@@ -11,7 +11,7 @@ This section is about what a chord IS made of: which notes, spaced how, and in w
 - [[inversion]] — the same chord with a different chord tone in the bass.
 - [[voicing]] — the concrete realization of an abstract chord: octaves, order, doublings.
 
-Try [[build_triad]] and [[build_seventh_chord]] to hear these stacks built from a tonic and a quality of your choosing.
+Try [[building a triad]] to hear these stacks built from a tonic of your choosing.
 
 <div style="
   display:flex;

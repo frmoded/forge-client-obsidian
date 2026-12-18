@@ -20,11 +20,6 @@ scales/resources/html/scale_player.html
 424
 ```
 
-**Practice:**
-
-- [[exercises/complete_this_scale_challenge]] — hear the first four notes of C major.
-- [[exercises/complete_this_scale_submit]] — work out and submit the four notes that finish the octave, get note-by-note feedback.
-
 <div style="
   display:flex;
   justify-content:space-between;

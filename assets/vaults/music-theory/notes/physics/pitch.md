@@ -17,8 +17,6 @@ Want to see what one pitch looks like as an actual wave, not just a label? Here'
 
 ![[notes/resources/images/pitch_wave_packet.svg]]
 
-**Try it:** [[exercises/octave_up]] — name the note one octave above C4 and get told how its name, its octave number and its frequency fit together.
-
 
 <div style="
   display:flex;

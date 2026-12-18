@@ -11,8 +11,6 @@ scale: major
 show: piano, staff
 ```
 
-Run [[chord_inversions]] with `tonic="C4"`, `quality="major"`, and cycle `inversion` through 0, 1, 2 — same three notes (C, E, G) every time, reordered. This is the root-vs-bass distinction in action: the root is always C, but the bass note — the lowest note sounding — changes with the inversion.
-
 Inversion is one axis of [[voicing]]: it controls what's in the bass, while voicing more broadly covers register, doubling, and spacing of everything above it.
 
 <div style="

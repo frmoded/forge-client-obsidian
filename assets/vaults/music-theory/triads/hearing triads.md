@@ -34,7 +34,7 @@ chord_progressions/resources/html/progression_on_the_wheel.html
 caption: Try it: pick I vi IV V, then ii V I, press Play, and say major or minor for each chord.
 ```
 
-Answers: round 2 is major, minor, major, major. Round 3 is minor, major, major. Got them? Why those chords come out major or minor in the first place is back in [[names for triads]]. The progression in round 2 alone has carried a frankly embarrassing number of pop songs.
+Answers: round 2 is major, minor, major, major. Round 3 is minor, major, major. Got them? Why those chords come out major or minor in the first place is back in [[naming triads]]. The progression in round 2 alone has carried a frankly embarrassing number of pop songs.
 
 Missed one? Play it again and sing the middle note of each chord. If you can sing it, you can hear it.
 

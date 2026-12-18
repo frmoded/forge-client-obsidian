@@ -6,7 +6,7 @@ This section is about how chords get written and named — the symbols performer
 - [[roman numeral]] — the key-independent, function-based name: I ii iii IV V vi vii°.
 - [[slash chord]] — explicit control of the bass separate from the chord: Fm/C.
 
-Press Run on [[slash chord]] to hear a chord and its bass note controlled independently.
+See [[slash chord]] for a chord and its bass note controlled independently.
 
 <div style="
   display:flex;

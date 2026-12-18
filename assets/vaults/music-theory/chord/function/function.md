@@ -4,10 +4,10 @@ This section is about how chords behave together over time — the roles they pl
 
 - [[diatonic_chord]] — the seven chords built on each degree of a scale, the default vocabulary of a key.
 - [[harmonic_function]] — the job a chord plays: tonic, dominant, or predominant.
-- [[chord_progression]] — an ordered sequence of chords over time.
+- [[chord/function/chord_progression|chord_progression]] — an ordered sequence of chords over time.
 - [[cadence]] — how a progression punctuates: authentic, plagal, half, deceptive.
 
-Build your own progression in [[chord_progression]] and listen for the difference a cadence makes.
+Build your own progression in [[what a progression is]] and listen for the difference a cadence makes.
 
 <div style="
   display:flex;

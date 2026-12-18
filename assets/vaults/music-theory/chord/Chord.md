@@ -17,7 +17,7 @@ show: piano, staff, guitar
 
 New here? Start with [[Triads - basic chords]] — every other concept in this section builds outward from it. Already comfortable with triads? [[Chord progressions]] is where the individual-chord concepts turn into music.
 
-Press Run on [[build_triad]] right now if you want to hear a chord before reading another word.
+Go to [[building a triad]] right now if you want to hear a chord before reading another word.
 
 <div style="
   display:flex;

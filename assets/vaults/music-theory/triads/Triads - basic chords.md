@@ -10,7 +10,7 @@ A [[building a triad#^def-triad|triad]] is a special chord of three notes stacke
 This chapter builds them from scratch, names them (the four kinds, and the seven that live in every major [[building a triad#^def-key|key]]), makes your ears do the work, and ends by putting them on the wheel.
 
 1. [[building a triad]] — a triad is the 1st, 3rd and 5th notes of a scale, that is all.
-2. [[names for triads]] — nothing new, just names: the four kinds, the seven triads of a key, chord symbols and Roman numerals.
+2. [[naming triads]] — nothing new, just names: the four kinds, the seven triads of a key, chord symbols and Roman numerals.
 3. [[building the outer ring of the circle]] — the augmented triad gets a ring of its own on the wheel.
 4. [[hearing triads]] — what each kind sounds like, and a round of play.
 5. [[triads and the circle of fifths]] — the six main triads of a key sit in one block of the wheel.

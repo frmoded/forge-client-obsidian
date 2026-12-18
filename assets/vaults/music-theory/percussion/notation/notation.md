@@ -8,5 +8,3 @@ How percussion parts get written and read in this vault's engine — the clef, t
 - [[kit notation voicing]] — folding a multi-part score onto one staff: stems-up for hands, stems-down for kick
 - [[rhythm score notation]] — the general rhythm-notation vocabulary (time signatures, note values, ties, meter, tuplets) any instrument's part uses
 - [[percussion score notation]] — the four notes above, folded into one
-
-See it in practice: [[murmuration]] and [[loom]] are built entirely from these instruments.

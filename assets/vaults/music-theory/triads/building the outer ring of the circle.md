@@ -1,7 +1,7 @@
 ---
 description: "Build the outer ring of the circle of fifths: augmented triads, two major thirds stacked, and why each one has three names and belongs to no single key."
 ---
-The wheel had two rings: the major keys in the middle, their relative minors inside. You built both: [[building the circle of fifths (7 half steps)|building the middle ring]] and [[building the inner ring (relative minors)|building the inner ring]]. Outside sat a pale ring, doing nothing, taking up space. Time it earned its keep. It belongs to the [[names for triads#^def-augmented-triad|augmented triad]], the one chord the other rings had no seat for.
+The wheel had two rings: the major keys in the middle, their relative minors inside. You built both: [[building the circle of fifths (7 half steps)|building the middle ring]] and [[building the inner ring (relative minors)|building the inner ring]]. Outside sat a pale ring, doing nothing, taking up space. Time it earned its keep. It belongs to the [[naming triads#^def-augmented-triad|augmented triad]], the one chord the other rings had no seat for.
 
 Build one first. Two major thirds, stacked: 4 half steps, then 4 more. From C that's C, E, G♯. 4 + 4. Written C+, or Caug if you like spelling things out.
 
@@ -16,7 +16,7 @@ Twelve roots, but only four triangles. Every corner can be the root, so each cho
 
 C+, E+ and A♭+ are the same three keys on the piano. Spell each from its own root and the letters shift. The sound doesn't.
 
-So why no key? Ask any major scale for one and you come up empty: its seven triads are major, minor or diminished, never augmented. [[names for triads]] shows where one does turn up. It belongs to no single key, which is why the two rings never seated it, and why its ring waited until you knew the basic chords.
+So why no key? Ask any major scale for one and you come up empty: its seven triads are major, minor or diminished, never augmented. [[naming triads]] shows where one does turn up. It belongs to no single key, which is why the two rings never seated it, and why its ring waited until you knew the basic chords.
 
 Your turn: fill the outer ring. Find the notes four half steps apart and close the triangles.
 
@@ -38,7 +38,7 @@ Four triangles, twelve names, zero keys. Odd chord out, and proud of it.
   padding:6px 2px;
   margin:10px 0;
 ">
-<span>&larr; <a class="internal-link" data-href="names for triads" href="names for triads" style="color:#1963D1;">names for triads</a></span>
+<span>&larr; <a class="internal-link" data-href="naming triads" href="naming triads" style="color:#1963D1;">naming triads</a></span>
 <span>&uarr; <a class="internal-link" data-href="Triads - basic chords" href="Triads - basic chords" style="color:#1963D1;">Triads - basic chords</a></span>
 <span><a class="internal-link" data-href="hearing triads" href="hearing triads" style="color:#1963D1;">hearing triads</a> &rarr;</span>
 </div>

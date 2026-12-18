@@ -17,7 +17,7 @@ Concept navigation, if you're starting from theory:
 - [[rhythm]] — how music organizes time: meter, note values, tuplets.
 - [[scales]] — scales as ordered pitch sequences built from interval patterns; hear one, then build one yourself.
 - [[Circle of fifths]] — the twelve keys on one wheel: build it, use it, and where it came from.
-- [[Triads - basic chords]] — three stacked notes make a chord: build one from a scale, the four kinds, and the seven triads of a key.
+- [[Triads - basic chords]] — three stacked notes make a chord: build one from a scale, learn the four kinds and the seven triads of a key by name.
 - [[Chord progressions]] — chords in a row: what a progression is, the three jobs a chord can do, how one ends, and walking the wheel.
 - [[Tuning]] — why twelve pure fifths never close, and the four systems that hide the gap.
 - [[Music instruments]] — how strings and keys turn pitch into something you can touch.
@@ -46,7 +46,7 @@ music-theory/
 ├── rhythm/             # concept: meter, note values, tuplets
 ├── scales/             # concept: scales, interval patterns
 ├── circle_of_fifths/    # chapter: the wheel of keys, with widgets
-├── triads/              # chapter: building triads, names for triads, hearing them, the circle
+├── triads/              # chapter: building triads, naming triads, hearing them, the circle
 ├── chord_progressions/  # chapter: what a progression is, jobs, endings, the wheel
 ├── tuning/              # concept: tuning systems and temperaments
 ├── music_instruments/   # the instruments behind the notes

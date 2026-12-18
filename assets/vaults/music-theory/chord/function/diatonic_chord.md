@@ -11,7 +11,7 @@ scale: major
 show: piano, staff, diatonic
 ```
 
-Run [[chord_progression]] with `key_name="C"`, `mode_name="major"`, `progression=["I", "ii", "iii", "IV", "V", "vi", "vii°"]` to hear all seven, in order, root to root. Notice the pattern of qualities is fixed by the major scale's interval pattern: I, IV, and V come out major; ii, iii, and vi come out minor; vii° comes out diminished — the case and the ° in the numeral are telling you exactly that.
+Play I ii iii IV V vi vii° in [[what a progression is]] to hear all seven, in order, root to root. Notice the pattern of qualities is fixed by the major scale's interval pattern: I, IV, and V come out major; ii, iii, and vi come out minor; vii° comes out diminished — the case and the ° in the numeral are telling you exactly that.
 
 Those seven chords don't function as equals — see [[harmonic_function]] for how they group into three jobs.
 

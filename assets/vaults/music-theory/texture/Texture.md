@@ -6,7 +6,7 @@ How the notes of a chord get spread across time and register once you're not jus
 - [[clave_pattern]] — a fixed rhythmic accompaniment cell (Afro-Cuban clave and its relatives) that organizes a texture around a repeating pattern rather than the harmony directly.
 - [[texture history]] — where these accompaniment patterns come from.
 
-Related, but a fully-worked piece rather than a concept directory: [[percussion/notation/notation|percussion notation]] and pieces like [[murmuration]] build entire textures out of exactly this vocabulary.
+Related: [[percussion/notation/notation|percussion notation]], the vocabulary drums build entire textures out of.
 
 ## Sources
 
