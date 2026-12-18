@@ -156,7 +156,8 @@ function gateTree(siblings) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'otw-tree-'));
   const client = path.join(root, 'forge-client-obsidian');
   fs.mkdirSync(path.join(client, 'scripts'), { recursive: true });
-  for (const f of ['check-open-time-writes.mjs', 'check-open-time-writes-core.mjs', 'engine-recording.mjs']) fs.copyFileSync(path.join(__dirname, f), path.join(client, 'scripts', f));
+  // 2026-12-18-1189: the gate also reads scripts/removed-notes.txt (through removed-notes-core.mjs), so the isolated tree carries both.
+  for (const f of ['check-open-time-writes.mjs', 'check-open-time-writes-core.mjs', 'engine-recording.mjs', 'removed-notes-core.mjs', 'removed-notes.txt']) fs.copyFileSync(path.join(__dirname, f), path.join(client, 'scripts', f));
   fs.symlinkSync(path.join(__dirname, '..', 'src'), path.join(client, 'src'));
   const book = path.join(client, 'assets', 'vaults', 'music-theory', 'exercises');
   fs.mkdirSync(book, { recursive: true });

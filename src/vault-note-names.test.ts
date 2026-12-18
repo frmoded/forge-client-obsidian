@@ -9,6 +9,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { readVaultFile } from './test-support/vault-source.ts';
+import { absentFixtureNotes, fixtureText } from '../scripts/removed-notes-core.mjs';
 // @ts-expect-error the script core is a plain .mjs module
 import * as core from '../scripts/rename-vanilla-notes-core.mjs';
 
@@ -26,6 +27,9 @@ function walk(dir: string, rel = ''): string[] {
 }
 const files = walk(BUNDLE).filter((f) => !f.startsWith('.git/'));
 const notes = files.filter((f) => core.inScope(f)).map((p) => ({ path: p, text: fs.readFileSync(path.join(BUNDLE, p), 'utf8') }));
+// 2026-12-18-1189 (Forge removal step 3a): the notes step 3b deletes (scripts/removed-notes.txt) stand in from their verbatim fixtures once the bundle no longer carries them: the HELD list's REASON is that a hashed action note links to the held note, and that note is read from here.
+const absent = absentFixtureNotes('music-theory', BUNDLE).filter((n) => core.inScope(n.rel));
+const withRemoved = [...notes, ...absent.map((n) => ({ path: n.rel, text: fixtureText(`music-theory/${n.rel}`) }))];
 
 /** The offenders of the rule, for a given vault (as data). */
 function offenders(vault: { path: string; text: string }[], held: Record<string, string>): string[] {
@@ -44,11 +48,11 @@ function offenders(vault: { path: string; text: string }[], held: Record<string,
 }
 test('every vanilla note of the bundled music-theory vault has a name with no underscore, except the HELD list; the HELD list is accurate (both directions)', () => {
   assert.deepEqual(offenders(notes, HELD), []);
-  assert.ok(notes.length >= 133, `the vault has its notes (${notes.length})`);
+  assert.ok(withRemoved.length >= 133, `the vault has its notes (${withRemoved.length}: ${notes.length} bundled + ${absent.length} that left the bundle and stand in from their fixtures)`);
 });
 test('the held notes are held for a reason that is true: the named hashed action note links to each', () => {
   for (const [held, by] of Object.entries(HELD)) {
-    const a = notes.find((n) => n.path === by)!; assert.ok(a, by); assert.ok(core.hasHashes(a.text), `${by} carries hashes`);
+    const a = withRemoved.find((n) => n.path === by)!; assert.ok(a, by); assert.ok(core.hasHashes(a.text), `${by} carries hashes`);
     assert.ok(a.text.includes(`[[${held.replace(/\.md$/, '')}]]`), `${by} links to ${held}`);
   }
 });

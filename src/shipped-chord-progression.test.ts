@@ -14,7 +14,8 @@ import { buildInputFieldModels } from './forge-panel-strip-core.ts';
 const skip = WHEELS_PRESENT ? false : 'music wheels not fetched — run: npm run fetch-music-wheels';
 const test = (name: string, fn: () => Promise<void>) => baseTest(name, { skip, timeout: 300_000 }, fn);
 const ROOT = path.resolve(import.meta.dirname, '..');
-const SHIPPED = fs.readFileSync(path.join(ROOT, 'assets/vaults/music-theory/exercises/chord_progression.md'), 'utf8');
+// 2026-12-18-1189 (Forge removal step 3a): the note this test reads is now its VERBATIM FIXTURE, test/fixtures/removed-notes/music-theory/exercises/chord_progression.md (scripts/removed-notes-fixtures.test.mjs pins it equal to the bundled copy while that copy exists), so the test keeps proving the engine behaviour after step 3b removes the note from the vault.
+const SHIPPED = fs.readFileSync(path.join(ROOT, 'test/fixtures/removed-notes/music-theory/exercises/chord_progression.md'), 'utf8');
 const BEFORE = fs.readFileSync(path.join(ROOT, 'test/fixtures/vault/chord_progression_before.md'), 'utf8');
 
 /** The table: key, mode, progression. Rows 23 and 24 are refused by the engine (a bad mode, a bad numeral): both notes must refuse them identically. */

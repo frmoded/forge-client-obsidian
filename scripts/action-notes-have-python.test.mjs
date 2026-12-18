@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { parseAllowList, pythonGuard } from './action-notes-python-core.mjs';
+import { absentFixtureNotes } from './removed-notes-core.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VAULTS = path.join(ROOT, 'assets', 'vaults');
@@ -20,7 +21,14 @@ function* walk(dir, base = '') {
     else if (e.isFile() && e.name.endsWith('.md')) yield rel;
   }
 }
-const bundled = () => [...walk(VAULTS)].map((rel) => ({ rel, text: fs.readFileSync(path.join(VAULTS, rel), 'utf8') }));
+// 2026-12-18-1189 (Forge removal step 3a): a note that has left the bundle (step 3b; scripts/removed-notes.txt) is read from its VERBATIM FIXTURE, so the audit sees the same action notes (and the allow-list entries for the removed slot-bearing ones stay true) before and after the removal.
+const bundled = () => {
+  const files = [...walk(VAULTS)].map((rel) => ({ rel, text: fs.readFileSync(path.join(VAULTS, rel), 'utf8') }));
+  for (const v of fs.readdirSync(VAULTS, { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith('.')).map((d) => d.name)) {
+    for (const n of absentFixtureNotes(v, path.join(VAULTS, v))) files.push({ rel: `${v}/${n.rel}`, text: fs.readFileSync(n.file, 'utf8') });
+  }
+  return files;
+};
 
 test('every action note in the bundled vaults has a # Python section or is on the allow-list with a reason — and every allow-list entry really lacks one', () => {
   const g = pythonGuard(bundled(), ALLOW);

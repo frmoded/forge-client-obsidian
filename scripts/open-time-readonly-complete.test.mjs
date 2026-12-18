@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 
 import { auditVault, parseRequiredList, ratchetGaps } from './check-open-time-writes-core.mjs';
 import { loadRecording } from './engine-recording.mjs';
+import { FIXTURES, absentFixtureNotes, removedNotes } from './removed-notes-core.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -36,6 +37,14 @@ async function auditBundle() {
     const r = await auditVault(path.join(VAULTS, v), { libraryGated: true, recording: RECORDING });
     clean.push(...r.clean.map((x) => `${v}/${x}`));
     unrecorded.push(...r.unrecorded.map((x) => `${v}/${x}`));
+    // 2026-12-18-1189 (Forge removal step 3a): a note that has left the bundle (Forge removal step 3b; scripts/removed-notes.txt) is audited from its VERBATIM FIXTURE instead, so the ratchet's count and its
+    // cleanliness claim stay what they were; while the note is still in the bundle its bundled copy is the one audited (nothing is counted twice).
+    const gone = new Set(absentFixtureNotes(v, path.join(VAULTS, v)).map((n) => n.rel));
+    if (gone.size > 0) {
+      const f = await auditVault(path.join(FIXTURES, v), { libraryGated: true, recording: RECORDING });
+      clean.push(...f.clean.filter((x) => gone.has(x)).map((x) => `${v}/${x}`));
+      unrecorded.push(...f.unrecorded.filter((x) => gone.has(x)).map((x) => `${v}/${x}`));
+    }
   }
   return { clean, unrecorded };
 }
@@ -85,4 +94,17 @@ test('NON-VACUITY: the audit really finds clean notes (countdown among them), an
   assert.ok(clean.length >= 74, `the audit found ${clean.length} clean notes`);
   assert.ok(clean.includes('forge-tutorial/06-loops/countdown.md'), 'countdown is clean: opening it and running it write nothing');
   assert.ok(!clean.includes('music-theory/exercises/slash_chord.md'), 'a slot-bearing note with no # Python and no # Slots cache is still not clean');
+});
+
+test('2026-12-18-1189: the fixtures of the removed notes audit exactly like the shipped copies (same clean / unrecorded verdict while the copy ships), and every removed note on the ratchet is clean from its fixture', async () => {
+  const fix = await auditVault(path.join(FIXTURES, 'music-theory'), { libraryGated: true, recording: RECORDING });
+  const bundle = await auditVault(path.join(VAULTS, 'music-theory'), { libraryGated: true, recording: RECORDING });
+  for (const rel of removedNotes().map((r) => r.replace(/^music-theory\//, ''))) {
+    if (!fs.existsSync(path.join(VAULTS, 'music-theory', rel))) continue;     // already gone from the bundle (after step 3b): only the fixture verdict below remains
+    assert.equal(fix.clean.includes(rel), bundle.clean.includes(rel), `${rel}: the fixture and the shipped copy get different clean verdicts`);
+    assert.equal(fix.unrecorded.includes(rel), bundle.unrecorded.includes(rel), `${rel}: the fixture and the shipped copy get different recorded verdicts`);
+  }
+  const pinnedRemoved = LISTED.filter((n) => removedNotes().includes(n));
+  assert.equal(pinnedRemoved.length, 26, 'the ratchet names 26 of the removed notes (the four others are the unpinned slot-bearing ones)');
+  assert.deepEqual(pinnedRemoved.filter((n) => !fix.clean.includes(n.replace(/^music-theory\//, ''))), [], 'every removed note on the ratchet is clean from its fixture');
 });

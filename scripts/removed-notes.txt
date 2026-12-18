@@ -1,0 +1,37 @@
+# The 32 notes of the music-theory vault that Forge removal step 3b deletes (plan: projects/music-theory-forge-removal-plan-2026-12-17.md, section 4).
+# exercises/ 20, slow_burn/ 4, percussion/loom and murmuration, and the six ACTION notes of rhythm_data/ (the eight rhythm_pattern_* DATA notes stay).
+# One line each: music-theory/<path inside the vault>.md. Every one has a verbatim copy under test/fixtures/removed-notes/ (scripts/removed-notes-fixtures.test.mjs pins both).
+# Two things read this list: scripts/removed-notes-core.mjs (the tests that audit the bundled notes also audit the fixtures of the notes the bundle no longer carries) and the
+# open-time gate (scripts/check-open-time-writes.mjs: a required read-only note that has left the bundle on purpose is not "MISSING").
+music-theory/exercises/Exercises.md
+music-theory/exercises/build_seventh_chord.md
+music-theory/exercises/build_triad.md
+music-theory/exercises/chord_inversions.md
+music-theory/exercises/chord_progression.md
+music-theory/exercises/chord_stream_demo.md
+music-theory/exercises/complete_this_scale_challenge.md
+music-theory/exercises/complete_this_scale_submit.md
+music-theory/exercises/construct_c_major_piano.md
+music-theory/exercises/guitar_play_smoke.md
+music-theory/exercises/loudness_demo.md
+music-theory/exercises/melodic_line_demo.md
+music-theory/exercises/name the scale quality.md
+music-theory/exercises/octave_up.md
+music-theory/exercises/piano_play_smoke.md
+music-theory/exercises/rhythmic_line_demo.md
+music-theory/exercises/scale_construction_a_minor_piano.md
+music-theory/exercises/scale_construction_f_major_piano.md
+music-theory/exercises/scale_construction_g_major_piano.md
+music-theory/exercises/slash_chord.md
+music-theory/percussion/loom.md
+music-theory/percussion/murmuration.md
+music-theory/rhythm_data/rhythm_accented.md
+music-theory/rhythm_data/rhythm_extended_building.md
+music-theory/rhythm_data/rhythm_extended_fills.md
+music-theory/rhythm_data/rhythm_extended_ghost.md
+music-theory/rhythm_data/rhythm_multiplex.md
+music-theory/rhythm_data/rhythm_sequence.md
+music-theory/slow_burn/chorus.md
+music-theory/slow_burn/slow_burn.md
+music-theory/slow_burn/solo_chorus.md
+music-theory/slow_burn/twelve_bar_blues_progression.md

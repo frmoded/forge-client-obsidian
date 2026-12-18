@@ -22,6 +22,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { auditNote } from '../scripts/check-open-time-writes-core.mjs';
+import { missingRequired, removedNotes } from '../scripts/removed-notes-core.mjs';
 import { applyPythonWriteBack } from './python-write-back-core.ts';
 import { computeFacetHash, whichLayerIsSource } from './facet-hash-core.ts';
 import { extractPythonSection, extractRecipeSection, getFrontmatterField, extractDescription } from './v2-note-core.ts';
@@ -130,7 +131,8 @@ test('every note on the read-only ratchet exists in the bundle — a typo fails 
   // 24 since drain 2026-10-19-1530: five notes whose Python the real engine would still rewrite were taken off it until they are re-derived; 29 since drain
   // 2026-10-20-1100 (Phase B) put those five back after re-deriving them at the source; 37 since drain 2026-10-21-0900 pinned the eight clean ones left off; 73 since drain 2026-10-21-1200 backfilled the missing # Python on 36 slot-free notes.
   assert.ok(list.length >= 73, `the ratchet should carry the derived + library-gated clean notes, has ${list.length}`);
-  const missing = list.filter((rel) => !fs.existsSync(path.join(ROOT, 'assets/vaults', rel)));
+  // 2026-12-18-1189 (Forge removal step 3a): a ratchet note that has LEFT the bundle on purpose (scripts/removed-notes.txt: the notes step 3b deletes; their fixtures keep the audits running) is not missing; a typo still is.
+  const missing = missingRequired(list, (rel) => fs.existsSync(path.join(ROOT, 'assets/vaults', rel)), new Set(removedNotes()));
   assert.deepEqual(missing, []);
 });
 

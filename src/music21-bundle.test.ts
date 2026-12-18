@@ -19,7 +19,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadPyodide } from 'pyodide';
-import { resolveVaultFile } from './test-support/vault-source.ts';
 
 // Music-edition Phase 2: the 11 wheels are FETCHED + sha256-verified into the gitignored assets/wheels/
 // (`npm run fetch-music-wheels`), not committed. A checkout that has not fetched them skips this suite
@@ -320,6 +319,7 @@ _tempos = [m.number for p in _layered.parts for m in p.flatten().getElementsByCl
 // Beat-as-data Phases 2+3 (drain 2026-10-04-2330) — rhythm_sequence and rhythm_accented, executed in Pyodide
 // with the BUNDLED engine + FETCHED music21 wheels. What runs is the note's own stored `# Python` section.
 //
+// (SUPERSEDED 2026-12-18-1189: the six notes are read from their verbatim fixtures now; see exampleNote below.)
 // Vault-freshness caveat: the BUNDLED music-theory copy (assets/vaults/music-theory) only gains these notes
 // when the driver re-syncs it (`FORGE_EDITION=music node scripts/sync-bundled-vault.mjs ...`). So the note is
 // read from the bundled copy when it is there (post-sync) and otherwise from the SOURCE vault checkout
@@ -327,10 +327,12 @@ _tempos = [m.number for p in _layered.parts for m in p.flatten().getElementsByCl
 // The two data-note leaves are always read from the bundled copy (they ship today).
 // ---------------------------------------------------------------------------------------------------
 
-function exampleNote(name: string): { text: string; from: 'bundled' | 'source' } | null {
-  // Drain 2026-10-20-1100: sibling or bundle through ONE function — and if both have the note and differ, THROW naming both (test-support/vault-source.ts).
-  const r = resolveVaultFile('music-theory', `rhythm_data/${name}.md`);
-  return r === null ? null : { text: fs.readFileSync(r.path, 'utf-8'), from: r.source === 'bundle' ? 'bundled' : 'source' };
+// 2026-12-18-1189 (Forge removal step 3a): these six notes (rhythm_sequence, rhythm_accented, rhythm_extended_*, rhythm_multiplex) are removed from the vault by step 3b, and they were the only real-engine
+// coverage of the beat-as-data notes' own Python. They are read from their VERBATIM FIXTURES (test/fixtures/removed-notes/music-theory/rhythm_data/, pinned equal to the shipped copy while it ships by
+// scripts/removed-notes-fixtures.test.mjs), never from the sibling checkout or the bundle, and a missing fixture THROWS: with the notes gone from both vaults these tests would otherwise all SKIP and look green.
+function exampleNote(name: string): { text: string; from: 'fixture' } {
+  const file = path.join(import.meta.dirname, '..', 'test', 'fixtures', 'removed-notes', 'music-theory', 'rhythm_data', `${name}.md`);
+  return { text: fs.readFileSync(file, 'utf-8'), from: 'fixture' };
 }
 
 function noteFrontmatterAndPython(text: string): { python: string } {
@@ -343,7 +345,6 @@ function noteFrontmatterAndPython(text: string): { python: string } {
 // return their parsed JSON; lib chips are in scope; `compute(context)` is the entry point.
 async function runExampleNote(name: string): Promise<{ py: any; from: string }> {
   const note = exampleNote(name);
-  assert.ok(note, `neither the bundled nor the source music-theory vault has rhythm_data/${name}.md`);
   const py = await bootWithMusic21();
   py.globals.set('_pattern_a_json', JSON.stringify(bundledRhythmData('rhythm_pattern_straight_rock')));
   py.globals.set('_pattern_b_json', JSON.stringify(bundledRhythmData('rhythm_pattern_syncopated')));
@@ -366,8 +367,7 @@ _hit_counts = [len(p.flatten().notes) for p in _score.parts]
   return { py, from: note.from };
 }
 
-const exampleSkip = (name: string) =>
-  exampleNote(name) ? undefined : `skipped: rhythm_data/${name}.md is in neither the bundled music-theory vault (not re-synced yet) nor ../music-theory`;
+const exampleSkip = (name: string): string | undefined => { exampleNote(name); return undefined; };   // 1189: no skip path left: a missing fixture throws here
 
 baseTest('rhythm_sequence (note\'s own Python) runs in Pyodide: a 2-bar Score, same-instrument staves merged, straight rock then syncopated', { skip: exampleSkip('rhythm_sequence') ?? (WHEELS_PRESENT ? false : 'music wheels not fetched') }, async () => {
   const { py } = await runExampleNote('rhythm_sequence');

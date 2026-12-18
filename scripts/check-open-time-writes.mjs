@@ -28,6 +28,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { auditVault, parseRequiredList } from "./check-open-time-writes-core.mjs";
 import { loadRecording, recordingProblems } from "./engine-recording.mjs";
+import { missingRequired, removedNotes } from "./removed-notes-core.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const argv = process.argv.slice(2);
@@ -115,12 +116,16 @@ if (report) {
 }
 
 let failed = 0;
+// 2026-12-18-1189 (Forge removal step 3a): a required note that has LEFT the bundle on purpose (scripts/removed-notes.txt, the notes step 3b deletes) is not "missing"; any other absent entry still is (a typo).
+const isPresent = (req) => dirs.some((d) => fs.existsSync(path.join(d, req.split("/").slice(1).join("/"))) && path.basename(d) === req.split("/")[0]);
+const removedOnPurpose = new Set(removedNotes());
+for (const req of missingRequired(required, isPresent, removedOnPurpose)) {
+  console.error(`  MISSING ${req}  (listed in open-time-readonly.txt but not in the scanned vaults)`);
+  process.exit(2);
+}
+const leftOnPurpose = required.filter((req) => !isPresent(req)).length;
 for (const req of required) {
-  const present = dirs.some((d) => fs.existsSync(path.join(d, req.split("/").slice(1).join("/"))) && path.basename(d) === req.split("/")[0]);
-  if (!present) {
-    console.error(`  MISSING ${req}  (listed in open-time-readonly.txt but not in the scanned vaults)`);
-    process.exit(2);
-  }
+  if (!isPresent(req)) continue;
   const w = writing.get(req);
   if (w) {
     failed++;
@@ -139,7 +144,7 @@ if (failed > 0) {
   process.exit(1);
 }
 console.log(
-  `check-open-time-writes: ok (${required.length} required read-only note(s); ${writing.size} other note(s) are reported by --report`
+  `check-open-time-writes: ok (${required.length} required read-only note(s)${leftOnPurpose > 0 ? `, ${leftOnPurpose} of them have left the bundle on purpose (scripts/removed-notes.txt)` : ""}; ${writing.size} other note(s) are reported by --report`
   + (recording ? `; Run modelled with the engine's recorded output, ${unrecordedNotes.length} unrecorded note(s) modelled from their own Python` : "; Run modelled from each note's own Python — no engine recording")
   + ")",
 );

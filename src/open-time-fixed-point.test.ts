@@ -11,6 +11,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { backfillV113Shape } from './v11-3-backfill-core.ts';
+import { absentFixtureNotes } from '../scripts/removed-notes-core.mjs';
 import { planOpenSeed } from './open-seed-core.ts';
 import { applyPythonWriteBack } from './python-write-back-core.ts';
 import { computeFacetHash, whichLayerIsSource } from './facet-hash-core.ts';
@@ -26,6 +27,12 @@ const H = {
   getFrontmatterField: str, setFrontmatterField, removeFrontmatterField, replacePythonSection, computeFacetHash,
 };
 
+// 2026-12-18-1189 (Forge removal step 3a): the notes step 3b deletes from music-theory (scripts/removed-notes.txt) are swept from their VERBATIM FIXTURES once the bundle no longer carries them, so "the vault must contain V2 action notes" and every note's convergence stay proven; while a note is bundled its bundled copy is the one swept.
+function* vaultFiles(vault: string): Generator<{ file: string; rel: string }> {
+  const dir = path.join(VAULTS, vault);
+  for (const file of mdFiles(dir)) yield { file, rel: path.relative(dir, file).split(path.sep).join('/') };
+  for (const n of absentFixtureNotes(vault, dir)) yield { file: n.file, rel: n.rel };
+}
 function* mdFiles(dir: string): Generator<string> {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (e.name.startsWith('.')) continue;
@@ -52,11 +59,11 @@ for (const vault of ['forge-moda', 'music-theory', 'forge-tutorial', 'music-core
     assert.ok(fs.existsSync(dir), `${dir} must be tracked under assets/vaults`);
     let actionNotes = 0;
     const failures: string[] = [];
-    for (const file of mdFiles(dir)) {
-      const body = fs.readFileSync(file, 'utf8');
+    for (const f of vaultFiles(vault)) {
+      const body = fs.readFileSync(f.file, 'utf8');
       if (str(body, 'type') !== 'action' || !isV2Shape(body)) continue;
       actionNotes++;
-      const rel = `${vault}/${path.relative(dir, file).split(path.sep).join('/')}`;
+      const rel = `${vault}/${f.rel}`;
 
       const first = await backfillV113Shape(body, H);
       const second = await backfillV113Shape(first.newBody, H);
@@ -87,11 +94,11 @@ for (const vault of ['forge-moda', 'music-theory', 'forge-tutorial', 'music-core
     const dir = path.join(VAULTS, vault);
     let actionNotes = 0;
     const failures: string[] = [];
-    for (const file of mdFiles(dir)) {
-      const body = fs.readFileSync(file, 'utf8');
+    for (const f of vaultFiles(vault)) {
+      const body = fs.readFileSync(f.file, 'utf8');
       if (str(body, 'type') !== 'action' || !isV2Shape(body)) continue;
       actionNotes++;
-      const rel = `${vault}/${path.relative(dir, file).split(path.sep).join('/')}`;
+      const rel = `${vault}/${f.rel}`;
       const { next: settled } = await restampNote(body);
       const open = await backfillV113Shape(settled, H);
       if (open.changed) failures.push(`${rel}: opening the restamped note still writes (${JSON.stringify(open.actions)})`);
