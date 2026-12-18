@@ -592,7 +592,8 @@
   segs.major.forEach(function (g, k) {
     var n = wheelXY((WHEEL.r0 + WHEEL.r1) / 2, k * 30), c = wheelXY(WHEEL.r1 + 7, k * 30), t = g.querySelector("text.name"), ct = g.querySelector("text.count");
     t.setAttribute("x", n.x.toFixed(1)); t.setAttribute("y", (n.y + 5).toFixed(1));
-    [].forEach.call(t.querySelectorAll("tspan"), function (s) { s.setAttribute("x", n.x.toFixed(1)); });
+    // 2026-12-17-1183: the two names of F♯/G♭ stand side by side on ONE line, centred on the seat: stacked, the second line ended at the mark's top and a mark covered 56 % of it (CCQA, step 5, 2c); the seat has no room for two lines between its count and its mark
+    [].forEach.call(t.querySelectorAll("tspan"), function (s, i) { s.setAttribute("x", (n.x + (i ? 11 : -11)).toFixed(1)); s.setAttribute("dy", "0"); });
     ct.setAttribute("x", c.x.toFixed(1)); ct.setAttribute("y", (c.y + 4).toFixed(1));
   });
   var segWords = { major: [], minor: [] };

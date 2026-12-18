@@ -10,6 +10,7 @@ import { Window } from 'happy-dom';
 import { PROGRESSION_FILES, buildProgressionGadget } from '../scripts/dev/make-progression-gadget.mjs';
 import { accessibleName } from './test-support/accessible-name.ts';
 import { labelOf, undo1179 } from './test-support/wheel-names-1179.ts';
+import { undo1183 } from './test-support/wheel-names-1183.ts';
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const DIR = 'chord_progressions/resources/html/';
@@ -114,7 +115,7 @@ test('1175 3: the seats of the four pages that label their seats end the label w
 });
 for (const f of files) {
   test(`1175 4: nothing else moved on ${f.slice(DIR.length)}: names and their places, classes, marks, arrows, readouts and announcements over the whole walk hash to the pre-change transcript`, () => {
-    assert.equal(transcript(build(f)), before(f).transcript);
+    assert.equal(transcript(undo1183(build(f))), before(f).transcript);   // 2026-12-17-1183: the F♯/G♭ name moved to one row; the transcript pins the page as it was before that (src/test-support/wheel-names-1183.ts), and progression-name-row-1183.test.ts pins the new row
   });
 }
 test('1175 5: with the flag off the generator writes the five files byte for byte as they were before this change', () => {

@@ -14,6 +14,7 @@ import { PROGRESSION_FILES, buildProgressionGadget } from '../scripts/dev/make-p
 import { accessibleName } from './test-support/accessible-name.ts';
 import crypto from 'node:crypto';
 import { open, undo1179, walk, type Walk } from './test-support/wheel-names-1179.ts';
+import { undo1183 } from './test-support/wheel-names-1183.ts';   // 2026-12-17-1183: the progression pages' F♯/G♭ name is one row now; this byte pin is of the pre-1179 page, so 1183 is taken back too
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const VAULT = path.join(ROOT, 'assets/vaults/music-theory');
@@ -90,7 +91,7 @@ for (const f of ALL) {
 
 test('1179 6: the undo the older tests use is exact: every wheel page with 1179 taken back is the page as music-theory 804656b shipped it, byte for byte (SHA-256 of the whole file)', () => {
   assert.deepEqual(Object.keys(BEFORE_SHAS).sort(), [...ALL].sort());
-  for (const f of ALL) assert.equal(crypto.createHash('sha256').update(undo1179(pageOf(f))).digest('hex'), BEFORE_SHAS[f], `${f}: the pre-1179 page`);
+  for (const f of ALL) assert.equal(crypto.createHash('sha256').update(undo1183(undo1179(pageOf(f)))).digest('hex'), BEFORE_SHAS[f], `${f}: the pre-1179 page`);
 });
 test('1179 7: CONTROL - the transcript check goes red when one label is dropped or reworded: the page with the inner ring\'s "empty" reworded, and the page with the middle ring\'s names left out, each differ from the frozen names', () => {
   const html = pageOf('circle_exercise_outer_ring.html'), want = FROZEN['circle_exercise_outer_ring.html'];
