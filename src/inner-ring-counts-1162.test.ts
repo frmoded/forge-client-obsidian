@@ -116,10 +116,11 @@ test('1162 E4: the exercise is what it was: the words, the verdicts, the tiles, 
   assert.equal(t.length, 15); assert.equal(sha16(JSON.stringify(t)), GOLDEN_OUTSIDE, 'the transcript hash');
 });
 test('1162 E5 (changed by 1170): the other pages are not changed: the middle-ring, neighbours and signature-to-key exercises print no counts on any seat; the explorer still prints twelve', () => {
-  for (const f of ['circle_exercise_outer_ring.html', 'circle_exercise_neighbours.html', 'circle_exercise_signature_to_key.html']) {
+  // 2026-12-18-1196 (deliberate): the neighbours exercise prints its twelve counts now (src/exercise-counts-1196.test.ts); it leaves this list
+  for (const f of ['circle_exercise_outer_ring.html', 'circle_exercise_signature_to_key.html']) {
     const p = openHtml(read(f)); assert.equal(p.doc.querySelectorAll('.seg').length >= 24, true, `${f}: the wheel is drawn`); assert.equal(p.doc.querySelectorAll('text.count').length, 0, `${f}: no counts`);
   }
-  assert.equal(open(EXPLORER).doc.querySelectorAll('.seg.major text.count').length, 12);
+  assert.equal(open(EXPLORER).doc.querySelectorAll('.seg.major text.count').length, 12); assert.equal(openHtml(read('circle_exercise_neighbours.html')).doc.querySelectorAll('.seg.major text.count').length, 12);
 });
 test('1162 E6 (changed by 1166): no tooltip (no title attribute, no title element), the same elements carry an aria-label as before, and each major seat\'s label ends with its count words', () => {
   const p = open(INNER); assert.equal(p.doc.querySelectorAll('[title]').length, 0); assert.equal(p.doc.querySelectorAll('svg title').length, 0);

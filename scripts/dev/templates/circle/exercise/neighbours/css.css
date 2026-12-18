@@ -5,3 +5,4 @@
   .linkbtn { background: none; border: 0; padding: 0; min-height: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 12px; }
   #board { margin: 1px 0 0; min-height: 18px; font-size: 12px; color: var(--muted); white-space: nowrap; }
   #board b { color: var(--ink); }
+  .seg.lit text.count { fill: var(--ink); }   /* 2026-12-18-1196: the count on the marked seat: muted ink on the dark highlight was 2.95 to 1 */

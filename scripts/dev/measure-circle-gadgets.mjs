@@ -289,7 +289,8 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       verdict[`${tag}_nothingToType`] = (await count('input, textarea, #typedrow, #typedgo')) === 0;
       verdict[`${tag}_staffIsAlwaysShown`] = (await g.probe(`getComputedStyle(document.getElementById('staff')).display`)) !== 'none' && (await count('#nostaff')) === 0;
     } else {
-      await g.press('#level-easy'); await seed(5, false); await g.press('#again'); await seed(0, false); await g.press('#again');   // 1195: the page never draws the same key twice in a row: a decoy on another key first
+      await g.press('#level-easy');
+      for (const decoy of [5, 7, 3, 9]) { await seed(decoy, false); await g.press('#again'); await seed(0, false); await g.press('#again'); if ((await lit('major')) === 0) break; }   // 1195/1196: the page never draws the same key twice in a row: a decoy on another key first, and again with another decoy until the marked key IS C (a decoy that landed on C made the flow start elsewhere)
       for (const k of [11, 1, 6]) await g.press(`.seg.major[data-sector="${k}"]`);
       verdict[`${tag}_realFlowFindsNeighboursAndOpposite`] = /^Exercise done\. The neighbours of C major are F major/.test(await text('#prompt')) && /1\/1/.test(await text('#board'));
     }
@@ -365,6 +366,72 @@ for (const f of LEVEL_FILES) for (const width of [700, 360]) {
   verdict[`${tag}_frameFitsTheNoteEmbed`] = tallest + 4 <= EMBED_1194[f];
   reportProbeErrors(tag, g);
   g.page.close();
+}
+// ---- 2026-12-18-1196: the sharp / flat COUNTS of the neighbours and the hear-the-distance exercises (driver rule 2026-12-16). Real Chrome, 700 and 360 px, light and dark, every level (neighbours easy, medium, hard; hear the distance has one), in several states
+// (first render, the F-sharp / G-flat seat with its two names, a right tap, a wrong tap, the end): twelve counts, one per middle-ring seat, and NO text box of the wheel (a key name or a count) overlaps another one: the covered share of every count's box is 0, and every box lies inside the wheel's drawing.
+const COVER_JS = `(function () { var w = document.getElementById('wheel'), wb = w.getBoundingClientRect(), out = { counts: 0, maxShare: 0, maxBoxShare: 0, outside: 0, worst: '', worstBox: '' };
+  var scale = wb.width / w.viewBox.baseVal.width, ctx = document.createElement('canvas').getContext('2d');
+  var texts = [].slice.call(w.querySelectorAll('text')).filter(function (t) { var b = t.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(t).visibility !== 'hidden'; });
+  function boxOf(t) { var b = t.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, a: b.width * b.height }; }
+  /* the glyphs' own box (canvas text metrics at the drawn size), a line at a time: a name of two lines (F♯ / G♭) is several tspans */
+  function inkOf(t) { var cs = getComputedStyle(t), px = parseFloat(cs.fontSize) * scale; ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + px + 'px ' + cs.fontFamily; var parts = t.querySelectorAll('tspan').length ? [].slice.call(t.querySelectorAll('tspan')) : [t], res = [];
+    parts.forEach(function (u) { var b = u.getBoundingClientRect(); if (!(b.width > 0 && b.height > 0)) return; var m = ctx.measureText(u.textContent), cx = (b.left + b.right) / 2, base = b.bottom - (m.fontBoundingBoxDescent || px * 0.2);
+      var x0 = cx - m.width / 2, l = x0 - m.actualBoundingBoxLeft, r = x0 + m.actualBoundingBoxRight; res.push({ l: l, r: r, t: base - m.actualBoundingBoxAscent, b: base + m.actualBoundingBoxDescent, a: (r - l) * (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) }); }); return res; }
+  function inter(a, b) { var iw = Math.min(a.r, b.r) - Math.max(a.l, b.l), ih = Math.min(a.b, b.b) - Math.max(a.t, b.t); return iw > 0 && ih > 0 ? iw * ih : 0; }
+  function rgbv(c) { var m = /rgba?\\(([^)]+)\\)/.exec(c || ''); return m ? m[1].split(/[ ,\\/]+/).map(Number) : null; }
+  function lumv(v) { var a = [v[0], v[1], v[2]].map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]; }
+  out.minRatio = 99; out.minWho = '';
+  texts.forEach(function (t) { if (!t.classList.contains('count')) return; var seg = t.closest('.seg'), ink = rgbv(getComputedStyle(t).fill), back = seg ? rgbv(getComputedStyle(seg.querySelector('path')).fill) : null; if (!ink || !back) return; var a = lumv(ink), b = lumv(back), r = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); if (r < out.minRatio) { out.minRatio = r; out.minWho = t.textContent + ' on ' + seg.getAttribute('class'); } });
+  var inks = texts.map(inkOf);
+  texts.forEach(function (t, i) { var a = boxOf(t); if (a.l < wb.left - 1 || a.r > wb.right + 1 || a.t < wb.top - 1 || a.b > wb.bottom + 1) out.outside++;
+    if (!t.classList.contains('count')) return; out.counts++;
+    texts.forEach(function (u, j) { if (i === j) return; var b = boxOf(u), x = inter(a, b); if (x > 0) { var share = x / a.a; if (share > out.maxBoxShare) { out.maxBoxShare = share; out.worstBox = t.textContent + ' x ' + u.textContent; } }
+      inks[i].forEach(function (p) { inks[j].forEach(function (q) { var y = inter(p, q); if (y > 0) { var sh = y / p.a; if (sh > out.maxShare) { out.maxShare = sh; out.worst = t.textContent + ' x ' + u.textContent; } } }); }); }); });
+  return out; })()`;
+numbers.countCover = {};
+for (const f of ['circle_exercise_neighbours', 'circle_exercise_hear_distance'].filter((x) => !only || only.split(',').some((o) => x.includes(o)))) for (const width of [700, 360]) {
+  const g = await mount(DIR + f + '.html', width); const tag = `${f}${width}_counts1196`;
+  const seed = (i, alt) => g.probe(`(window.__rnd = ${JSON.stringify(keyRandom(i, alt))}, 1)`);
+  const present = async (sel) => { for (let i = 0; i < 40; i++) { if ((await g.probe(`!!document.querySelector(${JSON.stringify(sel)})`)) === true) return true; await sleep(25); } return false; };
+  const tapSel = async (sel, label) => { STEP = `${tag} ${label}`; await present(sel); await g.probe(`(function(){ var e = document.querySelector(${JSON.stringify(sel)}); e.dispatchEvent(new MouseEvent('click', { bubbles: true })); return 1; })()`); await sleep(40); };
+  const worst = { counts: 12, maxShare: 0, maxBox: 0, outside: 0, worst: '', worstBox: '', states: 0, minRatio: 99, minWho: '' }; let allTwelve = true;
+  const check = async (label) => { STEP = `${tag} ${label}`; const r = await g.probe(COVER_JS); worst.states++; if (!r || typeof r !== 'object') { allTwelve = false; return; } if (r.counts !== 12) allTwelve = false; if (r.maxShare > worst.maxShare) { worst.maxShare = r.maxShare; worst.worst = `${label}: ${r.worst}`; } if (r.maxBoxShare > worst.maxBox) { worst.maxBox = r.maxBoxShare; worst.worstBox = `${label}: ${r.worstBox}`; } if (r.minRatio < worst.minRatio) { worst.minRatio = r.minRatio; worst.minWho = `${label}: ${r.minWho}`; } worst.outside += r.outside; };
+  for (const scheme of ['light', 'dark']) {
+    await g.page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }); await sleep(150);
+    if (f === 'circle_exercise_neighbours') for (const lv of ['easy', 'medium', 'hard']) for (const [k, alt] of [[0, false], [6, false], [6, true], [3, false], [9, false]]) {
+      await tapSel(`#level-${lv}`, `${scheme}_${lv}`); await seed((k + 5) % 12, false); await tapSel('#again', `${scheme}_${lv}_decoy`); await seed(k, alt); await tapSel('#again', `${scheme}_${lv}_k${k}`); await check(`${scheme} ${lv} k${k}${alt ? 'alt' : ''} first`);
+      const t = [(k + 1) % 12, (k + 11) % 12, (k + 6) % 12];
+      await tapSel(`.seg.major[data-sector="${(k + 3) % 12}"]`, `${scheme}_${lv}_wrong`); await check(`${scheme} ${lv} k${k} wrong`);
+      await tapSel(`.seg.major[data-sector="${t[0]}"]`, `${scheme}_${lv}_right1`); await check(`${scheme} ${lv} k${k} one found`);
+      await tapSel(`.seg.major[data-sector="${t[1]}"]`, `${scheme}_${lv}_right2`); await tapSel(`.seg.major[data-sector="${t[2]}"]`, `${scheme}_${lv}_right3`); await check(`${scheme} ${lv} k${k} built`);
+    }
+    else for (const picks of [[0, 1], [6, 7], [11, 5], [6, 6], [3, 9]]) {
+      for (const k of picks) await tapSel(`.seg.major[data-sector="${k}"]`, `${scheme}_pick${k}`); await check(`${scheme} picks ${picks}`);
+      await tapSel('#next', `${scheme}_next`); await check(`${scheme} next after ${picks}`);
+      await g.probe(`(function(){ var g = document.querySelector('.seg.major[data-sector="5"]'); g.setAttribute('class', 'seg major sounding'); return 1; })()`); await check(`${scheme} a sounding seat (class set by hand: audio is not played here)`);
+    }
+  }
+  numbers.countCover[tag] = { states: worst.states, maxInkCoveredShare: Math.round(worst.maxShare * 1000) / 1000, worstInk: worst.worst, maxBoxOverlapShare: Math.round(worst.maxBox * 1000) / 1000, worstBox: worst.worstBox, textsOutsideTheWheel: worst.outside, minCountContrast: Math.round(worst.minRatio * 100) / 100, minContrastAt: worst.minWho };
+  verdict[`${tag}_twelveCountsInEveryState`] = allTwelve && worst.states >= 10;
+  verdict[`${tag}_noCountOrNameCovered`] = worst.maxShare === 0;
+  verdict[`${tag}_noTextOutsideTheWheel`] = worst.outside === 0;
+  verdict[`${tag}_everyCountReadableOnItsSeat`] = worst.minRatio >= 3 && worst.minRatio < 99;   /* 99 = nothing was measured: not a pass */      // the same floor as the look check (3 to 1) in light and dark, in every state sampled, the marked seat included
+  reportProbeErrors(tag, g);
+  g.page.close();
+}
+// the same numbers for two wheels that already print the counts (the explorer and the inner-ring exercise), first render at 700: what "the usual wheel" gives (no verdict, a reference for the two pages above)
+numbers.countCoverReference = {};
+for (const f of ['circle_of_fifths', 'circle_exercise_inner_ring'].filter((x) => !only || only.split(',').some((o) => x.includes(o)) || only.includes('neighbours'))) {
+  const g = await mount(DIR + f + '.html', 700); STEP = `reference ${f}`; const r = await g.probe(COVER_JS);
+  numbers.countCoverReference[f] = r && typeof r === 'object' ? { counts: r.counts, maxInkCoveredShare: Math.round(r.maxShare * 1000) / 1000, worstInk: r.worst, maxBoxOverlapShare: Math.round(r.maxBoxShare * 1000) / 1000, worstBox: r.worstBox } : r; g.page.close();
+}
+// CONTROL: the cover check can go red. A copy of one key name, given the class `count`, is put on top of that name; the check must then see (almost) all of it covered, in the ink as well as in the boxes.
+if (!only || only.split(',').some((o) => 'circle_exercise_neighbours'.includes(o) || 'circle_exercise_neighbours'.includes(o.replace(/^circle_exercise_/, '')) || o.includes('neighbours'))) {
+  const g = await mount(DIR + 'circle_exercise_neighbours.html', 700); STEP = 'cover control';
+  const r = await g.probe(`(function () { var n = document.querySelector('#wheel .seg.major text.name'), c = n.cloneNode(true); c.setAttribute('class', 'count'); n.parentNode.appendChild(c); return 1; })()`);
+  const got = await g.probe(COVER_JS);
+  numbers.countCoverControl = got; verdict.coverCheckCanFail_inkAndBoxSeeAPlantedOverlap = r === 1 && !!got && typeof got === 'object' && got.maxShare > 0.5 && got.maxBoxShare > 0.5;
+  reportProbeErrors('coverControl', g); g.page.close();
 }
 // ---- 2026-11-30-1066: the ring exercises in NARROW embeds (CCQA saw about 200 and 230 px inside a 360 and 400 px window) and at 360, 400, 700 and 800: every button label whole inside its button, no side scroll, never taller than the note's embed -------------------------------
 const EMBED = { circle_exercise_outer_ring: 642, circle_exercise_inner_ring: 625, circle_exercise_signature_counts: 676 };

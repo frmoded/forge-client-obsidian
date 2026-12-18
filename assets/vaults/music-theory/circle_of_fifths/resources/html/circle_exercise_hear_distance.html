@@ -73,6 +73,7 @@
   .pk { color: var(--ink); line-height: 16px; min-height: 16px; }
   .pair button { margin: 3px 0 0; }
   #result { min-height: 52px; margin: 3px 0 0; font-size: 12px; line-height: 16px; color: var(--ink); }
+  .seg.lit text.count, .seg.sounding text.count { fill: var(--ink); }   /* 2026-12-18-1196: the count on a marked or sounding seat: muted ink on the dark highlight was 2.95 to 1, on the sounding green 2.8 to 1 */
 </style>
 </head>
 <body>
@@ -560,7 +561,7 @@
     };
   }
   // ==== circle wheel END ===========================================================================================================================
-  var seatNames = wheelSeatNames($("wheel")); var segs = buildWheel($("wheel"), { labelOf: seatNames.labelOf, counts: false, onPick: function (ring, k) { state = rgCopy(state, { picks: hdPick(state.picks, k) }); mode = "pick"; render(hdAnnounce(state, "pick")); } });
+  var seatNames = wheelSeatNames($("wheel")); var segs = buildWheel($("wheel"), { labelOf: seatNames.labelOf, counts: true, onPick: function (ring, k) { state = rgCopy(state, { picks: hdPick(state.picks, k) }); mode = "pick"; render(hdAnnounce(state, "pick")); } });
   function marked() { return mode === "A" ? state.q.a : mode === "B" ? state.q.b : state.picks; }
   function render(announce) {
     var m = marked(), r, k, g, cls, role;
@@ -568,7 +569,7 @@
       g = segs[r][k]; role = m[0] === k ? "first key" : m.length > 1 && m[1] === k ? "second key" : "";
       cls = "seg " + r + (m[0] === k ? " lit" : m.length > 1 && m[1] === k ? " second" : "") + (soundingKey === k ? " sounding" : "");
       g.setAttribute("class", cls);
-      seatNames.say(g, (r === "major" ? hdWords(k) : ciMinorWords(k, false) + " minor, the relative minor of " + hdWords(k)) + (role ? ", " + role : ""));
+      seatNames.say(g, (r === "major" ? hdWords(k) : ciMinorWords(k, false) + " minor, the relative minor of " + hdWords(k)) + (role ? ", " + role : "") + (r === "major" ? (segs.major[k].querySelector("text.count") ? ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false)) : "") : ""));
     }
     $("prompt").textContent = mode === "pick" ? hdPickPrompt(state.picks) : "Pair " + mode + " is on the wheel: " + hdPairText(marked()) + ".";
     var facts = $("facts"); facts.textContent = ""; hdPickRows(state.picks).forEach(function (t) { var d = document.createElement("div"); d.textContent = t; facts.appendChild(d); });
