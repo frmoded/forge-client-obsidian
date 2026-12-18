@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// 2026-12-18-1200 (driver, "[7] accept recommendation"; 1191 profile d5): a CACHE OF BEFORE-MEASURES, keyed by the base commit and the measure script's hash (and the rest of what the result depends on: see measure-cache-core.mjs).
-//   node scripts/dev/measure-cache.mjs [--cache-dir <dir>] [--script <file>] [--base <rev>] [--vault <dir>]... [--refresh] [--no-cache] -- <the measure command>
+// 2026-12-18-1200 (driver, "[7] accept recommendation"; 1191 profile d5): a CACHE OF BEFORE-MEASURES, keyed by the base commit and the measure script's hash (and the rest of what the result depends on: see before-cache-core.mjs).
+//   node scripts/dev/before-cache.mjs [--cache-dir <dir>] [--script <file>] [--base <rev>] [--vault <dir>]... [--refresh] [--no-cache] -- <the measure command>
 // In front of the guard, so a hit takes no lock and loads no Chrome:
-//   node scripts/dev/drain-run.mjs --retry-min 45 -- node scripts/dev/measure-cache.mjs -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-circle-gadgets.mjs --vault ~/projects/music-theory
-// MISS: the command runs (its stdout is passed through and kept); when it exits 0 the output (and its --out folder, up to FORGE_MEASURE_CACHE_MAX_OUT_MB, default 64) is stored under <cache>/<key>/. HIT: the stored output is printed, the --out folder
-// comes back, the exit code is 0, and the line "measure-cache: HIT ... saved N s" says so. A failed run is never stored. --refresh measures again and replaces the entry; --no-cache neither reads nor writes. Entries older than
-// FORGE_MEASURE_CACHE_KEEP_DAYS (30) are removed when a new one is stored. The cache lives in ~/.forge-mem-evidence/before-cache (FORGE_MEASURE_CACHE_DIR or --cache-dir change it), never /tmp.
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- node scripts/dev/before-cache.mjs -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-circle-gadgets.mjs --vault ~/projects/music-theory
+// MISS: the command runs (its stdout is passed through and kept); when it exits 0 the output (and its --out folder, up to FORGE_BEFORE_CACHE_MAX_OUT_MB, default 64) is stored under <cache>/<key>/. HIT: the stored output is printed, the --out folder
+// comes back, the exit code is 0, and the line "before-cache: HIT ... saved N s" says so. A failed run is never stored. --refresh measures again and replaces the entry; --no-cache neither reads nor writes. Entries older than
+// FORGE_BEFORE_CACHE_KEEP_DAYS (30) are removed when a new one is stored. The cache lives in ~/.forge-mem-evidence/before-cache (FORGE_BEFORE_CACHE_DIR or --cache-dir change it), never /tmp.
 // The key holds the base commit (HEAD, or --base), the hash of the script and every relative file it imports, the measure's own arguments (after the script), a hash of the uncommitted changes and untracked files of the working tree, the head and
 // uncommitted state of every vault (--vault here, a --vault argument of the measure, or the default ~/projects/music-theory when the script text names it) and the node version. NOT in it: the Chrome version (use --refresh after a Chrome update).
 import { execFileSync, spawn } from 'node:child_process';
@@ -13,18 +13,18 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { cacheKey, hitLine, importClosure, scriptHash, seconds, sha256, short } from './measure-cache-core.mjs';
+import { cacheKey, hitLine, importClosure, scriptHash, seconds, sha256, short } from './before-cache-core.mjs';
 
 const say = (t) => process.stderr.write(`${t}\n`);
 const argv = process.argv.slice(2), dash = argv.indexOf('--');
 const opts = dash >= 0 ? argv.slice(0, dash) : argv, command = dash >= 0 ? argv.slice(dash + 1) : [];
-if (command.length === 0) { say('usage: node scripts/dev/measure-cache.mjs [--cache-dir <dir>] [--script <file>] [--base <rev>] [--vault <dir>]... [--refresh] [--no-cache] -- <the measure command>'); process.exit(2); }
-const o = { cacheDir: process.env.FORGE_MEASURE_CACHE_DIR || path.join(os.homedir(), '.forge-mem-evidence', 'before-cache'), script: null, base: 'HEAD', vaults: [], refresh: false, noCache: false };
+if (command.length === 0) { say('usage: node scripts/dev/before-cache.mjs [--cache-dir <dir>] [--script <file>] [--base <rev>] [--vault <dir>]... [--refresh] [--no-cache] -- <the measure command>'); process.exit(2); }
+const o = { cacheDir: process.env.FORGE_BEFORE_CACHE_DIR || path.join(os.homedir(), '.forge-mem-evidence', 'before-cache'), script: null, base: 'HEAD', vaults: [], refresh: false, noCache: false };
 for (let i = 0; i < opts.length; i++) {
   const a = opts[i];
   if (a === '--cache-dir') o.cacheDir = opts[++i]; else if (a === '--script') o.script = opts[++i]; else if (a === '--base') o.base = opts[++i]; else if (a === '--vault') o.vaults.push(opts[++i]);
   else if (a === '--refresh') o.refresh = true; else if (a === '--no-cache') o.noCache = true;
-  else { say(`measure-cache: unknown option ${a}`); process.exit(2); }
+  else { say(`before-cache: unknown option ${a}`); process.exit(2); }
 }
 const home = (p) => p.replace(/^~(?=$|\/)/, os.homedir());
 const git = (cwd, ...args) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024 });
@@ -36,13 +36,13 @@ function run(cmd, { capture = null } = {}) {   // the measure itself: stdout pas
     const child = spawn(cmd[0], cmd.slice(1), { stdio: ['inherit', capture ? 'pipe' : 'inherit', 'inherit'] });
     if (capture) child.stdout.on('data', (c) => { capture.push(c); process.stdout.write(c); });
     for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => child.kill(sig));
-    child.on('error', (e) => { say(`measure-cache: cannot start ${cmd[0]}: ${e.message}`); resolve({ code: 127, ms: Date.now() - t0 }); });
+    child.on('error', (e) => { say(`before-cache: cannot start ${cmd[0]}: ${e.message}`); resolve({ code: 127, ms: Date.now() - t0 }); });
     child.on('exit', (code, sig) => resolve({ code: code ?? (sig ? 128 : 1), ms: Date.now() - t0 }));
   });
 }
-const uncached = async (why) => { say(`measure-cache: ${why}: running the measure uncached`); process.exit((await run(command)).code); };
+const uncached = async (why) => { say(`before-cache: ${why}: running the measure uncached`); process.exit((await run(command)).code); };
 
-if (o.noCache) { say('measure-cache: off (--no-cache): measuring, nothing read, nothing stored'); process.exit((await run(command)).code); }
+if (o.noCache) { say('before-cache: off (--no-cache): measuring, nothing read, nothing stored'); process.exit((await run(command)).code); }
 
 let base;
 try { base = git(process.cwd(), 'rev-parse', '--verify', `${o.base}^{commit}`).trim(); } catch { await uncached('not a git repository (or no such commit), so there is no base commit to key on'); }
@@ -73,7 +73,7 @@ const key = cacheKey({ base, script, args, dirty: dirtyOf(process.cwd()), vaults
 const entryDir = path.join(o.cacheDir, key);
 const outIdx = args.indexOf('--out');
 const outDir = outIdx >= 0 && args[outIdx + 1] ? path.resolve(home(args[outIdx + 1])) : null;
-const maxOutBytes = Number(process.env.FORGE_MEASURE_CACHE_MAX_OUT_MB ?? 64) * 1024 * 1024;
+const maxOutBytes = Number(process.env.FORGE_BEFORE_CACHE_MAX_OUT_MB ?? 64) * 1024 * 1024;
 
 if (!o.refresh) {
   const entry = (() => { try { return JSON.parse(fs.readFileSync(path.join(entryDir, 'entry.json'), 'utf8')); } catch { return null; } })();
@@ -84,12 +84,12 @@ if (!o.refresh) {
     process.exit(0);
   }
 }
-say(`measure-cache: MISS ${short(key, 12)} (base ${short(base)}, script ${short(script)}${o.refresh ? '; --refresh: re-measuring and replacing the stored entry' : ''}): measuring`);
+say(`before-cache: MISS ${short(key, 12)} (base ${short(base)}, script ${short(script)}${o.refresh ? '; --refresh: re-measuring and replacing the stored entry' : ''}): measuring`);
 const chunks = [];
 const { code, ms } = await run(command, { capture: chunks });
-if (code !== 0) { say(`measure-cache: not stored (the measure exited ${code})`); process.exit(code); }
+if (code !== 0) { say(`before-cache: not stored (the measure exited ${code})`); process.exit(code); }
 const folderBytes = (d) => { let n = 0; const walk = (p) => { for (const e of fs.readdirSync(p, { withFileTypes: true })) { const f = path.join(p, e.name); if (e.isDirectory()) walk(f); else if (e.isFile()) n += fs.statSync(f).size; } }; if (fs.existsSync(d)) walk(d); return n; };
-if (outDir !== null && folderBytes(outDir) > maxOutBytes) { say(`measure-cache: not stored (the --out folder ${outDir} is larger than ${process.env.FORGE_MEASURE_CACHE_MAX_OUT_MB ?? 64} MB, so a hit could not give it back)`); process.exit(0); }
+if (outDir !== null && folderBytes(outDir) > maxOutBytes) { say(`before-cache: not stored (the --out folder ${outDir} is larger than ${process.env.FORGE_BEFORE_CACHE_MAX_OUT_MB ?? 64} MB, so a hit could not give it back)`); process.exit(0); }
 try {
   const tmp = `${entryDir}.tmp-${process.pid}`;
   fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive: true });
@@ -97,8 +97,8 @@ try {
   if (outDir !== null && fs.existsSync(outDir)) fs.cpSync(outDir, path.join(tmp, 'out'), { recursive: true });
   fs.writeFileSync(path.join(tmp, 'entry.json'), JSON.stringify({ key, base, script, args, vaults, node: process.version, command, measuredAt: new Date().toISOString(), tookMs: ms, outStored: outDir !== null && fs.existsSync(outDir) }, null, 1));
   fs.rmSync(entryDir, { recursive: true, force: true }); fs.renameSync(tmp, entryDir);
-  const keepMs = Number(process.env.FORGE_MEASURE_CACHE_KEEP_DAYS ?? 30) * 86400000;
+  const keepMs = Number(process.env.FORGE_BEFORE_CACHE_KEEP_DAYS ?? 30) * 86400000;
   for (const e of fs.readdirSync(o.cacheDir)) { const f = path.join(o.cacheDir, e); try { if (f !== entryDir && Date.now() - fs.statSync(f).mtimeMs > keepMs) fs.rmSync(f, { recursive: true, force: true }); } catch { /* gone already */ } }
-  say(`measure-cache: stored ${short(key, 12)} (the measure took ${seconds(ms)} s; a later run with the same key replays it)`);
-} catch (e) { say(`measure-cache: not stored (${e.message})`); }
+  say(`before-cache: stored ${short(key, 12)} (the measure took ${seconds(ms)} s; a later run with the same key replays it)`);
+} catch (e) { say(`before-cache: not stored (${e.message})`); }
 process.exit(0);

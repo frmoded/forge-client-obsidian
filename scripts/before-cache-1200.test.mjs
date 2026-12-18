@@ -1,5 +1,5 @@
 // 2026-12-18-1200 (driver, "[7] accept recommendation", 1191 profile section 3, option d5): a CACHE OF BEFORE-MEASURES. In 1179 the "before" runs (transcript 10.5 + figures 11.5 + gadgets 10 = 32 minutes) measured a base commit that had not moved.
-// `node scripts/dev/measure-cache.mjs -- <the measure command>` keys a finished run by the BASE COMMIT, the measure SCRIPT's hash (the script and every relative file it imports, transitively), the measure's own arguments, any uncommitted change of the
+// `node scripts/dev/before-cache.mjs -- <the measure command>` keys a finished run by the BASE COMMIT, the measure SCRIPT's hash (the script and every relative file it imports, transitively), the measure's own arguments, any uncommitted change of the
 // working tree and the head of every vault it reads; a later run with the same key replays the stored output (and the --out folder) and SAYS so; a changed script, base, argument, working tree or vault re-measures. A failed run is never stored.
 // Proven on a throwaway git repo with a fixture measure that counts its own runs (never a real measure), including the STALE KEYS: each input changed alone must miss. It starts plain node processes and git (no nested test runner), so it runs in the main pool.
 import assert from 'node:assert/strict';
@@ -10,10 +10,10 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { cacheKey, importClosure, scriptHash } from './dev/measure-cache-core.mjs';
+import { cacheKey, importClosure, scriptHash } from './dev/before-cache-core.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CLI = path.join(REPO, 'scripts', 'dev', 'measure-cache.mjs');
+const CLI = path.join(REPO, 'scripts', 'dev', 'before-cache.mjs');
 const sh = (cwd, ...cmd) => spawnSync(cmd[0], cmd.slice(1), { cwd, encoding: 'utf8' });
 const git = (cwd, ...a) => { const r = sh(cwd, 'git', '-c', 'user.name=t', '-c', 'user.email=t@t', ...a); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
 
@@ -52,7 +52,7 @@ test('cacheKey: the same inputs give the same key; each input changed alone give
 // ---- end to end: a throwaway repo and a fixture measure that counts its runs -------------------------------------------------------------------------------------------------------------------------------
 
 function repo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'measure-cache-1200-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'before-cache-1200-'));
   fs.mkdirSync(path.join(dir, 'scripts'));
   fs.writeFileSync(path.join(dir, 'helper.mjs'), "export const unit = 'ms';\n");
   fs.writeFileSync(path.join(dir, 'scripts', 'm.mjs'), `import fs from 'node:fs'; import path from 'node:path'; import { unit } from '../helper.mjs';
@@ -71,7 +71,7 @@ process.exit(Number(arg('--exit') ?? 0));
 const cleanup = (r) => { for (const p of [r.dir, r.cache, r.counter, r.evidence]) fs.rmSync(p, { recursive: true, force: true }); };
 function run(r, extra = [], measureArgs = [], env = {}) {
   const x = spawnSync(process.execPath, [CLI, '--cache-dir', r.cache, ...extra, '--', process.execPath, path.join(r.dir, 'scripts', 'm.mjs'), ...measureArgs], { cwd: r.dir, encoding: 'utf8', env: { ...process.env, ...env } });
-  return { code: x.status, out: x.stdout, err: x.stderr, hit: /measure-cache: HIT/.test(x.stderr), miss: /measure-cache: MISS/.test(x.stderr) };
+  return { code: x.status, out: x.stdout, err: x.stderr, hit: /before-cache: HIT/.test(x.stderr), miss: /before-cache: MISS/.test(x.stderr) };
 }
 
 test('THE POINT: the first run measures and stores; the same key again replays the stored output WITHOUT running the measure, and says so with the seconds it saved', () => {
@@ -83,7 +83,7 @@ test('THE POINT: the first run measures and stores; the same key again replays t
     const b = run(r);
     assert.equal(b.code, 0, b.err); assert.ok(b.hit, b.err); assert.equal(r.runs(), 1, 'the measure did not run again');
     assert.equal(b.out, a.out, 'the stored output is replayed byte for byte');
-    assert.match(b.err, /measure-cache: HIT [0-9a-f]{12} \(base [0-9a-f]{8}, script [0-9a-f]{8}.*measured .*; saved \d+(\.\d+)? s\)/);
+    assert.match(b.err, /before-cache: HIT [0-9a-f]{12} \(base [0-9a-f]{8}, script [0-9a-f]{8}.*measured .*; saved \d+(\.\d+)? s\)/);
   } finally { cleanup(r); }
 });
 
@@ -119,7 +119,7 @@ test('STALE KEYS: a changed script, a changed imported file, a new base commit, 
 
 test('a vault the measure reads is part of the key: a new commit or an uncommitted edit in it re-measures (named by --vault, or by a --vault argument of the measure)', () => {
   const r = repo();
-  const vault = fs.mkdtempSync(path.join(os.tmpdir(), 'measure-cache-vault-'));
+  const vault = fs.mkdtempSync(path.join(os.tmpdir(), 'before-cache-vault-'));
   try {
     fs.writeFileSync(path.join(vault, 'note.md'), 'a'); git(vault, 'init', '-q'); git(vault, 'add', '-A'); git(vault, 'commit', '-q', '-m', 'v1');
     assert.ok(run(r, ['--vault', vault]).miss); assert.ok(run(r, ['--vault', vault]).hit);
@@ -163,9 +163,9 @@ test('the --out folder of the measure comes back on a hit (a later step reads it
     const r2 = repo();
     try {
       const out2 = r2.evidence;
-      const a = run(r2, [], ['--out', out2], { FORGE_MEASURE_CACHE_MAX_OUT_MB: '0' });
+      const a = run(r2, [], ['--out', out2], { FORGE_BEFORE_CACHE_MAX_OUT_MB: '0' });
       assert.ok(a.miss); assert.match(a.err, /not stored.*larger than/s);
-      const b = run(r2, [], ['--out', out2], { FORGE_MEASURE_CACHE_MAX_OUT_MB: '0' });
+      const b = run(r2, [], ['--out', out2], { FORGE_BEFORE_CACHE_MAX_OUT_MB: '0' });
       assert.ok(!b.hit); assert.equal(r2.runs(), 2);
     } finally { cleanup(r2); }
   } finally { cleanup(r); }
@@ -174,7 +174,7 @@ test('the --out folder of the measure comes back on a hit (a later step reads it
 test('usage: no command is exit 2; outside a git repository it says it cannot key the run and runs the measure uncached (exit code the measure\'s own)', () => {
   const none = spawnSync(process.execPath, [CLI], { encoding: 'utf8' });
   assert.equal(none.status, 2); assert.match(none.stderr, /usage/i);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'measure-cache-nogit-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'before-cache-nogit-'));
   try {
     const x = spawnSync(process.execPath, [CLI, '--cache-dir', path.join(dir, 'c'), '--', process.execPath, '-e', 'console.log("hello"); process.exit(4)'], { cwd: dir, encoding: 'utf8' });
     assert.equal(x.status, 4); assert.match(x.stdout, /hello/); assert.match(x.stderr, /not a git repository.*uncached/s);

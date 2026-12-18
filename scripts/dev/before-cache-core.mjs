@@ -1,10 +1,10 @@
-// 2026-12-18-1200 (1191 profile d5): the PURE half of the before-measure cache (scripts/dev/measure-cache.mjs runs it). No process, no disk of its own: file texts are injected.
+// 2026-12-18-1200 (1191 profile d5): the PURE half of the before-measure cache (scripts/dev/before-cache.mjs runs it). No process, no disk of its own: file texts are injected.
 // A cached run is only as good as its key, so the key holds EVERYTHING the result can depend on: the base commit, the measure script and every relative file it imports (transitively), the measure's own arguments, any
 // uncommitted change of the working tree, the head (and uncommitted state) of every vault it reads, and the node version. Anything missing from this list would make a stale value look fresh; anything extra only costs a re-measure.
 import crypto from 'node:crypto';
 import path from 'node:path';
 
-export const KEY_VERSION = 'measure-cache-v1';
+export const KEY_VERSION = 'before-cache-v1';
 export const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
 
 const IMPORTS = [/\bfrom\s*['"]([^'"\n]+)['"]/g, /\bimport\s*['"]([^'"\n]+)['"]/g, /\bimport\s*\(\s*['"]([^'"\n]+)['"]\s*\)/g];
@@ -50,5 +50,5 @@ export const seconds = (ms) => (ms / 1000).toFixed(1);
 
 /** The sentence a hit prints (what was reused and what it saved). */
 export function hitLine({ key, base, script, measuredAt, tookMs }) {
-  return `measure-cache: HIT ${short(key, 12)} (base ${short(base)}, script ${short(script)}, measured ${measuredAt}; saved ${seconds(tookMs)} s): the stored output is replayed, the measure does not run`;
+  return `before-cache: HIT ${short(key, 12)} (base ${short(base)}, script ${short(script)}, measured ${measuredAt}; saved ${seconds(tookMs)} s): the stored output is replayed, the measure does not run`;
 }
