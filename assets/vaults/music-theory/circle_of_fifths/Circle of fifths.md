@@ -10,7 +10,8 @@ The **circle of fifths** is the twelve keys set in a ring, each one a [[building
 1. [[building the circle of fifths (7 half steps)]] — climb by fifths from C, watch the ring close, and build the middle ring of major keys yourself.
 2. [[building the inner ring (relative minors)]] — the relative minor tucked inside each key.
 3. [[using the circle of fifths]] — what the wheel is for, on one page.
-4. [[history of the circle]] — twenty-five centuries of fifths, ending with Coltrane's hand-drawn wheel.
+4. [[practicing the circle]] — four short exercises on the wheel: key to signature, signature to key, neighbours, hear the distance.
+5. [[history of the circle]] — twenty-five centuries of fifths, ending with Coltrane's hand-drawn wheel.
 
 One ring is still missing. A third, outer ring is added after you learn the basic chords: [[building the outer ring of the circle|the outer ring]], in [[Triads - basic chords]].
 

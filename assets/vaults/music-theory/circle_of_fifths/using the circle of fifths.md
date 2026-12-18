@@ -26,5 +26,5 @@ The circle isn't a poster. It's a tool, and you'll reach for it five ways.
 ">
 <span>&larr; <a class="internal-link" data-href="building the inner ring (relative minors)" href="building the inner ring (relative minors)" style="color:#1963D1;">building the inner ring (relative minors)</a></span>
 <span>&uarr; <a class="internal-link" data-href="Circle of fifths" href="Circle of fifths" style="color:#1963D1;">Circle of fifths</a></span>
-<span><a class="internal-link" data-href="history of the circle" href="history of the circle" style="color:#1963D1;">history of the circle</a> &rarr;</span>
+<span><a class="internal-link" data-href="practicing the circle" href="practicing the circle" style="color:#1963D1;">practicing the circle</a> &rarr;</span>
 </div>
