@@ -22,7 +22,7 @@ Your turn: fill the outer ring. Find the notes four half steps apart and close t
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_augmented_ring.html
-405
+430
 ```
 
 Four triangles, twelve names, zero keys. Odd chord out, and proud of it.
