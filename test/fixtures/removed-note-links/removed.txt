@@ -1,0 +1,2 @@
+music-theory/exercises/build_triad.md
+music-theory/exercises/chord_progression.md
