@@ -558,7 +558,7 @@ test('opened again, a ring page starts from the first state with its tiles shuff
 const hear = () => pureOf(scriptOf(read(HEAR)));
 // the shared notes by distance in steps, counted BY PITCH CLASS (checked below for all 12 x 12 pairs against the notes themselves): one step 6, two 5, three 4, four 3, five 2, six 2 (five and six steps both share two)
 const SHARED_BY_PITCH: Record<number, number> = { 0: 7, 1: 6, 2: 5, 3: 4, 4: 3, 5: 2, 6: 2 };
-const HEAR_BUTTONS = ['Play', 'Play', 'Play', 'A', 'B', 'Next pair', 'Start over'];
+const HEAR_BUTTONS = ['Play', 'Together', 'Play', 'Together', 'Play', 'Together', 'A', 'B', 'Next pair', 'Start over'];   // 2026-12-18-1201c (deliberate): a Together button beside each of the three Play buttons (src/hear-together-1201c.test.ts)
 const pcsOfKey = (i: number): Set<number> => new Set([0, 2, 4, 5, 7, 9, 11].map((d) => (7 * i + d) % 12));             // from the definition of a major scale, not from the page's own functions
 
 test('hear the distance exists with its title; its caption is in captions.json and NOT inside the file (2026-12-09-1132; 2026-11-25-1042 (deliberate): the wizard embedded it, so the caption landed)', () => {
@@ -689,9 +689,9 @@ test('hear the distance: Start over clears the picks and the answer and draws tw
   assert.equal((h.match(/prefers-color-scheme: dark/g) ?? []).length, 1, '2026-11-30-1078 (deliberate): the light palette and the one dark block, like the other gadgets'); same(p.errors, []);
 });
 
-test('hear the distance: only a Play button makes a sound (never a tap, a pick, an answer, Next pair or Start over); no hover, no storage, no network, no talk to the page (the same scan as the ring files, above)', () => {
+test('hear the distance: only a Play or Together button makes a sound (never a tap, a pick, an answer, Next pair or Start over); no hover, no storage, no network, no talk to the page (the same scan as the ring files, above)', () => {
   const p = open(HEAR, 12); p.click(p.seg('major', 0)); p.click(p.seg('major', 5)); p.click(p.doc.getElementById('ansA')); p.click(p.doc.getElementById('next')); p.click(p.doc.getElementById('startover')); p.click(p.seg('minor', 9)); p.keydown(p.seg('major', 9), 'Enter'); p.keydown(p.seg('major', 9), 'ArrowRight');
-  assert.equal(p.stub.osc.length, 0, 'silent until Play'); assert.equal(p.queue.length, 0, 'no timer was started either'); const code = withoutComments(scriptOf(read(HEAR))); assert.equal((code.match(/pianoVoice\(c, /g) ?? []).length, 1, 'the piano voice is called from one place: playKeys'); assert.equal((code.match(/\bplayKeys\(/g) ?? []).length, 4, 'and playKeys from the three Play buttons (and its definition)');
+  assert.equal(p.stub.osc.length, 0, 'silent until Play'); assert.equal(p.queue.length, 0, 'no timer was started either'); const code = withoutComments(scriptOf(read(HEAR))); assert.equal((code.match(/pianoVoice\(c, /g) ?? []).length, 2, 'the piano voice is called from two places: playKeys and playTogether (2026-12-18-1201c, deliberate: was one)'); assert.equal((code.match(/\bplayKeys\(/g) ?? []).length, 4, 'playKeys from the three Play buttons (and its definition)'); assert.equal((code.match(/\bplayTogether\(/g) ?? []).length, 4, 'and playTogether from the three Together buttons (and its definition)');
   p.click(p.doc.getElementById('playA')); assert.ok(p.stub.osc.length > 0, 'Play sounds');
 });
 

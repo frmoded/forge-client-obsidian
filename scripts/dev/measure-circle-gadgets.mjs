@@ -23,7 +23,8 @@ const only = arg('--only', '');
 fs.mkdirSync(OUT, { recursive: true });
 const INSTRUMENT = `<script>(function () {
   var A = window.AudioContext;
-  window.AudioContext = class extends A { createOscillator() { var o = super.createOscillator(), s = o.start.bind(o); o.start = function (t) { parent.postMessage({ hz: o.frequency.value, t: t }, '*'); return s(t); }; return o; } };
+  window.AudioContext = class extends A { createGain() { var g = super.createGain(), l = g.gain.linearRampToValueAtTime.bind(g.gain); g.gain.linearRampToValueAtTime = function (v, t) { parent.postMessage({ peak: v, pt: t }, '*'); return l(v, t); }; return g; }   /* 2026-12-18-1201c: the envelope gain of each voice is the only gain that ramps: one ramp = one voice */
+    createOscillator() { var o = super.createOscillator(), s = o.start.bind(o); o.start = function (t) { parent.postMessage({ hz: o.frequency.value, t: t }, '*'); return s(t); }; return o; } };
   window.__rnd = []; window.__earRandom = function () { return window.__rnd.length ? window.__rnd.shift() : Math.random(); };
   window.addEventListener('error', function (e) { parent.postMessage({ err: String(e.message) }, '*'); });
   window.addEventListener('message', function (e) { if (e.data && e.data.q) { var r; try { r = (0, eval)(e.data.q); } catch (x) { r = 'ERR ' + x; } parent.postMessage({ a: e.data.id, r: r }, '*'); } });
@@ -39,8 +40,8 @@ async function mount(file, width) {
   const host = `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff">
 <iframe id="f" sandbox="allow-scripts" style="width:${width}px;height:900px;border:0;display:block"></iframe>
 <script>
-  window.__hz = []; window.__err = []; window.__ans = {}; var n = 0;
-  window.addEventListener('message', function (e) { var d = e.data || {}; if (d.hz !== undefined) window.__hz.push(+d.hz.toFixed(2)); if (d.err) window.__err.push(d.err); if (d.a) window.__ans[d.a] = d.r; });
+  window.__hz = []; window.__peaks = []; window.__err = []; window.__ans = {}; var n = 0;
+  window.addEventListener('message', function (e) { var d = e.data || {}; if (d.hz !== undefined) window.__hz.push(+d.hz.toFixed(2)); if (d.peak !== undefined) window.__peaks.push([+d.peak.toFixed(4), +d.pt.toFixed(3)]); if (d.err) window.__err.push(d.err); if (d.a) window.__ans[d.a] = d.r; });
   window.probe = function (q) { var id = ++n; document.getElementById('f').contentWindow.postMessage({ q: q, id: id }, '*'); return new Promise(function (ok) { var t = setInterval(function () { if (id in window.__ans) { clearInterval(t); ok(window.__ans[id]); } }, 5); }); };
   document.getElementById('f').src = URL.createObjectURL(new Blob([${JSON.stringify(served).replace(/</g, '\\u003c')}], { type: 'text/html' }));
 </script>`;
@@ -57,7 +58,7 @@ async function mount(file, width) {
     hOverflow: () => probe('document.documentElement.scrollWidth - document.documentElement.clientWidth'),
     setHeight: (h) => page.ev(`document.getElementById('f').style.height = '${h}px'`),
     vScroll: () => probe('document.documentElement.scrollHeight - document.documentElement.clientHeight'),
-    hz: () => page.ev('window.__hz.slice()'), clearHz: () => page.ev('window.__hz.length = 0'), errs: () => page.ev('window.__err.slice()'),
+    hz: () => page.ev('window.__hz.slice()'), clearHz: () => page.ev('window.__hz.length = 0; window.__peaks.length = 0'), peaks: () => page.ev('window.__peaks.slice()'), errs: () => page.ev('window.__err.slice()'),
     shot: async (name, h) => { for (const scheme of ['light', 'dark', 'light']) {          // 2026-11-30-1078: back to light afterwards: the pages follow the theme now, and the checks that follow read light colours
  await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }); await sleep(120); await page.shot(path.join(OUT, `${name}-${scheme}.png`), { x: 0, y: 0, width, height: h }); } },
   };
@@ -73,7 +74,7 @@ const EMBED_1194 = { circle_exercise_neighbours: 509, circle_exercise_hear_dista
 const keyRandom = (i, alt) => i === 6 ? [(6.5) / 12, alt ? 0.25 : 0.75] : [(i + 0.5) / 12];
 for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle_exercise_signature_to_key', 'circle_exercise_neighbours', 'circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_exercise_signature_counts', 'circle_exercise_hear_distance'].filter((x) => !only || only.split(',').some((o) => x.includes(o)))) {
   numbers.heights[f] = {};
-  for (const width of f === 'circle_exercise_outer_ring' ? [800, 700, 360] : [800, 360]) {         // 2026-11-27-1051: the outer-ring file (the middle ring since 2026-12-14-1149) also in a 700 px column
+  for (const width of f === 'circle_exercise_outer_ring' || f === 'circle_exercise_hear_distance' ? [800, 700, 360] : [800, 360]) {   // 2026-12-18-1201c: hear the distance also at 700 (its Together buttons)         // 2026-11-27-1051: the outer-ring file (the middle ring since 2026-12-14-1149) also in a 700 px column
     const g = await mount(DIR + f + '.html', width); const hs = new Set(); const tag = `${f}${width}`;
     const click = (sel) => g.probe(`(function(){ var e = document.querySelector(${JSON.stringify(sel)}); e.dispatchEvent(new MouseEvent('click', { bubbles: true })); return 1; })()`);
     let nSamples = 0; const byLabel = {}; const bare = new Set(); const sample = async (label) => { STEP = `${tag} ${label}`; const h = await g.height(); hs.add(h); nSamples++; byLabel[label] = h; if (RING) bare.add(h - await g.probe(`(function () { var e = document.getElementById('feedback'); return e && e.textContent ? Math.round(e.getBoundingClientRect().height + 6) : 0; })()`)); if ((await g.hOverflow()) > 0) verdict[`${tag}_${label}_horizontalScroll`] = false; return h; };
@@ -125,6 +126,7 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       const sectors = [...Array(12).keys()];
       for (const k of sectors) { await click(`.seg.major[data-sector="${k}"]`); await sample(`one${k}`); for (let j = 0; j < 12; j++) { await click(`.seg.major[data-sector="${k}"]`); await click(`.seg.minor[data-sector="${j}"]`); await sample(`pair${k}_${j}`); } }
       await click('#playA'); await sample('pairA_playing'); await sleep(8600); await click('#playB'); await sample('pairB_playing'); await sleep(8600);
+      await click('#togetherA'); await sample('togetherA_playing'); await sleep(5200); await click('#togetherB'); await sample('togetherB_playing'); await sleep(5200);   // 2026-12-18-1201c: the frame holds while a pair sounds together
       for (let n = 0; n < 40; n++) {
         await click('#next'); await sample(`next${n}`);
         const wrongB = n % 2 ? 'ansA' : 'ansB'; await click(`#${wrongB}`); await sample(`answered${n}`); await click('#ansA'); await click('#ansB'); await sample(`answeredBoth${n}`);
@@ -248,6 +250,28 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       await g.clearHz(); await g.press('#play'); await sleep(9200); const hz = await g.hz();
       verdict[`${tag}_realPlaySoundsTheTwoScales`] = hz.length >= 16 && hz.length % 16 === 0 && JSON.stringify(hz.filter((_, i) => i % (hz.length / 16) === 0).map((x) => (Math.round(69 + 12 * Math.log2(x / 440)) + 1200) % 12)) === JSON.stringify([9, 11, 1, 2, 4, 6, 8, 9, 4, 6, 8, 9, 11, 1, 3, 4]);
       await silent();
+      const playPeaks = await g.peaks();   // 2026-12-18-1201c: the envelope peaks of the Play of the pick part above (one per voice)
+      // 2026-12-18-1201c: TOGETHER. Fresh state, the pick part, a question; the verdicts name their numbers (voices scheduled, gains, start times, marked seats, rows).
+      await g.press('#startover');
+      verdict[`${tag}_togetherFreshState: pick part disabled ${await g.probe(`document.getElementById('together').disabled`)}, pair A disabled ${await g.probe(`document.getElementById('togetherA').disabled`)}, pair B disabled ${await g.probe(`document.getElementById('togetherB').disabled`)}`] = (await g.probe(`document.getElementById('together').disabled`)) === true && (await g.probe(`document.getElementById('togetherA').disabled`)) === false && (await g.probe(`document.getElementById('togetherB').disabled`)) === false;
+      const rows = await g.probe(`JSON.stringify(['play:together', 'playA:togetherA', 'playB:togetherB'].map(function (p) { var q = p.split(':'), a = document.getElementById(q[0]).getBoundingClientRect(), b = document.getElementById(q[1]).getBoundingClientRect(), box = document.getElementById(q[1]).parentElement.getBoundingClientRect(); return { sameRow: Math.abs(a.top - b.top) < 1, right: Math.round(b.right), box: Math.round(box.right) }; }))`);
+      verdict[`${tag}_togetherSitsBesideEachPlay (rows ${rows})`] = JSON.parse(rows).every((r) => r.sameRow);
+      await g.press('.seg.major[data-sector="3"] path'); await g.press('.seg.minor[data-sector="4"] path');
+      verdict[`${tag}_togetherEnabledWithTwoKeys`] = (await g.probe(`document.getElementById('together').disabled`)) === false;
+      await g.clearHz(); await g.press('#together'); await sleep(300);
+      const tp = await g.peaks(), tTimes = tp.map((x) => x[1]), starts = new Set(tTimes.map((x) => x.toFixed(3)));
+      const marked = await count('.seg.sounding'), locked = await g.probe(`['play', 'playA', 'playB', 'together', 'togetherA', 'togetherB'].map(function (i) { return document.getElementById(i).disabled; }).join()`);
+      verdict[`${tag}_togetherSchedules${tp.length}VoicesOn${starts.size}StartTimes (16 voices, 8 step times each used by both keys)`] = tp.length === 16 && starts.size === 8 && tTimes.slice(0, 8).every((x, i) => x === tTimes[8 + i]);
+      const tz = await g.hz();
+      verdict[`${tag}_togetherSoundsBothScales: ${marked} seats marked sounding, ${tz.length} oscillators`] = marked === 4 && tz.length >= 16 && tz.length % 16 === 0 && JSON.stringify(tz.filter((_, i) => i % (tz.length / 16) === 0).map((x) => (Math.round(69 + 12 * Math.log2(x / 440)) + 1200) % 12)) === JSON.stringify([9, 11, 1, 2, 4, 6, 8, 9, 4, 6, 8, 9, 11, 1, 3, 4]);
+      verdict[`${tag}_togetherLocksEveryPlayAndTogether: ${locked}`] = locked === 'true,true,true,true,true,true';
+      const pk = Math.max(...tp.map((x) => x[0])), pl = Math.max(...playPeaks.map((x) => x[0]));
+      verdict[`${tag}_togetherVoiceGainIsHalfAPlayVoice: Together ${pk} each, Play ${pl}, two voices ${+(2 * pk).toFixed(4)}`] = pl > 0 && Math.abs(2 * pk - pl) < 0.0005 && tp.every((x) => x[0] === pk);
+      await sleep(5200); await silent();
+      await g.clearHz(); await g.press('#togetherA'); await sleep(300); const ap = await g.peaks();
+      verdict[`${tag}_togetherPairASchedules${ap.length}Voices, pair marked ${/\bnow\b/.test(await g.probe(`document.getElementById('pairA').className`))}`] = ap.length === 16 && /\bnow\b/.test(await g.probe(`document.getElementById('pairA').className`)) && (await count('.seg.sounding')) === 4; await sleep(5200); await silent();
+      await g.clearHz(); await g.press('#togetherB'); await sleep(300); const bp = await g.peaks();
+      verdict[`${tag}_togetherPairBSchedules${bp.length}Voices, pair marked ${/\bnow\b/.test(await g.probe(`document.getElementById('pairB').className`))}`] = bp.length === 16 && /\bnow\b/.test(await g.probe(`document.getElementById('pairB').className`)) && (await count('.seg.sounding')) === 4; await sleep(5200); await silent();
       await g.clearHz(); await g.press('#playB'); await sleep(300); verdict[`${tag}_realPlayMarksThePairAndLocksPlay`] = /\bnow\b/.test(await g.probe(`document.getElementById('pairB').className`)) && (await g.probe(`document.getElementById('playA').disabled`)) === true && (await count('.seg.sounding')) === 2; await sleep(8800); await silent();
       verdict[`${tag}_realPlayPairBSoundsSixteenNotes`] = (await g.hz()).length >= 16 && (await g.hz()).length % 16 === 0;
       await g.press('#ansA'); const r1 = await text('#result'); const first = /^Right\. /.test(r1); if (!first) await g.press('#ansB'); const r2 = await text('#result');
@@ -255,7 +279,7 @@ for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle
       verdict[`${tag}_realAnswersSayWhy`] = first ? /^Right\. /.test(r1) && why.test(r1) : /^Not that one\. /.test(r1) && why.test(r1) && /The pair that shares more notes sounds closer\.$/.test(r1) && /^Right\. /.test(r2) && why.test(r2);
       await g.press('#next'); verdict[`${tag}_realNextPairClearsTheAnswer`] = /^Play both pairs, then tap A or B/.test(await text('#result'));
       await g.press('#startover'); verdict[`${tag}_realStartOverClearsThePicks`] = (await facts()).length === 0 && (await count('.seg.lit')) === 0 && /^Pick two keys on the wheel/.test(await text('#prompt'));
-      verdict[`${tag}_noRemovedControl`] = (await count('#levels, #choose, #start, #random, #again, #reset, #counter, #board, #hint, #nostaff, select, [id^="level-"]')) === 0 && JSON.stringify(await g.probe(`Array.prototype.map.call(document.querySelectorAll('button'), function (b) { return b.textContent.trim(); })`)) === JSON.stringify(['Play', 'Play', 'Play', 'A', 'B', 'Next pair', 'Start over']);
+      verdict[`${tag}_noRemovedControl`] = (await count('#levels, #choose, #start, #random, #again, #reset, #counter, #board, #hint, #nostaff, select, [id^="level-"]')) === 0 && JSON.stringify(await g.probe(`Array.prototype.map.call(document.querySelectorAll('button'), function (b) { return b.textContent.trim(); })`)) === JSON.stringify(['Play', 'Together', 'Play', 'Together', 'Play', 'Together', 'A', 'B', 'Next pair', 'Start over']);   // 2026-12-18-1201c: a Together beside each Play
     } else if (f === 'circle_exercise_signature_counts') {
       // 2026-11-29-1061: a key tapped (real click) draws its MAJOR SCALE: read back from the drawing, for all twelve keys and both spellings of six o'clock: the letters by the height of each head, the sharp or flat beside it, left of its own head, clear of the clef and the note before, inside the staff
       const SCALES = { 0: 'C D E F G A B', 1: 'G A B C D E F♯', 2: 'D E F♯ G A B C♯', 3: 'A B C♯ D E F♯ G♯', 4: 'E F♯ G♯ A B C♯ D♯', 5: 'B C♯ D♯ E F♯ G♯ A♯', 6: 'F♯ G♯ A♯ B C♯ D♯ E♯', '6b': 'G♭ A♭ B♭ C♭ D♭ E♭ F', 7: 'D♭ E♭ F G♭ A♭ B♭ C', 8: 'A♭ B♭ C D♭ E♭ F G', 9: 'E♭ F G A♭ B♭ C D', 10: 'B♭ C D E♭ F G A', 11: 'F G A B♭ C D E' };

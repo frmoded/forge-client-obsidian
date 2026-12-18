@@ -54,6 +54,7 @@
     return q;
   }
   function hdPairText(p) { return hdName(p[0]) + " and " + hdName(p[1]); }
+  function hdTogetherWords(p) { return hdWords(p[0]) + " and " + hdWords(p[1]); }                                           // 2026-12-18-1201c: "D major and A major" (the pair words say "then")
   function hdPairWords(p) { return hdWords(p[0]) + ", then " + hdWords(p[1]); }
   // "A is one step apart: they share six notes. B is four steps apart: they share three." (the word `notes` once, after the first number)
   function hdWhy(q) {

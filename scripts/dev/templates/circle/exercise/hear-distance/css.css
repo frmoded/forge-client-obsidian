@@ -10,5 +10,6 @@
   .pl { color: var(--ink); font-weight: 600; line-height: 16px; }
   .pk { color: var(--ink); line-height: 16px; min-height: 16px; }
   .pair button { margin: 3px 0 0; }
+  .pair button + button { margin-left: 4px; }
   #result { min-height: 52px; margin: 3px 0 0; font-size: 12px; line-height: 16px; color: var(--ink); }
   .seg.lit text.count, .seg.sounding text.count { fill: var(--ink); }   /* 2026-12-18-1196: the count on a marked or sounding seat: muted ink on the dark highlight was 2.95 to 1, on the sounding green 2.8 to 1 */

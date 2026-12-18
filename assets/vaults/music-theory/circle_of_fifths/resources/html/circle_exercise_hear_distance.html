@@ -72,6 +72,7 @@
   .pl { color: var(--ink); font-weight: 600; line-height: 16px; }
   .pk { color: var(--ink); line-height: 16px; min-height: 16px; }
   .pair button { margin: 3px 0 0; }
+  .pair button + button { margin-left: 4px; }
   #result { min-height: 52px; margin: 3px 0 0; font-size: 12px; line-height: 16px; color: var(--ink); }
   .seg.lit text.count, .seg.sounding text.count { fill: var(--ink); }   /* 2026-12-18-1196: the count on a marked or sounding seat: muted ink on the dark highlight was 2.95 to 1, on the sounding green 2.8 to 1 */
 </style>
@@ -81,11 +82,11 @@
 <div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: tap two keys to compare them"></svg></div>
 <div id="prompt" aria-live="off"></div>
 <div id="facts"></div>
-<div class="row"><button type="button" id="play">Play</button></div>
+<div class="row"><button type="button" id="play">Play</button><button type="button" id="together" aria-label="Play the two picked keys together">Together</button></div>
 <h2 class="part">Which pair sounds closer?</h2>
 <div class="pairs">
-<div class="pair" id="pairA" role="group" aria-label="Pair A"><div class="pl">Pair A</div><div class="pk" id="keysA"></div><button type="button" id="playA" aria-label="Play pair A">Play</button></div>
-<div class="pair" id="pairB" role="group" aria-label="Pair B"><div class="pl">Pair B</div><div class="pk" id="keysB"></div><button type="button" id="playB" aria-label="Play pair B">Play</button></div>
+<div class="pair" id="pairA" role="group" aria-label="Pair A"><div class="pl">Pair A</div><div class="pk" id="keysA"></div><button type="button" id="playA" aria-label="Play pair A">Play</button><button type="button" id="togetherA" aria-label="Play pair A together">Together</button></div>
+<div class="pair" id="pairB" role="group" aria-label="Pair B"><div class="pl">Pair B</div><div class="pk" id="keysB"></div><button type="button" id="playB" aria-label="Play pair B">Play</button><button type="button" id="togetherB" aria-label="Play pair B together">Together</button></div>
 </div>
 <div class="row"><button type="button" id="ansA" aria-label="Pair A sounds closer">A</button><button type="button" id="ansB" aria-label="Pair B sounds closer">B</button><button type="button" id="next">Next pair</button><button type="button" id="startover">Start over</button></div>
 <div id="result" aria-live="off"></div>
@@ -429,6 +430,7 @@
     return q;
   }
   function hdPairText(p) { return hdName(p[0]) + " and " + hdName(p[1]); }
+  function hdTogetherWords(p) { return hdWords(p[0]) + " and " + hdWords(p[1]); }                                           // 2026-12-18-1201c: "D major and A major" (the pair words say "then")
   function hdPairWords(p) { return hdWords(p[0]) + ", then " + hdWords(p[1]); }
   // "A is one step apart: they share six notes. B is four steps apart: they share three." (the word `notes` once, after the first number)
   function hdWhy(q) {
@@ -465,7 +467,8 @@
   var rng = function () { return (window.__earRandom || Math.random)(); };                                   // an injected random source for tests
   var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); };                 // an injected scheduler for tests; the page's own is setTimeout
   var PAUSE_SECONDS = 0.6;
-  var state = null, mode = "pick", timers = [], playEnd = null, playing = false, soundingKey = -1, ctx = null;
+  var TOGETHER_LEVEL = 0.5;                                                                                 // 2026-12-18-1201c: each voice of Together plays at half the level of a Play voice, so the two voices peak where one did
+  var state = null, mode = "pick", timers = [], playEnd = null, playing = false, soundingKeys = [], ctx = null;
   var NS = "http://www.w3.org/2000/svg";
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var a in attrs) n.setAttribute(a, attrs[a]); if (parent) parent.appendChild(n); return n; }
@@ -567,7 +570,7 @@
     var m = marked(), r, k, g, cls, role;
     for (r in segs) for (k = 0; k < 12; k++) {
       g = segs[r][k]; role = m[0] === k ? "first key" : m.length > 1 && m[1] === k ? "second key" : "";
-      cls = "seg " + r + (m[0] === k ? " lit" : m.length > 1 && m[1] === k ? " second" : "") + (soundingKey === k ? " sounding" : "");
+      cls = "seg " + r + (m[0] === k ? " lit" : m.length > 1 && m[1] === k ? " second" : "") + (soundingKeys.indexOf(k) >= 0 ? " sounding" : "");
       g.setAttribute("class", cls);
       seatNames.say(g, (r === "major" ? hdWords(k) : ciMinorWords(k, false) + " minor, the relative minor of " + hdWords(k)) + (role ? ", " + role : "") + (r === "major" ? (segs.major[k].querySelector("text.count") ? ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false)) : "") : ""));
     }
@@ -577,28 +580,45 @@
     $("pairA").setAttribute("class", "pair" + (mode === "A" ? " now" : "")); $("pairB").setAttribute("class", "pair" + (mode === "B" ? " now" : ""));
     $("pairA").setAttribute("aria-label", "Pair A: " + hdPairWords(state.q.a)); $("pairB").setAttribute("aria-label", "Pair B: " + hdPairWords(state.q.b));
     $("play").disabled = playing || state.picks.length < 2; $("playA").disabled = playing; $("playB").disabled = playing;
+    $("together").disabled = playing || state.picks.length < 2; $("togetherA").disabled = playing; $("togetherB").disabled = playing;
     ["A", "B"].forEach(function (c) { var b = $("ans" + c); b.disabled = state.right || state.wrong.indexOf(c) >= 0; b.setAttribute("class", state.wrong.indexOf(c) >= 0 ? "wrongbtn" : ""); });
     $("result").textContent = hdResult(state);
     if (announce !== undefined) $("sr").textContent = announce;
   }
   // ---- sound: the explorer's piano voice: a key's scale up (8 notes), a short pause, the next key's scale up. Nothing plays until a Play button is pressed. A sounding note cannot be taken back, so every Play waits until the one before has ended. ----
   function audio() { if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); } if (ctx.state === "suspended") ctx.resume(); return ctx; }
-  function stopMarks() { timers.forEach(function (t) { (window.__unschedule || clearTimeout)(t); }); timers = []; soundingKey = -1; }
+  function stopMarks() { timers.forEach(function (t) { (window.__unschedule || clearTimeout)(t); }); timers = []; soundingKeys = []; }
   function playKeys(keys, which, words) {                                          // the Play buttons are disabled while a sound is going: a disabled button takes no click
     var c = audio(), t0 = c ? c.currentTime + 0.02 : 0, end = 0;
     stopMarks(); mode = which; playing = true;
     keys.forEach(function (k, idx) {
       var midis = scaleMidis(ciPc(k), "major", "up", BASE), off = idx * (midis.length * STEP_SECONDS + PAUSE_SECONDS), done = off + (midis.length - 1) * STEP_SECONDS + NOTE_LEN;
       if (c) midis.forEach(function (mm, j) { pianoVoice(c, pianoBus(c), midiToHz(mm), t0 + off + j * STEP_SECONDS, NOTE_LEN, 0.8, 1); });
-      timers.push(schedule(function () { soundingKey = k; render(); }, Math.round(off * 1000)));
-      timers.push(schedule(function () { soundingKey = -1; render(); }, Math.round(done * 1000))); end = done;
+      timers.push(schedule(function () { soundingKeys = [k]; render(); }, Math.round(off * 1000)));
+      timers.push(schedule(function () { soundingKeys = []; render(); }, Math.round(done * 1000))); end = done;
     });
     playEnd = schedule(function () { playing = false; playEnd = null; render(); }, Math.round(end * 1000) + 50);
+    render("Playing " + words + ".");
+  }
+  // 2026-12-18-1201c: TOGETHER: the two keys' major scales up at the SAME time, step for step on the one clock (same piano voice, same register, one pitch per voice per step), each voice at TOGETHER_LEVEL; both keys are marked while it sounds.
+  function playTogether(keys, which, words) {
+    var c = audio(), t0 = c ? c.currentTime + 0.02 : 0, done = 0;
+    stopMarks(); mode = which; playing = true;
+    keys.forEach(function (k) {
+      var midis = scaleMidis(ciPc(k), "major", "up", BASE); done = (midis.length - 1) * STEP_SECONDS + NOTE_LEN;
+      if (c) midis.forEach(function (mm, j) { pianoVoice(c, pianoBus(c), midiToHz(mm), t0 + j * STEP_SECONDS, NOTE_LEN, 0.8, TOGETHER_LEVEL); });
+    });
+    timers.push(schedule(function () { soundingKeys = keys.slice(); render(); }, 0));
+    timers.push(schedule(function () { soundingKeys = []; render(); }, Math.round(done * 1000)));
+    playEnd = schedule(function () { playing = false; playEnd = null; render(); }, Math.round(done * 1000) + 50);
     render("Playing " + words + ".");
   }
   $("play").addEventListener("click", function () { if (state.picks.length === 2) playKeys(state.picks, "pick", hdWords(state.picks[0]) + ", then " + hdWords(state.picks[1])); });
   $("playA").addEventListener("click", function () { playKeys(state.q.a, "A", "pair A: " + hdPairWords(state.q.a)); });
   $("playB").addEventListener("click", function () { playKeys(state.q.b, "B", "pair B: " + hdPairWords(state.q.b)); });
+  $("together").addEventListener("click", function () { if (state.picks.length === 2) playTogether(state.picks, "pick", hdTogetherWords(state.picks) + " together"); });
+  $("togetherA").addEventListener("click", function () { playTogether(state.q.a, "A", "pair A together: " + hdTogetherWords(state.q.a)); });
+  $("togetherB").addEventListener("click", function () { playTogether(state.q.b, "B", "pair B together: " + hdTogetherWords(state.q.b)); });
   function answer(choice) { var r = hdAnswerTap(state, choice); if (r.event === "ignored") return; state = r.state; render(hdAnnounce(state, r.event)); }
   $("ansA").addEventListener("click", function () { answer("A"); });
   $("ansB").addEventListener("click", function () { answer("B"); });

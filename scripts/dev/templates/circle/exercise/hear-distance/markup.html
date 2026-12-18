@@ -1,11 +1,11 @@
 <div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: tap two keys to compare them"></svg></div>
 <div id="prompt" aria-live="off"></div>
 <div id="facts"></div>
-<div class="row"><button type="button" id="play">Play</button></div>
+<div class="row"><button type="button" id="play">Play</button><button type="button" id="together" aria-label="Play the two picked keys together">Together</button></div>
 <h2 class="part">Which pair sounds closer?</h2>
 <div class="pairs">
-<div class="pair" id="pairA" role="group" aria-label="Pair A"><div class="pl">Pair A</div><div class="pk" id="keysA"></div><button type="button" id="playA" aria-label="Play pair A">Play</button></div>
-<div class="pair" id="pairB" role="group" aria-label="Pair B"><div class="pl">Pair B</div><div class="pk" id="keysB"></div><button type="button" id="playB" aria-label="Play pair B">Play</button></div>
+<div class="pair" id="pairA" role="group" aria-label="Pair A"><div class="pl">Pair A</div><div class="pk" id="keysA"></div><button type="button" id="playA" aria-label="Play pair A">Play</button><button type="button" id="togetherA" aria-label="Play pair A together">Together</button></div>
+<div class="pair" id="pairB" role="group" aria-label="Pair B"><div class="pl">Pair B</div><div class="pk" id="keysB"></div><button type="button" id="playB" aria-label="Play pair B">Play</button><button type="button" id="togetherB" aria-label="Play pair B together">Together</button></div>
 </div>
 <div class="row"><button type="button" id="ansA" aria-label="Pair A sounds closer">A</button><button type="button" id="ansB" aria-label="Pair B sounds closer">B</button><button type="button" id="next">Next pair</button><button type="button" id="startover">Start over</button></div>
 <div id="result" aria-live="off"></div>
