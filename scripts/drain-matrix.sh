@@ -259,6 +259,7 @@ edition_leg() {   # edition_leg <edition> <client worktree>: sync (+ gates and b
     leg_step bump bash -c 'FORGE_EDITION=music node scripts/check-bundled-vault-bump.mjs' || return 0
   fi
   leg_step "build-$ed" bash -c "FORGE_EDITION=$ed npm run build" || return 0
+  # 2026-12-18-1200: `--nested-with-pool` below: the nested-runner group starts WITH the main pool (it waited for the pool to end, 74 s of a leg, with 14 of 18 cores idle; 1191 profile); the output and the verdicts are the same, no limit changes.
   # 2026-11-04-1174 (A): the lean leg runs only the edition-sensitive files (a COMPUTED import scan of THIS worktree; if the scan cannot run or finds nothing, the whole suite runs: the safe side). The music leg always runs everything.
   local subset=""
   if [ "$ed" = lean ] && [ "$LEAN_FULL" != "1" ]; then
@@ -268,9 +269,9 @@ edition_leg() {   # edition_leg <edition> <client worktree>: sync (+ gates and b
   fi
   if [ -n "$subset" ]; then
     # shellcheck disable=SC2086
-    { node scripts/test-preflight.mjs && node scripts/run-tests.mjs --test-concurrency="${FILE_CONC:-8}" $subset --load-sensitive=skip; } >"$LOGDIR/test-$ed.log" 2>&1 || true        # 2026-11-05-1184: through the runner, so the nested-runner files run one at a time after the rest under a hard group timeout
+    { node scripts/test-preflight.mjs && node scripts/run-tests.mjs --test-concurrency="${FILE_CONC:-8}" $subset --nested-with-pool --load-sensitive=skip; } >"$LOGDIR/test-$ed.log" 2>&1 || true        # 2026-11-05-1184: through the runner, so the nested-runner files run one at a time after the rest under a hard group timeout
   else
-    npm test -- --test-concurrency="${FILE_CONC:-8}" --load-sensitive=skip >"$LOGDIR/test-$ed.log" 2>&1 || true        # a failing suite is judged from its summary below, with the failing names printed
+    npm test -- --test-concurrency="${FILE_CONC:-8}" --nested-with-pool --load-sensitive=skip >"$LOGDIR/test-$ed.log" 2>&1 || true        # a failing suite is judged from its summary below, with the failing names printed
   fi
   echo $(( $(date +%s) - t0 )) >"$lg.secs"
 }

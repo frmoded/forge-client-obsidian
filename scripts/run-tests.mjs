@@ -12,6 +12,9 @@
 // 2026-11-20-1001z: started FROM THE COMMAND LINE (`npm test`, `node scripts/run-tests.mjs`) with no guard already around it (the matrix's legs run under heavy-guard.sh) and outside a test run, it guards itself with the memory guard of scripts/heavy-guard.sh: it refuses to start
 //   (exit 75, "memory pressure high, wait") while the compressor holds over 6 GB (swap over 2,048 MB refuses a start only with a sign of pressure: see scripts/heavy-guard.sh), and stops EVERY test tree it started (exit 76, "stopped by the memory guard", not a test failure) when they together pass 6144 MB (FORGE_HEAVY_RSS_MB) or the compressor
 //   passes 10 GB or swap 4 GB. It takes NO heavy lock (a bare `npm test` never waited for one and still does not; `bash scripts/heavy-guard.sh npm test` is the way that does). FORGE_HEAVY_GUARD=off switches it off. A call of main() from a test is never guarded.
+// 2026-12-18-1200 (driver, "[7] accept recommendation", on the 1191 profile): `--nested-with-pool` (or FORGE_NESTED_WITH_POOL=1) starts the nested group TOGETHER with the main pool instead of after it (the pool used 4 of 18 cores while the group waited:
+//   74 s of a matrix leg). The output a reader sees is the same: the pool's, then the group's blocks (held until the pool ends so two outputs never mix), then the one summed summary. The matrix's legs ask for it; `npm test` and `test:chunked` do not.
+//   No memory limit changes: the same guard watches every test tree alive (`live` holds the pool's and the group's processes).
 // The output keeps node's own: the rest of the suite, then the group, then ONE final summary block (ℹ tests / suites / pass / fail / cancelled / skipped / todo / duration_ms) summing both, because the matrix reads the LAST such lines.
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -137,17 +140,18 @@ export async function runNestedGroup(files, { timeoutS = DEFAULT_NESTED_TIMEOUT_
 }
 
 export function parseArgs(argv) {
-  const flags = [], files = []; let loadSensitive = 'all', bad = null;
+  const flags = [], files = []; let loadSensitive = 'all', bad = null, nestedWithPool = false;
   for (const a of argv) {
+    if (a === '--nested-with-pool') { nestedWithPool = true; continue; }       // ours: never handed to node --test
     const m = /^--load-sensitive=(.*)$/.exec(a);
     if (m) { if (m[1] === 'only' || m[1] === 'skip') loadSensitive = m[1]; else bad = m[1]; continue; }       // ours: never handed to node --test
     (a.startsWith('-') ? flags : files).push(a);
   }
-  return { flags, files, loadSensitive, bad };
+  return { flags, files, loadSensitive, bad, nestedWithPool };
 }
 
 export async function main(argv = process.argv.slice(2), { root = ROOT, out = process.stdout, err = process.stderr, env = process.env, machine, loadSensitive = LOAD_SENSITIVE_FILES, memGuard = null } = {}) {
-  const { flags, files: asked, loadSensitive: which, bad } = parseArgs(argv);
+  const { flags, files: asked, loadSensitive: which, bad, nestedWithPool } = parseArgs(argv);
   if (bad !== null) { out.write(`✖ --load-sensitive must be only or skip (got "${bad}")\n`); return 1; }
   const everything = asked.length > 0 ? asked : defaultTestFiles(root);
   const files = which === 'only' ? everything.filter((f) => isLoadSensitive(f, loadSensitive)) : which === 'skip' ? everything.filter((f) => !isLoadSensitive(f, loadSensitive)) : everything;
@@ -169,14 +173,29 @@ export async function main(argv = process.argv.slice(2), { root = ROOT, out = pr
   guardTimer?.unref();
   process.on('SIGINT', () => stop('SIGINT')); process.on('SIGTERM', () => stop('SIGTERM'));
   const t0 = Date.now();
-  out.write(`ℹ run-tests: ${rest.length} file(s) in one run, then ${nested.length} nested-runner file(s) (scripts/test-groups.mjs), each under ${timeoutS} s\n`);
-  const first = rest.length > 0 ? await runNodeTest(rest, { cwd: root, flags, out, err, onSpawn: track }) : { code: 0, output: '' };
-  const firstSummary = rest.length > 0 ? parseSummary(first.output) : { tests: 0 };
-  // the machine is read when the group is about to start: that is the moment the choice is about
-  const reading = nested.length > 0 ? (machine ?? readMachine(env)) : null;
-  const pick = nestedConcurrency({ env, machine: reading, count: nested.length });
-  if (nested.length > 0) out.write(`ℹ nested-runner group: ${pick.n} at a time (${pick.why}); ${readingsLine(reading)}\n`);
-  const group = nested.length > 0 ? await runNestedGroup(nested, { cwd: root, flags: flags.filter((f) => !/^--test-concurrency/.test(f)), timeoutS, concurrency: pick.n, out, err, onSpawn: track }) : { results: [], failures: [] };
+  const together = (nestedWithPool || env.FORGE_NESTED_WITH_POOL === '1') && nested.length > 0 && rest.length > 0;
+  out.write(`ℹ run-tests: ${rest.length} file(s) in one run, then ${nested.length} nested-runner file(s) (scripts/test-groups.mjs), each under ${timeoutS} s${together ? '; the nested group starts WITH the pool (--nested-with-pool)' : ''}\n`);
+  // the nested group: the machine is read when the group is about to start (that is the moment the choice is about); its output goes to `sink` / `errSink`
+  const startGroup = async (sink, errSink) => {
+    const reading = nested.length > 0 ? (machine ?? readMachine(env)) : null;
+    const pick = nestedConcurrency({ env, machine: reading, count: nested.length });
+    if (nested.length > 0) sink.write(`ℹ nested-runner group: ${pick.n} at a time (${pick.why}); ${readingsLine(reading)}\n`);
+    const group = nested.length > 0 ? await runNestedGroup(nested, { cwd: root, flags: flags.filter((f) => !/^--test-concurrency/.test(f)), timeoutS, concurrency: pick.n, out: sink, err: errSink, onSpawn: track }) : { results: [], failures: [] };
+    return { pick, group };
+  };
+  let first, firstSummary, pick, group;
+  if (together) {
+    const heldOut = buffered(), heldErr = buffered();                    // the group's text waits here until the pool has ended: the two outputs never mix
+    const groupRun = startGroup(heldOut, heldErr);
+    first = await runNodeTest(rest, { cwd: root, flags, out, err, onSpawn: track });
+    firstSummary = parseSummary(first.output);
+    ({ pick, group } = await groupRun);
+    heldOut.flushTo(out); heldErr.flushTo(err);
+  } else {
+    first = rest.length > 0 ? await runNodeTest(rest, { cwd: root, flags, out, err, onSpawn: track }) : { code: 0, output: '' };
+    firstSummary = rest.length > 0 ? parseSummary(first.output) : { tests: 0 };
+    ({ pick, group } = await startGroup(out, err));
+  }
   // 2026-11-19-0945: a load-sensitive file that failed while the machine is thrashing "needs a quiet machine": neither a failure nor a pass; named, counted apart
   const quiet = [];
   if (group.failures.length > 0) {
