@@ -7,7 +7,7 @@ A Forge vault for composing music with music21 in your Obsidian-based snippet wo
 
 ## What's inside
 
-Two halves. The **theory** half is prose-and-practice: what a note, an interval, a scale, a chord, a rhythm, a melody, a texture, a piece of counterpoint or jazz or twentieth-century harmony actually is, each concept note explained so you build or hear it yourself rather than just read about it — a note that doesn't make you play or build something at least once has skipped the point. The **composition** half is a library of action and data snippets — currently centered on **Slow Burn**, a fully-worked 12-bar blues in `slow_burn/`, plus a percussion section in `percussion/` (with percussion primitives imported cross-vault from `music-core/percussion_lab/`). Graded practice for the theory concepts and general widget demos both live together in `exercises/`. Each snippet is a Forge action that returns a `music21.stream.Score` (or a list of pitches, for the scale helpers); the plugin renders the result via Verovio in the Forge panel.
+Two halves. The **theory** half is prose-and-practice: what a note, an interval, a scale, a chord, a rhythm, a melody, a texture, a piece of counterpoint or jazz or twentieth-century harmony actually is, each concept note explained so you build or hear it yourself rather than just read about it — a note that doesn't make you play or build something at least once has skipped the point. The **composition** half is a small library of data snippets — the rhythm patterns in `rhythm_data/` and the percussion notation in `percussion/`. Each snippet is a Forge action that returns a `music21.stream.Score` (or a list of pitches, for the scale helpers); the plugin renders the result via Verovio in the Forge panel.
 
 Concept navigation, if you're starting from theory:
 
@@ -59,18 +59,10 @@ music-theory/
 ├── counterpoint/        # concept: species counterpoint, invention, fugue
 ├── jazz/                # concept: jazz harmony and improvisation vocabulary
 ├── modern/              # concept: 20th-century post-tonal practice
-├── exercises/          # graded theory practice + general widget demos (see [[exercises/Exercises]])
 ├── glossary/            # every defined term, linked to its definition
 ├── rhythm_data/         # rhythm patterns as data snippets
-├── percussion/         # percussion notation + fully-worked percussion pieces
-└── slow_burn/
-    ├── twelve_bar_blues_progression.md  # I IV I I IV IV I I V IV I V (data)
-    ├── chorus.md                        # 1 chorus = harmonic frame + AAB vocal
-    ├── solo_chorus.md                   # instrumental chorus = form + solo
-    └── slow_burn.md                     # the whole song: chorus × 3 + solo
+└── percussion/         # percussion notation
 ```
-
-Every snippet is reachable as both a qualified ID (`music-theory/slow_burn/slow_burn`) and as a bare sibling reference (`[[chorus]]` from inside `slow_burn/slow_burn.md`) per v0.2.26 caller-scoped resolution.
 
 ## How to use
 
@@ -79,16 +71,10 @@ The music-theory vault is **bundled** with the forge-client-obsidian plugin (as 
 1. Edit your vault's `forge.toml` and set `domains = ["music"]` (or add `"music"` to an existing list).
 2. Cmd-Q out of Obsidian and re-open it (a plain "Reload app without saving" may not refresh the bundle short-circuit).
 3. The plugin extracts `music-theory/` into your vault root automatically (a pre-rename `forge-music/` dir, if present, is parked as `forge-music.bak.legacy/`).
-4. Forge-click any Slow Burn snippet — e.g. `music-theory/slow_burn/slow_burn.md` — to compute and render it.
-
-Top-level forge-clickable entry points:
-- `slow_burn/slow_burn.md` → the whole 4-section piece.
-- `slow_burn/chorus.md` → one vocal chorus.
-- `slow_burn/solo_chorus.md` → the instrumental chorus.
 
 ## Authoring new snippets
 
-Write new `.md` files in your vault root (vault-root files override bundled-library snippets via A4 shadow resolution), or in `<vault>/music-theory/slow_burn/` to extend the Slow Burn set directly. Follow the V2 note conventions:
+Write new `.md` files in your vault root (vault-root files override bundled-library snippets via A4 shadow resolution). Follow the V2 note conventions:
 
 - Frontmatter: `type: action` (or `data`).
 - One `# Description` section (intent-level prose), one `# Recipe` section (`Let X = Call [[name]] with k=v.` chains; implicit-locking generates `# Python` on first Forge-click).
