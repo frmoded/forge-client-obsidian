@@ -2,7 +2,7 @@
 // PIXELS (a hash of the Score region: five stops, five different Scores), and the redraw latency of a control change against the MIX tab's (the prompt: "<= the mix's"), measured the same way as the mix study in
 // measure-phrase.ts: the input event -> the moment the new engraving replaces the old one in the panel. Run from the client repo root, after building the bundle:
 //   OUT=<dir>/harness-phrase.js EDITION=music ENTRY=entry-phrase.ts node scripts/dev/browser/build.mjs        (<dir> also holds app.css and plugin-styles.css, as for measure-phrase.ts)
-//   node scripts/dev/measure-morph.ts <dir>                       the study + the verdicts (exit 1 when a verdict is false)
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-morph.ts <dir>                       the study + the verdicts (exit 1 when a verdict is false)
 // WALL-CLOCK ONLY. The real engine runs in Node behind /phrase; everything else is real Chrome. Parallel Chrome runs stall each other: run it alone.
 import fs from 'node:fs';
 import path from 'node:path';

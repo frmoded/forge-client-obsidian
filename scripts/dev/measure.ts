@@ -1,4 +1,4 @@
-// Real-code measurement of the Score under the Beat Box (drain 2026-10-21-1100), driven by scripts/dev/browser-proof.mjs. Run from the client repo root: node scripts/dev/measure.ts <rhythm_box.html> <outDir> [shotsDir]
+// Real-code measurement of the Score under the Beat Box (drain 2026-10-21-1100), driven by scripts/dev/browser-proof.mjs. Run from the client repo root: node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure.ts <rhythm_box.html> <outDir> [shotsDir]
 // The REAL RhythmEditView (bundled by build.mjs with a tiny Obsidian shim) in a pane carrying OBSIDIAN'S OWN app.css and the plugin's styles.css, the real widget in its sandboxed iframe,
 // real Verovio (music edition), and the REAL engine behind /compute (the bundled Pyodide engine, in Node). Real pointer clicks inside the widget iframe.
 import fs from 'node:fs';

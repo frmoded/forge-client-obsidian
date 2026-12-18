@@ -1,7 +1,7 @@
 // 2026-11-19-0991 - the NAME dialog of New phrase / New arrangement / New composition in REAL headless Chrome (CDP) with REAL key and mouse events. The plugin's own modules (src/new-note-name-dom.ts + src/new-note-name-core.ts, bundled with
 // esbuild) are mounted into a modal-shaped frame (a dimmed backdrop, a box like Obsidian's, the REAL styles.css) against Obsidian's CSS variables for a light and a dark theme (their default values). Obsidian itself is NOT driven (it cannot be
 // from here: the driver checklist in the feedback covers the Modal frame, the focus after open and the real Esc scope). NOT RUN by the author of this file (the supervisor runs real-Chrome scripts):
-//   node scripts/dev/measure-new-note-dialog.mjs [--out <dir>]        exit 0 = every verdict true; the verdict names say what is checked, per width and theme
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-new-note-dialog.mjs [--out <dir>]        exit 0 = every verdict true; the verdict names say what is checked, per width and theme
 // Widths: 360 (a phone-narrow window) and 800; each in light and dark. Every mount is a FRESH host element (the harness lesson of measure-composer-plus-right / measure-sentence-list: a reused host carries the last mount's focus and listeners).
 // Per (width, theme) the verdicts are (the suffix _<width>_<theme> is added):
 //   titleIsTheActionsName              the heading of each dialog is "New composition" / "New arrangement" / "New phrase"

@@ -8,7 +8,7 @@
 //   * CONTROL 1: a bar with NO sections (as in any other vault) saved from the same tab by the same click gets NO sections - the note changes only in its json block;
 //   * CONTROL 2: the reading-view check applied to that plain note reads false (a comparator that cannot fail proves nothing).
 // Build and run (from the client repo root; <dir> holds app.css, plugin-styles.css, harness-music.js and harness-lean.js - see measure-kit-picker.ts for the two build lines):
-//   node scripts/dev/measure-bar-provenance.ts <dir>      (writes <dir>/bar-provenance-measurements.json and <dir>/shots/bar-provenance-*.png; exits 1 when a verdict is false)
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-bar-provenance.ts <dir>      (writes <dir>/bar-provenance-measurements.json and <dir>/shots/bar-provenance-*.png; exits 1 when a verdict is false)
 import fs from 'node:fs';
 import path from 'node:path';
 import { engine, compute } from '../../src/test-support/real-rhythm-engine.ts';

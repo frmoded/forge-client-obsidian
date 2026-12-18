@@ -2,7 +2,7 @@
 // back to 100% on every redraw), (3) the legend that says steps count from 1 in a real pinned bar, (1) the playback follower on a morph: with a simulated player clock the sounding note changes colour in REAL PIXELS
 // (a regression guard: this is what could be reproduced; the defect itself needs the real Obsidian player, see the FEEDBACK) and the follower's evidence lines. Run from the client repo root after building the harness:
 //   OUT=<dir>/harness-phrase.js EDITION=music ENTRY=entry-phrase.ts node scripts/dev/browser/build.mjs        (<dir> also holds app.css and plugin-styles.css = styles.css)
-//   node scripts/dev/measure-polish.ts <dir>                      the study + the verdicts (exit 1 when a verdict is false)
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-polish.ts <dir>                      the study + the verdicts (exit 1 when a verdict is false)
 // WALL-CLOCK ONLY. Parallel Chrome runs stall each other: run it alone.
 import fs from 'node:fs';
 import path from 'node:path';

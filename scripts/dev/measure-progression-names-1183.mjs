@@ -9,7 +9,7 @@
 // The page's design since 1142 (`more than two make a small grid that grows from the seat toward the middle of its ring`): a seat holding THREE or more marks grows a grid over its own name and count. That is not what 1183 is about and cannot be 16 % clean, so the verdicts read the states where no seat
 // holds more than two marks; the states with a stack of three or more are reported as NUMBERS (the worst share by stack size), not as verdicts.
 //   verdict `<file><width>_<theme>_noNameCoveredByMoreThan16Percent` and `..._noCountCovered` (stacks of at most 2); numbers: the worst share, which name, in which state, and the stacks of 3 to 8.
-//   node scripts/dev/measure-progression-names-1183.mjs [--vault ~/projects/music-theory] [--out <dir>] [--widths 360,700] [--only <file fragment>]        exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-progression-names-1183.mjs [--vault ~/projects/music-theory] [--out <dir>] [--widths 360,700] [--only <file fragment>]        exit 0 = every verdict true
 // A heavy run (cdp.mjs takes the heavy lock): one at a time.
 import fs from 'node:fs';
 import os from 'node:os';

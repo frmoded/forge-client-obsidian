@@ -5,7 +5,7 @@
 // REAL styles.css and Obsidian's CSS variables for a light and a dark theme. The SCORE here is a STAND-IN: an svg of eight bar groups (`g.measure`, the id the inspector reads), so the clicks are real mouse events through the real inspector; the engraving
 // (Verovio, the engine) is NOT drawn and mountPhrase itself is not mounted (it needs the engine): its 8-line copy-click port (phrase-dom.ts `copyClickPort`) is restated in the page below from the same two controller methods, and the happy-dom test
 // src/duplicate-click-wiring.test.ts runs the real mountPhrase. Obsidian itself is NOT driven. WRITTEN, NOT RUN by the author of this file (the supervisor runs real-Chrome scripts):
-//   node scripts/dev/measure-duplicate-bar.mjs [--out <dir>]        exit 0 = every verdict true; the verdict names say what is checked, per width and theme
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-duplicate-bar.mjs [--out <dir>]        exit 0 = every verdict true; the verdict names say what is checked, per width and theme
 // Widths: 800 (stacked) and 1100 (two columns); light and dark. The phrase: an extend of bar_005 to 8 bars with forks (bar 3 is bars/bar_009, bar 6 is bars/bar_002); the vault holds bar_002, bar_005, bar_007, bar_009 (the next free bar is bar_010). Per (width, theme):
 //   clickEveryBar_*  (real insertText "Duplicate", a real mouse click at the centre of each of the 8 bars, a real Escape between)
 //     copyClickAppendsTheNameOfEveryBar         the field says "Duplicate [[<note that made THAT bar>]]." for each bar (bar_005, bar_005, bar_009, bar_005, bar_005, bar_002, bar_005, bar_005)

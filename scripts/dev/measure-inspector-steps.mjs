@@ -2,7 +2,7 @@
 // is engraved by the real Verovio from the real engine's MusicXML (the rig of measure-bar-engraving.mjs: scripts/dev/browser/build.mjs bundles the REAL phrase tab with the REAL music edition, the real engine runs in Node behind /phrase); then EVERY engraved bar (`g.measure`) is clicked with a real mouse click
 // and the Inspector's lines are read: they must name a note (`from bar_005`) or say "made by step N: <the step>" in plain words, and never say "could not be mapped" (the 0999b screenshots said exactly that for a Morph-between, a Mix and an Extend). With the composer holding `Delete`, `Move`, `Copy` or `Keep`, a real click on a bar inserts
 // ` bar N`, N being the bar's POSITION in the Score. Obsidian itself is NOT driven.
-//   node scripts/dev/measure-inspector-steps.mjs [--out <dir>] [--no-build] [--only <regex on the case name>] [--quick]       exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-inspector-steps.mjs [--out <dir>] [--no-build] [--only <regex on the case name>] [--quick]       exit 0 = every verdict true
 //     <dir>      default ~/.forge-mem-evidence/measure/inspector-steps (the bundle, the stylesheets and the shots go here)
 //     --quick    every other case only (a smoke run)
 // It builds the bundle itself unless --no-build (EDITION=music ENTRY=entry-phrase.ts), takes the heavy lock (a second Chrome job waits), and needs the music wheels. Run it ALONE, `nice -n 10`.

@@ -2,7 +2,7 @@
 // the circle gadgets are measured). Measured: the page's height in every state (every preset in every one of the 12 keys, an own list, an unreadable one) and that it is ONE height per width, no horizontal scroll, no vertical scroll at its own height; where each mark
 // is DRAWN (its centre turned into a ring and a sector of the 300 x 300 wheel, against the sector the page says and the hand-written seats of C and G); the arrows (solid or dashed as Chrome computes it, from mark to mark); the hollow vii° mark; contrast of every
 // word and of each mark's number against what is behind it (>= 4.5); a real click on Play (the notes heard, the mark that sounds lit in order) and on Stop; keys (Tab order); no page error; no network (no resource entries, no request from the frame).
-//   node scripts/dev/measure-progression-wheel-1128.mjs [--vault ~/projects/music-theory] [--out <dir>]        exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-progression-wheel-1128.mjs [--vault ~/projects/music-theory] [--out <dir>]        exit 0 = every verdict true
 // A heavy run (cdp.mjs takes the heavy lock and the memory guard): one at a time. Shots: <out>/<name>-<width>-<theme>.png.
 import fs from 'node:fs';
 import os from 'node:os';

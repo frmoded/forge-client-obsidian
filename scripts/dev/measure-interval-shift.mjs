@@ -2,7 +2,7 @@
 // Input.dispatchMouseEvent at the real box of each control), the oscillators the real Web Audio graph is asked for counted, and the content height of ALL FOUR tabs at that mount (tallest state each).
 // The gadget file itself is unchanged: the SERVED copy has ONE instrumentation block before its script (it reports each oscillator start, page errors and answers probes to the parent through postMessage; the iframe has an opaque
 // origin, so the parent cannot read it any other way). Light and dark: no gadget has a dark theme, so the dark shots are the same page under prefers-color-scheme: dark.
-//   node scripts/dev/measure-interval-shift.mjs [--vault ~/projects/music-theory] [--out <dir for the screenshots>]     exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-interval-shift.mjs [--vault ~/projects/music-theory] [--out <dir for the screenshots>]     exit 0 = every verdict true
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

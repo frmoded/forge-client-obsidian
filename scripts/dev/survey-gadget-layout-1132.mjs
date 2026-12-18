@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 2026-12-09-1132 - SURVEY (not a gate): every bundled gadget .html of the music-theory vault, in real headless Chrome in the sandboxed blob iframe the plugin uses, with its baked caption block taken out (the page draws it now), at 800, 640, 500, 400, 360 and 328 px:
 // the box that holds its content (left, right, bottom edge of every visible descendant of body, the body's own height, the document's horizontal overflow). Says which gadgets are fluid (fill the frame), which are narrower than the frame and where they sit (left, centred), and how much empty height the page has under its content.
-//   bash scripts/heavy-guard.sh --what gadget-survey -- node scripts/dev/survey-gadget-layout-1132.mjs [--vault <dir>] [--out <file.json>]
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what gadget-survey -- node scripts/dev/survey-gadget-layout-1132.mjs [--vault <dir>] [--out <file.json>]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

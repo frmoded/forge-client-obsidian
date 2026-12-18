@@ -1,6 +1,6 @@
 // 2026-11-30-1067zzzz - the Description block of the composer panel in real headless Chrome, with the plugin's own styles.css and its own DOM code (mountChatPanel, drawDescription, drawPrompts), at a phone width, a
 // narrow pane and a wide window: the Score and the Description are visible together, stacked (Score on top) below 900 px and in the left column from 900 px, nothing overlaps or runs off sideways, the newest line is
-// in view, the composer card stays on screen. Obsidian's theme variables are stand-ins (its app.css is not loaded). Run:  node scripts/dev/measure-description-panel.mjs <output dir>
+// in view, the composer card stays on screen. Obsidian's theme variables are stand-ins (its app.css is not loaded). Run:  node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-description-panel.mjs <output dir>
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';

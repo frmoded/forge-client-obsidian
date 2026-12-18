@@ -6,7 +6,7 @@
 //   - the row of note names is above the wheel (outer, inner) and starts at the top edge of the page;
 //   - the caption block is BELOW the panel (.wrap): its box starts at or under .wrap's bottom, and the pixel in the caption block's blank bottom padding is the HOST's colour (the page is transparent there), while a pixel in the panel's own blank margin (800 and 700 px: the panel is 460 px wide) is the paper colour;
 //   - nothing is clipped: every tile and count button's text fits its box.
-//   bash scripts/heavy-guard.sh --what ring-captions-measure -- node scripts/dev/measure-ring-captions-1129.mjs [--vault ~/projects/music-theory] [--out <dir>] [--report] [--seed <n>|random]
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what ring-captions-measure -- node scripts/dev/measure-ring-captions-1129.mjs [--vault ~/projects/music-theory] [--out <dir>] [--report] [--seed <n>|random]
 //   --seed (2026-12-13-1147 A.4): the order of the tiles is drawn from window.__earRandom, which the measure sets to a seeded generator (default seed 1147; `--seed random` is the page's own Math.random, as before 1147). The wrong tap takes the first tile of the bank, so a random order
 //   made a different wrong-answer sentence, and one extra line, from run to run (1146: inner ring, 328 px, dark: 472 then 490): with a fixed seed a height that moved is the change, not the sentence.
 //   --report: print every number and verdict and exit 0 (the BEFORE run: the new design's verdicts are false there on purpose); without it exit 0 = every verdict true.

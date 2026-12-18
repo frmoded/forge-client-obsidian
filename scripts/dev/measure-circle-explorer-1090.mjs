@@ -3,7 +3,7 @@
 // the CONTENT HEIGHT in every state (no key, each instrument with no key, a key on each instrument, both spellings of the sixth sector, while a note sounds) is ONE height per width (the embed height the wizard writes); nothing scrolls either way
 // at that height; REAL mouse clicks (DevTools Input.dispatchMouseEvent at the box of each sector and button) choose the key and the instrument; the neck has the instrument's courses and the scale's dots; Play asks the real Web Audio graph
 // for the notes and lights the sounding note's dots on the neck; no page error. The four instrument buttons stay on one row. Light and dark shots at 360.
-//   bash scripts/heavy-guard.sh --what circle-explorer-measure -- node scripts/dev/measure-circle-explorer-1090.mjs [--vault ~/projects/music-theory] [--out <dir>]        exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what circle-explorer-measure -- node scripts/dev/measure-circle-explorer-1090.mjs [--vault ~/projects/music-theory] [--out <dir>]        exit 0 = every verdict true
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

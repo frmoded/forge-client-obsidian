@@ -5,7 +5,7 @@
 // States: as in measure-progression-arrows-1185.mjs (the four key pages: every key x every preset, then the plus button up to 8 marks; the free page: every seat with 1 to 8 stacked chords, runs of 1 to 8 neighbours on each ring, one chord per seat of a ring, mixed F sharps). As there, the verdicts read the
 // states where no seat holds more than two marks (a seat with three or more grows a grid over its own name and count since 1142, and an arrow that starts or ends in that grid starts or ends on a name); the states with a stack of 3 to 8 are numbers.
 //   verdict `<file><width>_<theme>_noCountCrossed` (0), `..._noNameCrossedByMoreThan16Percent`, `..._noArrowheadOnAName` (the head alone covers 0 % of every name and count), `<file><width>_noErrors`; numbers: the worst share, which text, which state.
-//   node scripts/dev/measure-progression-arrows-1185.mjs [--vault ~/projects/music-theory] [--out <dir>] [--widths 360,700] [--only <file fragment>]        exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-progression-arrows-1185.mjs [--vault ~/projects/music-theory] [--out <dir>] [--widths 360,700] [--only <file fragment>]        exit 0 = every verdict true
 // A heavy run (cdp.mjs takes the heavy lock): one at a time.
 import fs from 'node:fs';
 import os from 'node:os';

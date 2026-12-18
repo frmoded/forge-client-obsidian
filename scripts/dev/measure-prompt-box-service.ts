@@ -3,7 +3,7 @@
 // accepts asks nothing; a free sentence ("make bar_005 eight bars long, with fills") + the REAL Enter asks ONCE, the box says "Asking the sentence service...", the preview appears (Description and Recipe), Apply on it changes the
 // Score (8 bars) and the box shows the canonical grammar sentence. Run from the client:
 //   OUT=<dir>/harness-phrase.js EDITION=music ENTRY=entry-phrase.ts node scripts/dev/browser/build.mjs        (<dir> also holds app.css and plugin-styles.css = styles.css)
-//   node scripts/dev/measure-prompt-box-service.ts <dir>
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-prompt-box-service.ts <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';

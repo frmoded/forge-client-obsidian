@@ -8,7 +8,7 @@
 // Prints the spare width at each width (line width minus the words' natural width). Writes shots/legend-1101-*.png and legend-1101-measurements.json; exits 1 when a verdict is false.
 // Build and run from the client repo root:
 //   OUT=<dir>/harness-scale-explorer.js EDITION=music ENTRY=entry-scale-explorer.ts node scripts/dev/browser/build.mjs      (with app.css and plugin-styles.css = this repo's styles.css in <dir>)
-//   node scripts/dev/measure-triad-legend-1101.ts <dir>
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-triad-legend-1101.ts <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore

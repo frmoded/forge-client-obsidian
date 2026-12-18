@@ -2,7 +2,7 @@
 // Threshold and Ghost greyed), the five stops of bar_005 -> bar_006 by REAL PIXELS (a hash of the Score region and strong-pixel counts between neighbouring stops, with a noise floor from re-rendering the same stop and the
 // VOTE mix as the control: five weights, two distinct Scores), the Inspector on the path (REAL pointer events), and the redraw latency of a Weight step in path mode against the vote mix's. Run from the client repo root:
 //   OUT=<dir>/harness-phrase.js EDITION=music ENTRY=entry-phrase.ts node scripts/dev/browser/build.mjs        (<dir> also holds app.css and plugin-styles.css = styles.css, as for measure-phrase.ts)
-//   node scripts/dev/measure-path.ts <dir>                        the study + the verdicts (exit 1 when a verdict is false)
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-path.ts <dir>                        the study + the verdicts (exit 1 when a verdict is false)
 // WALL-CLOCK ONLY. The real engine runs in Node behind /phrase; everything else is real Chrome. Parallel Chrome runs stall each other: run it alone.
 import fs from 'node:fs';
 import path from 'node:path';

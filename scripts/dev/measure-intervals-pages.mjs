@@ -2,7 +2,7 @@
 // heights the pages ask for: `what matters is intervals` at 635 (the Chart tab unclipped; the Shift tab, 467 px of content, fits inside 635 with no scrollbar; Explore and Trainer too) and `hearing intervals` at 490 (the Trainer tab, and Explore).
 // "Not clipped" as in 1202: inside the iframe `scrollHeight` equals `clientHeight` (no vertical scrollbar) AND the last control or row ends above the bottom edge (the widget's content bottom + its 14 px body padding <= the iframe height).
 // The served copy has the same ONE instrumentation block as measure-interval-shift.mjs (the iframe's opaque origin cannot be read any other way); the widget file is untouched.
-//   node scripts/dev/measure-intervals-pages.mjs [--vault ~/projects/music-theory] [--out <dir for the screenshots>]     exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-intervals-pages.mjs [--vault ~/projects/music-theory] [--out <dir for the screenshots>]     exit 0 = every verdict true
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

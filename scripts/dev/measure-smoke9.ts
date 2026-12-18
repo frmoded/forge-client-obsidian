@@ -2,7 +2,7 @@
 // (b) the line that names the kit of a pinned row is visible, muted, and not clipped, and hidden when nothing is pinned. (2026-12-04-1099: (c), the notebook's hint, went with the notebook.)
 // Writes shots/smoke9-*.png and smoke9-measurements.json; exits 1 when a verdict is false. Build and run from the client repo root:
 //   OUT=<dir>/harness-smoke9.js EDITION=music ENTRY=entry-smoke9.ts node scripts/dev/browser/build.mjs      (with app.css and plugin-styles.css = this repo's styles.css in <dir>)
-//   node scripts/dev/measure-smoke9.ts <dir>
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-smoke9.ts <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore

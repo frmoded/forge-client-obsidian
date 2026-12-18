@@ -1,7 +1,7 @@
 // 2026-12-06-1119 item 3, in real headless Chrome, with the REAL widget code path of the plugin (createSandboxedWidgetIframe, createWidgetThemeFollower: bundled into the page): which sequences make Chrome print
 // "Not allowed to load local resource: blob:..." Headless Chrome prints no console line for it (the 2026-11-17-2100 drain said so, and 13 scenarios there agreed), so a load is observed by what it does: each widget text posts its tag to the page when it runs, and a frame whose blob was revoked before it loaded never runs. The TRACE scenario runs the plugin's own follower and blob watch and checks that the trace names the clone.
 //   OUT=<dir>/harness-blob.js EDITION=music ENTRY=entry-blob-revoke-1119.ts node scripts/dev/browser/build.mjs
-//   node scripts/dev/measure-blob-revoke-1119.ts <dir>      (writes blob-revoke-1119.json and prints one line per scenario)
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-blob-revoke-1119.ts <dir>      (writes blob-revoke-1119.json and prints one line per scenario)
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore

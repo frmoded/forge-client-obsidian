@@ -2,7 +2,7 @@
 // no dim hint), focused. The plugin's own modules (src/chat-panel-dom.ts + src/prompt-box-dom.ts + src/live-score-dom.ts, bundled with esbuild) are mounted into a tab-shaped host with the REAL styles.css, the Score area is the
 // real attachScoreArea fed an empty note's producer answer (the refusal with the EMPTY message, exactly what produce*Note answers for an empty note), against Obsidian's CSS variables for a light and a dark theme. Obsidian itself is
 // NOT driven here (the driver checklist in the feedback). NOT RUN by the author of this file (the supervisor runs real-Chrome scripts):
-//   node scripts/dev/measure-empty-note.mjs [--out <dir>]        exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-empty-note.mjs [--out <dir>]        exit 0 = every verdict true
 // Widths 360, 800 (stacked) and 1100 (two columns); light and dark; three kinds (phrase, arrangement, composition): at this layer the three tabs are the same view (the kinds differ only in what the engine draws once a sentence
 // is applied), so the three screenshots per theme and width are identical by construction and named per kind for the driver's checklist.
 // Verdicts, per width and theme:

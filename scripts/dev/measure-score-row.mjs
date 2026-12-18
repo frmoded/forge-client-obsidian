@@ -1,6 +1,6 @@
 // 2026-11-17-2000 - the Score's one gentle row in REAL headless Chrome with real mouse and key events (CDP). The row's own DOM module (src/score-transport-dom.ts, bundled with esbuild) is mounted into the toolbar the music
 // edition builds (a stand-in of the zoom bar and the Kit toggle, the real styles.css), against Obsidian's CSS variables for a light and a dark theme (their default values).
-//   node scripts/dev/measure-score-row.mjs [--out <dir>]        exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-score-row.mjs [--out <dir>]        exit 0 = every verdict true
 // Measures: the toolbar is ONE line at 1000, 600, 400, 360 and 320 px (the row wraps only below 320: the width where it first wraps is reported); no progress bar, time or slider element; Play swaps to Pause with a real
 // click; the tempo buttons and the typed tempo (a real click on the value, real typing, Enter); the Export menu opens inside the pane and a choice runs; the row's height is the same in every state; light and dark shots.
 import fs from 'node:fs';

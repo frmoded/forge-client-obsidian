@@ -6,7 +6,7 @@
 //   * no neck scrolls vertically; the widget's height with the dots equals the height without (they add none); nothing is clipped; no page errors.
 // Build and run from the client repo root:
 //   OUT=<dir>/harness-scale-explorer.js EDITION=music ENTRY=entry-scale-explorer.ts node scripts/dev/browser/build.mjs      (with app.css and plugin-styles.css = this repo's styles.css in <dir>)
-//   bash scripts/heavy-guard.sh --what necks-dots-measure -- node scripts/dev/measure-necks-dots-1117.ts <dir> [--before]
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what necks-dots-measure -- node scripts/dev/measure-necks-dots-1117.ts <dir> [--before]
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore

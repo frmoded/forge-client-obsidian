@@ -8,7 +8,7 @@
 //   * CONTROL: dorian's chips compared with major's expected text are NOT equal (a wrong pattern fails the comparator); a row for a block that must have none would fail the off-switch verdict.
 // Writes shots/scale-intervals-*.png and scale-intervals-measurements.json; exits 1 when a verdict is false. Build and run from the client repo root:
 //   OUT=<dir>/harness-scale-explorer.js EDITION=music ENTRY=entry-scale-explorer.ts node scripts/dev/browser/build.mjs      (with app.css and plugin-styles.css = this repo's styles.css in <dir>)
-//   node scripts/dev/measure-scale-intervals.ts <dir>
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-scale-intervals.ts <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore

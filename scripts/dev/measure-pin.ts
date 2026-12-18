@@ -1,7 +1,7 @@
 // 2026-10-24-1100 — "clicking a notehead or the staff often does not pin the bar": the sweep and the proof, in real headless Chrome with REAL pointer events (DevTools Input.dispatchMouseEvent: a mouse move, then
 // press and release at once, which is what a computer-use click does). Run from the client repo root, after building the bundle:
 //   OUT=<dir>/harness-phrase.js EDITION=music ENTRY=entry-phrase.ts node scripts/dev/browser/build.mjs        (<dir> also holds app.css and plugin-styles.css, as for measure-phrase.ts)
-//   node scripts/dev/measure-pin.ts <dir>                       the sweep + the verdicts (exit 1 when a verdict is false)
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-pin.ts <dir>                       the sweep + the verdicts (exit 1 when a verdict is false)
 // For a phrase tab (extend) and a mix tab: a grid of points over the engraving is classified by the element the browser says is under each point (elementsFromPoint), and for each kind of element in each bar a
 // few points are clicked FIRST (nothing pinned), REPEATED, and AFTER another bar is pinned. What pinned is read from the DOM (the pinned class), never assumed.
 import fs from 'node:fs';

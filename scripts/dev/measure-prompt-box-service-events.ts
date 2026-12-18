@@ -3,7 +3,7 @@
 // change) and a vault `modify` of the note (the controller's debounce then re-reads the note at about 1.1 s). On the FIXED tree the preview appears and the console shows both trace lines; built from the commit BEFORE the fix
 // (`--before`) the same run shows the answer lost without a word. A second run types on in the box while the service thinks: the answer is dropped, but a message appears under the box and in the strip and a trace says why. Run from the client:
 //   OUT=<dir>/harness-phrase.js EDITION=music ENTRY=entry-phrase.ts [CLIENT=<worktree of the commit before the fix>] node scripts/dev/browser/build.mjs        (<dir> also holds app.css and plugin-styles.css)
-//   node scripts/dev/measure-prompt-box-service-events.ts <dir> [--before]
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-prompt-box-service-events.ts <dir> [--before]
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';

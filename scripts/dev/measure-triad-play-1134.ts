@@ -5,7 +5,7 @@
 //   * a REAL mouse click on "Play together" starts the sound (the recording double sees the triad's three notes at 0 ms), the button says "Stop", a second real click stops it, "Play arpeggio" plays the same notes one after the other, and the end of the plan puts the label back;
 //   * P3: the innerHTML of the shapes WITHOUT `play` (and of the chip, fixed, scale, chord, free shapes) is dumped to p3-1134.json; with BEFORE=<dir of the build before> the two dumps are compared byte for byte.
 // 2026-12-10-1135: the two widgets are read from the vault note itself (NOTE=<path>, default ~/projects/music-theory/triads/building a triad.md: the wizard's TASK bk put `play` into both `controls:` lines; the "without" baseline is the same block minus that one token); the labels are "▶ Arpeggio" / "▶ Together" (aria-label Play arpeggio / Play together); WIDTHS default 360, 500, 640, 700, 800.
-// Usage: node scripts/dev/measure-triad-play-1134.ts <dir with harness-scale-explorer.js, app.css, plugin-styles.css>      WIDTHS=a,b  THEMES=light  BEFORE=<dir of the build before>
+// Usage: node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-triad-play-1134.ts <dir with harness-scale-explorer.js, app.css, plugin-styles.css>      WIDTHS=a,b  THEMES=light  BEFORE=<dir of the build before>
 // Build: OUT=<dir>/harness-scale-explorer.js EDITION=music ENTRY=entry-scale-explorer.ts node scripts/dev/browser/build.mjs ; app.css from ~/.forge-mem-evidence/1132/app.css ; plugin-styles.css = styles.css
 import fs from 'node:fs';
 import path from 'node:path';

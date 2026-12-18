@@ -6,7 +6,7 @@
 //   P3   the notice reads `Created bar_010, a copy of bar_009.` with the two names as plain visible text inside underlined link buttons; the page carries Obsidian's own button rules (user-select none, the grey button background and shadow, the hover tint),
 //        so the plugin's styles.css is judged against them: the link stays selectable text, transparent, no shadow, the accent colour, underlined; a real selection of the dialog line reads as the sentence.
 // The SCORE is a STAND-IN (as in measure-duplicate-bar.mjs; the real mountPhrase is covered by src/duplicate-click-wiring.test.ts and src/duplicate-notice-real-plugin.test.ts). Obsidian itself is NOT driven. WRITTEN, NOT RUN by the author of this file:
-//   node scripts/dev/measure-duplicate-followups.mjs [--out <dir>]        exit 0 = every verdict true; widths 800 and 1100, light and dark
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-duplicate-followups.mjs [--out <dir>]        exit 0 = every verdict true; widths 800 and 1100, light and dark
 // Verdicts (each suffixed _<width>_<theme>):
 //   clickAfterFooInsertsTheLink      "Foo" typed with real keys, a real click on each of the 8 bars: the field says "Foo [[<note that made THAT bar>]]" (bar_005, bar_005, bar_009, bar_005, bar_005, bar_002, bar_005, bar_005)
 //   clickAfterFooReturnsFocus        document.activeElement is the field after each click

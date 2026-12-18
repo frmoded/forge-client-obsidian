@@ -7,7 +7,7 @@
 //  C.2 the frame the plugin would give each gadget (the plugin's own frame-measure script and frameSize, src/frame-measure-core.ts) against its column: the key
 //     gadget's and the free gadget's frame width, .wrap and the wheel; a frame narrower than the column is the white band CCQA saw.
 //  Heights: the page height of all five gadgets at each width, BEFORE and AFTER (a change of a height is reported).
-//   node scripts/dev/measure-progression-marks-1142.mjs --before <vault root with the files as they were> [--vault ~/projects/music-theory] [--out <dir>] [--widths 360,500,700]
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-progression-marks-1142.mjs --before <vault root with the files as they were> [--vault ~/projects/music-theory] [--out <dir>] [--widths 360,500,700]
 // exit 0 = every verdict true. A heavy run (cdp.mjs takes the heavy lock): one at a time. Shots: <out>/<file>-<width>-<tag>.png.
 import { resolveBefore } from './before-vault.mjs';
 import fs from 'node:fs';

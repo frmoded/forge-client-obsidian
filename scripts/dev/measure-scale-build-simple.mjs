@@ -15,7 +15,7 @@
 //   - that a real pointer RESTING over every slot, key, Play and Reset changes nothing (the page's screenshot and its DOM are the same while the pointer rests on each one and after, in a fresh, a half-built, a completed and a failed state);
 //   - shots of the four states (light and dark = the same page: no gadget has a dark theme).
 // Reports the content height per file and width and the EMBED HEIGHT (the larger of the two widths) of each file.
-//   node scripts/dev/measure-scale-build-simple.mjs [--vault ~/projects/music-theory] [--out <dir>] [--only <file fragment>]        exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-scale-build-simple.mjs [--vault ~/projects/music-theory] [--out <dir>] [--only <file fragment>]        exit 0 = every verdict true
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

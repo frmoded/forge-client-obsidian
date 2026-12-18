@@ -7,7 +7,7 @@
 //   * a REAL click on a mandolin dot sounds that dot's note (the sound double records it); no page errors.
 // Writes shots/necks-*.png and necks-measurements.json into <dir>; exits 1 when a verdict is false. Build and run from the client repo root:
 //   OUT=<dir>/harness-scale-explorer.js EDITION=music ENTRY=entry-scale-explorer.ts node scripts/dev/browser/build.mjs      (with app.css and plugin-styles.css = this repo's styles.css in <dir>)
-//   bash scripts/heavy-guard.sh --what necks-measure -- node scripts/dev/measure-necks-1089.ts <dir>
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what necks-measure -- node scripts/dev/measure-necks-1089.ts <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore

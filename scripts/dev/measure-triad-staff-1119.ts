@@ -7,7 +7,7 @@
 // staff ends up shrunk by CSS in a real pane.
 // Writes shots/staff-1119-*.png and staff-1119-measurements.json; exits 1 when a verdict is false.
 //   OUT=<dir>/harness-scale-explorer.js EDITION=music ENTRY=entry-scale-explorer.ts node scripts/dev/browser/build.mjs      (app.css and plugin-styles.css = styles.css in <dir>)
-//   node scripts/dev/measure-triad-staff-1119.ts <dir>
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-triad-staff-1119.ts <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore

@@ -1,7 +1,7 @@
 // 2026-11-19-0800 - "nothing appears, changes or opens because the pointer RESTS on something", proved in real headless Chrome with a REAL pointer (DevTools Input.dispatchMouseEvent mouseMoved): every bundled vault gadget (in the SHIPPED mount: a blob: URL inside
 // <iframe sandbox="allow-scripts">) and the built website (a sample of its pages, served under /theory/). For each page: park the pointer in a corner, take a screenshot and a hash of the DOM, move the pointer over up to 60 interactive things (buttons, links, selects, keys, sectors, steps, summaries),
 // park it again, and compare. Equal = the pointer changed nothing. A page whose own screenshot is not stable at rest (an animation) is reported, not failed.
-//   node scripts/dev/measure-pointer-rest.mjs [--vault assets/vaults/music-theory] [--site <built site dir>] [--out <dir>]       exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-pointer-rest.mjs [--vault assets/vaults/music-theory] [--site <built site dir>] [--out <dir>]       exit 0 = every verdict true
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

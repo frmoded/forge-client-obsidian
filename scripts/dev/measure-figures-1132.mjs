@@ -3,7 +3,7 @@
 // The plugin's own modules run, bundled with esbuild: the REAL html-embed code-block processor (registerHtmlEmbedProcessor: parse, the bundled-aware lookup, the sandboxed blob iframe with the measuring script injected, the frame follower, the caption element)
 // and the REAL image captioner (registerFigureCaptions: the observer, captions.json). Stand-ins: the `obsidian` module (TFile only), the vault (the BUNDLED music-theory library on disk, files listed up front) and Obsidian's DOM for an embedded image
 // (a `span.internal-embed.image-embed` in Reading view, a `div.internal-embed.image-embed` in Live Preview), modelled from Obsidian's documented class names: real Obsidian is the driver's install check (C1), not this script.
-//   node scripts/dev/measure-figures-1132.mjs [--out <dir>] [--vault <bundled library dir>] [--app-css <file>] [--sweep]      exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-figures-1132.mjs [--out <dir>] [--vault <bundled library dir>] [--app-css <file>] [--sweep]      exit 0 = every verdict true
 // Per exercise (the three rings) x column width (700, 600, 500, 400, 360, 328) x theme (light, dark), and, with --sweep (default on), every bundled gadget at columns 700, 400 and 328 (light):
 //   heightFollows   the frame is its content's bottom edge plus at most 12 px (no empty band under the widget), and the document has no vertical scroll inside it
 //   centred         the figure (frame) is centred in the column (+-1.5 px); a content as wide as the column fills it

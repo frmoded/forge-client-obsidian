@@ -2,7 +2,7 @@
 // at 328 / 360 / 400 / 500 / 640 / 800 px, in both themes. Measured: the page's height in EVERY state (every preset in every one of the 12 keys, and the worst-case 8-step lists with the longest chord names) and that it is ONE height per width and gadget (the embed height is the number the note's `html-embed`
 // block carries); no horizontal scroll, no vertical scroll at its own height; every mark drawn in the ring and sector the page says; the contrast of the words and of the seat words on the function colours (>= 4.5), the seat fills of the jobs gadget; a REAL mouse drag (CDP mouse events) of a mark onto a seat: the mark follows the pointer, the arrows and the move
 // lines change BEFORE the drop, the drop keeps the chord, the drop on no seat snaps back; the same drag with TOUCH events; the keyboard route with real key events (Tab reaches the marks, ArrowRight and ArrowLeft move a step, the focus ring shows); plus and minus; Play lights the marks in order; the heavy last arrow of the cadence gadget; no page error; no network.
-//   node scripts/dev/measure-progression-wheels-1130.mjs [--vault ~/projects/music-theory] [--out <dir>] [--only <file name part>] [--widths 328,640]        exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-progression-wheels-1130.mjs [--vault ~/projects/music-theory] [--out <dir>] [--only <file name part>] [--widths 328,640]        exit 0 = every verdict true
 // A heavy run (cdp.mjs takes the heavy lock and the memory guard): one at a time. Shots: <out>/<gadget>-<width>-<theme>.png.
 import fs from 'node:fs';
 import os from 'node:os';

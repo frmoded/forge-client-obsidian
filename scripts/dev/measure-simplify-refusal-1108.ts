@@ -3,7 +3,7 @@
 // Moves typed line by line, then `Simplify.`; the engine check is a stand-in that answers "drawn differently" (the real engine never differs for a shortened chain, so the refusal can only be shown this way). Measured: the card is
 // there, says why, fits the pane (no horizontal overflow, nothing cut), the note is unchanged; shots light and dark.
 //   OUT=<dir>/harness-phrase.js EDITION=music ENTRY=entry-phrase.ts node scripts/dev/browser/build.mjs      (<dir> also holds app.css and plugin-styles.css = styles.css)
-//   node scripts/dev/measure-simplify-refusal-1108.ts <dir>
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-simplify-refusal-1108.ts <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 import { engine, computePhrase } from '../../src/test-support/real-rhythm-engine.ts';

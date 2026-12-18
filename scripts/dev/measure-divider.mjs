@@ -2,7 +2,7 @@
 // The plugin's own modules (src/chat-panel-dom.ts + src/chat-divider-dom.ts + src/prompt-box-dom.ts + src/live-score-dom.ts, bundled with esbuild) are mounted into a tab-shaped host with the REAL styles.css; the Score is engraved by the REAL
 // Verovio (bundled into the page; the same options as src/verovio.ts applyOptions with fit + noHeader) through the REAL attachScoreArea, so its own debounced relayout is what is counted: `engraves` counts every renderInto.
 // The store is the plugin's own settingsStore over a data.json stand-in kept in localStorage (a real reload of the page reads it back). Obsidian itself is NOT driven here (see the driver checklist in the feedback).
-//   node scripts/dev/measure-divider.mjs [--out <dir>]      exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-divider.mjs [--out <dir>]      exit 0 = every verdict true
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

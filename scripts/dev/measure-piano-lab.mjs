@@ -1,6 +1,6 @@
 // 2026-11-16-1001 - the piano voice lab and the shorter voice in REAL headless Chrome: piano_voice_lab.html served as a page (it is on no note), the REAL Web Audio graph rendered offline (an OfflineAudioContext, nothing mocked), real mouse clicks on
 // the preset buttons and the keys, a screenshot of the lab. The numbers: how long a note takes to fall 40 and 60 dB per register (the old voice and the new one, measured on the sound, not computed from the table), the release, no click at the end.
-//   node scripts/dev/measure-piano-lab.mjs [--vault ~/projects/music-theory] [--out <dir>]        exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-piano-lab.mjs [--vault ~/projects/music-theory] [--out <dir>]        exit 0 = every verdict true
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

@@ -1,7 +1,7 @@
 // 2026-10-31-1135 (CCQA smoke 10, C2) in real Chrome: the `Notes pane: rock · bar_001` line under an arrangement's sentence used to be display:none until a row was pinned, so everything below it jumped ~10 px when it appeared. Now it is
 // always in the layout with its one line reserved (styles.css `.forge-arrangement-pin`). Measured under Obsidian's own app.css and this repo's styles.css, at a wide (640 px) and a narrow (300 px) pane: the top of the content below
 // the line with the line EMPTY and with the line FILLED must be identical (0 px), and the CONTROL (the old display:none -> shown) must jump, or the measure proves nothing. Writes arrangement-pin-measurements.json; exits 1 when a verdict
-// is false. Run from the client repo root with app.css and plugin-styles.css (= this repo's styles.css) in <dir>:   node scripts/dev/measure-arrangement-pin.ts <dir>
+// is false. Run from the client repo root with app.css and plugin-styles.css (= this repo's styles.css) in <dir>:   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-arrangement-pin.ts <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore

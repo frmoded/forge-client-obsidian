@@ -3,7 +3,7 @@
 // expected seven; they follow Note and Scale through the real selects and the select stays inside the frame; no title / aria-label; contrast; no page errors. Also dumps the innerHTML of three shapes that must NOT change (P3: no degree control, the chips form, numerals: no)
 // to <dir>/degree-1123-measurements.json (`p3`), to be compared between the build before and after.
 //   OUT=<dir>/harness-scale-explorer.js EDITION=music ENTRY=entry-scale-explorer.ts node scripts/dev/browser/build.mjs      (app.css and plugin-styles.css = styles.css in <dir>)
-//   node scripts/dev/measure-triad-degree-1123.ts <dir>
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-triad-degree-1123.ts <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore

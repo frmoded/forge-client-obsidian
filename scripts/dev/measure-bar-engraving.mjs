@@ -4,7 +4,7 @@
 // players) for Chrome (entry-phrase.ts), and the REAL engine (the bundled Pyodide) runs in Node behind a local /phrase route, exactly as measure-morph.ts does. This script uses that rig: for each phrase below it writes the phrase note the way the list model does (the canonical sentences replayed: sentence-list-core.ts
 // + sentence-list-note-core.ts), mounts it in the real tab, waits for Verovio's SVG and takes a SCREENSHOT of the Score of the head alone and of the head with the step.
 //
-//   node scripts/dev/measure-bar-engraving.mjs [--out <dir>] [--app-css <file>] [--no-build]       exit 0 = every verdict true; the PNGs are what to LOOK at
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-bar-engraving.mjs [--out <dir>] [--app-css <file>] [--no-build]       exit 0 = every verdict true; the PNGs are what to LOOK at
 //     <dir>      default ~/.forge-mem-evidence/measure/bar-engraving (the bundle, the stylesheets and the shots go here)
 //     --app-css  Obsidian's own app.css (default ~/.forge-mem-evidence/measure/app.css; optional: without it the Score is engraved unstyled by Obsidian)
 //     --no-build reuse <dir>/harness-phrase.js from an earlier run

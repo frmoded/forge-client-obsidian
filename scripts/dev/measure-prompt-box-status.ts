@@ -2,7 +2,7 @@
 // description controller built through descriptionPortsFor (the factory score-first.ts calls) with settings that hold a URL and a token (or hold nothing) and a STAND-IN service (never the real one, no token ever leaves the page).
 // Every state of the one status line under the box is shot, in light and dark; the console lines are read from the page. Run from the client:
 //   OUT=<dir>/harness-phrase.js EDITION=music ENTRY=entry-phrase.ts node scripts/dev/browser/build.mjs        (<dir> also holds app.css and plugin-styles.css)
-//   node scripts/dev/measure-prompt-box-status.ts <dir>
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-prompt-box-status.ts <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 import { engine, computePhrase } from '../../src/test-support/real-rhythm-engine.ts';

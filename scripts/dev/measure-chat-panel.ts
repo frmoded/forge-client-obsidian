@@ -2,7 +2,7 @@
 // description controller built through descriptionPortsFor (the factory score-first.ts calls) with settings that hold a URL and a token (or hold nothing) and a STAND-IN service (never the real one, no token ever leaves the page).
 // Real mouse events (DevTools Input.dispatchMouseEvent: the suggestion's Apply, the dock toggle, the drag on the resize edge), geometry read from the page (the panel never overlaps the Score), every state shot in light and dark. Run from the client:
 //   cp styles.css <dir>/plugin-styles.css (and app.css beside it); OUT=<dir>/harness-phrase.js EDITION=music ENTRY=entry-phrase.ts node scripts/dev/browser/build.mjs
-//   node scripts/dev/measure-chat-panel.ts <dir>
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-chat-panel.ts <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 import { engine, computePhrase } from '../../src/test-support/real-rhythm-engine.ts';

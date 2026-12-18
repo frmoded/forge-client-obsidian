@@ -2,7 +2,7 @@
 // `el.controlPanel.addEventListener('click', onClick, true)`. The guard must run BEFORE the button's own handler (the library's start): a click on a failed
 // player is a retry, not a start of a player with no sounds. In a real Chrome, with the real guard bundled by esbuild: the capture listener stops the click
 // before the button's handler (starts: 0); the same guard with `false` lets the button's handler run first (starts: 1). Wall-clock, real events, real DOM.
-//   node scripts/dev/check-player-sounds-capture.mjs        exit 0 = capture phase proven necessary (true: 0 starts, false: 1 start)
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/check-player-sounds-capture.mjs        exit 0 = capture phase proven necessary (true: 0 starts, false: 1 start)
 import { build } from 'esbuild';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

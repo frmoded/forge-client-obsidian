@@ -3,7 +3,7 @@
 // REAL styles.css and Obsidian's CSS variables for a light and a dark theme (their default values). The SCORE here is a STAND-IN: it draws one block per bar the phrase's json cache says (read by the plugin's own readPhraseNote after every write: that is
 // what the real Score takes as its INPUT; a Keep after an Extend head is applied by the stand-in the way the real Score applies it, with bar-structure-core). The engraving itself (Verovio, the engine) is NOT drawn: the driver checks that in Obsidian.
 // Obsidian itself is NOT driven. WRITTEN, NOT RUN by the author of this file (the supervisor runs real-Chrome scripts):
-//   node scripts/dev/measure-phrase-list.mjs [--out <dir>]        exit 0 = every verdict true; the verdict names say what is checked, per width and theme
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-phrase-list.mjs [--out <dir>]        exit 0 = every verdict true; the verdict names say what is checked, per width and theme
 // Widths: 800 (stacked) and 1100 (two columns); light and dark. The phrase: line 1 "Extend [[bar_001]] to 4 bars, repeating with fills." (the head), then "Make it 8 bars long.", "Make it 20 percent slower.", "Keep bars 1 to 6.". Per (width, theme), the verdicts:
 //   headAndThreeLines_*  (four sentences typed with real keys, Enter to preview, Enter to apply)
 //     headAndThreeLinesScoreInputFollowsTheList   the Score stand-in draws 6 bars (8 made, the Keep keeps bars 1 to 6), its note says "extend" and "20 percent slower", and the Description in the note is a numbered list of 4 lines

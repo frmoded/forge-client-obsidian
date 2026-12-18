@@ -6,7 +6,7 @@
 // and never more than two rows; the staves, when they share a row, are below the dropdowns and above the instrument pane; the caption is outside the frame (below its bottom edge, not a descendant), inside the block's width, in the muted text colour;
 // the options still follow Note and Scale; zero title attributes; no page errors. With BEFORE=<dir of the build before> it compares the heights; P3_ONLY=1 dumps the innerHTML of the shapes that must NOT change (no caption, every other mode).
 //   OUT=<dir>/harness-scale-explorer.js EDITION=music ENTRY=entry-scale-explorer.ts node scripts/dev/browser/build.mjs      (app.css and plugin-styles.css = styles.css in <dir>)
-//   node scripts/dev/measure-triad-layout-1129z.ts <dir>        P3_ONLY=1: only the innerHTML dump        BEFORE=<dir of the build before>: the heights to compare with
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-triad-layout-1129z.ts <dir>        P3_ONLY=1: only the innerHTML dump        BEFORE=<dir of the build before>: the heights to compare with
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore

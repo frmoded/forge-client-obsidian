@@ -9,7 +9,7 @@
 // 2026-12-06-1119: every width is also measured with Obsidian's REAL pane padding (32 px each side of the note's text, `--file-margins`), not only the harness's 12 px: that is what clipped the Scale select in the real app at 328 px.
 // Writes shots/controls-1109z-*.png and controls-1109z-measurements.json; exits 1 when a verdict is false.
 //   OUT=<dir>/harness-scale-explorer.js EDITION=music ENTRY=entry-scale-explorer.ts node scripts/dev/browser/build.mjs      (app.css and plugin-styles.css = styles.css in <dir>)
-//   node scripts/dev/measure-triad-controls-1109z.ts <dir>
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-triad-controls-1109z.ts <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore

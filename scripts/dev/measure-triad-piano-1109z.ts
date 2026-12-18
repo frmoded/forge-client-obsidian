@@ -2,7 +2,7 @@
 // title and caption) and for `show: piano, staff`. For each block: the piano's keys that carry is-triad / is-triad-root / is-in-key, the COMPUTED fill of each, where the triad keys sit in the scroller (visible?), and the other instruments' marks.
 // Writes shots/piano-1109z-<block>.png and piano-1109z-measurements.json. Exits 1 when a verdict is false (the triad's three notes are NOT drawn in the accent / root colour on the piano, or are outside the scroller's visible window).
 //   OUT=<dir>/harness-scale-explorer.js EDITION=music ENTRY=entry-scale-explorer.ts node scripts/dev/browser/build.mjs      (app.css and plugin-styles.css in <dir>)
-//   node scripts/dev/measure-triad-piano-1109z.ts <dir>
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-triad-piano-1109z.ts <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore

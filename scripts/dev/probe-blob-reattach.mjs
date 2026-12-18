@@ -1,7 +1,7 @@
 // 2026-12-02-1083z - the mechanism behind CCQA's blank circle widgets, in REAL Chrome: a sandboxed blob frame (built in the plugin's order) is taken out of the document and put back, as Obsidian does with the sections it is not showing.
 // Case A (the 1081 rule): its blob is revoked while it is out: on re-attach the frame reloads a revoked blob: Chrome logs "Not allowed to load local resource" and the page is not the widget. Case B (the 1083z rule): the blob is kept while the frame
 // exists: on re-attach the widget loads again. Exit 0 = A fails and B works (the probe shows the cause and the fix); it says what it saw either way.
-//   bash scripts/heavy-guard.sh --what "<label>" -- node scripts/dev/probe-blob-reattach.mjs
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what "<label>" -- node scripts/dev/probe-blob-reattach.mjs
 import { openPage, sleep } from './cdp.mjs';
 
 const page = await openPage({ dir: '/', width: 480, height: 400, pageHtml: `<!doctype html><meta charset="utf-8"><body><div id="host"></div><script>

@@ -3,7 +3,7 @@
 // Verdicts: a Shift-click selects (count, tint on exactly those bars), Shift again extends, Cmd-click toggles one apart, a plain click still pins and leaves the selection, Esc clears; the menu sits ABOVE the first selected bar, inside the
 // page, never over the selected bars' own drawing, five entries, at 360 px it wraps without leaving the page; Delete on a transform phrase puts the sentence in the prompt box as an unapplied preview (nothing written), on an extend
 // asks for a new phrase. Screenshots (light and dark) go to --out.
-//   node --experimental-strip-types scripts/dev/measure-bar-selection.ts [--out <dir>]        exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node --experimental-strip-types scripts/dev/measure-bar-selection.ts [--out <dir>]        exit 0 = every verdict true
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

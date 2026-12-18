@@ -34,7 +34,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function runOnce() {
   return new Promise((resolve) => {
-    const child = spawn(command[0], command.slice(1), { stdio: ['inherit', 'pipe', 'pipe'], detached: true });   // its own process group: the cap kills every descendant
+    const child = spawn(command[0], command.slice(1), { stdio: ['inherit', 'pipe', 'pipe'], detached: true, env: { ...process.env, FORGE_DRAIN_RUN: '1' } });   // its own process group: the cap kills every descendant
     let tail = '', killed = false;
     const keep = (b) => { tail = (tail + b.toString()).slice(-4000); };
     child.stdout.on('data', (b) => { keep(b); process.stdout.write(b); });

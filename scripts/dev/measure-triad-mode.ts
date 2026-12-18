@@ -9,7 +9,7 @@
 //   * CONTROLS: the vii° piano keys compared with vi's expected keys differ; a plain notehead's colour is not the chosen one (the comparators can fail).
 // Writes shots/triad-mode-*.png and triad-mode-measurements.json; exits 1 when a verdict is false. Build and run from the client repo root:
 //   OUT=<dir>/harness-scale-explorer.js EDITION=music ENTRY=entry-scale-explorer.ts node scripts/dev/browser/build.mjs      (with app.css and plugin-styles.css = this repo's styles.css in <dir>)
-//   node scripts/dev/measure-triad-mode.ts <dir>
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-triad-mode.ts <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore

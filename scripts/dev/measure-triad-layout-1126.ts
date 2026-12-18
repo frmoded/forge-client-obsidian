@@ -4,7 +4,7 @@
 // before (<dir>/../before/layout-1126.json, else the same run's stacked figure); nothing clipped or outside the frame; contrast at least 4.5:1 (selects and the staff, dark mode too); the staff is engraved for the width it has; the options follow Note
 // and Scale; zero title / aria-label; no page errors. Also dumps the innerHTML of the shapes that must NOT change (P3) to <dir>/p3.json: compare the build before and after.
 //   OUT=<dir>/harness-scale-explorer.js EDITION=music ENTRY=entry-scale-explorer.ts node scripts/dev/browser/build.mjs      (app.css and plugin-styles.css = styles.css in <dir>)
-//   node scripts/dev/measure-triad-layout-1126.ts <dir>            P3_ONLY=1: only the innerHTML dump      BEFORE=<dir of the build before>: the heights to compare with
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-triad-layout-1126.ts <dir>            P3_ONLY=1: only the innerHTML dump      BEFORE=<dir of the build before>: the heights to compare with
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore

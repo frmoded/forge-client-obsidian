@@ -4,7 +4,7 @@
 // by a REAL mouse click; the sixth seat's two spellings; while the scale plays); nothing scrolls sideways, nothing scrolls at its own height; every ring label lies inside the wheel's box and the frame; a press on a
 // diminished seat asks the real Web Audio graph for its three notes (root, minor third, diminished fifth) and writes its sentence; REAL keys (Tab, the arrows, Enter) reach and walk the ring; the words on the rose
 // seats are readable (contrast at least 4.5 in both themes); no page error. Shots at 360.
-//   bash scripts/heavy-guard.sh --what circle-dim-measure -- node scripts/dev/measure-circle-dim-1140.mjs [--vault ~/projects/music-theory] [--out <dir>]        exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what circle-dim-measure -- node scripts/dev/measure-circle-dim-1140.mjs [--vault ~/projects/music-theory] [--out <dir>]        exit 0 = every verdict true
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

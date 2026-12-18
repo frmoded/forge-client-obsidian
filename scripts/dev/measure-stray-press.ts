@@ -8,7 +8,7 @@
 //   * a press in the margin released 3 px from where it started, still in the margin, unpins (the plain margin click).  [both builds]
 // Build and run (from the client repo root; <dir> holds app.css and plugin-styles.css - see measure-kit-picker.ts for the asar line; "before" = CLIENT=<git archive of the start commit>):
 //   OUT=<dir>/harness-composition.js EDITION=music ENTRY=entry-composition-notebook.ts node scripts/dev/browser/build.mjs
-//   node scripts/dev/measure-stray-press.ts <dir>      (writes <dir>/stray-press-measurements.json and <dir>/shots/stray-press-*.png; exits 1 when a verdict is false)
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-stray-press.ts <dir>      (writes <dir>/stray-press-measurements.json and <dir>/shots/stray-press-*.png; exits 1 when a verdict is false)
 import fs from 'node:fs';
 import path from 'node:path';
 import { engine, computePhrase } from '../../src/test-support/real-rhythm-engine.ts';

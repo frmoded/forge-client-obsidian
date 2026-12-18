@@ -1,7 +1,7 @@
 // 2026-11-19-0996b - BAR WORDS INSIDE A PHRASE, the clicks, in REAL headless Chrome (CDP) with REAL mouse clicks on stand-in Score bars and REAL key events. Written on the model of measure-duplicate-followups.mjs (same harness, same stand-in Score of 8 bars, same real controller,
 // composer, dialog and inspector, Obsidian's own button rules pasted in). The click: with a bar word first in the phrase composer (Duplicate, Copy, Move, Delete, Remove, Keep, Morph, Mix, Extend) a plain click on a bar inserts its POSITION ` bar 3` at the caret and a later click
 // adds ` and bar 5`; any other text keeps 0992a's note link; an empty composer pins; Enter applies ONE line. The SCORE is a STAND-IN (the real mountPhrase is covered by src/bar-words-click-wiring.test.ts); Obsidian itself is NOT driven. WRITTEN, NOT RUN by the author of this file:
-//   node scripts/dev/measure-bar-words.mjs [--out <dir>]        exit 0 = every verdict true; widths 800 and 1100, light and dark
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-bar-words.mjs [--out <dir>]        exit 0 = every verdict true; widths 800 and 1100, light and dark
 // Verdicts (each suffixed _<width>_<theme>):
 //   duplicateClickInsertsBarN        "Duplicate" typed with real keys, a real click on each of the 8 bars: the field says "Duplicate bar N" (N = the bar clicked)
 //   moveClickInsertsBarN             the same with "Move": "Move bar N"

@@ -2,7 +2,7 @@
 // engine: Verovio draws what `_forge_run_custom_bars` returned), a run that FAILS (the Score stays on screen, DIMMED, one sentence with the line of the Python), a run that never ends (stopped at the REAL 10 s limit, the sentence), and the chips of
 // the notes the Python calls. Per state: nothing overflows the pane, no sentence or button is clipped, the controls are disabled. Writes shots/custom-note-*.png and custom-note-measurements.json; exits 1 when a verdict is false. Build and run from the repo root:
 //   OUT=<dir>/harness-custom-note.js EDITION=music ENTRY=entry-custom-note.ts node scripts/dev/browser/build.mjs      (with app.css and plugin-styles.css = this repo's styles.css in <dir>)
-//   node scripts/dev/measure-custom-note.ts <dir>
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-custom-note.ts <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 import { engine, computePhrase } from '../../src/test-support/real-rhythm-engine.ts';

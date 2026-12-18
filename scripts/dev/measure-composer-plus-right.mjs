@@ -1,7 +1,7 @@
 // 2026-11-19-0950 (item 2) - the "+" of the composer moved to the RIGHT group, immediately left of Send, in REAL headless Chrome (CDP) with REAL key and mouse events. The plugin's own modules (src/chat-panel-dom.ts +
 // src/chat-divider-dom.ts + src/prompt-box-dom.ts, bundled with esbuild) are mounted into a tab-shaped host (a Score stand-in above, the REAL styles.css) against Obsidian's CSS variables for a light and a dark theme (their
 // default values). Obsidian itself is NOT driven (the driver checklist in the feedback). NOT RUN by the author of this file (the supervisor runs real-Chrome scripts):
-//   node scripts/dev/measure-composer-plus-right.mjs [--out <dir>]        exit 0 = every verdict true; the verdict names say what is checked, per width and theme
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-composer-plus-right.mjs [--out <dir>]        exit 0 = every verdict true; the verdict names say what is checked, per width and theme
 // Widths: 360 (a phone-narrow tab, stacked), 800 (stacked, below the 900 px threshold), 1100 (TWO COLUMNS with the draggable divider of 0935); each in light and dark. Per (width, theme):
 //   plusImmediatelyLeftOfSend_*        the "+" ends where Send begins (a gap under 12 px), both inside the card, Send flush to the card's right padding
 //   plusAndSendAtTheRightEnd_*         the right end of Send is within 24 px of the card's right edge, and the "+" is right of the middle of the card

@@ -1,6 +1,6 @@
 // 2026-11-16-0901 - the four music ribbon icons in real headless Chrome: drawn the way Obsidian draws a ribbon icon (an inline SVG, viewBox 0 0 100 100, `currentColor`, in a vertical ribbon column at 18 px and again large), in light and in dark.
 // Verdicts: every icon draws something (its bounding box is a real part of the box, inside it), none is clipped, and it takes the THEME's colour (the computed stroke or fill is the ink colour of the scheme, light or dark: no fixed colour).
-//   node --experimental-strip-types scripts/dev/measure-music-icons.ts [--out <dir>]        exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node --experimental-strip-types scripts/dev/measure-music-icons.ts [--out <dir>]        exit 0 = every verdict true
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

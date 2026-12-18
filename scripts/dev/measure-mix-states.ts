@@ -2,7 +2,7 @@
 // measure-path.ts): BEFORE (the vote: the hint is on screen; five weights give 2 distinct Scores) and AFTER switching Mode to Path (the hint is gone; the Weight slider has 9 stops, "0 of 8 changes" .. "8 of 8 changes";
 // nine stops give 9 distinct Scores), with screenshots. Run from the client:
 //   OUT=<dir>/harness-phrase.js EDITION=music ENTRY=entry-phrase.ts node scripts/dev/browser/build.mjs        (<dir> also holds app.css and plugin-styles.css = styles.css)
-//   node scripts/dev/measure-mix-states.ts <dir>
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-mix-states.ts <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';

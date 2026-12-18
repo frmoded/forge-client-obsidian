@@ -2,7 +2,7 @@
 // tab: phrase_002 (a vote mix of bar_007 and bar_001): the box at rest (the Description, docked at the bottom, sticky while the pane scrolls), a sentence typed and applied with the REAL Enter key (the Score and the controls
 // change), a control moved (the box text changes), a bad sentence (the strip at the top says the line and column, the box keeps the text, nothing is written), light and dark. Run from the client:
 //   OUT=<dir>/harness-phrase.js EDITION=music ENTRY=entry-phrase.ts node scripts/dev/browser/build.mjs        (<dir> also holds app.css and plugin-styles.css = styles.css)
-//   node scripts/dev/measure-prompt-box.ts <dir>
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-prompt-box.ts <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';

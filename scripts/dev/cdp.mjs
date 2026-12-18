@@ -4,10 +4,20 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 import { startReaper } from './reaper.mjs';
 import { acquireForProcess } from './heavy-lock.mjs';
 import { guardWanted, killDescendants, startOrWait, waitMinutesFrom, watchTree } from '../heavy-guard.mjs';
+import { bareRunVerdict, refusalText, warningText } from './bare-run-core.mjs';
 // 2026-10-31-1125: a real-Chrome measure is a heavy run: the first openPage of a process takes $TMPDIR/forge-heavy.lock and keeps it until the process ends (a second heavy run waits and says who holds it). Not inside a test run (NODE_TEST_CONTEXT).
 let heavyLock = null, memGuard = false;
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** 2026-12-18-1201: a real-Chrome run must come from scripts/dev/drain-run.mjs (it sets FORGE_DRAIN_RUN=1 for its child). A bare run refuses with exit 2 BEFORE the heavy lock or Chrome; FORGE_BARE_RUN=1 starts it with a warning; a test run is not asked. Once per process. */
+let askedBare = false;
+export function assertWrapped(env = process.env, argv = process.argv, exit = process.exit, say = (t) => console.error(t)) {
+  if (askedBare) return; askedBare = true;
+  const v = bareRunVerdict(env);
+  if (v === 'refuse') { say(refusalText(argv[1] ?? 'measure.mjs', argv.slice(2))); exit(2); }
+  else if (v === 'warn') say(warningText(argv[1] ?? 'measure.mjs'));
+}
 export async function openPage({ dir, width = 900, height = 1200, pageHtml, routes = {} }) {
+  assertWrapped();
   if (!heavyLock && !process.env.NODE_TEST_CONTEXT) heavyLock = acquireForProcess({ what: 'real-Chrome measure' });
   if (heavyLock) await heavyLock;
   // 2026-11-20-1001z: the memory guard (scripts/heavy-guard.mjs; the numbers are in the header of scripts/heavy-guard.sh). Once per process, after the lock, BEFORE Chrome starts: refuse (exit 75) while the compressor holds over 6 GB (swap over 2,048 MB refuses a start only with a sign of pressure: see scripts/heavy-guard.sh),

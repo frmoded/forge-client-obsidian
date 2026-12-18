@@ -1,7 +1,7 @@
 // 2026-11-17-2001 - the music tab's chat-style composer in REAL headless Chrome with real key and mouse events (CDP). The panel's own DOM modules (src/chat-panel-dom.ts + src/prompt-box-dom.ts, bundled with esbuild) are
 // mounted into a tab-shaped host (a stand-in Score body, the real styles.css) against Obsidian's CSS variables for a light and a dark theme (their default values). The ports are stand-ins: the preview answers at once,
 // the apply records what it was asked to write (nothing else is stubbed: the state machine, the DOM, the CSS and the keys are the shipped ones).
-//   node scripts/dev/measure-composer.mjs [--out <dir>]        exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-composer.mjs [--out <dir>]        exit 0 = every verdict true
 // Measures at 1000, 600 and 360 px, light and dark: the card fits the pane (no horizontal overflow), radius 16 and a 1 px border, the "+" and the return glyph side by side at the bottom right inside the card (2026-11-19-0950), the field grows with
 // its text up to 8 lines and then scrolls inside, the card never overflows vertically; real Enter = preview (nothing applied), second Enter = apply, Shift+Enter = a new line, Esc = discard, Up recalls, Cmd+K focuses,
 // the "+" menu opens inside the pane; the contrast of the muted glyph and the hint in both themes; no "Apply" button text anywhere in the card.

@@ -4,7 +4,7 @@
 //    only the first paint), nothing scrolls sideways, no title and no aria-label, the word is "Random", it looks like its neighbours (font, size, colours) and its words have contrast >= 4.5;
 //  - 40 REAL presses: the number of steps stays, every step one of the seven chords, no equal neighbours, every mark drawn in the ring and sector the page says, the readout names the chords the marks show, the select says a preset or "Your own" (1142 C.1; before 1142 "Your own (dragged)"),
 //    the key is untouched, the page's height after each press (the set of heights), a worst case of 8 steps; silent (no oscillator started by any press); a press while a chord sounds stops it (Stop off, no mark lit, nothing more started).
-//   node scripts/dev/measure-progression-random-1137.mjs --before <dir> [--vault ~/projects/music-theory] [--out <dir>] [--widths 328,700]        exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-progression-random-1137.mjs --before <dir> [--vault ~/projects/music-theory] [--out <dir>] [--widths 328,700]        exit 0 = every verdict true
 // A heavy run (cdp.mjs takes the heavy lock and the memory guard): one at a time. Shots: <out>/random-<width>-<theme>.png.
 import { resolveBefore } from './before-vault.mjs';
 import fs from 'node:fs';

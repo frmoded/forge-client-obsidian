@@ -9,7 +9,7 @@
 //     overlay that turns a REAL press-drag-release into one appendLine per cell entered, which is what a drag-aware widget would post; the verdicts for it are named standInDrag_*;
 //   * the Score above the widget is a one-line stand-in (the engine is not run); Obsidian itself is NOT driven.
 // WRITTEN, NOT RUN by the author of this file (the supervisor runs real-Chrome scripts):
-//   node scripts/dev/measure-bar-list.mjs [--out <dir>]        exit 0 = every verdict true; the verdict names say what is checked, per width and theme
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-bar-list.mjs [--out <dir>]        exit 0 = every verdict true; the verdict names say what is checked, per width and theme
 // HARNESS LESSONS (kept): every mount is a FRESH host element; no page global named like a read-only window property (never "closed", "name", "status", ...); NO backticks inside the page's template literal (this file's page text is one); no dollar-brace there either.
 // Widths: 800 (stacked) and 1100 (two columns); light and dark. NUMBERS (printed, not judged, except where a budget verdict names its limit): gridClick click->process and click->done in ms (p50, p95, max over 24 clicks), standInDrag per cell, swing drag.
 //   mount_*

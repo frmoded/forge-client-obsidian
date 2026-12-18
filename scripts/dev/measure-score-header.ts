@@ -7,7 +7,7 @@
 // Build the two harnesses and run (from the client repo root; <dir>/after and <dir>/before each hold harness-m4.js, app.css and plugin-styles.css = that build's styles.css):
 //   OUT=<dir>/after/harness-m4.js EDITION=music ENTRY=entry-m4.ts node scripts/dev/browser/build.mjs
 //   CLIENT=<git archive of the start commit> OUT=<dir>/before/harness-m4.js EDITION=music ENTRY=entry-m4.ts node scripts/dev/browser/build.mjs
-//   node scripts/dev/measure-score-header.ts <dir>          (writes <dir>/score-header-measurements.json and <dir>/shots/score-header-*.png; exits 1 when a verdict is false)
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-score-header.ts <dir>          (writes <dir>/score-header-measurements.json and <dir>/shots/score-header-*.png; exits 1 when a verdict is false)
 import fs from 'node:fs';
 import path from 'node:path';
 import { engine, compute } from '../../src/test-support/real-rhythm-engine.ts';

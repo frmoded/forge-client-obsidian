@@ -2,7 +2,7 @@
 //   1. OfflineAudioContext renders of the voice (through plucked_voice_demo.html's own `__measure`): audible, not clipping, decays, no click at the mute, the spectral centroid higher than the old oscillator's and falling over time;
 //   2. the proof behind the design: a Karplus-Strong DelayNode feedback loop in Web Audio cannot ring above about 340 Hz (the minimum loop delay is one render quantum), and an AudioWorklet from a blob URL inside the sandboxed blob iframe (what the gadgets run in);
 //   3. each gadget in the SHIPPED mount (a blob: URL in <iframe sandbox="allow-scripts">) played through its own buttons, OLD (git HEAD) against NEW: the pitches asked of the audio engine are the same (the tuning math is unchanged), no page errors.
-//   node scripts/dev/measure-plucked-voice.mjs [--vault ~/projects/music-theory]        exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-plucked-voice.mjs [--vault ~/projects/music-theory]        exit 0 = every verdict true
 import { execFileSync } from 'node:child_process';
 
 import fs from 'node:fs';

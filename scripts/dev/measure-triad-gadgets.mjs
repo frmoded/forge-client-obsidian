@@ -3,7 +3,7 @@
 // HEIGHT in every state (idle, asked, a wrong answer, answered, after a level change) is ONE height (the embed height the wizard writes), nothing scrolls either way, REAL mouse clicks (DevTools Input.dispatchMouseEvent at the
 // box of each button) on Play and on the answers, the real Web Audio graph asked for the notes (20 oscillators a piano note), no page error; light and dark shots.
 // 2026-12-03-1091 / 1092: also "Build the triads of a key" (seven stacked triads, each marked by REAL clicks) and "Build a triad" (a root and a kind; the letters and accidentals clicked); --only name|key|build measures one.
-//   bash scripts/heavy-guard.sh --what triad-measure -- node scripts/dev/measure-triad-gadgets.mjs [--vault ~/projects/music-theory] [--out <dir>] [--only name|key|build]        exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what triad-measure -- node scripts/dev/measure-triad-gadgets.mjs [--vault ~/projects/music-theory] [--out <dir>] [--only name|key|build]        exit 0 = every verdict true
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

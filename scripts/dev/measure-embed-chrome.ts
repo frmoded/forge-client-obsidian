@@ -8,7 +8,7 @@
 //   * AFTER, the CONTROLS: the forge-rhythm block (already hidden) stays hidden; an ordinary widget (mermaid) and another plugin's language keep their button on hover, and show it only on hover (opacity 0 -> 1: hover is what the page models);
 //   * Reading view: an html-embed block has no `.edit-block-button` at all (nothing to hide) and an ordinary reading-view code block keeps its Copy button.
 // Run from the client repo root with a directory holding app.css (Obsidian's own: `node scripts/dev/asar-cat.mjs <obsidian.asar> app.css <dir>/app.css`), plugin-styles.css (this build's styles.css) and plugin-styles-before.css (the start
-// commit's):   node scripts/dev/measure-embed-chrome.ts <dir>      (writes <dir>/embed-chrome-measurements.json and <dir>/shots/embed-*.png; exits 1 when a verdict is false)
+// commit's):   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-embed-chrome.ts <dir>      (writes <dir>/embed-chrome-measurements.json and <dir>/shots/embed-*.png; exits 1 when a verdict is false)
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore

@@ -1,7 +1,7 @@
 // 2026-11-20-1004 (THE FAILED-PROMPT REVIEW QUEUE, phase 1) - the review tab in REAL headless Chrome (CDP) with REAL key and mouse events, the REAL styles.css and Obsidian's own CSS variables for a light and a dark theme (their default values; the 0992c
 // and 0992a lesson: a tab is not "done" on a stand-in stylesheet). The plugin's own DOM module (src/failed-prompt-tab-dom.ts + the pure core, bundled with esbuild) is mounted in a pane-shaped host; the PORTS are stand-ins (the queue in memory, a regex
 // for the grammar's verdict, a recording clipboard): nothing else is stubbed (the DOM, the CSS, the keys). Obsidian itself is NOT driven.
-//   node scripts/dev/measure-review-tab.mjs [--out <dir>]        exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-review-tab.mjs [--out <dir>]        exit 0 = every verdict true
 // Measures at 1000, 600 and 360 px, light and dark: the tab fits its pane (no horizontal overflow), the card shows the sentence as TEXT, the five buttons are real buttons reached by Tab with a visible 2px focus ring, the real keys (W T N A S U, Cmd+Enter,
 // Esc) work from the card and do NOT fire inside a box, a refused line is shown in words under the box and blocks Save, Copy lines and Export say what they did, Undo restores the item, the muted text has contrast of at least 4.5 in both themes,
 // no colour on the tab is red, no tooltip (no title attribute), no hover-only behaviour (a hover changes nothing in the DOM).

@@ -3,7 +3,7 @@
 // REAL styles.css and Obsidian's CSS variables for a light and a dark theme (their default values). The SCORE here is a STAND-IN: it draws one block per section the note's json cache says (a composition: its expanded sections; an arrangement:
 // one lane per track), read by the plugin's own readCompositionNote / readArrangementNote after every write: that is what the real Score takes as its INPUT. The engraving itself (Verovio, the engine) is NOT drawn: the driver checks that in
 // Obsidian (the checklist in the feedback). Obsidian itself is NOT driven. NOT RUN by the author of this file (the supervisor runs real-Chrome scripts):
-//   node scripts/dev/measure-sentence-list.mjs [--out <dir>]        exit 0 = every verdict true; the verdict names say what is checked, per width and theme
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-sentence-list.mjs [--out <dir>]        exit 0 = every verdict true; the verdict names say what is checked, per width and theme
 // Widths: 800 (stacked, below the 900 px threshold) and 1100 (TWO COLUMNS); light and dark. Per (width, theme), the verdicts:
 //   threeLines_*  (a composition, three sentences typed with real keys, Enter to preview, Enter to apply)
 //     threeLinesScoreInputHasThreeSections    the Score stand-in draws 3 blocks (phrase_001, phrase_002, phrase_002 once more) and the Description in the note is a numbered list of 3 lines

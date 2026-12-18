@@ -5,7 +5,7 @@
 //   * the header does not overflow its width and does not wrap (actions on one row, same top; the header's height equals the before header's);
 //   * the title still fits on one line at 640 px; at 300 px it may truncate with an ellipsis (Obsidian's own rule) but never wraps;
 //   * the longer label's tooltip stays inside the viewport and on one line at both widths.
-// Usage (from the client repo root; <dir> holds app.css, e.g. the evidence directory of measure-score-header): node scripts/dev/measure-score-tab-header.ts <dir>   (writes <dir>/score-tab-header-measurements.json; exit 1 when a verdict is false)
+// Usage (from the client repo root; <dir> holds app.css, e.g. the evidence directory of measure-score-header): node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-score-tab-header.ts <dir>   (writes <dir>/score-tab-header-measurements.json; exit 1 when a verdict is false)
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore

@@ -1,6 +1,6 @@
 // 2026-11-16-1200 - the whole/half step gadget and the basic scale player in REAL headless Chrome, with real mouse clicks: the page is exactly as tall as its content (no vertical scroll in an embed of that height), the SAME height for every state (the
 // rows that change reserve their height), no horizontal scroll at 800 and at 360 px wide, the chips never wrap, a real click on two keys says the distance, the scale player's Play lights the sounding note. Heights are printed for the embed
-// (the page height; the notes use it plus 12).   node scripts/dev/measure-step-gadgets.mjs [--vault ~/projects/music-theory] [--out <dir>]        exit 0 = every verdict true
+// (the page height; the notes use it plus 12).   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-step-gadgets.mjs [--vault ~/projects/music-theory] [--out <dir>]        exit 0 = every verdict true
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

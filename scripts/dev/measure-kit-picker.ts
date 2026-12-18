@@ -11,7 +11,7 @@
 // Build and run (from the client repo root; <dir> holds app.css, plugin-styles.css, harness-music.js and harness-lean.js):
 //   node scripts/dev/asar-cat.mjs "$HOME/Library/Application Support/obsidian/obsidian-<newest>.asar" app.css <dir>/app.css; cp styles.css <dir>/plugin-styles.css
 //   OUT=<dir>/harness-music.js EDITION=music node scripts/dev/browser/build.mjs; OUT=<dir>/harness-lean.js EDITION=lean node scripts/dev/browser/build.mjs
-//   [RHYTHM_BOX_WIDGET_FILE=<rhythm_box.html>] node scripts/dev/measure-kit-picker.ts <dir>      (writes <dir>/kit-picker-measurements.json and <dir>/shots/kit-picker-*.png; exits 1 when a verdict is false)
+//   [RHYTHM_BOX_WIDGET_FILE=<rhythm_box.html>] node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-kit-picker.ts <dir>      (writes <dir>/kit-picker-measurements.json and <dir>/shots/kit-picker-*.png; exits 1 when a verdict is false)
 import fs from 'node:fs';
 import path from 'node:path';
 import { newKitNote } from '../../src/kit-core.ts';

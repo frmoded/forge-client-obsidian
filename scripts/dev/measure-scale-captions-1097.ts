@@ -8,7 +8,7 @@
 // Run against a harness built from the tree BEFORE 1097, the caption verdicts are false (the old caption is under the controls, small) and the titled block does not draw (`title` was an unknown option): it exits 1.
 // Reports each widget's height at each width. Writes shots/captions-1097-*.png and captions-1097-measurements.json; exits 1 when a verdict is false. Build and run from the client repo root:
 //   OUT=<dir>/harness-scale-explorer.js EDITION=music ENTRY=entry-scale-explorer.ts node scripts/dev/browser/build.mjs      (with app.css and plugin-styles.css = this repo's styles.css in <dir>)
-//   node scripts/dev/measure-scale-captions-1097.ts <dir>
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-scale-captions-1097.ts <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore

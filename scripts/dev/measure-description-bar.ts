@@ -2,7 +2,7 @@
 // overflows its pane, no message or button text is clipped, every button is at least 20 px high and its centre IS that button (so a real click lands), a REAL mouse click reaches the owner, and the content below the bar starts one margin under it (no overlap).
 // Writes shots/description-bar-*.png and description-bar-measurements.json; exits 1 when a verdict is false. Build and run from the client repo root:
 //   OUT=<dir>/harness-description-bar.js EDITION=music ENTRY=entry-description-bar.ts node scripts/dev/browser/build.mjs      (with app.css and plugin-styles.css = this repo's styles.css in <dir>)
-//   node scripts/dev/measure-description-bar.ts <dir>
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-description-bar.ts <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore

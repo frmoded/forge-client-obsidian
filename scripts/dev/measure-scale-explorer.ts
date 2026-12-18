@@ -14,7 +14,7 @@
 //   * a bad source shows the inline error naming the bad value, within the pane; `controls: no` has no dropdown and no button.
 // Writes shots/scale-explorer-*.png and scale-explorer-measurements.json; exits 1 when a verdict is false. Build and run from the client repo root:
 //   OUT=<dir>/harness-scale-explorer.js EDITION=music ENTRY=entry-scale-explorer.ts node scripts/dev/browser/build.mjs      (with app.css and plugin-styles.css = this repo's styles.css in <dir>)
-//   node scripts/dev/measure-scale-explorer.ts <dir>
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-scale-explorer.ts <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore

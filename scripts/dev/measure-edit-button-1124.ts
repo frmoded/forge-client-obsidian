@@ -5,7 +5,7 @@
 //   - same page WITHOUT the body class (the lean edition, any other vault): hovering shows the button (opacity 1, display flex): the control, so the rule is what hides it and only under the class;
 //   - the old stylesheet (HEAD before 1124) with the class: the button shows: the red side of the same test;
 //   - a non-HTML block (internal embed, math) keeps its button under the class; forge-rhythm / html-embed / forge-scale code blocks stay hidden (the older rule), class or not.
-//   node scripts/dev/measure-edit-button-1124.ts <dir>     (<dir> holds app.css, plugin-styles.css = the new styles.css, plugin-styles-old.css = the previous head's)
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-edit-button-1124.ts <dir>     (<dir> holds app.css, plugin-styles.css = the new styles.css, plugin-styles-old.css = the previous head's)
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-ignore

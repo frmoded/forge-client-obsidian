@@ -1,6 +1,6 @@
 // M5 (drain 2026-10-22-1850) — step 1 item (iii) and the real-Chrome proof of the phrase tab. Run from the client repo root, after building the bundle:
 //   OUT=<dir>/harness-phrase.js EDITION=music ENTRY=entry-phrase.ts node scripts/dev/browser/build.mjs
-//   node scripts/dev/measure-phrase.ts <dir>          (<dir> must hold harness-phrase.js, app.css, plugin-styles.css — browser-proof.mjs makes them)
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-phrase.ts <dir>          (<dir> must hold harness-phrase.js, app.css, plugin-styles.css — browser-proof.mjs makes them)
 // WALL-CLOCK ONLY. The real engine runs in Node behind /phrase; everything else is real Chrome: the phrase DOM, Verovio, html-midi-player's note sequence. Audio is NOT played (headless): what is
 // measured is what the player schedules — the NoteSequence it is given (the very object `renderTaggedMusicXML` hands the <midi-player>) — and Verovio's own timeMap for the same XML.
 import fs from 'node:fs';

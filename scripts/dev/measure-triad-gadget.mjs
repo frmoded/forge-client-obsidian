@@ -2,7 +2,7 @@
 // (```html-embed ... 300```), and the keyboard scrolls sideways under 560 px by design: on load only C4 was in view and E4, G4 were off to the right. Real Chrome, the real file served as the vault serves it,
 // the iframe at 300, 420 and 640 px: are C4, E4 and G4 inside the visible strip on load, how many white keys wide is the strip, are the held keys still 60, 64, 67, do the buttons and a key click still work
 // (a real mouse click; the oscillators the real Web Audio graph is asked for are counted), is there any page overflow. Wall-clock, no virtual time.
-//   node scripts/dev/measure-triad-gadget.mjs [--tag before|after] [--vault ~/projects/music-theory]   exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-triad-gadget.mjs [--tag before|after] [--vault ~/projects/music-theory]   exit 0 = every verdict true
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

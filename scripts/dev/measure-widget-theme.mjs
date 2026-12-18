@@ -1,7 +1,7 @@
 // 2026-12-02-1081 - the circle widgets follow the APP's theme in a REAL Chrome sandboxed blob frame built the way the plugin builds it (sandbox first, then src, attached last), with the OS scheme emulated the opposite way round:
 //   OS light + app dark = dark widgets; OS dark + app light = light widgets; swapping the frame's src (what the theme follower does on a change) re-evaluates the page; the unthemed file (the control: app light, OS dark) comes out dark, so the rewrite is what decides.
 // It uses the SAME `themedWidgetHtml` as the plugin (src/widget-iframe-core.ts, no obsidian import). What it cannot show: Obsidian's own Electron (Chromium 142) and its `theme-dark` class on `body`; that is CCQA's check (app Dark, OS light).
-//   node scripts/dev/measure-widget-theme.mjs [--vault ~/projects/music-theory] [--out <dir>]        exit 0 = every verdict true. A heavy run: bash scripts/heavy-guard.sh --what "<label>" -- node scripts/dev/measure-widget-theme.mjs
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-widget-theme.mjs [--vault ~/projects/music-theory] [--out <dir>]        exit 0 = every verdict true. A heavy run: bash scripts/heavy-guard.sh --what "<label>" -- node scripts/dev/measure-widget-theme.mjs
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

@@ -8,7 +8,7 @@
 // one twelve filled again (the memory), Reset empties it; shots (light and dark) with the shelf empty, six filled and twelve filled.
 // 2026-11-19-0955: the verdict `<file><width>_completedTapShowsTheScale`: with REAL clicks, after the twelve tonics of the first scale are built, New exercise and one right key start a build under way; a click on the slot of a COMPLETED tonic then shows that finished scale in the main staff (all its heads, the
 // letters and the steps, Play on, the keys idle, the tonic select following the slot, the mini score and the main staff agreeing on the accidentals), the count "Completed n of N" does not change, no restart; a second click changes nothing (the DOM hash); ONE height before, after the click and after the second click; a shot `<file>-<width>-completedTapShows`.
-//   node scripts/dev/measure-scale-exercises.mjs [--vault ~/projects/music-theory] [--out <dir>] [--only <file fragment>]        exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-scale-exercises.mjs [--vault ~/projects/music-theory] [--out <dir>] [--only <file fragment>]        exit 0 = every verdict true
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

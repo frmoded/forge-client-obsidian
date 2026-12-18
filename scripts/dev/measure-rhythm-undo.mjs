@@ -9,7 +9,7 @@
 //   * the widget's iframe is a same-origin srcdoc iframe (the real tab uses a sandboxed blob iframe) so the page can read the cells' boxes and install a key log; every click and key is still a real event through the browser's input path;
 //   * the Score above the widget is a one-line stand-in; Obsidian itself is NOT driven (the Obsidian-only questions are in the report: the focus ring after a redraw, the real Mac Cmd key).
 // WRITTEN, NOT RUN by the author of this file (the supervisor runs real-Chrome scripts, one at a time, never in parallel with another Chrome job):
-//   nice -n 10 node scripts/dev/measure-rhythm-undo.mjs [--widget <rhythm_box.html>] [--out <dir>]        exit 0 = every verdict true
+//   nice -n 10 node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-rhythm-undo.mjs [--widget <rhythm_box.html>] [--out <dir>]        exit 0 = every verdict true
 // The widget is read from the BUNDLED vault copy (assets/vaults/music-theory/...), as measure-bar-list.mjs does: SYNC THE BUNDLE FIRST (node scripts/sync-bundled-vault.mjs music-theory); the script refuses to run against a page that has no undo handler (exit 2).
 // `--widget` names another file (e.g. the sibling vault's, before the sync).
 // HARNESS LESSONS (kept): every mount is a FRESH host element; no page global named like a read-only window property (never "closed", "name", "status", ...); NO backticks inside the page's template literal (this file's page text is one); no dollar-brace there either.

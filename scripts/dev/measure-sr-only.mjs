@@ -3,7 +3,7 @@
 // spans), (3) is NOT display:none / visibility:hidden (it stays in the accessibility tree: the AX name of every button is its hidden text), and (4) leaves no aria-label anywhere (Obsidian draws its tooltip from it).
 // The plugin's own DOM modules (transport row, composer card, bar-selection menu; bundled with esbuild; 2026-12-04-1099: the notebook, the arrangement controls and the structure strip are gone from the plugin) are mounted in a tab-shaped page, plus a scroll-edge fixture
 // (a button at the very corner of an overflow:auto box). Obsidian itself is NOT driven here (the driver rests the pointer on each button there).
-//   node scripts/dev/measure-sr-only.mjs        exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-sr-only.mjs        exit 0 = every verdict true
 import fs from 'node:fs';
 import path from 'node:path';
 import { build } from 'esbuild';

@@ -1,6 +1,6 @@
 // 2026-11-13-1214-1 - the piano voice in REAL headless Chrome: piano_voice_demo.html served as a page (it is not embedded anywhere), its own offline render of the middle C for 1.5 s with each voice and of the C-E-G chord for 2 s
 // (an OfflineAudioContext: the real Web Audio graph, nothing mocked), the numbers read from the page, the Measure button clicked with a real mouse event, and a screenshot of the page with the numbers shown (light and dark).
-//   node scripts/dev/measure-piano-voice.mjs [--vault ~/projects/music-theory] [--out <dir>]        exit 0 = every verdict true
+//   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-piano-voice.mjs [--vault ~/projects/music-theory] [--out <dir>]        exit 0 = every verdict true
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
