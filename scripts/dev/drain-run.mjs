@@ -5,12 +5,13 @@
 //   RETRY   --retry-min N (default 0 = none, as before): a run the memory guard REFUSED (exit 75) or STOPPED (76), or the matrix start refused for a battery under 20 % (exit 1 and its sentence), is started again after FORGE_DRAIN_RETRY_GAP_S (60) seconds, ONE log line per retry,
 //           until N minutes have passed since the first start (a drain uses 45); then it stops with the last exit code and ONE paragraph that says what was tried: the drain asks the driver that one question. An ordinary failure is never retried.
 //           The cap counts RUNNING time: while the guard or the matrix prints a "waiting for memory" / "waiting for the matrix start" line the clock stands still (90 s after each line), so a legitimate start wait is never killed.
-//   It changes NO limit: it reads exit codes and the last lines of output only (a test pins that no limit name appears in it).  Exit codes: the command's own; 77 = killed at the cap; 2 usage; 127 the command could not start.
+//           2026-12-19-1207: it also stands still while the run waits for the HEAVY LOCK (another session's run holds it): from the guard's `heavy-lock: waiting` line to its `heavy-lock: acquired after N s` line; the wrapper logs "drain-run: cap paused N s: heavy lock". Such pauses are bounded by the retry budget (--retry-min, 45; 45 without it), all pauses together: then the run is stopped, ONE paragraph asks the driver ONE question, exit 78.
+//   It changes NO limit: it reads exit codes and the last lines of output only (a test pins that no limit name appears in it).  Exit codes: the command's own; 77 = killed at the cap; 78 = gave up waiting for the heavy lock; 2 usage; 127 the command could not start.
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { capMinutesFor, giveUpText, loadCaps, reasonLine, retryLine, retryableReason } from './drain-run-core.mjs';
+import { capMinutesFor, giveUpText, loadCaps, lockGiveUpText, lockHolderLine, lockPauseBudgetMin, lockWaitEvent, notCountedText, pauseLine, reasonLine, retryLine, retryableReason } from './drain-run-core.mjs';
 import { clearStale } from './heavy-lock.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -32,6 +33,9 @@ const cap = capOpt != null ? { minutes: capOpt, normal: null } : capMinutesFor(c
 const gapMs = Number(process.env.FORGE_DRAIN_RETRY_GAP_S ?? 60) * 1000, graceMs = Number(process.env.FORGE_DRAIN_KILL_GRACE_MS ?? 5000), windowMs = Number(process.env.FORGE_DRAIN_WAIT_WINDOW_S ?? 90) * 1000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+let lockPausedMs = 0;          // 2026-12-19-1207: every pause for the heavy lock of this invocation (all tries): the budget below bounds their sum
+const lockBudgetMs = lockPauseBudgetMin(retryMin) * 60000;
+
 function runOnce() {
   return new Promise((resolve) => {
     const child = spawn(command[0], command.slice(1), { stdio: ['inherit', 'pipe', 'pipe'], detached: true, env: { ...process.env, FORGE_DRAIN_RUN: '1' } });   // its own process group: the cap kills every descendant
@@ -39,27 +43,43 @@ function runOnce() {
     const keep = (b) => { tail = (tail + b.toString()).slice(-4000); };
     child.stdout.on('data', (b) => { keep(b); process.stdout.write(b); });
     child.stderr.on('data', (b) => { keep(b); process.stderr.write(b); });
-    // The cap counts RUNNING time, not waiting: the heavy guard and the matrix print "waiting for memory: ..." / "waiting for the matrix start: ..." (one line per 30 to 60 s) while they wait for the machine; the clock stands still for FORGE_DRAIN_WAIT_WINDOW_S (90) after each such line.
-    const t0 = Date.now(); let lastWait = 0, ran = 0, last = t0;
-    const watch = (b) => { if (/waiting for (memory|the matrix start)/.test(b.toString())) lastWait = Date.now(); };
+    // The cap counts RUNNING time, not waiting. Two kinds of wait stand the clock still: (1) the heavy guard and the matrix print "waiting for memory: ..." / "waiting for the matrix start: ..." (one line per 30 to 60 s) while they wait for the machine: the clock stands still for FORGE_DRAIN_WAIT_WINDOW_S (90) seconds after each line;
+    // (2) 2026-12-19-1207: scripts/dev/heavy-lock.mjs prints `heavy-lock: waiting - ...` ONCE per holder while another session's run holds the lock, and `heavy-lock: acquired after N s` when the wait is over: the clock stands still from the first line to the second (or to the run's exit), and the pause is logged.
+    const t0 = Date.now(); let lastWait = 0, ran = 0, last = t0, lockSince = null, lockMs = 0;
+    const endLockPause = (now = Date.now()) => { if (lockSince == null) return; const s = (now - lockSince) / 1000; lockSince = null; console.error(pauseLine(s)); };
+    const watch = (b) => {
+      const text = b.toString();
+      if (/waiting for (memory|the matrix start)/.test(text)) lastWait = Date.now();
+      const ev = lockWaitEvent(text);
+      if (ev === 'wait' && lockSince == null) lockSince = Date.now(); else if (ev === 'over') endLockPause();
+    };
     child.stdout.on('data', watch); child.stderr.on('data', watch);
     const tickMs = Math.max(20, Math.min(1000, cap.minutes * 6000)), capMs = cap.minutes * 60000;
-    const timer = setInterval(async () => {
-      const now = Date.now(); if (now - lastWait >= windowMs) ran += now - last; last = now;
-      if (ran < capMs || killed) return;
-      killed = true; clearInterval(timer);
-      const waited = (now - t0 - ran) / 60000;
-      console.error(`drain-run: killed at ${fmt(ran / 60000)} minutes (cap ${fmt(cap.minutes)}${cap.normal != null ? `, normal ${fmt(cap.normal)}` : ''}${waited >= 0.01 ? `; not counted: ${fmt(waited)} minutes of waiting for memory` : ''}): ${command.slice(0, 4).join(' ')}`);
+    const stop = async () => {
       try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ }
       await sleep(graceMs);
       try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ }
       await sleep(100);
       try { clearStale(process.env); } catch { /* no lock */ }
-      resolve({ code: 77, tail, killed: true });
+    };
+    const timer = setInterval(async () => {
+      const now = Date.now(), dt = now - last; last = now;
+      if (killed) return;
+      if (lockSince != null) { lockMs += dt; lockPausedMs += dt; } else if (now - lastWait >= windowMs) ran += dt;
+      if (lockSince != null && lockPausedMs >= lockBudgetMs) {          // a pause that never ends: the same budget as the silent retry, then ONE question
+        killed = true; clearInterval(timer);
+        console.error(lockGiveUpText({ budgetMin: fmt(lockPauseBudgetMin(retryMin)), last: lockHolderLine(tail) }));
+        await stop(); resolve({ code: 78, tail, killed: true }); return;
+      }
+      if (ran < capMs) return;
+      killed = true; clearInterval(timer);
+      const waited = (now - t0 - ran) / 60000, lockMin = lockMs / 60000;
+      console.error(`drain-run: killed at ${fmt(ran / 60000)} minutes (cap ${fmt(cap.minutes)}${cap.normal != null ? `, normal ${fmt(cap.normal)}` : ''}${notCountedText({ memoryMin: Math.max(0, waited - lockMin), lockMin })}): ${command.slice(0, 4).join(' ')}`);
+      await stop(); resolve({ code: 77, tail, killed: true });
     }, tickMs);
     for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { try { process.kill(-child.pid, sig); } catch { /* gone */ } });
     child.on('error', (e) => { clearInterval(timer); console.error(`drain-run: could not start ${command[0]}: ${e.message}`); resolve({ code: 127, tail: '' }); });
-    child.on('exit', (code, signal) => { if (killed) return; clearInterval(timer); try { process.kill(-child.pid, 'SIGKILL'); } catch { /* group already empty */ } resolve({ code: code ?? (signal ? 1 : 0), tail }); });
+    child.on('exit', (code, signal) => { if (killed) return; clearInterval(timer); endLockPause(); try { process.kill(-child.pid, 'SIGKILL'); } catch { /* group already empty */ } resolve({ code: code ?? (signal ? 1 : 0), tail }); });
   });
 }
 

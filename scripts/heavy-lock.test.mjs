@@ -27,6 +27,17 @@ test('decide: no file / garbage is free; a live holder is held; a dead holder an
   assert.equal(decide(h, { alive: alive([10]), started: () => 'Sat Nov  1 09:00:00 2026' }).state, 'stale', 'pid 10 is a different process now');
 });
 
+test('1207: acquire SAYS when a wait is over: after waiting it prints `heavy-lock: acquired after N s` once (drain-run.mjs stops pausing its cap clock on it); a lock that was free says nothing', async () => {
+  const dir = tmp(), env = envFor(dir), p = env.FORGE_HEAVY_LOCK;
+  try {
+    fs.writeFileSync(p, JSON.stringify({ pid: 4242, lstart: 'L', what: 'mutation pass', since: 0 }));
+    let t = 60_000; const said = [];
+    const lock = await acquire({ what: 'measure', env, say: (s) => said.push(s), now: () => t, sleep: async (ms) => { t += ms; if (t >= 66_000 && fs.existsSync(p) && JSON.parse(fs.readFileSync(p, 'utf8')).pid === 4242) fs.unlinkSync(p); }, pollMs: 2000, maxWaitMs: 60_000, alive: (pid) => pid === 4242 || pid === process.pid, started: () => 'L' });
+    assert.equal(said.length, 2, said.join(' | ')); assert.match(said[0], /^heavy-lock: waiting - mutation pass/); assert.equal(said[1], 'heavy-lock: acquired after 6 s'); lock.release();
+    const quiet = []; const free = await acquire({ what: 'measure', env, say: (s) => quiet.push(s) }); assert.deepEqual(quiet, [], 'a free lock: no line'); free.release();
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('acquire on a fake clock: free -> ours; held by a live pid -> it WAITS, says who holds it once, and gives up with the limit named; the same holder is not announced twice', async () => {
   const dir = tmp(), env = envFor(dir), p = env.FORGE_HEAVY_LOCK;
   try {

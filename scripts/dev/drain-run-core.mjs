@@ -39,3 +39,40 @@ export function giveUpText({ tries, budgetMin, reasons }) {
   const last = reasons.slice(-2).map(oneLine).join(' | ');
   return `drain-run: gave up after ${budgetMin} minutes and ${tries} tries (${last}). Nothing else is wrong that this wrapper can see; ask the driver ONE question that says what was tried (for the battery rule: "plug the Mac in"). No limit was changed.`;
 }
+
+// ---- 2026-12-19-1207: the cap's clock also stands still while a run waits for the HEAVY LOCK (another session's run holds it) -------------------------------------------------------------------------------
+/** The last lock event in a piece of guard output: 'wait' (`heavy-lock: waiting - ...`, printed ONCE per holder by scripts/dev/heavy-lock.mjs), 'over' (`heavy-lock: acquired after N s`, or `heavy-lock: gave up ...`), or null. Lines are read in order, so "waiting" then "acquired" in one chunk is 'over'. */
+export function lockWaitEvent(text) {
+  let ev = null;
+  for (const line of String(text ?? '').split('\n')) {
+    if (/^\s*heavy-lock: waiting\b/.test(line)) ev = 'wait';
+    else if (/^\s*heavy-lock: (?:acquired after|gave up)\b/.test(line)) ev = 'over';
+  }
+  return ev;
+}
+
+/** The longest a run may spend waiting for the lock, in minutes, all its pauses and tries together: the silent-retry budget (--retry-min, 45 in a drain); 45 when the run has no retry budget. */
+export function lockPauseBudgetMin(retryMin) { return retryMin > 0 ? retryMin : 45; }
+
+/** The log line for one finished pause (seconds, one decimal at most). */
+export function pauseLine(seconds) { return `drain-run: cap paused ${Number(Math.max(0, seconds).toFixed(1))} s: heavy lock`; }
+
+/** The "not counted" part of the kill message: minutes of waiting for memory and for the heavy lock, each only when it reached 0.01 minutes; '' when neither did. Memory keeps its old wording. */
+export function notCountedText({ memoryMin = 0, lockMin = 0 }) {
+  const parts = [];
+  if (memoryMin >= 0.01) parts.push(`${Number(memoryMin.toFixed(2))} minutes of waiting for memory`);
+  if (lockMin >= 0.01) parts.push(`${Number(lockMin.toFixed(2))} minutes of waiting for the heavy lock`);
+  return parts.length ? `; not counted: ${parts.join(' and ')}` : '';
+}
+
+/** The ONE paragraph when a lock wait outlasts its budget: what was seen (the holder line) and the single question for the driver. */
+export function lockGiveUpText({ budgetMin, last }) {
+  return `drain-run: gave up after ${budgetMin} minutes of waiting for the heavy lock (${oneLine(last)}). The run was stopped with its whole process group; nothing of it ran. Nothing else is wrong that this wrapper can see; ask the driver ONE question that says what was tried: who holds the heavy lock (the line above), and whether to wait longer (a bigger --retry-min) or to stop that holder.`;
+}
+
+/** The line of a run's output that names the lock holder (the last "heavy-lock: waiting" line), else ''. */
+export function lockHolderLine(tail) {
+  const lines = String(tail ?? '').split('\n').map((l) => l.trim()).filter((l) => /^heavy-lock: waiting\b/.test(l));
+  return lines[lines.length - 1] ?? '';
+}
+

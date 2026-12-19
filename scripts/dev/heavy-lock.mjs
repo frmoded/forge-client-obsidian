@@ -62,6 +62,7 @@ export async function acquire({ what = 'a heavy run', env = process.env, say = (
       try {
         fs.mkdirSync(path.dirname(p), { recursive: true });
         const fd = fs.openSync(p, 'wx'); fs.writeSync(fd, JSON.stringify(me)); fs.closeSync(fd);
+        if (saidFor !== null) say(`heavy-lock: acquired after ${Math.round((now() - t0) / 1000)} s`);          // 2026-12-19-1207: the wait is over (scripts/dev/drain-run.mjs stops pausing its cap clock on this line; the "waiting" line is printed once per holder)
         const write = (obj) => { const tmp = `${p}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(obj)); fs.renameSync(tmp, p); };
         return {
           nested: false,
