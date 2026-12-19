@@ -22,7 +22,7 @@ test('1143 B: chunks are consecutive, at most the size, in order, every file exa
   assert.deepEqual(chunkFiles(['a', 'b'], 97), [['a', 'b']]); assert.deepEqual(chunkFiles([], 97), []);
   assert.deepEqual(chunkFiles(['a', 'b', 'c'], 1), [['a'], ['b'], ['c']]);
   for (const bad of [0, -1, 1.5, NaN]) assert.throws(() => chunkFiles(['a'], bad), /whole number from 1/);
-  assert.equal(DEFAULT_CHUNK, 97); assert.equal(DEFAULT_CONCURRENCY, 8);
+  assert.equal(DEFAULT_CHUNK, 97); assert.equal(DEFAULT_CONCURRENCY, 6);   // 2026-12-19-1215: 6 since the guard stopped 8 workers six times in seven attempts in 1213
 });
 
 test('1143 B: a chunk runs the suite\'s own runner at the concurrency, under the heavy guard (its lock, start check and stop), named by its number', () => {
@@ -78,7 +78,7 @@ test('1143 B: one line per chunk: its files, counts, seconds, verdict and log', 
 });
 
 test('1143 B: arguments: --chunk, --test-concurrency, --logs; anything else is refused (exit 2, nothing run)', async () => {
-  assert.deepEqual(parseArgs([]), { chunk: 97, concurrency: 8, logs: null });
+  assert.deepEqual(parseArgs([]), { chunk: 97, concurrency: 6, logs: null });
   assert.deepEqual(parseArgs(['--chunk=50', '--test-concurrency=2', '--logs', '/x']), { chunk: 50, concurrency: 2, logs: '/x' });
   assert.throws(() => parseArgs(['--test-concurrency=0']), /whole number from 1/); assert.throws(() => parseArgs(['--fast']), /unknown argument/);
   let ran = 0; const out = { text: '', write(s) { this.text += s; } };
@@ -98,7 +98,7 @@ test('1143 B: main runs the chunks ONE AT A TIME in order, prints a line each (a
   assert.equal(most, 1, 'one chunk at a time'); assert.deepEqual(seen.flat(), files, 'every file once, in order'); assert.deepEqual(seen.map((x) => x.length), [97, 97, 6]);
   assert.equal(code, 1);
   const lines = out.text.trim().split('\n');
-  assert.match(lines[0], /200 test files \(as npm test\) in 3 chunk\(s\) of at most 97, --test-concurrency=8/);
+  assert.match(lines[0], /200 test files \(as npm test\) in 3 chunk\(s\) of at most 97, --test-concurrency=6/);
   assert.match(lines[1], /^chunk 1\/3: 97 files, tests 970 pass 970 fail 0 skipped 0, 1 s, ok/);
   assert.match(lines[2], /^chunk 2\/3: 97 files, tests 970 pass 968 fail 2 skipped 0, 1 s, FAILED/); assert.equal(lines[3], '    ✖ src/t100.test.ts: boom');
   assert.ok(out.text.includes('ℹ tests 2000\n') && out.text.includes('ℹ fail 2\n'));

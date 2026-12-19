@@ -40,7 +40,8 @@ if (isMain(import.meta.url)) {
   }
   if (cmd === 'compressor') {      // 2026-11-21-1012 (item 6): the sentence when the memory compressor already holds over 5 GB, else nothing. Always exit 0.
     const m = readMachine(process.env);
-    if (compressorHeavy(m)) console.log(compressorSentence(m));
+    const pi = rest.indexOf('--parallel');
+    if (compressorHeavy(m)) console.log(compressorSentence(m, { parallel: pi >= 0 && rest[pi + 1] === '1' }));      // 2026-12-19-1215: `--parallel 1` = the matrix was asked for --parallel
     process.exit(0);
   }
   const li = rest.indexOf('--legs');

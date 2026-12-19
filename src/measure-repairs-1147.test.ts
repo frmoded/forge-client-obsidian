@@ -34,6 +34,10 @@ test('1147 A.4: the ring-captions measure has a fixed seed (default 1147, `--see
   assert.match(s, /seededRandom\(/);
   assert.match(s, /RECORDED_WORST = \{/);
   assert.match(s, /worstStateEmbedHeightIsTheRecorded/);
+  // 2026-12-19-1215 (the 1211 finding): 1149 (the outer ring, the inner ring) and 1154 (the signature counts) made the wheel box 348 px (the viewBox: 300 + 2 x the 24 px pad) and the three embeds 48 px taller on purpose; the table moves with them.
+  assert.match(s, /RECORDED_WORST = \{ outer_ring: \{ 360: 492, 500: 466, 700: 466 \}, inner_ring: \{ 360: 510, 500: 484, 700: 484 \}, signature_counts: \{ 360: 524, 500: 493, 700: 493 \} \}/);
+  assert.doesNotMatch(s, /wheelKeepsItsOwn300px/, 'the old 300 px verdict is gone: it said the opposite of the design since 1149');
+  assert.match(s, /wheelBoxIsTheViewBoxSize/); assert.match(s, /WHEEL_BOX = 348/);
 });
 
 test('1147 A.4 (CCQA note): the figures measure judges every ring exercise embed at first open (before first paint) and after a resize, with the embed-height core, and writes the heights the notes should declare', () => {

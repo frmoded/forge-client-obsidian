@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // 2026-12-10-1143 B - THE WHOLE SUITE IN GUARD-SIZED CHUNKS (`npm run test:chunked`). The same files as a plain `npm test` (scripts/test-groups.mjs defaultTestFiles, in its order), cut
-// into chunks of about 97, each run as `bash scripts/heavy-guard.sh --wait-minutes 30 --what test-chunk-<i> -- node scripts/run-tests.mjs --test-concurrency=8 --nested-with-pool <its files>`, ONE AT A TIME (--nested-with-pool since 1212: the nested-runner group starts with the pool).
+// into chunks of about 97, each run as `bash scripts/heavy-guard.sh --wait-minutes 30 --what test-chunk-<i> -- node scripts/run-tests.mjs --test-concurrency=6 --nested-with-pool <its files>`, ONE AT A TIME (--nested-with-pool since 1212: the nested-runner group starts with the pool).
 // Why (1142): two of four ~190-file chunks of a whole run were stopped by the memory guard (their trees reached 6.2 and 6.5 GB, over the 6,144 MB cap); 97-file chunks at
-// --test-concurrency=4 passed (the default is 8 since 1200). The memory limits are NOT changed here: the guard still refuses (75) or stops (76) a chunk, and that is reported, never retried around.
+// --test-concurrency=4 passed (the default was 8 from 1200 to 1214 and is 6 since 1215). The memory limits are NOT changed here: the guard still refuses (75) or stops (76) a chunk, and that is reported, never retried around.
 // Prints one line per chunk and, at the end, the summary block in node's own form (ℹ tests / suites / pass / fail / cancelled / skipped / todo / duration_ms), the SUM of
 // the chunks: the same counts a plain `npm test` prints. Each chunk's full output is kept in a log file (named in its line).
-//   node scripts/test-chunked.mjs [--chunk=97] [--test-concurrency=8] [--logs <dir>]
+//   node scripts/test-chunked.mjs [--chunk=97] [--test-concurrency=6] [--logs <dir>]
 // Exit: 0 every chunk green; 1 a test failed (or a chunk printed no summary); 3 only "needs a quiet machine" (run-tests.mjs); 75 / 76 the guard refused / stopped a chunk
 // (that code wins: the totals are then not the whole suite's, and the last line says so).
 import { spawn } from 'node:child_process';
@@ -23,7 +23,7 @@ export const DEFAULT_CHUNK = 97;
 export const RUNNER = 'scripts/run-tests.mjs';
 /** The guard every chunk runs under. */
 export const GUARD = 'scripts/heavy-guard.sh';
-export const DEFAULT_CONCURRENCY = 8;   // 2026-12-18-1200 (driver, "[7] accept recommendation"): 4 workers used 3 of 18 cores; the 1191 profile ran the same files at 8 in 162 s instead of 265 s, all green, peak 5.3 GB under the 6,144 MB tree cap (limits unchanged)
+export const DEFAULT_CONCURRENCY = 6;   // 2026-12-19-1215 (driver, standing answer 14, "[7] accept recommendation": a run stopped for tree size drops to 6): at 8 the guard stopped the run six times in seven attempts in 1213 (tree 6188 to 6413 MB against the 6144 cap; twice in 1209), at 6 it ran 258 s with no stop (1212); the cap is not touched. Before: 2026-12-18-1200 (driver, "[7] accept recommendation"): 4 workers used 3 of 18 cores; the 1191 profile ran the same files at 8 in 162 s instead of 265 s, all green, peak 5.3 GB under the 6,144 MB tree cap (limits unchanged)
 /** 2026-12-19-1212 (driver, 2026-12-18, "[8] accept recommendation"): every chunk starts the nested-runner group TOGETHER with the pool, as the matrix's legs do since 1200 (the matrix went from 336 to 267 s; the output, the summed counts and the exit code are the sequential run's; no memory limit changes, the guard watches every tree alive). Not an option: there is nothing to switch. */
 export const NESTED_WITH_POOL = '--nested-with-pool';
 export const FIELDS = ['tests', 'suites', 'pass', 'fail', 'cancelled', 'skipped', 'todo', 'duration_ms'];
@@ -75,7 +75,7 @@ export function parseArgs(argv) {
     if ((m = /^--chunk=(.+)$/.exec(a))) opt.chunk = Number(m[1]);
     else if ((m = /^--test-concurrency=(.+)$/.exec(a))) opt.concurrency = Number(m[1]);
     else if (a === '--logs') opt.logs = argv[++i];
-    else throw new Error(`unknown argument: ${a} (usage: node scripts/test-chunked.mjs [--chunk=97] [--test-concurrency=8] [--logs <dir>])`);
+    else throw new Error(`unknown argument: ${a} (usage: node scripts/test-chunked.mjs [--chunk=97] [--test-concurrency=6] [--logs <dir>])`);
   }
   if (!Number.isInteger(opt.concurrency) || opt.concurrency < 1) throw new Error(`--test-concurrency must be a whole number from 1 (got ${opt.concurrency})`);
   return opt;

@@ -43,7 +43,13 @@ const seededRandom = (seed) => `<script>window.__earRandom = (function (a) { ret
  * 2026-12-13-1147 A.4: the worst-state embed height (the tallest of the quiet, wrong-tap and finished states) of each circle exercise at 360, 500 and 700 px, as the plugin shows it today (music-theory 0.11.182, light and dark alike); a measure that only
  * checked its own invariants passed 684 verdicts while every embed of 1146's first build was 16 to 160 px taller. A deliberate change of height moves THIS table in the same commit, said so. Recorded with the default seed.
  */
-const RECORDED_WORST = { outer_ring: { 360: 444, 500: 418, 700: 418 }, inner_ring: { 360: 462, 500: 436, 700: 436 }, signature_counts: { 360: 476, 500: 445, 700: 445 } };
+const RECORDED_WORST = { outer_ring: { 360: 492, 500: 466, 700: 466 }, inner_ring: { 360: 510, 500: 484, 700: 484 }, signature_counts: { 360: 524, 500: 493, 700: 493 } };
+/**
+ * 2026-12-19-1215 (driver, 2026-12-18, "[6] accept recommendation", the 1211 finding): the table above was 444/418, 462/436, 476/445 until 0.11.182. Prompts 1149 (the outer ring and the inner ring) and 1154 (the signature counts, driver's R3) made the wheel box
+ * the viewBox size, 300 + 2 x the 24 px pad = 348 px, and the three embeds 48 px taller on purpose; neither named this measure in its proof list, so the table was not moved with them (found by a bisect of real-Chrome runs in 1211). Re-recorded at music-theory 6c0965c (0.11.212), default seed.
+ * Any prompt that moves the height of a ring exercise lists this measure in its proof list (cc-operating-card.md).
+ */
+const WHEEL_BOX = 348;
 /** The pixel (x, y) of a PNG (8-bit, colour type 2 or 6, not interlaced) as [r, g, b]. */
 function pixelOf(png, x, y) {
   let p = 8, w = 0, h = 0, ct = 0; const idat = [];
@@ -103,7 +109,9 @@ for (const scheme of ['light', 'dark']) for (const width of WIDTHS) for (const f
     const pad = width <= 400 ? 6 : 10, block = width - 2 * pad, cx = width / 2;
     verdict[`${tag}_panelFillsItsBlock`] = Math.abs(quiet.wrap.w - block) <= 1.5;
     const rows = [quiet.strip, quiet.wheel, quiet.bank].filter(Boolean);
-    verdict[`${tag}_wheelKeepsItsOwn300px`] = quiet.wheel.w <= 300.5;   // the first build of 1146 capped the wheel box at 460 px (a rule that outranked .wheelbox): the embeds grew by 16 to 160 px and no other verdict said so
+    // the wheel's box is the VIEWBOX size (WHEEL_BOX = 348 px) wherever the column holds it (360 px and up: 348 exactly at 360, where the column is 360 - 2 x 6), and the whole column below that (316 at 328); it never passes the column. Replaces the old 300 px verdict (the wheel box at most 300.5 px), which said the opposite of the design from 1149 on.
+    // (the first build of 1146 capped the wheel box at 460 px, a rule that outranked .wheelbox: the embeds grew by 16 to 160 px and no other verdict said so; this verdict and the recorded heights are what would say it now)
+    verdict[`${tag}_wheelBoxIsTheViewBoxSize`] = Math.abs(quiet.wheel.w - Math.min(WHEEL_BOX, block)) <= 1.5;
     verdict[`${tag}_rowsAreAtMost460WideAndCentred`] = rows.length === 3 && rows.every((r) => r.w <= 460.5 && Math.abs((r.left + r.right) / 2 - cx) <= 1.5);
   }
   verdict[`${tag}_pageIsTransparent`] = quiet.html.bg === 'rgba(0, 0, 0, 0)' && quiet.bodyBox.bg === 'rgba(0, 0, 0, 0)';

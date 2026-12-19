@@ -156,7 +156,7 @@ step() { echo; echo "== $* ($(( $(date +%s) - T0 ))s)"; }
 
 # 2026-11-21-1012 (item 6): the FIRST line of a run. When the memory compressor already holds over 5 GB the default is --serial with 2 files per leg (FORGE_MATRIX_FILE_CONC, when the driver set one, wins); the guard stopped three runs at 11.5 GB on 2026-11-21.
 if [ "$QUIET_ONLY" != "1" ] && [ "$CLEANUP_ONLY" != "1" ]; then
-  COMPRESSOR_SAYS="$(node "$SCRIPT_DIR/dev/mem-plan.mjs" compressor 2>/dev/null || true)"
+  COMPRESSOR_SAYS="$(node "$SCRIPT_DIR/dev/mem-plan.mjs" compressor --parallel "$PARALLEL" 2>/dev/null || true)"
   if [ -n "$COMPRESSOR_SAYS" ]; then printf '%s\n' "$COMPRESSOR_SAYS"; SERIAL=1; [ -z "${FORGE_MATRIX_FILE_CONC:-}" ] && export FORGE_MATRIX_FILE_CONC=2; fi
 fi
 # 2026-11-24-1037: the START of every run (after the compressor sentence, which stays the FIRST line) takes back what a killed one left: count the worktrees registered under a drain-matrix.* directory (the number a drain reports), `git worktree prune` (records whose directory is gone), then the --cleanup-worktrees

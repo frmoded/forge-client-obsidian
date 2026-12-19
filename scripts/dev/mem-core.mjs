@@ -242,7 +242,10 @@ const gb = (mb) => (mb / 1024).toFixed(1);
 /** 2026-11-21-1012 (item 6): the memory compressor already holding more than 5 GB when the matrix STARTS means the driver's own apps leave no room for two legs of four files (three runs on 2026-11-21 were stopped by the guard at 11.5 GB): the default is --serial with 2 files per leg. */
 export const COMPRESSED_SERIAL_MB = 5120;
 export const compressorHeavy = (m) => typeof m.compressedMb === 'number' && Number.isFinite(m.compressedMb) && m.compressedMb > COMPRESSED_SERIAL_MB;
-export const compressorSentence = (m) => `the memory compressor already holds ${gb(m.compressedMb)} GB (over 5 GB): the matrix runs --serial with 2 files per leg (FORGE_MATRIX_FILE_CONC=<n> chooses another number)`;
+/** The first line of a matrix run when the compressor is heavy. 2026-12-19-1215: it says what RUNS: with --parallel (which wins over the compressor) the legs run at once, the 2 files per leg still apply. */
+export const compressorSentence = (m, { parallel = false } = {}) => parallel
+  ? `the memory compressor already holds ${gb(m.compressedMb)} GB (over 5 GB): --parallel runs the legs at the same time anyway, with 2 files per leg (FORGE_MATRIX_FILE_CONC=<n> chooses another number)`
+  : `the memory compressor already holds ${gb(m.compressedMb)} GB (over 5 GB): the matrix runs --serial with 2 files per leg (FORGE_MATRIX_FILE_CONC=<n> chooses another number)`;
 
 // ---- 2026-12-19-1213 (driver, 2026-12-18, "[8] accept recommendation", on 1202 recommendation 1): the matrix goes SERIAL BY ITSELF unless a parallel run is known to fit under the heavy guard's cap.
 // Before, it went serial only when the compressor already held over 5 GB; otherwise music and lean ran at the same time and that tree (19 processes, an esbuild service of 2.2 GB) reached 6,254 to 6,626 MB, over the 6,144 MB cap: six stops in 1202.

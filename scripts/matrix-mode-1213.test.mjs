@@ -5,10 +5,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-import { DEFAULT_HEAVY_RSS_MB, MATRIX_PARALLEL_PEAK_MB, MATRIX_PEAK_MARGIN_MB, chooseMatrixMode, heavyRssCapMb, matrixParallelPeakMb } from './dev/mem-core.mjs';
+import { DEFAULT_HEAVY_RSS_MB, MATRIX_PARALLEL_PEAK_MB, MATRIX_PEAK_MARGIN_MB, chooseMatrixMode, compressorSentence, heavyRssCapMb, matrixParallelPeakMb } from './dev/mem-core.mjs';
 import { matrix, projects, skip } from './test-support/matrix-stubs.mjs';
 import { cleanEnv } from './test-support/clean-env.mjs';
 
@@ -95,4 +96,33 @@ test('1213.6 MECHANISM: the usage text names --parallel, the shell asks mem-plan
   assert.ok(!/MATRIX_PARALLEL_PEAK_MB\s*=\s*\d/.test(sh), 'the recorded peak lives in mem-core.mjs, not in the shell');
   const heavy = fs.readFileSync(path.resolve(import.meta.dirname, 'heavy-guard.sh'), 'utf8') + fs.readFileSync(path.resolve(import.meta.dirname, 'heavy-guard.mjs'), 'utf8');
   assert.match(heavy, /6144/, 'the cap is still 6144 MB where it was'); 
+});
+
+// ---- 2026-12-19-1215 (the 1213 L47 item 3): with a heavy compressor AND --parallel the first line said "the matrix runs --serial with 2 files per leg" while the legs ran at once ----------------------------------------------------------
+test('1215 e: the compressor sentence says what RUNS: serial by itself, or (--parallel) the legs at once with the same 2 files per leg', () => {
+  const m = { compressedMb: 8192 };
+  assert.equal(compressorSentence(m), 'the memory compressor already holds 8.0 GB (over 5 GB): the matrix runs --serial with 2 files per leg (FORGE_MATRIX_FILE_CONC=<n> chooses another number)', 'the default sentence is unchanged');
+  assert.equal(compressorSentence(m, { parallel: false }), compressorSentence(m));
+  const p = compressorSentence(m, { parallel: true });
+  assert.equal(p, 'the memory compressor already holds 8.0 GB (over 5 GB): --parallel runs the legs at the same time anyway, with 2 files per leg (FORGE_MATRIX_FILE_CONC=<n> chooses another number)');
+  assert.doesNotMatch(p, /runs --serial/);
+});
+test('1215 f: `mem-plan.mjs compressor --parallel 1` prints the --parallel sentence, `--parallel 0` (and none) the serial one, a calm compressor nothing', () => {
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'vm-1215-')), 'vm_stat.txt'); fs.writeFileSync(f, vmStat(8));
+  try {
+    const run = (args, env = {}) => spawnSync(process.execPath, [PLAN, 'compressor', ...args], { encoding: 'utf8', env: cleanEnv({ FORGE_VM_STAT_FILE: f, ...env }) });
+    assert.match(run(['--parallel', '1']).stdout, /^the memory compressor already holds [\d.]+ GB \(over 5 GB\): --parallel runs the legs at the same time anyway, with 2 files per leg/);
+    assert.match(run(['--parallel', '0']).stdout, /: the matrix runs --serial with 2 files per leg/); assert.match(run([]).stdout, /: the matrix runs --serial with 2 files per leg/);
+    fs.writeFileSync(f, vmStat(3)); assert.equal(run(['--parallel', '1']).stdout, '', 'a calm compressor: nothing');
+  } finally { fs.rmSync(path.dirname(f), { recursive: true, force: true }); }
+});
+test('1215 g: the matrix with a heavy compressor and --parallel: the FIRST line is the --parallel sentence (it does not say the matrix runs --serial) and the legs run at once with 2 files per leg', { skip }, () => {
+  const p = projects();
+  try {
+    const f = path.join(p.dir, 'vm_stat.txt'); fs.writeFileSync(f, vmStat(8));
+    const r = matrix(p, ['--no-forge', '--parallel'], { FORGE_VM_STAT_FILE: f });
+    assert.equal(r.status, 0, r.out + r.err);
+    assert.match(r.out.split('\n')[0], /^the memory compressor already holds [\d.]+ GB \(over 5 GB\): --parallel runs the legs at the same time anyway, with 2 files per leg/); assert.doesNotMatch(r.out.split('\n')[0], /runs --serial/);
+    assert.match(r.out, /client legs: music and lean at the same time/); assert.match(r.out, /matrix: 2 test files per leg/);
+  } finally { p.done(); }
 });

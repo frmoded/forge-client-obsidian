@@ -33,8 +33,13 @@ const stemOf = (b) => b.replace(/\.[^.]+$/, '');
 const isNode = (p) => CODE_RE.test(p) && !NOT_A_NODE_RE.test(p);
 const add = (m, k, v) => { let s = m.get(k); if (!s) m.set(k, s = new Set()); s.add(v); };
 
-/** The index of what-uses-what. `files` = every tracked path, `readText(path)` = its text or null. */
-export function buildGraph(files, readText) {
+/**
+ * The index of what-uses-what. `files` = every tracked path, `readText(path)` = its text or null.
+ * 2026-12-19-1215 (the 1213 finding, commit 1209): `readOldText(path)` (optional) = the text of a CHANGED file before the change, or null. What the base text names counts too: a reader that was edited in the same commit to drop its reference to a page
+ * the commit deleted (1209 deleted scale_player_basic.html and dropped measure-step-gadgets.mjs's three verdicts on it) is still a reader of that page, and the gate has to run it. The CALLER decides which files have a base text (the files the change touched:
+ * a replay may take a measure out of the inputs and still ask whether the others reach it); every other file gets null, so nothing is parsed twice for no reason.
+ */
+export function buildGraph(files, readText, readOldText = null) {
   const set = new Set(files), byBase = new Map(), byStem = new Map();
   for (const f of files) {
     const b = base(f); add(byBase, b, f);
@@ -48,18 +53,17 @@ export function buildGraph(files, readText) {
   };
   for (const f of files) {
     if (!isNode(f)) continue;
-    const raw = readText(f); if (raw == null) continue;
-    const text = raw.replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, '').replace(/^[ \t]*(?:\/\/|#).*$/gm, '');   // a comment that names a file is no use of it (src/music-edition.ts names scripts/build-main.test.mjs in one)
+    const texts = [readText(f), readOldText ? readOldText(f) : null].filter((x) => x != null); if (!texts.length) continue;
     nodes.add(f);
-    const deps = new Set();
-    const imports = new Set();
+    const deps = new Set(), imports = new Set(), dirs = new Set();
+    for (const src0 of texts) {
+    const text = src0.replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, '').replace(/^[ \t]*(?:\/\/|#).*$/gm, '');   // a comment that names a file is no use of it (src/music-edition.ts names scripts/build-main.test.mjs in one)
     for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)) { const r = resolveImport(f, m[1]); if (r) { deps.add(r); imports.add(r); } }
     for (const t of new Set(text.match(/[\w.-]+/g) ?? [])) {
       const hit = byBase.get(t);
       if (hit && bareOk(t) && hit.size <= MAX_BARE_CARRIERS) for (const h of hit) deps.add(h);
       const st = byStem.get(t); if (st) for (const h of st) deps.add(h);
     }
-    const dirs = new Set();
     for (const m of text.matchAll(/(['"`])([^'"`\n]*? [^'"`\n]*?\.[A-Za-z0-9]{1,5})\1/g)) {   // a quoted path with a space in it (a note: 'triads/building a triad.md')
       const frag = m[2].replace(/^\.\//, '');
       for (const c of byBase.get(base(frag)) ?? []) if (c === frag || c.endsWith(`/${frag}`)) deps.add(c);
@@ -75,6 +79,7 @@ export function buildGraph(files, readText) {
       if (/\.[A-Za-z0-9]+$/.test(frag) && !frag.endsWith('/')) {                                   // a file path: its tail is the tail of some tracked path
         for (const c of byBase.get(last) ?? []) if (c === frag || c.endsWith(`/${frag}`)) deps.add(c);
       } else if (frag.replace(/\/$/, '').split('/').length >= 2 && !/\.[A-Za-z0-9]+$/.test(last)) dirs.add(frag.replace(/\/$/, ''));   // a directory
+    }
     }
     deps.delete(f);
     for (const d of [...deps]) if (TEST_RE.test(d) && !imports.has(d)) deps.delete(d);   // nothing "uses" a test file by naming it
@@ -127,8 +132,8 @@ export function pagesOfTemplate(changedPath, g, readText) {
  * The selection. `changed` = the changed paths (repo-relative, forward slashes). Returns { tests, measures, full: {required, reasons}, derived, reached, unreached, graph }.
  * `reached` is the walk's parent map (why a file was selected). `sharedTests` is injectable for the tests.
  */
-export function selectGate({ changed, files, readText, sharedTests = SHARED_TESTS, graph = null }) {
-  const g = graph ?? buildGraph(files, readText);
+export function selectGate({ changed, files, readText, readOldText = null, sharedTests = SHARED_TESTS, graph = null }) {
+  const g = graph ?? buildGraph(files, readText, readOldText);
   const seen = new Set(files), touched = new Set(changed.filter((c) => c), ), derived = [], reasons = [];
   for (const c of [...touched]) {
     const { pages, generators } = pagesOfTemplate(c, g, readText);

@@ -7,7 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { formatSelection, pagesOfTemplate, selectGate } from './gate-select-core.mjs';
+import { MEASURE_RE, TEST_RE, TEST_SUPPORT_RE, formatSelection, pagesOfTemplate, selectGate } from './gate-select-core.mjs';
+import { commitSources } from './gate-select.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PAGE_A = 'assets/vaults/music-theory/circle_of_fifths/resources/html/demo_alpha_page.html', PAGE_B = 'assets/vaults/music-theory/circle_of_fifths/resources/html/demo_beta_page.html';
@@ -134,6 +135,52 @@ test('1202 10b: a reach as wide as the suite prints the NEAREST tests (at most t
   const text = formatSelection(deep, { changedCount: 1, listLimit: 1 }).join('\n');
   assert.match(text, /tests nearest the change \(1 of the 2 that reach it, of 2; the rest are covered by the full suite\):\n  src\/e\.test\.ts\n/); assert.doesNotMatch(text, /d\.test\.ts/);
   assert.match(formatSelection(deep, { changedCount: 1, listLimit: 2 }).join('\n'), /tests \(2 of 2\):\n  src\/d\.test\.ts\n  src\/e\.test\.ts/, 'inside the limit: all of them');
+});
+
+// ---- 2026-12-19-1215 (the 1213 finding): 1209 modified scripts/dev/measure-step-gadgets.mjs and the selector did not name it ---------------------------------------------------------------------------------------------------
+// The commit deleted a page (scale_player_basic.html) AND dropped the measure's three verdicts about it: the measure's text at the commit no longer names the page, so the walk from the deleted page found no reader. The reader's text at the BASE counts too.
+test('1215 a: a measure that NAMED a page the commit deleted is still reached (the base text of a changed reader counts: the 1209 shape); without the base text it is missed (the control)', () => {
+  const PAGE = 'assets/vaults/music-theory/scales/resources/html/gone_page.html', MEASURE = 'scripts/dev/measure-old-reader.mjs', f = [...files, PAGE, MEASURE];
+  const now = (p) => (p === MEASURE ? "const PAGES = ['something_else_entirely'];\n" : readText(p));                                     // the commit's own text of the measure: the reference is already gone
+  const base = (p) => (p === MEASURE ? "await run('gone', 'scales/resources/html/gone_page.html', fn);\n" : null);                       // its text before the commit
+  assert.deepEqual(selectGate({ changed: [PAGE], files: f, readText: now }).measures, [], 'control: new text only, the reader is missed');
+  const r = selectGate({ changed: [PAGE], files: f, readText: now, readOldText: base });
+  assert.deepEqual(r.measures, [MEASURE]); assert.equal(r.reached.get(MEASURE), PAGE, 'the chain says why: the deleted page');
+  assert.deepEqual(selectGate({ changed: [PAGE], files: f, readText: now, readOldText: (p) => (p === MEASURE ? now(p) : null) }).measures, [], 'a base text that does not name the page changes nothing');
+  assert.deepEqual(selectGate({ changed: ['src/loner.ts'], files: f, readText: now, readOldText: base }).measures, [], 'the base text of a reader is only used for the changed paths it names: an unrelated change selects nothing');
+});
+
+test('1215 b: a measure that reads a TEMPLATE by its path is reached from a change to that template (pinned: a data file reaches its readers), and so is a measure of a page the template makes', () => {
+  const T = 'scripts/dev/templates/score-view.js', M = 'scripts/dev/measure-reads-template.mjs', f = [...files, T, M];
+  const rt = (p) => (p === M ? "const src = fs.readFileSync('scripts/dev/templates/score-view.js', 'utf8');\n" : readText(p));
+  assert.ok(selectGate({ changed: [T], files: f, readText: rt }).measures.includes(M));
+  assert.ok(sel(['scripts/dev/templates/demo/exercise/alpha/core.js']).measures.includes('scripts/dev/measure-demo.mjs'), 'a template that makes a page a measure names');
+});
+
+test('1215 c: the command line on a repo: a commit that DELETES a page names the reader that still refers to it (the deleted path stays in the walk although it is gone from the disk)', () => {
+  const { dir, g } = fixtureRepo();
+  try {
+    const page = 'assets/vaults/music-theory/scales/resources/html/gone_page.html', measure = 'scripts/dev/measure-stale-reader.mjs';
+    for (const [p, t] of [[page, '<html>gone</html>'], [measure, "await run('gone', 'scales/resources/html/gone_page.html', fn);\n"]]) { fs.mkdirSync(path.dirname(path.join(dir, p)), { recursive: true }); fs.writeFileSync(path.join(dir, p), t); }
+    g('add', '-A'); g('commit', '-q', '-m', 'two');
+    fs.rmSync(path.join(dir, page)); g('add', '-A'); g('commit', '-q', '-m', 'three');
+    const range = JSON.parse(run(dir, 'HEAD~1..HEAD', '--json').stdout);
+    assert.deepEqual(range.changed, [page], 'only the deleted page changed: the reader is not edited, so it is named by the walk and by nothing else');
+    assert.deepEqual(range.measures, [measure]);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+const HAVE_1209 = spawnSync('git', ['-C', ROOT, 'cat-file', '-e', '1fd6f7ed^{commit}']).status === 0;
+test('1215 d: the REPLAY of 1209 (1fd6f7ed): with the measure scripts taken out of the inputs, the selector names scripts/dev/measure-step-gadgets.mjs', { skip: HAVE_1209 ? false : 'commit 1fd6f7ed is not in this clone' }, () => {
+  const c = commitSources(ROOT, '1fd6f7ed');
+  try {
+    assert.ok(c.changed.includes('scripts/dev/measure-step-gadgets.mjs'), 'the commit modified that measure (the oracle)');
+    const inputs = c.changed.filter((p) => !TEST_RE.test(p) && !TEST_SUPPORT_RE.test(p) && !MEASURE_RE.test(p));
+    const without = selectGate({ changed: inputs, files: c.files, readText: c.readText });
+    assert.ok(!without.measures.includes('scripts/dev/measure-step-gadgets.mjs'), 'the control: the commit\'s own text alone misses it (the 1213 finding)');
+    const withBase = selectGate({ changed: inputs, files: c.files, readText: c.readText, readOldText: c.readOldText });
+    assert.ok(withBase.measures.includes('scripts/dev/measure-step-gadgets.mjs'), `named with the base text: ${withBase.measures.join(', ')}`);
+  } finally { c.cleanup(); }
 });
 
 // the command line, on a real fixture repo

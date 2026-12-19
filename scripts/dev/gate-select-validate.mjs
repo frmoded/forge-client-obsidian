@@ -41,9 +41,11 @@ for (const c of commits) {
   const inputs = changedAll.filter((p) => !TEST_RE.test(p) && !TEST_SUPPORT_RE.test(p));
   const testOnly = inputs.length === 0;   // a commit that changed nothing but tests and their support: nothing to select from
   const oracleTests = modified.filter((p) => TEST_RE.test(p)), oracleMeasures = modified.filter((p) => MEASURE_RE.test(p));
-  const graph = buildGraph(files, readText);
-  const sel = selectGate({ changed: inputs, files, readText, sharedTests: SHARED, graph });
-  const selNoMeasure = selectGate({ changed: inputs.filter((p) => !MEASURE_RE.test(p)), files, readText, sharedTests: SHARED, graph });
+  // 2026-12-19-1215: the PARENT's text of every file the commit changed counts too (1209 edited a measure to drop its reference to a page the same commit deleted; the new text alone missed it)
+  const changedSet = new Set(changedAll), readOldText = (p) => { if (!changedSet.has(p)) return null; try { return fs.readFileSync(path.join(dirOld, p), 'utf8'); } catch { return null; } };
+  const graph = buildGraph(files, readText, readOldText);
+  const sel = selectGate({ changed: inputs, files, readText, readOldText, sharedTests: SHARED, graph });
+  const selNoMeasure = selectGate({ changed: inputs.filter((p) => !MEASURE_RE.test(p)), files, readText, readOldText, sharedTests: SHARED, graph });
   const strictTests = testOnly ? [] : oracleTests.filter((t) => !sel.tests.includes(t));   // the same ignoring the full flag: how good the graph is on its own
   const missTests = sel.full.required || testOnly ? [] : oracleTests.filter((t) => !sel.tests.includes(t));
   const missMeasures = testOnly ? [] : oracleMeasures.filter((m) => !selNoMeasure.measures.includes(m) && inputs.some((p) => !MEASURE_RE.test(p)));

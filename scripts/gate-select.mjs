@@ -7,6 +7,7 @@
 // Prints the test files to run (`node --test <them>`), the real-Chrome measures (through scripts/dev/drain-run.mjs), and whether the full suite + matrix are required. Exit 0 always (it advises); 2 on bad usage.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { formatSelection, selectGate, SHARED_TESTS } from './gate-select-core.mjs';
@@ -32,10 +33,31 @@ export function changedPaths(root, { range = null, files = null } = {}) {
 
 /** The selection for a repo checkout (reads the texts of code files from disk). */
 export function selectForRepo(root, opts = {}) {
-  const files = listFiles(root), cache = new Map();
+  const changed = changedPaths(root, opts), files = [...new Set([...listFiles(root), ...changed])], cache = new Map();   // 2026-12-19-1215: a DELETED changed path stays in the list (the walk starts from it); listFiles drops what is gone from the disk
   const readText = (p) => { if (cache.has(p)) return cache.get(p); let t = null; try { if (/\.(?:ts|tsx|mjs|cjs|js|sh|json)$/.test(p) && !p.startsWith('assets/')) t = fs.readFileSync(path.join(root, p), 'utf8'); } catch { /* deleted or unreadable */ } cache.set(p, t); return t; };
-  const changed = changedPaths(root, opts);
   return { changed, sel: selectGate({ changed, files, readText, sharedTests: opts.sharedTests ?? SHARED_TESTS }) };
+}
+
+/**
+ * The sources of ONE past commit, for replaying the selector on it (scripts/dev/gate-select-validate.mjs, the 1215 test of 1209): { changed (renames count both paths), files (the commit's tree and its parent's), readText (the commit's text),
+ * readOldText (the parent's text), cleanup() }. The trees are extracted with git archive into a temporary folder; call cleanup() when done.
+ */
+export function commitSources(root, rev) {
+  const lines2 = (s) => s.split('\n').map((l) => l.trim()).filter(Boolean);
+  const must = (args) => { const r = git(root, args); if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr.trim()}`); return r.stdout; };
+  const status = lines2(must(['diff-tree', '-r', '--no-commit-id', '--name-status', '-M', rev])).map((l) => l.split('\t'));
+  const changed = status.flatMap(([st, a, b]) => (st.startsWith('R') ? [b, a] : [a]));
+  const files = [...new Set([...lines2(must(['ls-tree', '-r', '--name-only', rev])), ...lines2(must(['ls-tree', '-r', '--name-only', `${rev}~1`]))])];
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-select-commit-')), dirs = {};
+  for (const [label, r] of [['new', rev], ['old', `${rev}~1`]]) {
+    dirs[label] = path.join(tmp, label); fs.mkdirSync(dirs[label]);
+    const a = spawnSync('bash', ['-c', `git -C ${JSON.stringify(root)} archive ${JSON.stringify(r)} -- src scripts package.json | tar -x -C ${JSON.stringify(dirs[label])}`], { encoding: 'utf8' });
+    if (a.status !== 0) throw new Error(`archive ${r}: ${a.stderr}`);
+  }
+  const read = (d) => (p) => { try { return fs.readFileSync(path.join(d, p), 'utf8'); } catch { return null; } };
+  const newText = read(dirs.new), oldText = read(dirs.old);
+  const changedSet = new Set(changed);
+  return { changed, files, readText: (p) => newText(p) ?? oldText(p), readOldText: (p) => (changedSet.has(p) ? oldText(p) : null), cleanup: () => fs.rmSync(tmp, { recursive: true, force: true }) };
 }
 
 function main(argv) {
