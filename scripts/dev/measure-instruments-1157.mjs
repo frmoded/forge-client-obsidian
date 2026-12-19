@@ -16,6 +16,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
+import { finishMeasure, trackProbe } from './probe-errors-core.mjs';   // 2026-12-19-1208: every probe goes through trackProbe, every recorded number through the sentinel rule
+const probeErrors = [];
 countVerdicts(() => verdict);   // the verdict count is printed on every exit, a crash included
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
@@ -63,7 +65,7 @@ async function mount(width) {
 </script>`;
   const page = await openPage({ dir: VAULT, width: width + 20, height: 960, pageHtml: host });
   await sleep(900);
-  const probe = (js) => page.ev(`window.probe(${JSON.stringify(js)})`);
+  const probe = trackProbe((js) => page.ev(`window.probe(${JSON.stringify(js)})`), probeErrors);
   const centre = async (sel) => { const r = await probe(`(function () { var e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; var b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null; })()`); if (!r || typeof r !== 'object') throw new Error(`no visible ${sel}`); return r; };
   const press = async (sel) => { const c = await centre(sel); await page.click(c.x, c.y); await sleep(220); };   // a REAL mouse click at the element's real box (the iframe sits at 0,0 of the host)
   return {
@@ -166,6 +168,7 @@ verdict.control_aMalformedStateMessageIsRejected = !stateMessageOk({ type: 'widg
   && stateMessageOk({ type: 'widget-state', key: 'instruments', state: { instrument: 'lute', tuning: 'roe', held: [40, 48, 91] } });
 
 fs.writeFileSync(path.join(OUT, 'instruments-1163.json'), JSON.stringify({ numbers, verdict }, null, 1));
+finishMeasure({ tag: 'instruments-1157', verdict, numbers: numbers, errors: probeErrors });          // 2026-12-19-1208
 const names = Object.keys(verdict), bad = names.filter((k) => verdict[k] !== true);
 for (const k of bad) console.log('FAIL', k);
 console.log('content heights (px), declared H =', H);

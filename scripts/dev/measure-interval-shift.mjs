@@ -9,6 +9,9 @@ import path from 'node:path';
 
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
+import { finishMeasure, trackProbe } from './probe-errors-core.mjs';
+import { notePitches } from './voice-core.mjs';   // 1208: the voice makes 20 oscillators per note, the first of each is the pitch   // 2026-12-19-1208: every probe goes through trackProbe, every recorded number through the sentinel rule
+const probeErrors = [];
 countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
@@ -36,7 +39,7 @@ const host = `<!doctype html><meta charset="utf-8"><body style="margin:0;backgro
 
 const page = await openPage({ dir: VAULT, width: 800, height: 1500, pageHtml: host });
 const verdict = {}; const numbers = {};
-const probe = (js) => page.ev(`window.probe(${JSON.stringify(js)})`);
+const probe = trackProbe((js) => page.ev(`window.probe(${JSON.stringify(js)})`), probeErrors);
 // The sandboxed blob iframe is not in the DevTools DOM tree, so a control's real box is asked of the page itself (the iframe sits at 0,0 of the host, so its coordinates ARE the host's) and the click is a real DevTools mouse event there.
 const centre = async (id) => { const r = await probe(`(function () { var e = document.getElementById(${JSON.stringify(id)}); if (!e) return null; var b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null; })()`); if (!r || typeof r !== 'object') throw new Error(`no visible #${id}`); return r; };
 const press = async (id) => { const c = await centre(id); await page.click(c.x, c.y); await sleep(120); };
@@ -47,7 +50,7 @@ const state = () => probe(`(function () { var d = document, t = function (i) { r
     broken: [].map.call(d.querySelectorAll('#shSvg .key.broken'), function (k) { return +k.getAttribute('data-midi'); }),
     chg: d.querySelectorAll('#shIntervals .chg').length,
     disabled: ['shDn', 'shUp', 'shOd', 'shOu'].filter(function (i) { return d.getElementById(i).disabled; }),
-    upTitle: d.getElementById('shUp').getAttribute('title') }; })()`);
+    upTitle: d.getElementById('shUp').getAttribute('aria-description') }; })()`);
 const contentHeight = () => probe(`(function () { var w = document.querySelector('.wrap'); return Math.ceil(w.getBoundingClientRect().bottom + parseFloat(getComputedStyle(document.body).paddingBottom)); })()`);
 const tab = async (id) => { await press(id); await sleep(150); };
 const shot = async (name, h) => {
@@ -100,7 +103,8 @@ try {
   await page.ev('window.__hz.length = 0');
   await press('shPlay'); await sleep(300);
   const eq = (m) => +(440 * Math.pow(2, (m - 69) / 12)).toFixed(2);
-  verdict.playSoundsTheShiftedTune = (await page.ev('window.__hz.join()')) === [55, 55, 62, 62, 64, 64, 62, 60, 60, 59, 59, 57, 57, 55].map(eq).join();
+  const sameTune = async (midis) => { const got = notePitches(await page.ev('window.__hz'), midis.length); numbers.oscillatorsPerNote = got ? (await page.ev('window.__hz.length')) / midis.length : 0; return got !== null && got.join() === midis.map(eq).join(); };
+  verdict.playSoundsTheShiftedTune = (await sameTune([55, 55, 62, 62, 64, 64, 62, 60, 60, 59, 59, 57, 57, 55]));
 
   // ---- Break one interval, from the start
   await press('shReset');
@@ -108,13 +112,13 @@ try {
   await press('shBreak'); await sleep(300);
   const b = await state();
   verdict.breakMarksOneNoteAndTwoIntervals = b.broken.join() === '66' && b.chg === 2 && b.row === '0 +7 0 +2 0 -2 -1 -1 -1 0 -2 0 -2';
-  verdict.breakSoundsTheRaisedMiddleNote = (await page.ev('window.__hz.join()')) === [60, 60, 67, 67, 69, 69, 67, 66, 65, 64, 64, 62, 62, 60].map(eq).join();
+  verdict.breakSoundsTheRaisedMiddleNote = (await sameTune([60, 60, 67, 67, 69, 69, 67, 66, 65, 64, 64, 62, 62, 60]));
   heights.Shift = Math.max(heights.Shift, await contentHeight());
   await shot('shift-3-break-one-interval', Math.max(heights.Shift, 520));
   await page.ev('window.__hz.length = 0');
   await press('shBreak'); await sleep(300);
   const r = await state();
-  verdict.breakAgainRestoresTheTrueTune = r.broken.length === 0 && r.chg === 0 && r.row === s0.row && (await page.ev('window.__hz.join()')) === [60, 60, 67, 67, 69, 69, 67, 65, 65, 64, 64, 62, 62, 60].map(eq).join();
+  verdict.breakAgainRestoresTheTrueTune = r.broken.length === 0 && r.chg === 0 && r.row === s0.row && (await sameTune([60, 60, 67, 67, 69, 69, 67, 65, 65, 64, 64, 62, 62, 60]));
 
   // ---- the other tunes and the Ode's longer row (the tallest Shift state)
   await probe(`var s = document.getElementById('shTune'); s.value = 'ode'; s.dispatchEvent(new Event('change')); 0`);
@@ -129,12 +133,12 @@ try {
   await shot('shift-4-bach-start', Math.max(bwHeight, 520));
   for (let i = 0; i < 7; i++) await press('shDn');
   const bw7 = await state();
-  verdict.bachDown7NamesChangedRowSame = bw7.start === 'starts on C (octave 3)' && bw7.names === 'C G E D E G E G C A F E F A F A' && bw7.row === bw0.row && bw7.tune.join() === '48,55,57,62,64,65' && bw7.disabled.includes('shDn') && /below C3/.test(await probe(`document.getElementById('shDn').getAttribute('title')`)) && bw7.caption === 'the notes changed, the intervals did not';
+  verdict.bachDown7NamesChangedRowSame = bw7.start === 'starts on C (octave 3)' && bw7.names === 'C G E D E G E G C A F E F A F A' && bw7.row === bw0.row && bw7.tune.join() === '48,55,57,62,64,65' && bw7.disabled.includes('shDn') && /below C3/.test(await probe(`document.getElementById('shDn').getAttribute('aria-description')`)) && bw7.caption === 'the notes changed, the intervals did not';
   heights.ShiftBach = Math.max(heights.ShiftBach, await contentHeight());
   await shot('shift-5-bach-down-7', Math.max(heights.ShiftBach, 520));
   await page.ev('window.__hz.length = 0');
   await press('shPlay'); await sleep(450);
-  verdict.bachPlaysSixteenShiftedNotes = (await page.ev('window.__hz.join()')) === [48, 55, 64, 62, 64, 55, 64, 55, 48, 57, 65, 64, 65, 57, 65, 57].map(eq).join();
+  verdict.bachPlaysSixteenShiftedNotes = (await sameTune([48, 55, 64, 62, 64, 55, 64, 55, 48, 57, 65, 64, 65, 57, 65, 57]));
   await press('shReset'); await press('shBreak'); await sleep(300);
   const bwb = await state();
   verdict.bachBreakMarksTheNinthNote = bwb.broken.join() === '56' && bwb.chg === 2;
@@ -147,6 +151,7 @@ try {
   verdict.noErrorsAtTheEnd = (await page.ev('window.__err.length')) === 0;
 
   numbers.contentHeightsAt800 = heights; numbers.max = Math.max(...Object.values(heights));
+  finishMeasure({ tag: 'interval-shift', verdict, numbers: numbers, errors: probeErrors });          // 2026-12-19-1208
   console.log(JSON.stringify(numbers));
   console.log(JSON.stringify(verdict, null, 1));
 } finally { page.close(); }

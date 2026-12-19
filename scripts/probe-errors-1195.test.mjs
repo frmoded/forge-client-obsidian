@@ -54,6 +54,6 @@ test('MECHANISM PIN: the measure builds every probe through trackProbe, keeps ev
   assert.match(SCRIPT, /from '\.\/probe-errors-core\.mjs'/);
   assert.match(SCRIPT, /probe = trackProbe\(\(js\) => page\.ev\(/, 'mount() builds its probe with trackProbe');
   assert.match(SCRIPT, /reportProbeErrors\(/, 'the errors become verdicts');
-  assert.match(SCRIPT, /reportLeftoverProbeErrors\(\);\s*\nconsole\.log\(JSON\.stringify\(numbers\)\)/, 'the leftovers are reported at the end, before the numbers and the verdicts are printed');
+  assert.match(SCRIPT, /reportLeftoverProbeErrors\(\);\s*\n(?:finishMeasure\([^\n]*\n)?console\.log\(JSON\.stringify\(numbers\)\)/, 'the leftovers are reported at the end, before the numbers and the verdicts are printed (2026-12-19-1208: finishMeasure, the sentinel scan, may stand between)');
   assert.doesNotMatch(SCRIPT, /const probe = \(js\) => page\.ev\(/, 'no bare probe is left');
 });

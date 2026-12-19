@@ -16,6 +16,8 @@ import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
 import { frameMeasureScript, frameSize } from '../../src/frame-measure-core.ts';
+import { finishMeasure, trackProbe } from './probe-errors-core.mjs';   // 2026-12-19-1208: every probe goes through trackProbe, every recorded number through the sentinel rule
+const probeErrors = [];
 
 const verdict = countVerdicts({}), numbers = {};
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
@@ -44,7 +46,7 @@ async function mount(root, name, width) {
 </script>`;
   const page = await openPage({ dir: root, width: width + 20, height: 1100, pageHtml: host });
   await sleep(700);
-  const probe = (js) => page.ev(`window.probe(${JSON.stringify(js)})`);
+  const probe = trackProbe((js) => page.ev(`window.probe(${JSON.stringify(js)})`), probeErrors);
   const press = async (sel) => {
     const c = await probe(`(function () { var e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; e.scrollIntoView({ block: 'center' }); var b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`);
     if (!c) throw new Error(`no ${sel} in ${name}`);
@@ -131,6 +133,7 @@ for (const width of WIDTHS) {
   }
 }
 fs.writeFileSync(path.join(OUT, 'numbers.json'), JSON.stringify(numbers, null, 1));
+finishMeasure({ tag: 'progression-marks-1142', verdict, numbers: numbers, errors: probeErrors });          // 2026-12-19-1208
 console.log(JSON.stringify(verdict, null, 1));
 const ok = Object.values(verdict).every((v) => v === true);
 console.log(`${Object.keys(verdict).length} verdicts, ${ok ? 'all true' : 'NOT all true'}; numbers and shots in ${OUT}`);

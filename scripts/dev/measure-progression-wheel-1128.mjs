@@ -9,6 +9,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
+import { finishMeasure, trackProbe } from './probe-errors-core.mjs';   // 2026-12-19-1208: every probe goes through trackProbe, every recorded number through the sentinel rule
+const probeErrors = [];
 countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
@@ -36,7 +38,7 @@ async function mount(width) {
 </script>`;
   const page = await openPage({ dir: VAULT, width: width + 20, height: 1100, pageHtml: host });
   await sleep(700);
-  const probe = (js) => page.ev(`window.probe(${JSON.stringify(js)})`);
+  const probe = trackProbe((js) => page.ev(`window.probe(${JSON.stringify(js)})`), probeErrors);
   const centre = async (sel) => { const r = await probe(`(function () { var e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; var b = e.getBoundingClientRect(); return b.width > 0 ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null; })()`); if (!r || typeof r !== 'object') throw new Error(`no visible ${sel}`); return r; };
   const press = async (sel) => { const c = await centre(sel); await page.click(c.x, c.y); await sleep(150); };
   const setScheme = async (scheme) => { await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }); await sleep(150); };
@@ -83,7 +85,7 @@ const FALL = { 'ii-V-I': 'SS', 'I-IV-V-I': 'SDS', 'I-vi-IV-V': 'DDD', 'I-V-vi-IV
 const PRESETS = ['ii-V-I', 'I-IV-V-I', 'I-vi-IV-V', 'I-V-vi-IV', 'circle'], verdict = {}, numbers = { heights: {}, embed: {} };
 const near = (a, b, t) => Math.hypot(a.x - b.x, a.y - b.y) <= t;
 for (const width of [328, 400, 640, 800]) {
-  const g = await mount(width); const tag = `w${width}`; const hs = new Set(), byState = {}; let worstContrast = { ratio: 99 }, hscroll = 0, bandMax = 0; const sampleH = async () => { const h = await g.height(); hs.add(h); bandMax = Math.max(bandMax, await g.probe(BAND_1145)); return h; };
+  const g = await mount(width); const tag = `w${width}`; const hs = new Set(), byState = {}; let worstContrast = { ratio: 99 }, lowestRead = Infinity, hscroll = 0, bandMax = 0; const sampleH = async () => { const h = await g.height(); hs.add(h); bandMax = Math.max(bandMax, await g.probe(BAND_1145)); return h; };
   verdict[`${tag}_loadsWithoutErrors`] = (await g.errs()).length === 0;
   for (const scheme of ['light', 'dark']) {
     await g.setScheme(scheme); const T = `${tag}_${scheme}`; let placeOk = true, seatOk = true, arrowOk = true, hollowOk = true, markOk = true, ends = true, words = true, fell = [];
@@ -95,7 +97,7 @@ for (const width of [328, 400, 640, 800]) {
       look.arrows.forEach((a) => { const m1 = look.marks[a.from - 1], m2 = look.marks[a.to - 1]; if (!near({ x: a.x1, y: a.y1 }, { x: m1.cx, y: m1.cy }, m1.rr + 5 * look.k + 1) || !near({ x: a.x2, y: a.y2 }, { x: m2.cx, y: m2.cy }, m2.rr + 14 * look.k)) ends = false; });
       look.marks.forEach((m) => { if (!m.insideWheel || !m.textOk) markOk = false; if (m.hollow) { const pageFill = look.page; if (m.fill !== `rgb(${pageFill.r}, ${pageFill.g}, ${pageFill.b})` || !(m.strokeW > 1.5)) hollowOk = false; } else if (m.fill === `rgb(${look.page.r}, ${look.page.g}, ${look.page.b})`) hollowOk = false; });
       if (p === 'circle') hollowOk = hollowOk && look.marks.filter((m) => m.hollow).length === 1 && /no seat/.test(look.chords);
-      look.words.forEach((w) => { const need = w.min ?? 4.5; if (w.ratio < need) { words = false; if (w.ratio < worstContrast.ratio) worstContrast = { ...w, scheme, key: keyIdx, p }; } });
+      look.words.forEach((w) => { lowestRead = Math.min(lowestRead, w.ratio); const need = w.min ?? 4.5; if (w.ratio < need) { words = false; if (w.ratio < worstContrast.ratio) worstContrast = { ...w, scheme, key: keyIdx, p }; } });
       if (scheme === 'dark' ? look.pageLum > 0.05 : look.pageLum < 0.9) verdict[`${T}_theme`] = false;
     }
     verdict[`${T}_everyMarkDrawnInTheSectorThePageSays`] = placeOk; if (!placeOk) numbers[`${T}_misplaced`] = fell.slice(0, 4);
@@ -109,7 +111,7 @@ for (const width of [328, 400, 640, 800]) {
     await g.probe(PICK(0, 'ii-V-I', null));
   }
   await g.setScheme('light');
-  numbers.heights[tag] = [...hs].sort((a, b) => a - b); { const hasMoves = await g.probe(`!!document.getElementById('moves')`); numbers[`${tag}_emptyBandUnderTheMovesMax`] = bandMax; verdict[hasMoves ? `${tag}_frameFollowsTheMovesNoEmptyBandUnderThem` : `${tag}_oneHeightInEveryState`] = hasMoves ? bandMax <= 1 : hs.size === 1; } verdict[`${tag}_noHorizontalScroll`] = hscroll <= 0; numbers[`${tag}_worstContrast`] = worstContrast;
+  numbers[`${tag}_lowestContrastRead`] = lowestRead; numbers.heights[tag] = [...hs].sort((a, b) => a - b); { const hasMoves = await g.probe(`!!document.getElementById('moves')`); numbers[`${tag}_emptyBandUnderTheMovesMax`] = bandMax; verdict[hasMoves ? `${tag}_frameFollowsTheMovesNoEmptyBandUnderThem` : `${tag}_oneHeightInEveryState`] = hasMoves ? bandMax <= 1 : hs.size === 1; } verdict[`${tag}_noHorizontalScroll`] = hscroll <= 0; numbers[`${tag}_worstContrast`] = worstContrast;
   const h0 = Math.max(...hs); await g.setHeight(h0); const vs = await g.vScroll(); numbers[`${tag}_vScrollAtItsOwnHeight`] = vs; verdict[`${tag}_noVerticalScrollAtItsOwnHeight`] = vs <= 0; await g.setHeight(900);
   // a real click on Play: the notes heard, the mark that sounds lit in order; Stop ends it
   await g.probe(PICK(0, 'ii-V-I', null)); await g.clearHz(); await g.press('#play'); const seen = []; for (let i = 0; i < 40; i++) { await sleep(100); const s = await g.probe(`(function(){ var m = document.querySelector('#marks .mark.now'); return m ? m.getAttribute('data-step') : ''; })()`); if (s && seen[seen.length - 1] !== s) seen.push(s); }
@@ -124,5 +126,6 @@ for (const width of [328, 400, 640, 800]) {
   g.page.close();
 }
 const hm = Object.values(numbers.heights).flat(); numbers.embedHeightPx = Math.max(...hm);
+finishMeasure({ tag: 'progression-wheel-1128', verdict, numbers: numbers, errors: probeErrors });          // 2026-12-19-1208
 console.log(JSON.stringify(numbers)); console.log(JSON.stringify(verdict, null, 1));
 const ok = Object.values(verdict).every((v) => v === true); console.log(`${Object.keys(verdict).length} verdicts, ${ok ? 'all true' : 'NOT all true'}; shots in ${OUT}`); process.exit(ok ? 0 : 1);

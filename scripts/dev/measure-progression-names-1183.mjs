@@ -16,6 +16,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
+import { finishMeasure, trackProbe } from './probe-errors-core.mjs';   // 2026-12-19-1208: every probe goes through trackProbe, every recorded number through the sentinel rule
+const probeErrors = [];
 
 const verdict = countVerdicts({}), numbers = {};
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
@@ -43,7 +45,7 @@ async function mount(name, width) {
 </script>`;
   const page = await openPage({ dir: VAULT, width: width + 20, height: 1100, pageHtml: host });
   await sleep(700);
-  return { page, probe: (js) => page.ev(`window.probe(${JSON.stringify(js)})`), errs: () => page.ev('window.__err.slice()') };
+  return { page, probe: trackProbe((js) => page.ev(`window.probe(${JSON.stringify(js)})`), probeErrors), errs: () => page.ev('window.__err.slice()') };
 }
 /** The reading: the worst share of any name line, and of any count, under any mark, right now. Returns { name: {share, text}, count: {share, text}, marks }. */
 const READ = `function () {
@@ -108,6 +110,7 @@ for (const f of FILES) for (const width of WIDTHS) {
   verdict[`${tag}_noErrors`] = (await g.errs()).length === 0;
   g.page.close();
 }
+finishMeasure({ tag: 'progression-names-1183', verdict, numbers: numbers, errors: probeErrors });          // 2026-12-19-1208
 console.log(JSON.stringify(numbers));
 console.log(JSON.stringify(verdict, null, 1));
 const ok = Object.values(verdict).every((v) => v === true);

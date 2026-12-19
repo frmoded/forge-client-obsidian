@@ -16,6 +16,8 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
+import { finishMeasure, trackProbe } from './probe-errors-core.mjs';   // 2026-12-19-1208: every probe goes through trackProbe, every recorded number through the sentinel rule
+const probeErrors = [];
 countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
@@ -71,7 +73,7 @@ async function mount(file, width, scheme) {
   const page = await openPage({ dir: VAULT, width: width + 20, height: 1500, pageHtml: host });
   await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
   await sleep(900);
-  const probe = (js) => page.ev(`window.probe(${JSON.stringify(js)})`);
+  const probe = trackProbe((js) => page.ev(`window.probe(${JSON.stringify(js)})`), probeErrors);
   const centre = async (sel) => { const r = await probe(`(function () { var e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; var b = e.getBoundingClientRect(); return b.width > 0 ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null; })()`); if (!r || typeof r !== 'object') throw new Error(`no visible ${sel}`); return r; };
   const press = async (sel) => { const c = await centre(sel); await page.click(c.x, c.y); await sleep(150); };
   return { page, probe, press, centre };
@@ -86,7 +88,7 @@ const GEOM = `(function () {
 const verdict = {}, numbers = {}, WIDTHS = (process.argv.includes('--widths') ? process.argv[process.argv.indexOf('--widths') + 1] : '328,360,400,500,640,700,800').split(',').map(Number);       // 2026-12-09-1131: 500 and 640 added
 for (const scheme of ['light', 'dark']) for (const width of WIDTHS) for (const f of GADGETS) {
   const tag = `${f.replace('circle_exercise_', '')}@${width}_${scheme}`; const g = await mount(f, width, scheme);
-  const quiet = await g.probe(GEOM); numbers[`${tag}_quiet`] = { body: quiet.body, strip: quiet.strip && { top: Math.round(quiet.strip.top), bottom: Math.round(quiet.strip.bottom) }, wheelTop: Math.round(quiet.wheel.top), wrapBottom: Math.round(quiet.wrap.bottom), hasCaption: !!quiet.cap, wrapW: Math.round(quiet.wrap.w), bankW: quiet.bank && Math.round(quiet.bank.w), prompt: quiet.prompt && { h: quiet.prompt.h, pos: quiet.prompt.position }, feedback: quiet.feedback && { h: quiet.feedback.h, display: quiet.feedback.display } };
+  const quiet = await g.probe(GEOM); numbers[`${tag}_quiet`] = { body: quiet.body, strip: quiet.strip && { top: Math.round(quiet.strip.top), bottom: Math.round(quiet.strip.bottom) }, wheelTop: Math.round(quiet.wheel.top), wrapBottom: Math.round(quiet.wrap.bottom), hasCaption: !!quiet.cap, wheelW: Math.round(quiet.wheel.w), wrapW: Math.round(quiet.wrap.w), bankW: quiet.bank && Math.round(quiet.bank.w), prompt: quiet.prompt && { h: quiet.prompt.h, pos: quiet.prompt.position }, feedback: quiet.feedback && { h: quiet.feedback.h, display: quiet.feedback.display } };
   verdict[`${tag}_noSidewaysScroll`] = quiet.hOver <= 0;
   verdict[`${tag}_nothingClipped`] = quiet.clipped === 0;
   // the standing instruction takes no room: absent from the layout (a 1 px clipped box)
@@ -140,6 +142,7 @@ for (const scheme of ['light', 'dark']) for (const width of WIDTHS) for (const f
   { const want = RECORDED_WORST[f.replace('circle_exercise_', '')]?.[width]; if (want !== undefined) verdict[`${tag}_worstStateEmbedHeightIsTheRecorded${want}`] = numbers[`${tag}_worstStateBody`] === want; }
   await g.page.close?.();
 }
+finishMeasure({ tag: 'ring-captions-1129', verdict, numbers: numbers, errors: probeErrors });          // 2026-12-19-1208
 const bad = Object.entries(verdict).filter(([, v]) => v !== true);
 fs.writeFileSync(path.join(OUT, 'numbers.json'), JSON.stringify({ numbers, verdict }, null, 2));
 for (const [k, v] of Object.entries(numbers)) console.log(k, JSON.stringify(v));

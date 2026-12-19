@@ -9,6 +9,8 @@ import path from 'node:path';
 
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
+import { finishMeasure, trackProbe } from './probe-errors-core.mjs';   // 2026-12-19-1208: every probe goes through trackProbe, every recorded number through the sentinel rule
+const probeErrors = [];
 countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
@@ -36,7 +38,7 @@ const host = `<!doctype html><meta charset="utf-8"><body style="margin:0;backgro
 
 const page = await openPage({ dir: VAULT, width: 800, height: 760, pageHtml: host.replace('height:1500px', 'height:635px') });
 const verdict = {}; const numbers = {};
-const probe = (js) => page.ev(`window.probe(${JSON.stringify(js)})`);
+const probe = trackProbe((js) => page.ev(`window.probe(${JSON.stringify(js)})`), probeErrors);
 const centre = async (id) => { const r = await probe(`(function () { var e = document.getElementById(${JSON.stringify(id)}); if (!e) return null; var b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null; })()`); if (!r || typeof r !== 'object') throw new Error(`no visible #${id}`); return r; };
 const press = async (id) => { const c = await centre(id); await page.click(c.x, c.y); await sleep(120); };
 const setHeight = async (h) => { await page.ev(`document.getElementById('f').style.height = '${h}px'`); await sleep(250); };
@@ -82,6 +84,7 @@ try {
   const ex = await fit('#exNames'); numbers.explore490 = ex; verdict.exploreAt490Unclipped = unclipped(ex, 490);
   await shot('pages-490-explore-tab', 490);
   verdict.noErrorsAtTheEnd = (await page.ev('window.__err.length')) === 0;
+  finishMeasure({ tag: 'intervals-pages', verdict, numbers: numbers, errors: probeErrors });          // 2026-12-19-1208
   console.log(JSON.stringify(numbers));
   console.log(JSON.stringify(verdict, null, 1));
 } finally { page.close(); }

@@ -21,6 +21,8 @@ import { build } from 'esbuild';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
 import { stuckAtHint, firstOpenOk, resizeOk } from './embed-height-core.mjs';   // 2026-12-13-1147 A.4
+import { callerLocation, finishMeasure, isProbeError } from './probe-errors-core.mjs';   // 2026-12-19-1208: the probe of this measure runs inside the page (window.measureEmbed asks the embed's frame): an 'ERR ...' in its `inner` answer is a false verdict naming the place
+const probeErrors = [];
 countVerdicts(() => verdicts); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -108,7 +110,7 @@ const page = await openPage({ dir: BUNDLE, width: 900, height: 1500, pageHtml: h
 } });
 const verdicts = {}, detail = {}; let bad = 0;
 const v = (name, ok, info) => { verdicts[name] = !!ok; if (!ok) { bad++; detail[name] = info; console.log('FAIL', name, JSON.stringify(info)); } };
-const J = (e) => page.ev(e);
+const J = async (e) => { const where = callerLocation(new Error().stack), r = await page.ev(e); if (r && typeof r === 'object' && isProbeError(r.inner)) probeErrors.push({ step: where, element: '(the embed frame)', error: r.inner.slice(4, 160) }); return r; };          // 2026-12-19-1208
 const approx = (a, b, t) => Math.abs(a - b) <= t;
 await J('window.start()'); await J('window.setMusic(true)'); await sleep(200);
 
@@ -201,6 +203,7 @@ for (const kind of ['reading', 'lp']) for (const col of [800, 700, 500, 360]) {
 await J('window.setMusic(true)'); await J('window.setTheme(false)'); await J('window.setColumn(700)'); await J(`window.renderEmbed(${JSON.stringify(EXERCISES[1][0])}, 551).then(function () { return 1; })`); await sleep(1200); await page.shot(path.join(OUT, 'inner-ring-light-700.png'));
 await J('window.setColumn(360)'); await sleep(900); await page.shot(path.join(OUT, 'inner-ring-light-360.png'));
 await J('window.setTheme(true)'); await J('window.setColumn(640)'); await J(`window.imageNote('reading', ${JSON.stringify(A)}, ${JSON.stringify(B)}, 300)`); await sleep(1200); await page.shot(path.join(OUT, 'two-images-dark-640.png'));
+{ const fm = finishMeasure({ tag: 'figures', verdict: verdicts, numbers: {}, errors: probeErrors }); for (const k of fm.reds) { bad++; detail[k] = 'a probe of the embed frame answered ERR'; console.log('FAIL', k); } }          // 2026-12-19-1208: numbers are kept in rows/detail, with legitimate nulls (a figure without a caption); the sentinel scan has nothing to add here
 fs.writeFileSync(path.join(OUT, 'figures.json'), JSON.stringify({ verdicts, detail, rows, imgRows, exercises: EXERCISES, appCss: fs.existsSync(APP_CSS) ? APP_CSS : null }, null, 1));
 const names = Object.keys(verdicts); console.log(`${names.length - bad} of ${names.length} verdicts true`);
 console.log('exercise heights (declared in the note -> measured frame, column 700 light):'); for (const r of rows.filter((x) => EXERCISES.some(([f]) => f === x.file) && x.col === 700 && !x.dark)) console.log(`  ${path.basename(r.file)}: ${r.declared} -> ${Math.round(r.frameH)} (content bottom ${Math.round(r.bottom)}, content width ${Math.round(r.contentW)}, frame width ${Math.round(r.frameW)})`);

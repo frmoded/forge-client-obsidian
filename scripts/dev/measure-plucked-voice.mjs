@@ -1,7 +1,7 @@
 // 2026-11-15-1221 - the plucked-string voice (guitar, lute, mandolin, monochord) and the piano voice in the 13 other piano gadgets, in real headless Chrome:
 //   1. OfflineAudioContext renders of the voice (through plucked_voice_demo.html's own `__measure`): audible, not clipping, decays, no click at the mute, the spectral centroid higher than the old oscillator's and falling over time;
 //   2. the proof behind the design: a Karplus-Strong DelayNode feedback loop in Web Audio cannot ring above about 340 Hz (the minimum loop delay is one render quantum), and an AudioWorklet from a blob URL inside the sandboxed blob iframe (what the gadgets run in);
-//   3. each gadget in the SHIPPED mount (a blob: URL in <iframe sandbox="allow-scripts">) played through its own buttons, OLD (git HEAD) against NEW: the pitches asked of the audio engine are the same (the tuning math is unchanged), no page errors.
+//   3. each gadget in the SHIPPED mount (a blob: URL in <iframe sandbox="allow-scripts">) played through its own buttons, OLD (git <--before>, default 736766f^) against NEW: the pitches asked of the audio engine are the same (the tuning math is unchanged), no page errors.
 //   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-plucked-voice.mjs [--vault ~/projects/music-theory]        exit 0 = every verdict true
 import { execFileSync } from 'node:child_process';
 
@@ -10,6 +10,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
+import { finishMeasure, trackProbe } from './probe-errors-core.mjs';   // 2026-12-19-1208: every probe goes through trackProbe, every recorded number through the sentinel rule
+const probeErrors = [];
 countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
@@ -25,7 +27,8 @@ const INSTRUMENT = `<script>(function () {
 })();</script>
 `;
 
-const GIT = (rel) => execFileSync('git', ['-C', VAULT, 'show', `HEAD:${rel}`], { encoding: 'utf8', maxBuffer: 1 << 26 });
+const BEFORE = arg('--before', '736766f^');       // 2026-12-19-1208: OLD is the commit BEFORE the voice change (HEAD is the new voice since 736766f, 2026-11-15)
+const GIT = (rel) => execFileSync('git', ['-C', VAULT, 'show', `${BEFORE}:${rel}`], { encoding: 'utf8', maxBuffer: 1 << 26 });
 async function mount(served0, width) {
   const served = served0.replace('<script>', INSTRUMENT + '<script>');
   const host = `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff">
@@ -38,7 +41,7 @@ async function mount(served0, width) {
 </script>`;
   const page = await openPage({ dir: VAULT, width: width + 20, height: 760, pageHtml: host });
   await sleep(700);
-  const probe = (js) => page.ev(`window.probe(${JSON.stringify(js)})`);
+  const probe = trackProbe((js) => page.ev(`window.probe(${JSON.stringify(js)})`), probeErrors);
   const press = async (sel, nth = 0) => { const r = await probe(`(function () { var e = document.querySelectorAll(${JSON.stringify(sel)})[${nth}]; if (!e) return null; var b = e.getBoundingClientRect(); return b.width > 0 ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null; })()`); if (!r || typeof r !== 'object') throw new Error(`no visible ${sel}`); await page.click(r.x, r.y); await sleep(120); };
   return { page, probe, press, hz: () => page.ev('window.__hz.slice()'), clear: () => page.ev('window.__hz.length = 0'), errs: () => page.ev('window.__err.slice()'), width: () => probe('document.documentElement.scrollWidth - document.documentElement.clientWidth') };
 }
@@ -94,7 +97,7 @@ console.error('phase 2');
   g.page.close();
 }
 console.error('phase 3');
-// ---- 3. each gadget, OLD (git HEAD) against NEW, played through its own buttons in the shipped mount
+// ---- 3. each gadget, OLD (git <--before>, default 736766f^) against NEW, played through its own buttons in the shipped mount
 const GADGETS = [
   { file: 'music_instruments/resources/html/guitar_fretboard.html', hold: true, press: ['#bU', '#bT', '#bD'], perNote: 14, kind: 'plucked' },
   { file: 'music_instruments/resources/html/lute_fretboard.html', hold: true, press: ['#bU', '#bT', '#bD'], perNote: 10, kind: 'plucked' },
@@ -116,6 +119,7 @@ for (const g of GADGETS) {
   verdict[`${name}_noErrors`] = old.errs.length === 0 && now.errs.length === 0;
   verdict[`${name}_noHorizontalScroll`] = now.over <= 0;
 }
+finishMeasure({ tag: 'plucked-voice', verdict, numbers: numbers, errors: probeErrors });          // 2026-12-19-1208
 console.log(JSON.stringify(numbers, null, 1));
 console.log(JSON.stringify(verdict, null, 1));
 const ok = Object.values(verdict).every(Boolean);

@@ -8,6 +8,9 @@ import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { themedWidgetHtml } from '../../src/widget-iframe-core.ts';
 import { countVerdicts } from './verdict-count.mjs';
+import { finishMeasure, trackProbe } from './probe-errors-core.mjs';
+import { pageTheme } from './page-theme-core.mjs';   // 1208: a transparent page is judged by its ink, not read as black   // 2026-12-19-1208: every probe goes through trackProbe, every recorded number through the sentinel rule
+const probeErrors = [];
 countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
@@ -33,7 +36,7 @@ async function host(file, mode, os_, rawApp = 'dark') {
   window.build(${JSON.stringify(mode)});
 </script>` });
   await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: os_ }] }); await sleep(700);
-  return { page, probe: (js) => page.ev(`window.probe(${JSON.stringify(js)})`), swap: async (which) => { await page.ev(`window.swap(${JSON.stringify(which)})`); for (let i = 0; i < 200 && !(await page.ev('window.__loaded === true')); i++) await sleep(25); await sleep(250); } };
+  return { page, probe: trackProbe((js) => page.ev(`window.probe(${JSON.stringify(js)})`), probeErrors), swap: async (which) => { await page.ev(`window.swap(${JSON.stringify(which)})`); for (let i = 0; i < 200 && !(await page.ev('window.__loaded === true')); i++) await sleep(25); await sleep(250); } };
 }
 const body = (g) => g.probe(`(function () { var s = getComputedStyle(document.body); return { bg: s.backgroundColor, fg: s.color, mq: matchMedia('(prefers-color-scheme: dark)').matches }; })()`);
 
@@ -41,10 +44,10 @@ for (const file of FILES) {
   const tag = file.replace(/\.html$/, '');
   for (const [app, osScheme] of [['dark', 'light'], ['light', 'dark']]) {
     const g = await host(file, app, osScheme); const b = await body(g);
-    verdict[`${tag}_app${app}_os${osScheme}_${app === 'dark' ? 'darkPage' : 'lightPage'}`] = app === 'dark' ? lum(b.bg) < 0.2 : lum(b.bg) > 0.8;
-    numbers[`${tag}_app${app}_os${osScheme}`] = { bg: b.bg, fg: b.fg, mediaQueryInFrame: b.mq };
+    verdict[`${tag}_app${app}_os${osScheme}_${app === 'dark' ? 'darkPage' : 'lightPage'}`] = pageTheme(b) === app;
+    numbers[`${tag}_app${app}_os${osScheme}`] = { bg: b.bg, fg: b.fg, theme: pageTheme(b), mediaQueryInFrame: b.mq };
     await g.swap(app === 'dark' ? 'light' : 'dark'); const c = await body(g);          // the follower's swap: the other theme
-    verdict[`${tag}_app${app}_os${osScheme}_srcSwapTurnsIt`] = app === 'dark' ? lum(c.bg) > 0.8 : lum(c.bg) < 0.2;
+    verdict[`${tag}_app${app}_os${osScheme}_srcSwapTurnsIt`] = pageTheme(c) === (app === 'dark' ? 'light' : 'dark');
     await g.page.shot(path.join(OUT, `${tag}-app-${app}-os-${osScheme}.png`), { x: 0, y: 0, width: 460, height: 420 }); g.page.close();
   }
 }
@@ -52,8 +55,9 @@ for (const file of FILES) {
 // (2) the CONTROL that shows the rewrite is what decides: app LIGHT + OS dark, unthemed, comes out DARK (the OS wins); the themed text above came out light in the same setup.
 {
   const g = await host(FILES[0], 'raw', 'light', 'dark'); const b = await body(g); numbers.baselineUnthemed_appDark_osLight = { bg: b.bg, mediaQueryInFrame: b.mq }; g.page.close();
-  const h = await host(FILES[0], 'raw', 'dark', 'light'); const c = await body(h); numbers.baselineUnthemed_appLight_osDark = { bg: c.bg, mediaQueryInFrame: c.mq }; verdict.control_unthemedAppLightOsDark_isDarkSoTheRewriteIsWhatDecides = lum(c.bg) < 0.2; h.page.close();
+  const h = await host(FILES[0], 'raw', 'dark', 'light'); const c = await body(h); numbers.baselineUnthemed_appLight_osDark = { bg: c.bg, mediaQueryInFrame: c.mq }; verdict.control_unthemedAppLightOsDark_isDarkSoTheRewriteIsWhatDecides = pageTheme(c) === 'dark'; h.page.close();
 }
+finishMeasure({ tag: 'widget-theme', verdict, numbers: numbers, errors: probeErrors });          // 2026-12-19-1208
 const bad = Object.entries(verdict).filter(([, v]) => v !== true);
 console.log(JSON.stringify(numbers)); console.log(JSON.stringify(verdict, null, 1)); console.log(`${Object.keys(verdict).length} verdicts, ${bad.length ? 'NOT all true' : 'all true'}; shots in ${OUT}`);
 process.exit(bad.length ? 1 : 0);

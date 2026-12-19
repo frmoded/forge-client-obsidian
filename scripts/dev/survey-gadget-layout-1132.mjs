@@ -7,6 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { openPage, sleep } from './cdp.mjs';
+import { callerLocation, finishMeasure, isProbeError } from './probe-errors-core.mjs';   // 2026-12-19-1208: a geometry row that is an 'ERR ...' string is a failure, not a row
+const probeErrors = [];
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
 const VAULT = arg('--vault', path.join(os.homedir(), 'projects/music-theory')).replace(/^~/, os.homedir());
@@ -39,10 +41,11 @@ for (const f of files) {
   try {
     await page.ev(`window.load(${JSON.stringify('/' + f)})`);
     const row = {};
-    for (const w of WIDTHS) { await page.ev(`window.setW(${w})`); row[w] = await page.ev(`window.probe(${JSON.stringify(GEOM)})`); }
+    for (const w of WIDTHS) { await page.ev(`window.setW(${w})`); row[w] = await page.ev(`window.probe(${JSON.stringify(GEOM)})`); if (isProbeError(row[w])) probeErrors.push({ step: `${f.split('/').pop()} at ${w}`, element: '(the gadget geometry probe)', error: row[w].slice(4, 160) }); }
     result[f] = row;
   } catch (e) { result[f] = { error: String(e.message ?? e) }; }
 }
+const sv = {}, fm = finishMeasure({ tag: 'survey', verdict: sv, numbers: result, errors: probeErrors }); for (const k of fm.reds) { console.log('FAIL', k); process.exitCode = 1; }          // 2026-12-19-1208
 fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify(result, null, 1));
 for (const [f, row] of Object.entries(result)) { if (row.error) { console.log(f.split('/').pop(), 'ERROR', row.error); continue; } const g = (w) => { const r = row[w]; return typeof r === 'object' ? `${r.L}-${r.R}/${r.vw} H${r.bodyH}${r.hOver > 0 ? ' OVER' + r.hOver : ''}` : String(r); }; console.log(f.split('/').pop().padEnd(52), g(800).padEnd(22), g(500).padEnd(22), g(328)); }
 page.close?.();

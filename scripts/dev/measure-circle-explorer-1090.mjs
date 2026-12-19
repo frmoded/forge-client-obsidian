@@ -9,6 +9,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
+import { finishMeasure, trackProbe } from './probe-errors-core.mjs';   // 2026-12-19-1208: every probe goes through trackProbe, every recorded number through the sentinel rule
+const probeErrors = [];
 countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
@@ -37,7 +39,7 @@ async function mount(width) {
 </script>`;
   const page = await openPage({ dir: VAULT, width: width + 20, height: 1500, pageHtml: host });
   await sleep(800);
-  const probe = (js) => page.ev(`window.probe(${JSON.stringify(js)})`);
+  const probe = trackProbe((js) => page.ev(`window.probe(${JSON.stringify(js)})`), probeErrors);
   const press = async (sel) => { const c = await probe(`(function () { var e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; var b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`); if (!c) throw new Error(`no ${sel}`); await page.click(c.x, c.y); await sleep(150); };
   return { page, probe, press, height: () => probe('Math.ceil(document.body.getBoundingClientRect().height)'), hOverflow: () => probe('document.documentElement.scrollWidth - document.documentElement.clientWidth') };
 }
@@ -82,6 +84,7 @@ for (const width of [328, 360, 400, 700, 800]) {
   }
   g.page.close();
 }
+finishMeasure({ tag: 'circle-explorer-1090', verdict, numbers: numbers, errors: probeErrors });          // 2026-12-19-1208
 console.log(JSON.stringify(numbers)); for (const [k, v] of Object.entries(verdict)) console.log(`${v ? 'PASS' : 'FAIL'}  ${k}`);
 const ok = Object.values(verdict).length > 0 && Object.values(verdict).every((v) => v === true);
 console.log(`${Object.keys(verdict).length} verdicts, ${ok ? 'all true' : 'NOT all true'}; shots in ${OUT}`);

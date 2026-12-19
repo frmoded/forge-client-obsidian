@@ -13,7 +13,7 @@ import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { stripSvgCaption } from './caption-core.mjs';
 import { countVerdicts } from './verdict-count.mjs';
-import { probeVerdicts, trackProbe } from './probe-errors-core.mjs';   // 2026-12-18-1195: a probe that answers 'ERR ...' (a tap on a missing element) is a FALSE verdict naming the element and the step
+import { finishMeasure, probeVerdicts, trackProbe } from './probe-errors-core.mjs';   // 2026-12-18-1195: a probe that answers 'ERR ...' (a tap on a missing element) is a FALSE verdict naming the element and the step
 countVerdicts(() => { try { reportLeftoverProbeErrors(); } catch { /* nothing mounted yet */ } return verdict; }); // 1142 A.2: the verdict count is printed on every exit, a crash included; 1195: the missing elements found so far are counted in it too
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
@@ -699,6 +699,7 @@ if (!only || only.split(',').some((o) => '1078'.includes(o) && o === '1078')) {
   }
 }
 reportLeftoverProbeErrors();
+finishMeasure({ tag: 'circle-gadgets', verdict, numbers: numbers, errors: [] });          // 2026-12-19-1208
 console.log(JSON.stringify(numbers));
 console.log(JSON.stringify(verdict, null, 1));
 const ok = Object.values(verdict).every((v) => v === true);
