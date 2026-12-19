@@ -389,6 +389,7 @@
   var inst = "piano";                                                                  // 2026-12-03-1090: the instrument the scale is shown on (memory only)
   // ==== scale view BEGIN (2026-11-17-2003) =========================================================================================================
   // The SAME block is in scale_player.html and in the five scale exercise widgets (scale_build_major / _natural_minor / _modes_and_minor / _other_scales and scale_ear_build_the_scale; a test pins them identical): the piano strip (C4..C6) and the treble staff. A note given to drawStaff may be `hidden` (not drawn: the exercise has not found it yet) or `ghost` (drawn dashed: the exercise shows what was missed); the player never sets either.
+  // base() (1216): the empty treble staff in `staff`: clears it, draws the five lines and the clef (geometry: ST, yOf); returns nothing. drawStaff and the circle core's ciDrawSignature start from it.
   var NS = "http://www.w3.org/2000/svg";
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var a in attrs) n.setAttribute(a, attrs[a]); if (parent) parent.appendChild(n); return n; }
@@ -413,11 +414,13 @@
   var LETTER_STEP = [0, 1, 2, 3, 4, 5, 6];
   function staffPos(midi, n) { var oct = Math.floor((midi - n.a) / 12) - 1; return oct * 7 + n.l - 30; }          // E4 (octave 4, letter E = 2): 28 + 2 - 30 = 0, the bottom line; middle C = -2
   function ledgersOf(pos) { var out = [], p; for (p = -2; p >= pos; p -= 2) out.push(p); for (p = 10; p <= pos; p += 2) out.push(p); return out; }
-  function drawStaff(notes, midis) {
+  function base() {
     while (staff.firstChild) staff.removeChild(staff.firstChild);
-    var p;
-    for (p = 0; p <= 8; p += 2) el("line", { "class": "staffline", x1: 0, y1: yOf(p), x2: ST.width, y2: yOf(p) }, staff);
+    for (var p = 0; p <= 8; p += 2) el("line", { "class": "staffline", x1: 0, y1: yOf(p), x2: ST.width, y2: yOf(p) }, staff);
     el("path", { fill: "#2B2B2B", stroke: "none", "pointer-events": "none", transform: "translate(5 " + yOf(2) + ") scale(" + CLEF_SCALE + " " + (-CLEF_SCALE) + ")", d: CLEF_D }, staff);
+  }
+  function drawStaff(notes, midis) {
+    base();
     var count = notes.length, room = ST.width - ST.left - ST.right, gap = room / count;
     notes.forEach(function (n, i) {
       if (n.hidden) return;
@@ -430,15 +433,10 @@
   }
   // ==== scale view END ============================================================================================================================
   // ==== circle staff BEGIN (2026-11-19-0900) =========================================================================================================
-  // The SAME block is in the explorer and in the two exercises that show a staff (a test pins them identical). It draws on the staff of the scale view above (its `staff`, `ST`, `yOf`, the clef path): the bare staff with the treble clef, and a key signature after the clef,
+  // The SAME block is in the explorer and in the two exercises that show a staff (a test pins them identical). It draws on the staff of the scale view above (its `staff`, `ST`, `yOf`, the clef path): the bare staff with the treble clef (the block's `base()`), and a key signature after the clef,
   // each sharp or flat at its place (F C G D A E B / B E A D G C F), left to right. `label` is the staff's text for a screen reader (an exercise must not say the key).
-  function ciStaffBase() {
-    while (staff.firstChild) staff.removeChild(staff.firstChild);
-    for (var p = 0; p <= 8; p += 2) el("line", { "class": "staffline", x1: 0, y1: yOf(p), x2: ST.width, y2: yOf(p) }, staff);
-    el("path", { fill: "#2B2B2B", stroke: "none", "pointer-events": "none", transform: "translate(5 " + yOf(2) + ") scale(" + CLEF_SCALE + " " + (-CLEF_SCALE) + ")", d: CLEF_D }, staff);
-  }
   function ciDrawSignature(i, alt, label) {
-    ciStaffBase();
+    base();
     var sig = ciSignature(i, alt);
     sig.forEach(function (s, k) { var t = el("text", { "class": "acc sig", x: ST.left - 6 + k * 11, y: yOf(s.pos) + 4.5, "text-anchor": "middle" }, staff); t.textContent = s.a === 1 ? "♯" : "♭"; });
     staff.setAttribute("aria-label", label !== undefined ? label : "Treble staff: the key signature of " + ciKeyWords(i, alt) + ", " + ciCountWords(i, alt) + (sig.length ? ": " + sig.map(function (s) { return noteWords({ l: s.l, a: s.a }); }).join(", ") : ""));
@@ -580,7 +578,7 @@
     if (!chosen) {                                                                      // the bare wheel, staff and keys, as the line under them says: choose a key
       for (r in segs) for (k = 0; k < 12; k++) segs[r][k].setAttribute("class", "seg " + r);
       for (k in keys) keys[k].setAttribute("class", "key " + (isBlack(+k) ? "black" : "white"));
-      ciStaffBase(); staff.setAttribute("aria-label", "Treble staff"); $("title").textContent = ""; $("detail").textContent = "";
+      base(); staff.setAttribute("aria-label", "Treble staff"); $("title").textContent = ""; $("detail").textContent = "";
       return;
     }
     for (r in segs) for (k = 0; k < 12; k++) { g = segs[r][k]; g.setAttribute("class", "seg " + r + (k === cur ? " lit" : "") + (k === nb[0] || k === nb[1] ? " nb" : "") + (k === op ? " opp" : "")); }

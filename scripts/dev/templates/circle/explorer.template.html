@@ -119,7 +119,7 @@
     if (!chosen) {                                                                      // the bare wheel, staff and keys, as the line under them says: choose a key
       for (r in segs) for (k = 0; k < 12; k++) segs[r][k].setAttribute("class", "seg " + r);
       for (k in keys) keys[k].setAttribute("class", "key " + (isBlack(+k) ? "black" : "white"));
-      ciStaffBase(); staff.setAttribute("aria-label", "Treble staff"); $("title").textContent = ""; $("detail").textContent = "";
+      base(); staff.setAttribute("aria-label", "Treble staff"); $("title").textContent = ""; $("detail").textContent = "";
       return;
     }
     for (r in segs) for (k = 0; k < 12; k++) { g = segs[r][k]; g.setAttribute("class", "seg " + r + (k === cur ? " lit" : "") + (k === nb[0] || k === nb[1] ? " nb" : "") + (k === op ? " opp" : "")); }

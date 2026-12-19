@@ -2,7 +2,7 @@
   function tapCount(n) { apply(k1Tap(state, n)); }
   // the staff of the notes phase: the seven notes on offer as heads on the treble staff, E4 up to D5; a found one shows its sharp or flat, a wrong one a cross, the missed ones are dashed at the end
   function drawPick() {
-    ciStaffBase();
+    base();
     var room = ST.width - ST.left - ST.right, gap = room / 7, sig = ciSignature(state.i, state.alt), done = state.phase === "done";
     PICK_LETTERS.forEach(function (l, idx) {
       var x = ST.left + gap * idx + gap / 2 + 6, y = yOf(idx), isTarget = k1Targets(state).indexOf(l) >= 0, got = state.found.indexOf(l) >= 0, bad = state.wrong.indexOf(l) >= 0, show = got || (done && isTarget);
