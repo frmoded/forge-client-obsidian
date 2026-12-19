@@ -29,7 +29,25 @@ test('1143 B: a chunk runs the suite\'s own runner at the concurrency, under the
   assert.ok(fs.existsSync(path.join(ROOT, RUNNER)) && fs.existsSync(path.join(ROOT, GUARD)), 'both are the repo\'s own scripts');
   const [cmd, args] = chunkCommand(2, ['src/a.test.ts', 'scripts/b.test.mjs'], 4);
   assert.equal(cmd, 'bash');
-  assert.deepEqual(args, [GUARD, '--wait-minutes', '30', '--what', 'test-chunk-3', '--', 'node', RUNNER, '--test-concurrency=4', 'src/a.test.ts', 'scripts/b.test.mjs']);
+  // 2026-12-19-1212 (driver, 2026-12-18, "[8] accept recommendation"): a chunk starts the nested-runner group WITH the pool (`--nested-with-pool`, as the matrix's legs do since 1200), right after the concurrency, before the files.
+  assert.deepEqual(args, [GUARD, '--wait-minutes', '30', '--what', 'test-chunk-3', '--', 'node', RUNNER, '--test-concurrency=4', '--nested-with-pool', 'src/a.test.ts', 'scripts/b.test.mjs']);
+});
+
+test('1212: EVERY chunk of the real file list asks for the nested group with the pool (once, before its files), the matrix asks the same way, and no memory limit is named next to it', () => {
+  const chunks = chunkFiles(defaultTestFiles(ROOT), DEFAULT_CHUNK);
+  assert.ok(chunks.length >= 8, `the real list is cut into ${chunks.length} chunks`);
+  chunks.forEach((files, i) => {
+    const [, args] = chunkCommand(i, files, DEFAULT_CONCURRENCY);
+    const at = args.indexOf('--nested-with-pool');
+    assert.equal(args.filter((a) => a === '--nested-with-pool').length, 1, `chunk ${i + 1}: asked for once`);
+    assert.ok(at > args.indexOf(RUNNER) && at < args.indexOf(files[0]), `chunk ${i + 1}: after the runner, before the first file`);
+    assert.deepEqual(args.slice(at + 1), files, `chunk ${i + 1}: the files follow, untouched, in order`);
+  });
+  const src = fs.readFileSync(path.join(ROOT, 'scripts', 'test-chunked.mjs'), 'utf8');
+  assert.ok(!/FORGE_HEAVY_RSS_MB\s*=\s*\d|limitsFromEnv\([^)]*\d{4}|--rss|--limits/.test(src), 'the memory limits are not touched by the change');
+  const sh = fs.readFileSync(path.join(ROOT, 'scripts', 'drain-matrix.sh'), 'utf8');
+  assert.ok(sh.split('\n').some((l) => /--nested-with-pool/.test(l) && /run-tests\.mjs|npm test/.test(l)), 'the matrix asks for it too (1200), the flag is the same text');
+  assert.throws(() => parseArgs(['--nested-with-pool']), /unknown argument/, 'it is not an option of test:chunked: every chunk has it, there is nothing to switch');
 });
 
 test('1143 B: the totals are the sum of the chunks, in node\'s own summary form (what the matrix and a reader of `npm test` read)', () => {
@@ -71,7 +89,7 @@ test('1143 B: main runs the chunks ONE AT A TIME in order, prints a line each (a
   const files = Array.from({ length: 200 }, (_, i) => `src/t${i}.test.ts`), logs = tmp(); const seen = []; let live = 0, most = 0;
   const run = async ([cmd, args], log) => {
     live++; most = Math.max(most, live); await new Promise((r) => setTimeout(r, 5)); live--;
-    const mine = args.slice(args.indexOf('--test-concurrency=8') + 1); seen.push(mine);
+    const mine = args.slice(args.indexOf('--nested-with-pool') + 1); seen.push(mine); /* 2026-12-19-1212: the files follow the flag */
     const i = seen.length - 1, s = i === 1 ? sum(mine.length * 10, 2) : sum(mine.length * 10);
     return { code: i === 1 ? 1 : 0, ms: 1000, output: `${i === 1 ? '✖ src/t100.test.ts: boom\n' : ''}${block(s)}\n` };
   };
@@ -90,7 +108,7 @@ test('1143 B: main runs the chunks ONE AT A TIME in order, prints a line each (a
 test('1143 B MECHANISM: the chunked run takes exactly the files `npm test` runs (defaultTestFiles), and package.json names it test:chunked', async () => {
   const want = defaultTestFiles(ROOT); let got = [];
   const out = { write() {} };
-  await main(['--logs', tmp()], { out, root: ROOT, run: async ([, args]) => { got = got.concat(args.slice(args.indexOf('--test-concurrency=8') + 1)); return { code: 0, ms: 0, output: block(sum(1)) }; } });
+  await main(['--logs', tmp()], { out, root: ROOT, run: async ([, args]) => { got = got.concat(args.slice(args.indexOf('--nested-with-pool') + 1)); /* 2026-12-19-1212: the files follow the flag */ return { code: 0, ms: 0, output: block(sum(1)) }; } });
   assert.deepEqual(got, want); assert.ok(want.length > 700);
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts['test:chunked'], 'node scripts/test-chunked.mjs');

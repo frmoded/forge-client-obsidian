@@ -241,10 +241,53 @@ test('the widget\'s own indicator hears a list write: "Saved" after one, the rea
   } finally { off(); t.restoreConsole(); }
 });
 
+// ---- 2026-12-19-1212: waits that end on the thing waited for, never on a clock. The two pages talk through timers (a post is delivered on the next turn; the tab answers the widget's `ready` with the bar), so "wait 40 ms" was a guess that a loaded machine
+// can lose (1201: `e.defaultPrevented` false after a `tick(40)`: the key arrived before the widget had handled the tab's load, and the widget only takes the key once a bar is loaded in edit mode). `gauge()` counts what is still on its way between the widget page and
+// the tab (up: widget to tab, down: tab to widget) and what the host is still doing (ops); `loads()` counts the loads of the bar the widget page has HANDLED. `until` waits for a named condition (and says which one when it times out); `settled` waits until nothing is in flight
+// for three turns in a row, which is "the tab has finished with what the widget sent".
+function gauge() {
+  let up = 0, down = 0, ops = 0, loads = 0;
+  return {
+    up: (deliver: () => void) => { up++; setTimeout(() => { try { deliver(); } finally { up--; } }, 0); },
+    down: (deliver: () => void, isLoad: boolean, delayMs = 0) => { down++; setTimeout(() => { try { deliver(); if (isLoad) loads++; } finally { down--; } }, delayMs); },
+    op: async <T,>(run: () => Promise<T>): Promise<T> => { ops++; try { return await run(); } finally { ops--; } },
+    loads: () => loads, forgetLoads: () => { loads = 0; }, busy: () => up + down + ops > 0, state: () => ({ up, down, ops, loads }),
+  };
+}
+type Gauge = ReturnType<typeof gauge>;
+async function until(cond: () => boolean, what: string, ms = 8000): Promise<void> {
+  const end = Date.now() + ms;
+  while (!cond()) { if (Date.now() > end) throw new Error(`timed out after ${ms} ms waiting for ${what}`); await tick(1); }
+}
+async function settled(g: Gauge, ms = 8000): Promise<void> {
+  const end = Date.now() + ms; let calm = 0;
+  while (calm < 3) { await tick(0); calm = g.busy() ? 0 : calm + 1; if (Date.now() > end) throw new Error(`timed out after ${ms} ms waiting for the widget and the tab to go quiet: ${JSON.stringify(g.state())}`); }
+}
+
+test('1212: the waits themselves: the gauge sees a post on its way in both directions and a host operation at work; a load counts only once DELIVERED; `until` and `settled` end on their condition and say what they waited for when they time out', async () => {
+  const g = gauge();
+  assert.equal(g.busy(), false); assert.deepEqual(g.state(), { up: 0, down: 0, ops: 0, loads: 0 });
+  let seenInDeliver: unknown = null;
+  g.up(() => { seenInDeliver = g.state(); }); assert.equal(g.busy(), true, 'a post to the tab is in flight from the moment it is sent'); assert.equal(g.state().up, 1);
+  g.down(() => { seenInDeliver = g.state(); }, true, 5); assert.equal(g.state().down, 1); assert.equal(g.loads(), 0, 'a load is not counted before it is delivered');
+  await settled(g);
+  assert.equal(g.busy(), false); assert.equal(g.loads(), 1, 'counted once delivered'); assert.equal((seenInDeliver as any).loads, 0, 'not yet counted while its own delivery runs');
+  g.down(() => {}, false); await settled(g); assert.equal(g.loads(), 1, 'a message that is not a load does not count');
+  g.forgetLoads(); assert.equal(g.loads(), 0);
+  let inside = -1; const op = g.op(async () => { inside = g.state().ops; await tick(5); return 7; }); assert.equal(g.state().ops, 1, 'a host operation is counted from its start'); assert.equal(await op, 7); assert.equal(inside, 1); assert.equal(g.state().ops, 0, 'and not after it ends');
+  await assert.rejects(g.op(async () => { throw new Error('host failed'); }), /host failed/); assert.equal(g.state().ops, 0, 'a failing operation is not counted forever');
+  let flag = false; setTimeout(() => { flag = true; }, 15); await until(() => flag, 'the flag'); assert.equal(flag, true);
+  await assert.rejects(until(() => false, 'a thing that never happens', 20), /timed out after 20 ms waiting for a thing that never happens/);
+  g.up(() => {}); g.up(() => {});
+  await settled(g); assert.equal(g.busy(), false);
+  const stuck = gauge(); void stuck.op(() => new Promise<void>(() => {}));
+  await assert.rejects(settled(stuck, 30), /timed out after 30 ms waiting for the widget and the tab to go quiet: \{"up":0,"down":0,"ops":1,"loads":0\}/);
+});
+
 // ---- 2026-11-19-0996: the whole chain, a REAL key in the REAL widget page -> the real tab -> the real controller ----------------------------------------------------------------------------------------------
 // The widget runs in its own happy-dom window (its `parent` is the tab's window: what it posts reaches the tab's `message` listener with the iframe's window as `source`, and what the tab posts into the iframe reaches the widget); the host is the REAL
 // controller (description-apply.ts) on the same in-memory vault; a vault `modify` is fired after each controller write, as Obsidian does, so the tab redraws the widget from the note.
-async function chain(v: V) {
+async function chain(v: V, loadDelayMs = 0) {   // 2026-12-19-1212: `loadDelayMs` holds the tab's load of the bar on its way to the widget (a slow handshake: a loaded machine)
   const ports: DescriptionPorts = {
     read: async (p) => { const t = v.text.get(p); if (t === undefined) throw new Error('gone'); return t; },
     process: async (p, fn) => { await Promise.resolve(); const cur = v.text.get(p)!; const next = fn(cur); if (next !== cur) { v.text.set(p, next); v.processed.push(p); } },
@@ -252,30 +295,30 @@ async function chain(v: V) {
     setTimer: () => 0, clearTimer: () => {}, trace: () => {}, panes: () => [],
     composerMenu: () => ({ items: [{ id: 'new_bar', label: 'New bar' }], run: () => {} }),
   };
-  const ctl = createDescriptionController(ports);
+  const ctl = createDescriptionController(ports); const g = gauge();
   const heard = async <T,>(r: T): Promise<T> => { await v.handlers.modify?.(v.file); await tick(10); return r; };      // the vault tells the tab about every write (its own, too)
   const off = real.registerBarListHost({
-    appendLine: async (p, s, o) => heard(await ctl.appendLine(p, s, o as never)),
-    undoLast: async (p) => heard(await ctl.undoLast(p)),
-    redoLast: async (p) => heard(await ctl.redoLast(p)),
+    appendLine: (p, s, o) => g.op(async () => heard(await ctl.appendLine(p, s, o as never))),
+    undoLast: (p) => g.op(async () => heard(await ctl.undoLast(p))),
+    redoLast: (p) => g.op(async () => heard(await ctl.redoLast(p))),
   });
   const bwin: any = new Window({ url: 'http://localhost/' });
   const current: RhythmData[] = [];
   let parentStub: object | null = null; let iframeWin: object | null = null;
   const toTab = (m: any) => { if (m.type === 'forge-rhythm-current-data') current.push(m.data); win.dispatchEvent(new win.MessageEvent('message', { data: m, source: iframeWin })); };
-  parentStub = { postMessage: (m: unknown) => { const c = JSON.parse(JSON.stringify(m)); setTimeout(() => toTab(c), 0); } };
+  parentStub = { postMessage: (m: unknown) => { const c = JSON.parse(JSON.stringify(m)); g.up(() => toTab(c)); } };
   Object.defineProperty(bwin, 'parent', { value: parentStub, configurable: true });
-  const t = await openTab(v, (m) => { setTimeout(() => bwin.dispatchEvent(new bwin.MessageEvent('message', { data: m, source: parentStub })), 0); });
+  const t = await openTab(v, (m) => { const isLoad = (m as any)?.type === 'forge-rhythm-load'; g.down(() => bwin.dispatchEvent(new bwin.MessageEvent('message', { data: m, source: parentStub })), isLoad, isLoad ? loadDelayMs : 0); });
   iframeWin = t.iframe.contentWindow;
   await ctl.inspect('bars/bar_001.md');
   const m = /<script>([\s\S]*?)<\/script>/.exec(widgetHtml)!;
   bwin.document.write(widgetHtml.replace(m[0], ''));
-  bwin.eval(m[1]);                                                                                                           // the widget posts its `ready`; the tab answers with the bar
-  await tick(40);
+  g.forgetLoads(); bwin.eval(m[1]);                                                                                          // the widget posts its `ready`; the tab answers with the bar
+  await until(() => g.loads() > 0, 'the widget page to handle the tab\'s load of the bar'); await settled(g);
   const cell = (ch: string, s: number): any => bwin.document.querySelector(`.step[data-channel="${ch}"][data-step="${s}"]`);
-  const key = async (target: any, init: Record<string, unknown>) => { const e = new bwin.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }); target.dispatchEvent(e); await tick(40); return e.defaultPrevented as boolean; };
-  const click = async (ch: string, s: number) => { cell(ch, s).dispatchEvent(new bwin.MouseEvent('click', { bubbles: true })); await tick(40); };
-  const grid = async (): Promise<RhythmData> => { current.length = 0; await tick(0); bwin.dispatchEvent(new bwin.MessageEvent('message', { data: { type: 'forge-rhythm-request-data' }, source: parentStub })); await tick(20); return current[current.length - 1]; };
+  const key = async (target: any, init: Record<string, unknown>) => { const e = new bwin.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }); target.dispatchEvent(e); await settled(g); return e.defaultPrevented as boolean; };
+  const click = async (ch: string, s: number) => { cell(ch, s).dispatchEvent(new bwin.MouseEvent('click', { bubbles: true })); await settled(g); };
+  const grid = async (): Promise<RhythmData> => { await settled(g); current.length = 0; bwin.dispatchEvent(new bwin.MessageEvent('message', { data: { type: 'forge-rhythm-request-data' }, source: parentStub })); await until(() => current.length > 0, 'the widget page to answer the data request'); return current[current.length - 1]; };
   const lines = () => readBarLines(v.text.get('bars/bar_001.md')!)?.lines ?? [];
   return { t, bwin, cell, key, click, grid, lines, stop: () => { off(); t.restoreConsole(); } };
 }
@@ -313,6 +356,15 @@ test('0996 THE WHOLE CHAIN: three clicks, then ONE real Cmd+Z in the widget undo
   } finally { c.stop(); }
 });
 
+test('1212: the whole chain with a SLOW handshake (the bar reaches the widget 150 ms late): a click is one line, ONE Cmd+Z takes it off, the page took the key', async () => {
+  const v = vaultOf('bars/bar_001.md', BAR); const start = dataOf(BAR); const i = start.channels.kick.indexOf(false);
+  const c = await chain(v, 150);
+  try {
+    await c.click('kick', i); assert.equal(c.lines().length, 2, 'one line per click, even when the widget was slow to load');
+    assert.equal(await c.key(c.cell('snare', 0), { key: 'z', metaKey: true }), true, 'the page took the key'); assert.equal(c.lines().length, 1, 'ONE line off the list');
+  } finally { c.stop(); }
+});
+
 test('0996: with the list host registered, a key in a text field of the page, in a modified combination or a plain Z does nothing at all (no write, the grid untouched, the key not taken)', async () => {
   const v = vaultOf('bars/bar_001.md', BAR); const start = dataOf(BAR);
   const c = await chain(v);
@@ -331,25 +383,30 @@ test('0996: with the list host registered, a key in a text field of the page, in
   } finally { c.stop(); }
 });
 
-test('0996: a bar tab with NO list host (a lean edition, another vault) takes the widget\'s undo message and does nothing: no write, no error, the grid untouched', async () => {
+async function noListHostTakesTheKey(loadDelayMs: number) {
   const v = vaultOf('bars/bar_001.md', BAR);
   const bwin: any = new Window({ url: 'http://localhost/' });
-  let parentStub: object | null = null; let iframeWin: object | null = null;
-  parentStub = { postMessage: (m: unknown) => { const c = JSON.parse(JSON.stringify(m)); setTimeout(() => win.dispatchEvent(new win.MessageEvent('message', { data: c, source: iframeWin })), 0); } };
+  let parentStub: object | null = null; let iframeWin: object | null = null; const g = gauge();
+  parentStub = { postMessage: (m: unknown) => { const c = JSON.parse(JSON.stringify(m)); g.up(() => win.dispatchEvent(new win.MessageEvent('message', { data: c, source: iframeWin }))); } };
   Object.defineProperty(bwin, 'parent', { value: parentStub, configurable: true });
-  const t = await openTab(v, (m) => { setTimeout(() => bwin.dispatchEvent(new bwin.MessageEvent('message', { data: m, source: parentStub })), 0); });
+  const t = await openTab(v, (m) => { const isLoad = (m as any)?.type === 'forge-rhythm-load'; g.down(() => bwin.dispatchEvent(new bwin.MessageEvent('message', { data: m, source: parentStub })), isLoad, isLoad ? loadDelayMs : 0); });
   iframeWin = t.iframe.contentWindow;
   const m = /<script>([\s\S]*?)<\/script>/.exec(widgetHtml)!;
-  bwin.document.write(widgetHtml.replace(m[0], '')); bwin.eval(m[1]); await tick(40);
+  bwin.document.write(widgetHtml.replace(m[0], '')); g.forgetLoads(); bwin.eval(m[1]);
+  await until(() => g.loads() > 0, 'the widget page to handle the tab\'s load of the bar'); await settled(g);
   const errors: unknown[] = []; const saved = console.error; console.error = (...a: unknown[]) => { errors.push(a); };
   try {
     for (const init of [{ key: 'z', metaKey: true }, { key: 'Z', metaKey: true, shiftKey: true }]) {
-      const e = new bwin.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }); bwin.document.querySelector('.step').dispatchEvent(e); await tick(40);
+      const e = new bwin.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }); bwin.document.querySelector('.step').dispatchEvent(e); await settled(g);
       assert.equal(e.defaultPrevented, true, 'the page cannot know whether the tab keeps a list: it takes the key and posts');
     }
     assert.deepEqual(v.processed, []); assert.deepEqual(errors, []);
   } finally { console.error = saved; t.restoreConsole(); }
-});
+}
+
+test('0996: a bar tab with NO list host (a lean edition, another vault) takes the widget\'s undo message and does nothing: no write, no error, the grid untouched', async () => { await noListHostTakesTheKey(0); });
+
+test('1212: the same with a SLOW handshake (the tab\'s load reaches the widget 150 ms late, as on a loaded machine): the widget still takes the key', async () => { await noListHostTakesTheKey(150); });
 
 test('0996: a rhythm note that is not a bar (a library pattern) in a Beat Box tab, with the list host registered: the widget\'s undo message reaches NO undo (its edits are autosaved, there is no list)', async () => {
   const v = vaultOf('rhythm_data/rhythm_pattern_tresillo.md', BAR); const { host, calls } = fakeHost();
