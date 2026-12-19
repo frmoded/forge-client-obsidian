@@ -77,9 +77,11 @@ test('1209.5 make-scale-exercises.mjs on a vault whose player has a hand-edited 
   try {
     const dir = path.join(tmp, 'scales/resources/html'); fs.mkdirSync(dir, { recursive: true });
     fs.copyFileSync(path.join(BUNDLE, 'captions.json'), path.join(tmp, 'captions.json'));
+    fs.copyFileSync(path.join(BUNDLE, 'scales/resources/html/scale_ear_name_the_scale.html'), path.join(dir, 'scale_ear_name_the_scale.html'));   // 2026-12-19-1218: the script also re-writes this hand-owned page (scale core and spelling)
     const player = read(PLAYER); fs.writeFileSync(path.join(dir, 'scale_player.html'), player.replace(regionOf(player), regionOf(player).replace('CLEF_D', 'CLEF_E')));
     execFileSync('node', [path.join(ROOT, 'scripts/dev/make-scale-exercises.mjs'), '--vault', tmp], { stdio: 'pipe' });
     assert.equal(fs.readFileSync(path.join(dir, 'scale_player.html'), 'utf8'), player, 'the player page is back to the template');
+    assert.equal(fs.readFileSync(path.join(dir, 'scale_ear_name_the_scale.html'), 'utf8'), read('scales/resources/html/scale_ear_name_the_scale.html'), 'the ear page is what the bundle has (1218)');
     for (const f of ['scale_build_major', 'scale_build_natural_minor', 'scale_build_modes_and_minor', 'scale_build_other_scales', 'scale_ear_build_the_scale']) assert.equal(fs.readFileSync(path.join(dir, f + '.html'), 'utf8'), read(`scales/resources/html/${f}.html`), f);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });

@@ -86,7 +86,7 @@
   // ==== build a triad core BEGIN (2026-12-03-1092) ==================================================================================================
   var BK_ROLES = ["Root", "Third", "Fifth"];
   var BK_ACCS = [-2, -1, 0, 1, 2];
-  function bkAccLabel(a) { return a === 0 ? "♮" : accText(a); }
+  function bkAccLabel(a) { return a === 0 ? "♮" : spAccText(a); }
   // A question: a root (a pitch class) and a kind, never the same pair as `previous`; the answer is spellTriad's.
   function bkPick(rng, previous) { var q = pickQuestion(rng, previous); return { root: q.root, quality: q.quality, answer: spellTriad(q.root, q.quality) }; }
   function bkTitle(q) { return triadTitle(q.root, q.quality); }
@@ -139,7 +139,7 @@
   function buttons(id, items) { var box = $(id); box.textContent = ""; return items.map(function (it) { var b = document.createElement("button"); b.type = "button"; b.textContent = it.text; b.setAttribute("aria-label", it.label); b.addEventListener("click", it.on); box.appendChild(b); return b; }); }
   var slotBtns = buttons("slots", BK_ROLES.map(function (r, i) { return { text: r, label: r, on: function () { state = bkSlot(state, i); render(r + "."); } }; }));
   var letterBtns = buttons("letters", LETTERS.map(function (L, l) { return { text: L, label: L, on: function () { state = bkLetter(state, l); render(BK_ROLES[state.active] + ": " + L + "."); } }; }));
-  var accBtns = buttons("accs", BK_ACCS.map(function (a) { return { text: bkAccLabel(a), label: a === 0 ? "natural: no sharp or flat" : accWords(a).trim(), on: function () { var was = state.active; state = bkAcc(state, a); render(state.slots[was] ? BK_ROLES[was] + ": " + noteWords(state.slots[was]) + "." : "Choose a letter first."); } }; }));
+  var accBtns = buttons("accs", BK_ACCS.map(function (a) { return { text: bkAccLabel(a), label: a === 0 ? "natural: no sharp or flat" : spAccWords(a).trim(), on: function () { var was = state.active; state = bkAcc(state, a); render(state.slots[was] ? BK_ROLES[was] + ": " + noteWords(state.slots[was]) + "." : "Choose a letter first."); } }; }));
   function render(announce) {
     var asked = state.phase === "asked", q = state.question;
     slotBtns.forEach(function (b, i) {

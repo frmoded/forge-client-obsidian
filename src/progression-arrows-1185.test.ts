@@ -12,6 +12,7 @@ import { Window } from 'happy-dom';
 
 // @ts-expect-error the generator is a plain .mjs module
 import { PROGRESSION_FILES, buildProgressionGadget } from '../scripts/dev/make-progression-gadget.mjs';
+import { undo1218 } from './test-support/undo-1218.ts';   // 2026-12-19-1218: the spelling rule is one statement (the spelling block in the page): taken back FIRST, so the page as it was before the older change is rebuilt from today's
 import { undo1185, withoutArrowRegion } from './test-support/wheel-names-1185.ts';
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
@@ -94,7 +95,7 @@ test('1185 R4: where the straight way between two neighbouring seats is clear, t
   assert.equal(seen, 6);
 });
 test('1185 R5: everything on a page OUTSIDE the arrow region is byte for byte what it was (the page with the region cut out hashes to the old value)', () => {
-  for (const f of files) assert.equal(sha(withoutArrowRegion(build(f))), BEFORE_OUTSIDE[path.basename(f)], f);
+  for (const f of files) assert.equal(sha(withoutArrowRegion(undo1218(build(f)))), BEFORE_OUTSIDE[path.basename(f)], f);
 });
 test('1185 R6: CONTROL - the checks can fail: the page with 1185 taken back (straight lines) is red on the reported case and on the stand-off', () => {
   const p = open(undo1185(buildProgressionGadget(BUNDLE, FREE, {}))); type(p, 'C Am F G'); const bad = failures(p.doc, 'old');

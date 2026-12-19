@@ -1,2 +1,2 @@
     module.exports = { BASE: BASE, STEP_SECONDS: STEP_SECONDS, NOTE_LEN: NOTE_LEN, scaleNotes: scaleNotes, scaleMidis: scaleMidis, noteName: noteName, noteWords: noteWords,
-      CIRCLE_TONICS: CIRCLE_TONICS, ciPc: ciPc, ciScale: ciScale, ciSector: ciSector, ciName: ciName, ciKeyTitle: ciKeyTitle, ciKeyWords: ciKeyWords, ciSteps: ciSteps, ciShared: ciShared, ciSharedByPitch: ciSharedByPitch, ciNeighbours: ciNeighbours, ciOpposite: ciOpposite,
+      ciPc: ciPc, ciScale: ciScale, ciSector: ciSector, ciName: ciName, ciKeyTitle: ciKeyTitle, ciKeyWords: ciKeyWords, ciSteps: ciSteps, ciShared: ciShared, ciSharedByPitch: ciSharedByPitch, ciNeighbours: ciNeighbours, ciOpposite: ciOpposite,

@@ -1,5 +1,5 @@
   // ==== spelling BEGIN (2026-12-19-1210) ============================================================================================================================================
-  // THE SPELLING RULE, pure: no DOM, no page, no file, no clock. NOT included in any page yet (prompt 1210; the order of inclusion will be scale core, spelling, score view). Test: src/spelling-rule-1210.test.ts.
+  // THE SPELLING RULE, pure: no DOM, no page, no file, no clock. Since 1218 the generators put it into every page that spells, in the order scale core, spelling, score view (the scale core, the circle core and the triad ear core call it). Tests: src/spelling-rule-1210.test.ts, src/spelling-adoption-1218.test.ts.
   //  1. A key is a spelled tonic { l (letter index 0..6 = C..B), a (accidental, -2..2) } CHOSEN BY THE CALLER: F-sharp and G-flat are two keys, as C-sharp / D-flat and B / C-flat are.
   //  2. Letters are STRUCTURAL: a scale takes one letter per degree from the tonic's letter, a chord takes root, +2, +4 (+6), a signature takes the seven letters in order of fifths. The accidental is whatever makes that letter hit the pitch.
   //  3. A per-note override { l, a } (spOverride) replaces the structural choice for one note; it must name the SAME pitch, and spPosToMidi is the inverse of the staff position the score view computes (staffPos), so it round-trips.
@@ -65,5 +65,8 @@
     throw new Error("accidental out of range: " + a);
   }
   function spName(n) { return SP_LETTERS[n.l] + spAccGlyph(n.a); }
+  // The VISIBLE text of an accidental, as the pages have always written it (a double sharp is two sharp signs, driver answer 19, 2026-12-19: "keep for now, but might override"): the ONE place that decides it, so an override is a one-line change here. Out of range: nothing.
+  function spAccText(a) { return a === 0 ? "" : a === 1 ? "♯" : a === -1 ? "♭" : a === 2 ? "♯♯" : a === -2 ? "♭♭" : ""; }
+  function spNameText(n) { return SP_LETTERS[n.l] + spAccText(n.a); }
   function spWords(n) { return SP_LETTERS[n.l] + spAccWords(n.a); }
   // ==== spelling END ================================================================================================================================================================

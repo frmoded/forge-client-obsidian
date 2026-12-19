@@ -11,6 +11,7 @@ import { PROGRESSION_FILES, buildProgressionGadget } from '../scripts/dev/make-p
 import { accessibleName } from './test-support/accessible-name.ts';
 import { labelOf, undo1179 } from './test-support/wheel-names-1179.ts';
 import { undo1183 } from './test-support/wheel-names-1183.ts';
+import { undo1218 } from './test-support/undo-1218.ts';   // 2026-12-19-1218: the spelling rule is one statement (the spelling block in the page): taken back FIRST, so the page as it was before the older change is rebuilt from today's
 import { undo1185 } from './test-support/wheel-names-1185.ts';   // 2026-12-18-1185: the move arrows are curves now; the transcript and the byte pin are of the pages as they were before that
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
@@ -120,7 +121,7 @@ for (const f of files) {
   });
 }
 test('1175 5: with the flag off the generator writes the five files byte for byte as they were before this change', () => {
-  for (const f of files) assert.equal(sha(undo1185(undo1179(build(f, { counts: false })))), before(f).whole, f);   // 2026-12-17-1179: with the naming hook taken back (undo1179, pinned exact in wheel-naming-hook-1179.test.ts)
+  for (const f of files) assert.equal(sha(undo1185(undo1179(undo1218(build(f, { counts: false }))))), before(f).whole, f);   // 2026-12-17-1179: with the naming hook taken back (undo1179, pinned exact in wheel-naming-hook-1179.test.ts)
 });
 test('1175 6: no tooltip on any of the five', () => {
   for (const f of files) { const p = open(build(f)); assert.equal(p.doc.querySelectorAll('[title]').length + p.doc.querySelectorAll('svg title').length, 0, f); }

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { readCaptions, withCaption } from './apply-captions.mjs';
-import { darkTheme, optional, playerBlocks, withDarkTheme, withGeneratedHeader } from './gadget-template-core.mjs';   // 2026-12-10-1140: the one block helper (whole-line `<!-- name BEGIN/END -->` blocks); 2026-12-10-1141: the one generator core
+import { darkTheme, optional, playerBlocks, withDarkTheme, withGeneratedHeader, withSpelling } from './gadget-template-core.mjs';   // 2026-12-10-1140: the one block helper (whole-line `<!-- name BEGIN/END -->` blocks); 2026-12-10-1141: the one generator core
 import { isMain } from './is-main.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
@@ -106,7 +106,7 @@ const withDark = (html, template) => withDarkTheme(html, darkTheme(rd('dark.css'
 export function buildCircleGadget(vaultRoot, f) {
   const p = playerBlocks(fs.readFileSync(path.join(vaultRoot, 'scales/resources/html/scale_player.html'), 'utf8'));
   const t = blocks(templateOf(f), f);
-  const out = withDark(withCaption(vaultRoot, `circle_of_fifths/resources/html/${f.file}`, fill(t, f, p) + '\n', readCaptions(vaultRoot)), t);   // the caption inside the figure (2026-11-19-0940)
+  const out = withDark(withCaption(vaultRoot, `circle_of_fifths/resources/html/${f.file}`, withSpelling(fill(t, f, p) + '\n'), readCaptions(vaultRoot)), t);   // the caption inside the figure (2026-11-19-0940)
   if (/@@\w+@@/.test(out)) throw new Error(`${f.file}: a placeholder is left`);
   return withGeneratedHeader(out, CIRCLE_SCRIPT, `scripts/dev/templates/circle/${f.template}`);
 }

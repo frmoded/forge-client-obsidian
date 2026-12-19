@@ -1,30 +1,25 @@
   // ==== circle core BEGIN (2026-11-19-0900) =========================================================================================================
-  // The SAME block is in the four circle of fifths gadgets (circle_of_fifths.html and the three circle_exercise_*.html; each gadget is one self-contained file, so it is copied; a test pins them identical). Pure: no DOM, no Web Audio. It uses the scale core above.
+  // The SAME block is in the four circle of fifths gadgets (circle_of_fifths.html and the three circle_exercise_*.html; each gadget is one self-contained file, so it is copied; a test pins them identical). Pure: no DOM, no Web Audio. It uses the scale core and the spelling block above (1218: the keys, the scales and the signatures are the spelling block's rule, spMajorTonic, spScale, spSignature; the sector arithmetic and the staff positions stay here).
   // SECTOR i (0..11, C at the top, clockwise) is the major key whose tonic is i fifths above C: pitch class 7 x i mod 12. Its relative minor is the 6th degree of that major scale (3 half steps below the tonic). One step clockwise adds a sharp (or removes a flat),
   // one step counter-clockwise adds a flat (or removes a sharp). Sector 6 has two names: F-sharp (six sharps, reached clockwise) and G-flat (six flats, reached counter-clockwise); `alt` = true means the flat one. The letters are those of the Scales gadgets (C = 0 .. B = 6).
-  var CIRCLE_MAJOR_STEPS = [2, 2, 1, 2, 2, 2, 1];
-  var CIRCLE_TONICS = [{ l: 0, a: 0 }, { l: 4, a: 0 }, { l: 1, a: 0 }, { l: 5, a: 0 }, { l: 2, a: 0 }, { l: 6, a: 0 }, { l: 3, a: 1 }, { l: 1, a: -1 }, { l: 5, a: -1 }, { l: 2, a: -1 }, { l: 6, a: -1 }, { l: 3, a: 0 }];     // C G D A E B F-sharp D-flat A-flat E-flat B-flat F
-  var CIRCLE_ALT_TONIC = { l: 4, a: -1 };                                                                      // sector 6 spelled with flats: G-flat
-  var CI_SHARP_ORDER = [3, 0, 4, 1, 5, 2, 6], CI_FLAT_ORDER = [6, 2, 5, 1, 4, 0, 3];                          // the letters in the order sharps (F C G D A E B) and flats (B E A D G C F) are added
   var CI_SHARP_POS = [8, 5, 9, 6, 3, 7, 4], CI_FLAT_POS = [4, 7, 3, 6, 2, 5, 1];                              // where each one sits on the treble staff (0 = the bottom line, E4; 8 = the top line)
   var CI_SHARED = [7, 6, 5, 4, 3, 2, 2];                                                                       // notes two major keys share, by their distance in steps round the circle (0..6)
   function ciSector(i) { return scMod(i, 12); }
   function ciPc(i) { return scMod(7 * i, 12); }
   function ciMinorPc(i) { return scMod(ciPc(i) - 3, 12); }
-  function ciTonic(i, alt) { return ciSector(i) === 6 && alt ? CIRCLE_ALT_TONIC : CIRCLE_TONICS[ciSector(i)]; }
-  // The seven spelled notes of the major key: [{ l, a }], one letter per degree (the scale core's rule).
-  function ciScale(i, alt) { var t = ciTonic(i, alt); return scHeptatonic(t.l, ciPc(i), CIRCLE_MAJOR_STEPS); }
+  function ciTonic(i, alt) { return spMajorTonic(ciPc(i), alt); }
+  // The seven spelled notes of the major key: [{ l, a, pc }], one letter per degree (the spelling block's rule).
+  function ciScale(i, alt) { return spScale(ciTonic(i, alt), SP_MAJOR); }
   // Sharps counted positive, flats negative: C 0, G +1 .. F-sharp +6 (alt: G-flat -6), D-flat -5 .. F -1.
-  function ciSigned(i, alt) { var s = ciSector(i); return s === 6 ? (alt ? -6 : 6) : s < 6 ? s : s - 12; }
+  function ciSigned(i, alt) { return spSignedCount(ciTonic(i, alt)); }
   // The key signature: the accidentals in the order they are written, [{ l, a (1 or -1), pos }].
   function ciSignature(i, alt) {
-    var n = ciSigned(i, alt), k = Math.abs(n), order = n > 0 ? CI_SHARP_ORDER : CI_FLAT_ORDER, pos = n > 0 ? CI_SHARP_POS : CI_FLAT_POS, out = [], j;
-    for (j = 0; j < k; j++) out.push({ l: order[j], a: n > 0 ? 1 : -1, pos: pos[j] });
-    return out;
+    var pos = ciSigned(i, alt) > 0 ? CI_SHARP_POS : CI_FLAT_POS;
+    return spSignature(ciTonic(i, alt)).map(function (s, j) { return { l: s.l, a: s.a, pos: pos[j] }; });
   }
   function ciName(i, alt) { return noteName(ciTonic(i, alt)); }                                                // "G♭"
   function ciWords(i, alt) { return noteWords(ciTonic(i, alt)); }                                              // "G flat"
-  function ciMinorTonic(i, alt) { return ciScale(i, alt)[5]; }
+  function ciMinorTonic(i, alt) { return spRelativeMinor(ciTonic(i, alt)); }
   function ciMinorName(i, alt) { return noteName(ciMinorTonic(i, alt)); }
   function ciMinorWords(i, alt) { return noteWords(ciMinorTonic(i, alt)); }
   function ciKeyTitle(i, alt) { return ciName(i, alt) + " major"; }

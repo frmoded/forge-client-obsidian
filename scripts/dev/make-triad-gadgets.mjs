@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { readCaptions, withCaption } from './apply-captions.mjs';
-import { playerBlocks, withGeneratedHeader } from './gadget-template-core.mjs';   // 2026-12-10-1141: the one generator core (player blocks, header)
+import { playerBlocks, withGeneratedHeader, withSpelling } from './gadget-template-core.mjs';   // 2026-12-10-1141: the one generator core (player blocks, header)
 import { isMain } from './is-main.mjs';
 
 const args = process.argv.slice(2);
@@ -31,7 +31,7 @@ export function buildTriadGadget(vaultRoot, f) {
   // 2026-12-03-1091: the staff exercises also take the Scales player's prelude, scale core and scale view, and the circle exercises' circle core and staff block (scripts/dev/templates/circle), as make-circle-gadgets.mjs copies them
   const earCore = () => { const t = fs.readFileSync(path.join(T, 'name-the-triad.template.html'), 'utf8'), a = t.indexOf('  // ==== triad ear core BEGIN'), e = t.indexOf('  // ==== triad ear core END'); if (a < 0 || e < a) throw new Error('name-the-triad.template.html has no "triad ear core" block'); return t.slice(a, t.indexOf('\n', e)); };
   const circle = (name) => fs.readFileSync(path.join(CIRCLE, name), 'utf8').replace(/\n$/, '');
-  const filled = fs.readFileSync(path.join(T, f.template), 'utf8')
+  const filled0 = fs.readFileSync(path.join(T, f.template), 'utf8')
     .replace('@@PIANO_VOICE@@', () => blockOf('piano voice'))
     .replace('@@PRELUDE@@', () => prelude().replace(/^  /, ''))
     .replace('@@SCALE_CORE@@', () => blockOf('scale core'))
@@ -39,6 +39,7 @@ export function buildTriadGadget(vaultRoot, f) {
     .replace('@@CIRCLE_CORE@@', () => circle('circle-core.js'))
     .replace('@@CIRCLE_STAFF@@', () => circle('circle-staff-view.js'))
     .replace('@@TRIAD_EAR_CORE@@', () => earCore());                                              // 2026-12-03-1092: "Play and name the triad"'s spelling core, byte for byte
+  const filled = withSpelling(filled0);                                                           // 2026-12-19-1218: the spelling block right after the scale core, or before the triad ear core where there is none
   if (/@@\w+@@/.test(filled)) throw new Error(`${f.file}: a placeholder is left`);
   const captions = readCaptions(vaultRoot); if (!captions[f.file]) throw new Error(`captions.json has no entry for ${f.file}`);
   return withGeneratedHeader(withCaption(vaultRoot, f.file, filled, captions), TRIAD_SCRIPT, `scripts/dev/templates/triads/${f.template}`);   // 1141: the header line after the doctype

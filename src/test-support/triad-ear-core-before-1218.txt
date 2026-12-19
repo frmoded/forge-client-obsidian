@@ -1,0 +1,58 @@
+  // ==== triad ear core BEGIN (2026-12-03-1088) =====================================================================================================
+  var BASE = 60, LOW = 60, HIGH = 84, A4_HZ = 440, STEP_SECONDS = 0.45, NOTE_LEN = 0.7;
+  function midiToHz(m) { return A4_HZ * Math.pow(2, (m - 69) / 12); }
+  function isBlack(m) { return [1, 3, 6, 8, 10].indexOf(((m % 12) + 12) % 12) >= 0; }
+  function mod(n, m) { return ((n % m) + m) % m; }
+  var QUALITIES = ["major", "minor", "diminished", "augmented"];
+  var STEPS = { major: [4, 3], minor: [3, 4], diminished: [3, 3], augmented: [4, 4] };        // half steps root to third, third to fifth
+  var LETTERS = ["C", "D", "E", "F", "G", "A", "B"], LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
+  // The root's spelling for each pitch class: the usual one (C, D-flat, D, E-flat, E, F, F-sharp, G, A-flat, A, B-flat, B). The third and the fifth are the next-but-one LETTERS, so the spelling is always a stack of thirds.
+  var ROOT_SPELLING = [[0, 0], [1, -1], [1, 0], [2, -1], [2, 0], [3, 0], [3, 1], [4, 0], [5, -1], [5, 0], [6, -1], [6, 0]];
+  function accText(a) { return a === 0 ? "" : a === 1 ? "♯" : a === -1 ? "♭" : a === 2 ? "♯♯" : a === -2 ? "♭♭" : ""; }
+  function accWords(a) { return a === 0 ? "" : a === 1 ? " sharp" : a === -1 ? " flat" : a === 2 ? " double sharp" : a === -2 ? " double flat" : ""; }
+  function noteName(n) { return LETTERS[n.l] + accText(n.a); }
+  function noteWords(n) { return LETTERS[n.l] + accWords(n.a); }
+  // The three notes of a triad, spelled: [{ l, a }] for the root, the third and the fifth (l a letter index 0..6, a the accidental -2..2).
+  function spellTriad(rootPc, quality) {
+    var r = ROOT_SPELLING[mod(rootPc, 12)], out = [{ l: r[0], a: r[1] }], pc = mod(rootPc, 12);
+    STEPS[quality].forEach(function (st, i) { pc = mod(pc + st, 12); var l = mod(r[0] + 2 * (i + 1), 7), d = mod(pc - LETTER_PC[l], 12); out.push({ l: l, a: d > 6 ? d - 12 : d }); });
+    return out;
+  }
+  function triadMidis(rootPc, quality) { var root = BASE + mod(rootPc, 12); return [root, root + STEPS[quality][0], root + STEPS[quality][0] + STEPS[quality][1]]; }
+  function triadTitle(rootPc, quality) { return noteName(spellTriad(rootPc, quality)[0]) + " " + quality; }
+  function triadWords(rootPc, quality) { return noteWords(spellTriad(rootPc, quality)[0]) + " " + quality; }
+  function triadNotesText(rootPc, quality) { return spellTriad(rootPc, quality).map(noteName).join(" "); }
+  // The LEVELS: ATTEMPTS a question (four answers, so easy has three: one answer is always left for the last try). Every guess uses one.
+  var LEVELS = ["easy", "medium", "hard"], BASE_ATTEMPTS = { easy: 3, medium: 2, hard: 1 }, DEFAULT_LEVEL = "medium";
+  function levelName(l) { return l.charAt(0).toUpperCase() + l.slice(1); }
+  function attemptsFor(level) { return BASE_ATTEMPTS.hasOwnProperty(level) ? BASE_ATTEMPTS[level] : BASE_ATTEMPTS[DEFAULT_LEVEL]; }
+  // The next question: a root (a pitch class) and a quality, never the same pair as `previous`. The sound: the three notes one after the other, then together.
+  function pickQuestion(rng, previous) {
+    var r, q, tries = 0;
+    do { r = Math.min(11, Math.floor(rng() * 12)); q = QUALITIES[Math.min(3, Math.floor(rng() * 4))]; tries++; } while (previous && previous.root === r && previous.quality === q && tries < 50);
+    var notes = triadMidis(r, q), sound = notes.map(function (m, i) { return { midi: m, when: i * STEP_SECONDS }; });
+    notes.forEach(function (m) { sound.push({ midi: m, when: 3 * STEP_SECONDS + 0.15 }); });
+    return { root: r, quality: q, notes: notes, sound: sound };
+  }
+  // The state of a question: idle -> asked -> answered. `triesLeft` counts down on a wrong guess; `wrong` what was guessed wrong; `outcome` "solved" or "gaveup".
+  function initial() { return { phase: "idle", question: null, triesLeft: 0, wrong: [], outcome: null }; }
+  function ask(q, attempts) { return { phase: "asked", question: q, triesLeft: attempts, wrong: [], outcome: null }; }
+  // One guess (a quality). Returns { state, event, scored }: "ignored" (no question, or already guessed), "solved" (scored), "wrong" (a try used), "gaveup" (the last try: the answer is shown).
+  function guessQuality(state, quality) {
+    if (state.phase !== "asked" || state.wrong.indexOf(quality) >= 0 || QUALITIES.indexOf(quality) < 0) return { state: state, event: "ignored", scored: false };
+    if (quality === state.question.quality) return { state: { phase: "answered", question: state.question, triesLeft: state.triesLeft, wrong: state.wrong, outcome: "solved" }, event: "solved", scored: true };
+    var wrong = state.wrong.concat([quality]), left = state.triesLeft - 1;
+    if (left <= 0) return { state: { phase: "answered", question: state.question, triesLeft: 0, wrong: wrong, outcome: "gaveup" }, event: "gaveup", scored: false };
+    return { state: { phase: "asked", question: state.question, triesLeft: left, wrong: wrong, outcome: null }, event: "wrong", scored: false };
+  }
+  // The scores, per LEVEL: scores[level] = { score, asked }. Immutable. Memory only.
+  function emptyScores() { var s = {}; LEVELS.forEach(function (l) { s[l] = { score: 0, asked: 0 }; }); return s; }
+  function bump(scores, level, dScore, dAsked) { var out = {}; LEVELS.forEach(function (l) { out[l] = { score: scores[l].score, asked: scores[l].asked }; }); out[level].score += dScore; out[level].asked += dAsked; return out; }
+  function markAsked(scores, level) { return bump(scores, level, 0, 1); }
+  function award(scores, level) { return bump(scores, level, 1, 0); }
+  function counterText(scores, level) { var c = scores[level]; return levelName(level) + ": score " + c.score + " of " + c.asked + " asked"; }
+  function boardText(scores) { return LEVELS.map(function (l) { return levelName(l) + " " + scores[l].score + "/" + scores[l].asked; }); }
+  function hintText(state) { if (state.phase !== "asked") return "Press Play"; return state.triesLeft + (state.triesLeft === 1 ? " attempt left" : " attempts left"); }
+  // What a guess sounds: nothing, unless the question is over by running out: then the triad is played again.
+  function planFeedback(q, event) { return event === "gaveup" ? q.sound.map(function (n) { return { midi: n.midi, when: n.when }; }) : []; }
+  // ==== triad ear core END =====================================================================================================================

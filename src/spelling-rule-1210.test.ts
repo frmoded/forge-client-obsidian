@@ -45,14 +45,11 @@ const TS = (): any => loadPage('music_instruments/resources/html/tune_shifter.ht
 // ---- the known differences, pinned (filled from the first run, dated 2026-12-19-1210; the pages do not change in this prompt)
 const KNOWN_HARMONIC_DIFFERENCES: string[] = [];   // none: the rule equals spellScale for all 12 harmonic minors (checked 2026-12-19-1210)
 
-test('1210.1 the module exists, is PURE (no DOM, no page, no file, no timer), is a marked block, and is included in no page and no generator yet', () => {
+test('1210.1 the module exists, is PURE (no DOM, no page, no file, no timer) and is a marked block (1218: the generators now include it: src/spelling-adoption-1218.test.ts)', () => {
   assert.ok(fs.existsSync(TEMPLATE), 'scripts/dev/templates/spelling.js');
   const t = fs.readFileSync(TEMPLATE, 'utf8');
   assert.ok(t.startsWith('  // ==== spelling BEGIN')); assert.ok(/  \/\/ ==== spelling END[^\n]*\s*$/.test(t));
   assert.doesNotMatch(t.replace(/\/\/[^\n]*/g, ''), /\b(document|window|navigator|require|import|setTimeout|fetch|Date|Math\.random|console)\b/, 'no DOM, no environment, no clock, no randomness');
-  for (const f of fs.readdirSync(path.join(ROOT, 'scripts/dev')).filter((x) => /^make-.*\.mjs$|^gadget-template-core\.mjs$/.test(x))) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'scripts/dev', f), 'utf8'), /spelling\.js/, `${f} does not include the rule yet`);
-  const stack = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? stack(path.join(d, e.name)) : /\.html$/.test(e.name) ? [path.join(d, e.name)] : []);
-  for (const f of stack(BUNDLE)) assert.ok(!fs.readFileSync(f, 'utf8').includes('==== spelling BEGIN'), `${path.relative(BUNDLE, f)} does not carry the block`);
 });
 
 test('1210.2 the 12 majors: the rule equals spellScale AND ciScale (alt false) for every key, and the signature equals ciSignature', () => {
@@ -160,12 +157,13 @@ test('1210.8 the per-note override {l, a}: replaces one structural choice, must 
   assert.equal(staffPos(71, { l: 0, a: -1 }), 5); assert.equal(staffPos(71, { l: 6, a: 0 }), 4); assert.equal(staffPos(65, { l: 2, a: 1 }), 0); assert.equal(staffPos(65, { l: 3, a: 0 }), 1);
 });
 
-test('1210.9 the double sharp vocabulary (driver c): drawn as the cross sign, spoken "double sharp", and the rule writes ♯♯ nowhere', () => {
+test('1210.9 the double sharp vocabulary (driver c): drawn as the cross sign, spoken "double sharp", and ♯♯ is written in ONE place, spAccText (1218: the visible text the pages always had, driver answer 19)', () => {
   const r = rule();
   assert.equal(r.spAccGlyph(2), '×'); assert.equal(r.spAccGlyph(1), '♯'); assert.equal(r.spAccGlyph(0), ''); assert.equal(r.spAccGlyph(-1), '♭'); assert.equal(r.spAccGlyph(-2), '♭♭');
   assert.equal(r.spAccWords(2), ' double sharp'); assert.equal(r.spAccWords(-2), ' double flat'); assert.equal(r.spAccWords(1), ' sharp'); assert.equal(r.spAccWords(-1), ' flat'); assert.equal(r.spAccWords(0), '');
   assert.equal(r.spName({ l: 3, a: 2 }), 'F×'); assert.equal(r.spWords({ l: 3, a: 2 }), 'F double sharp'); assert.equal(r.spName({ l: 6, a: -2 }), 'B♭♭'); assert.equal(r.spWords({ l: 4, a: -1 }), 'G flat');
-  assert.doesNotMatch(fs.readFileSync(TEMPLATE, 'utf8').replace(/\/\/[^\n]*/g, ''), /♯♯/, 'no ♯♯ in the code of the rule');
+  assert.doesNotMatch(fs.readFileSync(TEMPLATE, 'utf8').replace(/\/\/[^\n]*/g, '').replace(/  function spAccText\(a\)[^\n]*\n/, ''), /♯♯/, 'no ♯♯ in the code of the rule but the one line of spAccText');
+  assert.equal(r.spAccText(2), '♯♯'); assert.equal(r.spNameText({ l: 3, a: 2 }), 'F♯♯'); assert.equal(r.spAccText(-2), '♭♭'); assert.equal(r.spAccText(0), ''); assert.equal(r.spAccText(3), '');
   assert.throws(() => r.spAccGlyph(3), /accidental/); assert.throws(() => r.spAccWords(-3), /accidental/);
 });
 

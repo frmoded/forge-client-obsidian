@@ -40,7 +40,7 @@ test('the words: the title says build; no "quiz", no tooltip, no typed field, no
 test('the core: a letter then an accidental per slot, the next empty slot taken next; Check is the spelling (an enharmonic is wrong); the levels give 3, 2, 1 attempts; the last shows the answer', () => {
   const c = g();
   assert.deepEqual(plain(c.LEVELS.map((l: string) => c.attemptsFor(l))), [3, 2, 1]);
-  const q = { root: 7, quality: 'major', answer: plain(c.spellTriad(7, 'major')) } as any;   // G major (the root a pitch class, as the ear core takes it): G B D
+  const q = { root: 7, quality: 'major', answer: plain(c.spellTriad(7, 'major')).map((n: any) => ({ l: n.l, a: n.a })) } as any;   // 2026-12-19-1218: the spelling rule's notes also carry their pitch class (pc); the exercise compares letters and accidentals. G major (the root a pitch class, as the ear core takes it): G B D
   assert.deepEqual(q.answer, [{ l: 4, a: 0 }, { l: 6, a: 0 }, { l: 1, a: 0 }]);
   let s = c.bkAsk(q, 2);
   assert.equal(c.bkAcc(s, 1), s, 'no letter in the slot yet: an accidental is ignored');
@@ -54,7 +54,7 @@ test('the core: a letter then an accidental per slot, the next empty slot taken 
   r = c.bkCheck(s); assert.equal(r.event, 'gaveup'); assert.equal(r.state.outcome, 'gaveup');
   s = c.bkAsk(q, 3); for (const n of q.answer) { s = c.bkLetter(s, n.l); s = c.bkAcc(s, n.a); }
   r = c.bkCheck(s); assert.equal(r.event, 'solved'); assert.equal(r.state.phase, 'answered');
-  const dim = plain(c.spellTriad(11, 'diminished')); assert.deepEqual(dim, [{ l: 6, a: 0 }, { l: 1, a: 0 }, { l: 3, a: 0 }], 'B D F');
+  const dim = plain(c.spellTriad(11, 'diminished')).map((n: any) => ({ l: n.l, a: n.a })); assert.deepEqual(dim, [{ l: 6, a: 0 }, { l: 1, a: 0 }, { l: 3, a: 0 }], 'B D F');
   const rng = seeded(7); let prev: any = null; const kinds = new Set<string>();
   for (let i = 0; i < 200; i++) { const p = c.bkPick(rng, prev); kinds.add(p.quality); assert.deepEqual(plain(p.answer), plain(c.spellTriad(p.root, p.quality))); prev = p; }
   assert.deepEqual([...kinds].sort(), ['augmented', 'diminished', 'major', 'minor'], 'all four kinds come up');

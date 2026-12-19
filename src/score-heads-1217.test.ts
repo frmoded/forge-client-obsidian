@@ -10,6 +10,7 @@ import { test } from 'node:test';
 import { scoreViewTemplate } from '../scripts/dev/gadget-template-core.mjs';
 import { regionsRemoved, sha256, staffTranscript } from './test-support/staff-facts-1216.ts';
 import { builderWalk, keyWalk, walkSha } from './test-support/triad-walk-1217.ts';
+import { undo1218 } from './test-support/undo-1218.ts';   // 2026-12-19-1218: the spelling rule is one statement (the spelling block in 25 pages): taken back FIRST (before undo1217), so the older page is rebuilt from today's
 import { undo1217 } from './test-support/undo-1217.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -19,7 +20,7 @@ const PATHS: Record<string, string> = {
   triad_build_a_triad: 'triads', triad_build_the_triads_of_a_key: 'triads',
   scale_build_major: 'scales', scale_build_modes_and_minor: 'scales', scale_build_natural_minor: 'scales', scale_build_other_scales: 'scales', scale_ear_build_the_scale: 'scales', scale_player: 'scales',
 };
-const pageOf = (name: string): string => fs.readFileSync(path.join(BUNDLE, PATHS[name], 'resources/html', `${name}.html`), 'utf8');
+const pageOf = (name: string): string => undo1218(fs.readFileSync(path.join(BUNDLE, PATHS[name], 'resources/html', `${name}.html`), 'utf8'));   // 2026-12-19-1218: these tests describe the pages as 1217 left them: read with 1218 taken back
 const TRIADS = ['triad_build_a_triad', 'triad_build_the_triads_of_a_key'];
 const OTHERS = Object.keys(PATHS).filter((n) => !TRIADS.includes(n));
 /** The 13 pages at client 24a19d10 / vault f2c28f3c: bytes, SHA-256 of the whole file and of the page outside its shared blocks, the staff transcript and (triad pages) the scripted walk (first 16 hex digits). */

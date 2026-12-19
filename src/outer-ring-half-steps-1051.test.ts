@@ -106,7 +106,7 @@ test('the instructions count seven half steps: the prompt, the announcements, th
 });
 
 test('no `fifth` in the exercise\'s own words: outside the blocks it shares with the other circle gadgets, the word stays only in the name `circle of fifths` (the wheel\'s label and the first comment); nothing the page says in any state has it', () => {
-  let own = read(); const SHARED = ['scale core', 'circle core', 'circle ring core', 'circle wheel', 'circle ring page'];
+  let own = read(); const SHARED = ['scale core', 'spelling', 'circle core', 'circle ring core', 'circle wheel', 'circle ring page'];
   for (const name of SHARED) { const a = own.indexOf(`  // ==== ${name} BEGIN`), e = own.indexOf(`  // ==== ${name} END`); assert.ok(a > 0 && e > a, name); own = own.slice(0, a) + own.slice(own.indexOf('\n', e) + 1); }
   const hits = own.split('\n').filter((l) => /fifth/i.test(l)); assert.equal(hits.length, 2, hits.join('\n'));
   assert.ok(hits.some((l) => l.includes('aria-label="The circle of fifths: twelve slots')), 'the wheel\'s label'); assert.ok(hits.some((l) => /^\s*\/\/.*build the circle of fifths\./.test(l)), 'the comment');

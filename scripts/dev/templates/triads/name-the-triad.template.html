@@ -78,19 +78,11 @@
   function mod(n, m) { return ((n % m) + m) % m; }
   var QUALITIES = ["major", "minor", "diminished", "augmented"];
   var STEPS = { major: [4, 3], minor: [3, 4], diminished: [3, 3], augmented: [4, 4] };        // half steps root to third, third to fifth
-  var LETTERS = ["C", "D", "E", "F", "G", "A", "B"], LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
-  // The root's spelling for each pitch class: the usual one (C, D-flat, D, E-flat, E, F, F-sharp, G, A-flat, A, B-flat, B). The third and the fifth are the next-but-one LETTERS, so the spelling is always a stack of thirds.
-  var ROOT_SPELLING = [[0, 0], [1, -1], [1, 0], [2, -1], [2, 0], [3, 0], [3, 1], [4, 0], [5, -1], [5, 0], [6, -1], [6, 0]];
-  function accText(a) { return a === 0 ? "" : a === 1 ? "♯" : a === -1 ? "♭" : a === 2 ? "♯♯" : a === -2 ? "♭♭" : ""; }
-  function accWords(a) { return a === 0 ? "" : a === 1 ? " sharp" : a === -1 ? " flat" : a === 2 ? " double sharp" : a === -2 ? " double flat" : ""; }
-  function noteName(n) { return LETTERS[n.l] + accText(n.a); }
-  function noteWords(n) { return LETTERS[n.l] + accWords(n.a); }
-  // The three notes of a triad, spelled: [{ l, a }] for the root, the third and the fifth (l a letter index 0..6, a the accidental -2..2).
-  function spellTriad(rootPc, quality) {
-    var r = ROOT_SPELLING[mod(rootPc, 12)], out = [{ l: r[0], a: r[1] }], pc = mod(rootPc, 12);
-    STEPS[quality].forEach(function (st, i) { pc = mod(pc + st, 12); var l = mod(r[0] + 2 * (i + 1), 7), d = mod(pc - LETTER_PC[l], 12); out.push({ l: l, a: d > 6 ? d - 12 : d }); });
-    return out;
-  }
+  var LETTERS = SP_LETTERS, LETTER_PC = SP_LETTER_PC;                                        // the spelling block's (1218: it sits right before this block in every page)
+  function noteName(n) { return spNameText(n); }
+  function noteWords(n) { return spWords(n); }
+  // The three notes of a triad, spelled: [{ l, a, pc }] for the root, the third and the fifth (l a letter index 0..6, a the accidental -2..2): the root's usual spelling, then thirds on the next-but-one letters (the spelling block's rule, spChord).
+  function spellTriad(rootPc, quality) { return spChord(spMajorTonic(mod(rootPc, 12), false), STEPS[quality]); }
   function triadMidis(rootPc, quality) { var root = BASE + mod(rootPc, 12); return [root, root + STEPS[quality][0], root + STEPS[quality][0] + STEPS[quality][1]]; }
   function triadTitle(rootPc, quality) { return noteName(spellTriad(rootPc, quality)[0]) + " " + quality; }
   function triadWords(rootPc, quality) { return noteWords(spellTriad(rootPc, quality)[0]) + " " + quality; }

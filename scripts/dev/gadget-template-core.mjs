@@ -46,6 +46,42 @@ export function withScoreView(html) {
   return html.slice(0, a) + scoreViewTemplate() + (end < 0 ? '' : html.slice(end));
 }
 
+/**
+ * 2026-12-19-1218: the spelling block (scripts/dev/templates/spelling.js, 1210) has ONE source too, and every page that spells carries it: right after its `scale core` block (the scale and circle pages, the progressions, triads of a key) or, where there is none,
+ * right before its `triad ear core` block (the two triad pages that name or build a triad): the order scale core, spelling, score view. The scale core, the circle core and the triad ear core CALL it (spScale, spChord, spSignature, spMajorTonic, spAccText ...).
+ */
+const SPELLING_FILE = new URL('./templates/spelling.js', import.meta.url);
+export const spellingTemplate = () => fs.readFileSync(SPELLING_FILE, 'utf8').replace(/\n$/, '');
+/**
+ * `html` with the spelling block in place: an existing region (BEGIN line to the end of its END line) is rewritten from the template, else the block is inserted right after the `scale core` block, else right before the `triad ear core` block, else the page
+ * is returned as it is (it spells nothing). Every byte outside the region is left alone. Refuses two spelling regions, and a region whose END comes first.
+ */
+export function withSpelling(html) {
+  const BEGIN = '  // ==== spelling BEGIN', END = '  // ==== spelling END';
+  const a = html.indexOf(BEGIN), e = html.indexOf(END);
+  if (a >= 0 || e >= 0) {
+    if (a < 0 || e < a) throw new Error('the page has a broken "spelling" block');
+    if (html.indexOf(BEGIN, a + 1) >= 0 || html.indexOf(END, e + 1) >= 0) throw new Error('the page has more than one "spelling" block');
+    const end = html.indexOf('\n', e);
+    return html.slice(0, a) + spellingTemplate() + (end < 0 ? '' : html.slice(end));
+  }
+  const coreEnd = html.indexOf('  // ==== scale core END');
+  if (coreEnd >= 0) { const at = html.indexOf('\n', coreEnd) + 1; return html.slice(0, at) + spellingTemplate() + '\n' + html.slice(at); }
+  const ear = html.indexOf('  // ==== triad ear core BEGIN');
+  if (ear >= 0) return html.slice(0, ear) + spellingTemplate() + '\n' + html.slice(ear);
+  return html;
+}
+
+/** `html` with the region of the marked block `name` (its `  // ==== name BEGIN` line to the end of its END line) replaced by `text`: the copy of a block a hand-owned page carries (2026-12-19-1218: scale_ear_name_the_scale.html and the player's scale core). Refuses a page with no such block or two. */
+export function withRegion(html, name, text) {
+  const BEGIN = `  // ==== ${name} BEGIN`, END = `  // ==== ${name} END`;
+  const a = html.indexOf(BEGIN), e = html.indexOf(END);
+  if (a < 0 || e < a) throw new Error(`the page has no "${name}" block`);
+  if (html.indexOf(BEGIN, a + 1) >= 0 || html.indexOf(END, e + 1) >= 0) throw new Error(`the page has more than one "${name}" block`);
+  const end = html.indexOf('\n', e);
+  return html.slice(0, a) + text + (end < 0 ? '' : html.slice(end));
+}
+
 /** The Scales player's shared blocks (scales/resources/html/scale_player.html), read by their markers: `block(name)` from its `  // ==== name BEGIN` line to the end of its END line (the `scale view` from the template, 1209); `prelude()` the lines from `var BASE = 60, LOW` to the `function isBlack` line. */
 export function playerBlocks(player) {
   const block = (name) => {

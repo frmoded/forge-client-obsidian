@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { readCaptions, withCaption } from './apply-captions.mjs';
-import { scoreViewTemplate, withScoreView } from './gadget-template-core.mjs';   // 2026-12-19-1209: the score block's ONE source
+import { scoreViewTemplate, withRegion, withScoreView, withSpelling } from './gadget-template-core.mjs';   // 2026-12-19-1209: the score block's ONE source; 1218: the spelling block's
 
 const args = process.argv.slice(2);
 const take = (name) => { const out = []; for (let i = 0; i < args.length; i++) if (args[i] === name) { out.push(args[i + 1]); args.splice(i, 2); i--; } return out; };
@@ -24,7 +24,7 @@ const CAPTIONS = readCaptions(vault);                                           
 // 2026-12-19-1209: the player's `scale view` region is GENERATED from scripts/dev/templates/score-view.js (the region between the page's own `// ==== scale view BEGIN` and `END` lines: never hand-edit it, edit the template and run this).
 const playerFile = path.join(dir(vault), 'scale_player.html');
 const playerOnDisk = fs.readFileSync(playerFile, 'utf8');
-const player = withScoreView(playerOnDisk);
+const player = withSpelling(withScoreView(playerOnDisk));                                                           // 2026-12-19-1218: the player also carries the spelling block, right after its scale core (generated, never hand-edited)
 if (player !== playerOnDisk) fs.writeFileSync(playerFile, player);
 
 /** The lines of a marked block of the player, BEGIN line to END line inclusive (each with its newline). */
@@ -33,6 +33,11 @@ function block(name) {
   if (a < 0 || e < a) throw new Error(`scale_player.html has no "${name}" block`);
   return player.slice(a, player.indexOf('\n', e) + 1).replace(/\n$/, '');
 }
+// 2026-12-19-1218: scale_ear_name_the_scale.html is a hand-owned page, but it carries the player's scale core byte for byte (a test pins that) and, since 1218, the spelling block: both are re-written here from the player and the template.
+const earFile = path.join(dir(vault), 'scale_ear_name_the_scale.html');
+const earOnDisk = fs.existsSync(earFile) ? fs.readFileSync(earFile, 'utf8') : null;                                  // a vault without the page (the generator's own tests build small ones) has nothing to re-write
+const ear = earOnDisk === null ? null : withSpelling(withRegion(earOnDisk, 'scale core', block('scale core')));
+if (ear !== null && ear !== earOnDisk) fs.writeFileSync(earFile, ear);
 const prelude = (() => { const a = player.indexOf('  var BASE = 60, LOW'); const i = player.indexOf('  function isBlack', a); return player.slice(a, player.indexOf('\n', i)).replace(/^  /, '').replace('STEP_SECONDS = 0.45', 'STEP_SECONDS = 0.45'); })();
 
 const FILES = [
@@ -55,5 +60,6 @@ const fill = (t, f) => t
 for (const root of [vault, ...also]) {
   fs.mkdirSync(dir(root), { recursive: true });
   if (root !== vault) fs.copyFileSync(path.join(dir(vault), 'scale_player.html'), path.join(dir(root), 'scale_player.html'));      // the player carries the shared view block: the copy must match
-  for (const f of FILES) { const out = withCaption(vault, `scales/resources/html/${f.file}`, fill(templates[f.template], f), CAPTIONS); if (/@@\w+@@/.test(out)) throw new Error(`${f.file}: a placeholder is left`); fs.writeFileSync(path.join(dir(root), f.file), out); console.log(`wrote ${path.join(dir(root), f.file)} (${out.length} bytes)`); }
+  if (root !== vault && ear !== null) fs.copyFileSync(path.join(dir(vault), 'scale_ear_name_the_scale.html'), path.join(dir(root), 'scale_ear_name_the_scale.html'));   // 1218: so does the ear page (scale core and spelling)
+  for (const f of FILES) { const out = withCaption(vault, `scales/resources/html/${f.file}`, withSpelling(fill(templates[f.template], f)), CAPTIONS); if (/@@\w+@@/.test(out)) throw new Error(`${f.file}: a placeholder is left`); fs.writeFileSync(path.join(dir(root), f.file), out); console.log(`wrote ${path.join(dir(root), f.file)} (${out.length} bytes)`); }
 }

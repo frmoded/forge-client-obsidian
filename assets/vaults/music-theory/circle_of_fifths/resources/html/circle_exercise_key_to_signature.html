@@ -129,7 +129,6 @@
     { id: "diminished_hw", name: "diminished (half-whole)", group: "Symmetric", steps: [1, 2, 1, 2, 1, 2, 1, 2], parent: 0, from: null, symmetric: true }
   ];
   var SC_LETTERS = ["C", "D", "E", "F", "G", "A", "B"], SC_LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
-  var SC_MAJOR_KEYS = [{ l: 0, a: 0 }, { l: 1, a: -1 }, { l: 1, a: 0 }, { l: 2, a: -1 }, { l: 2, a: 0 }, { l: 3, a: 0 }, { l: 3, a: 1 }, { l: 4, a: 0 }, { l: 5, a: -1 }, { l: 5, a: 0 }, { l: 6, a: -1 }, { l: 6, a: 0 }];    // C D-flat D E-flat E F F-sharp G A-flat A B-flat B, by pitch class
   function scMod(n, m) { return ((n % m) + m) % m; }
   function scScale(id) { for (var i = 0; i < SC_SCALES.length; i++) if (SC_SCALES[i].id === id) return SC_SCALES[i]; return SC_SCALES[0]; }
   function scSteps(id, form) { var s = scScale(id); return form === "down" && s.down ? s.down : s.steps; }
@@ -139,21 +138,15 @@
     for (i = 0; i < steps.length; i++) { out.push(pc); pc = scMod(pc + steps[i], 12); }
     return out;
   }
-  // The accidental that turns a letter into a pitch class, wrapped into -6..6 (a double sharp is +2).
-  function scAcc(letterIndex, pc) { var d = scMod(pc - SC_LETTER_PC[scMod(letterIndex, 7)], 12); return d > 6 ? d - 12 : d; }
-  // The seven-note spelling of a (tonic spelling, steps) pair: one letter per degree, in order from the tonic's letter.
-  function scHeptatonic(tonicLetter, tonicPc, steps) {
-    var out = [], pc = tonicPc, i;
-    for (i = 0; i < 7; i++) { out.push({ l: scMod(tonicLetter + i, 7), a: scAcc(tonicLetter + i, pc) }); pc = scMod(pc + steps[i], 12); }
-    return out;
-  }
+  // The seven-note spelling of a (tonic spelling, steps) pair: one letter per degree, in order from the tonic's letter (the spelling block's rule, spScale; the pages carry it right after this block).
+  function scHeptatonic(tonicLetter, tonicPc, steps) { return spScale({ l: tonicLetter, a: spAcc(tonicLetter, tonicPc) }, steps); }
   // The conventional spelling of a tonic for a scale: the degree of its parent major key (the major key with the fewest accidentals) that the tonic is. Only the parent F-sharp / G-flat major ties (six each): then the key that gives the tonic the FEWEST accidentals wins
   // (F Locrian is F, not E-sharp), and when that ties too, the minor family (natural, harmonic and melodic minor, Aeolian, the pentatonic minor, the blues) takes G-flat (E-flat minor) and every other scale F-sharp (F-sharp major).
   function scTonicSpelling(tonic, id) {
     var s = scScale(id), t = scMod(tonic, 12);
-    if (s.symmetric) return SC_MAJOR_KEYS[t];
+    if (s.symmetric) return spMajorTonic(t, false);
     var degree = [0, 2, 4, 5, 7, 9, 11].indexOf(s.parent), parentPc = scMod(t - s.parent, 12);
-    var cands = parentPc === 6 ? [{ l: 3, a: 1 }, { l: 4, a: -1 }] : [SC_MAJOR_KEYS[parentPc]], preferred = parentPc === 6 && s.parent === 9 ? 1 : 0, best = null, i, tn;
+    var cands = parentPc === 6 ? [{ l: 3, a: 1 }, { l: 4, a: -1 }] : [spMajorTonic(parentPc, false)], preferred = parentPc === 6 && s.parent === 9 ? 1 : 0, best = null, i, tn;
     for (i = 0; i < cands.length; i++) {
       tn = scHeptatonic(cands[i].l, parentPc, [2, 2, 1, 2, 2, 2, 1])[degree];
       if (best === null || Math.abs(tn.a) < Math.abs(best.t.a) || (Math.abs(tn.a) === Math.abs(best.t.a) && i === preferred)) best = { t: tn, i: i };
@@ -181,10 +174,8 @@
     for (i = 0; i < hp.length; i++) out.push({ l: hp[i].l, a: hp[i].a, pc: pcs[i] });
     return out;
   }
-  function scAccText(a) { return a === 0 ? "" : a === 1 ? "♯" : a === -1 ? "♭" : a === 2 ? "♯♯" : a === -2 ? "♭♭" : ""; }
-  function scAccWords(a) { return a === 0 ? "" : a === 1 ? " sharp" : a === -1 ? " flat" : a === 2 ? " double sharp" : a === -2 ? " double flat" : ""; }
-  function noteName(n) { return SC_LETTERS[n.l] + scAccText(n.a); }                      // "G♯"
-  function noteWords(n) { return SC_LETTERS[n.l] + scAccWords(n.a); }                     // "G sharp"
+  function noteName(n) { return spNameText(n); }                                         // "G♯" (the spelling block's visible text; a double sharp is two sharp signs there)
+  function noteWords(n) { return spWords(n); }                                           // "G sharp" ("G double sharp")
   function tonicName(tonic, id) { var t = scTonicSpelling(tonic, id); return noteName(t); }
   function scaleTitle(tonic, id) { return tonicName(tonic, id) + " " + scScale(id).name; }
   function scaleWords(tonic, id) { return noteWords(scTonicSpelling(tonic, id)) + " " + scScale(id).name; }
@@ -197,33 +188,100 @@
     return out;
   }
   // ==== scale core END =============================================================================================================================
+  // ==== spelling BEGIN (2026-12-19-1210) ============================================================================================================================================
+  // THE SPELLING RULE, pure: no DOM, no page, no file, no clock. Since 1218 the generators put it into every page that spells, in the order scale core, spelling, score view (the scale core, the circle core and the triad ear core call it). Tests: src/spelling-rule-1210.test.ts, src/spelling-adoption-1218.test.ts.
+  //  1. A key is a spelled tonic { l (letter index 0..6 = C..B), a (accidental, -2..2) } CHOSEN BY THE CALLER: F-sharp and G-flat are two keys, as C-sharp / D-flat and B / C-flat are.
+  //  2. Letters are STRUCTURAL: a scale takes one letter per degree from the tonic's letter, a chord takes root, +2, +4 (+6), a signature takes the seven letters in order of fifths. The accidental is whatever makes that letter hit the pitch.
+  //  3. A per-note override { l, a } (spOverride) replaces the structural choice for one note; it must name the SAME pitch, and spPosToMidi is the inverse of the staff position the score view computes (staffPos), so it round-trips.
+  //  4. Double accidentals are allowed. 5. Keys of more than six accidentals work (the UI offers none).
+  var SP_LETTERS = ["C", "D", "E", "F", "G", "A", "B"], SP_LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
+  var SP_MAJOR = [2, 2, 1, 2, 2, 2, 1], SP_NATURAL_MINOR = [2, 1, 2, 2, 1, 2, 2], SP_HARMONIC_MINOR = [2, 1, 2, 2, 1, 3, 1];
+  var SP_SHARP_ORDER = [3, 0, 4, 1, 5, 2, 6], SP_FLAT_ORDER = [6, 2, 5, 1, 4, 0, 3];             // the letters in the order sharps (F C G D A E B) and flats (B E A D G C F) are added
+  // The default major tonic of each pitch class (the pages' one spelling; pitch class 6 is F-sharp, G-flat is asked for by name) and the default natural-minor tonic of each pitch class on the SCALE pages (the sixth sector is E-flat).
+  var SP_MAJOR_TONICS = [{ l: 0, a: 0 }, { l: 1, a: -1 }, { l: 1, a: 0 }, { l: 2, a: -1 }, { l: 2, a: 0 }, { l: 3, a: 0 }, { l: 3, a: 1 }, { l: 4, a: 0 }, { l: 5, a: -1 }, { l: 5, a: 0 }, { l: 6, a: -1 }, { l: 6, a: 0 }];
+  var SP_SCALE_MINOR_TONICS = [{ l: 0, a: 0 }, { l: 0, a: 1 }, { l: 1, a: 0 }, { l: 2, a: -1 }, { l: 2, a: 0 }, { l: 3, a: 0 }, { l: 3, a: 1 }, { l: 4, a: 0 }, { l: 4, a: 1 }, { l: 5, a: 0 }, { l: 6, a: -1 }, { l: 6, a: 0 }];
+  function spMod(n, m) { return ((n % m) + m) % m; }
+  // The accidental that turns a letter into a pitch class, wrapped into -6..6 (a double sharp is +2).
+  function spAcc(letter, pc) { var d = spMod(pc - SP_LETTER_PC[spMod(letter, 7)], 12); return d > 6 ? d - 12 : d; }
+  // A spelled note { l, a, pc } from a letter and an accidental.
+  function spTonic(l, a) { return { l: spMod(l, 7), a: a, pc: spMod(SP_LETTER_PC[spMod(l, 7)] + a, 12) }; }
+  // A seven-note scale: one letter per degree from the tonic's letter, the accidental making each letter hit its pitch. `steps` is the seven intervals in half steps (SP_MAJOR, SP_NATURAL_MINOR, SP_HARMONIC_MINOR).
+  function spScale(tonic, steps) {
+    var out = [], pc = spTonic(tonic.l, tonic.a).pc, i;
+    for (i = 0; i < 7; i++) { out.push({ l: spMod(tonic.l + i, 7), a: spAcc(tonic.l + i, pc), pc: pc }); pc = spMod(pc + steps[i], 12); }
+    return out;
+  }
+  // A chord of stacked thirds on a root: the letters are root, +2, +4 (+6 for a seventh); `thirds` are the half steps between neighbours ([4, 3] major triad, [4, 4] augmented, [4, 3, 3] dominant seventh).
+  function spChord(root, thirds) {
+    var out = [spTonic(root.l, root.a)], pc = out[0].pc, i;
+    for (i = 0; i < thirds.length; i++) { pc = spMod(pc + thirds[i], 12); out.push({ l: spMod(root.l + 2 * (i + 1), 7), a: spAcc(root.l + 2 * (i + 1), pc), pc: pc }); }
+    return out;
+  }
+  // Sharps counted positive, flats negative, of a MAJOR key: the sum of the accidentals of its scale (C-sharp +7, G-sharp +8 with its double sharp, G-flat -6).
+  function spSignedCount(majorTonic) { var s = spScale(majorTonic, SP_MAJOR), n = 0, i; for (i = 0; i < 7; i++) n += s[i].a; return n; }
+  // The key signature: the accidentals in the order they are written, [{ l, a }]: the seven letters in order of fifths, a second time round with double accidentals past seven.
+  function spSignature(majorTonic) {
+    var n = spSignedCount(majorTonic), k = Math.abs(n), order = n > 0 ? SP_SHARP_ORDER : SP_FLAT_ORDER, out = [], j;
+    for (j = 0; j < k; j++) out.push({ l: order[j % 7], a: (n > 0 ? 1 : -1) * (1 + Math.floor(j / 7)) });
+    return out;
+  }
+  // The relative minor of a major key: its sixth degree (D-sharp for F-sharp major, E-flat for G-flat major).
+  function spRelativeMinor(majorTonic) { var t = spScale(majorTonic, SP_MAJOR)[5]; return { l: t.l, a: t.a, pc: t.pc }; }
+  function spMajorTonic(pc, alt) { return alt && spMod(pc, 12) === 6 ? { l: 4, a: -1 } : SP_MAJOR_TONICS[spMod(pc, 12)]; }
+  // The default natural-minor tonic of a pitch class: on the SCALE pages the table (E-flat minor for pitch class 3); on the CIRCLE pages the relative minor of the major seat (D-sharp minor under F-sharp major, E-flat under G-flat major when `alt`).
+  function spMinorTonic(pc, context, alt) {
+    var p = spMod(pc, 12);
+    if (context === "circle") return spRelativeMinor(spMajorTonic(spMod(p + 3, 12), alt));
+    return SP_SCALE_MINOR_TONICS[p];
+  }
+  // A per-note override: `overrides` is { index: { l, a } }. The override must name the SAME pitch as the structural choice (a different pitch is a different note, not a respelling).
+  function spOverride(notes, overrides) {
+    return notes.map(function (n, i) {
+      var o = overrides && overrides[i];
+      if (!o) return n;
+      if (spTonic(o.l, o.a).pc !== n.pc) throw new Error("override " + i + " names a different pitch");
+      return { l: spMod(o.l, 7), a: o.a, pc: n.pc };
+    });
+  }
+  // The inverse of the staff position (E4 is position 0, the bottom line; middle C is -2): the MIDI note drawn at `pos` for a note spelled { l, a }. staffPos(midi, n) = ((floor((midi - n.a) / 12) - 1) * 7) + n.l - 30.
+  function spPosToMidi(pos, n) { var oct = (pos + 30 - n.l) / 7; return (oct + 1) * 12 + SP_LETTER_PC[spMod(n.l, 7)] + n.a; }
+  // The vocabulary: a double sharp is DRAWN as the cross sign and SPOKEN "double sharp"; the text of the rule never writes two sharp signs.
+  function spAccGlyph(a) {
+    if (a === 0) return ""; if (a === 1) return "♯"; if (a === -1) return "♭"; if (a === 2) return "×"; if (a === -2) return "♭♭";
+    throw new Error("accidental out of range: " + a);
+  }
+  function spAccWords(a) {
+    if (a === 0) return ""; if (a === 1) return " sharp"; if (a === -1) return " flat"; if (a === 2) return " double sharp"; if (a === -2) return " double flat";
+    throw new Error("accidental out of range: " + a);
+  }
+  function spName(n) { return SP_LETTERS[n.l] + spAccGlyph(n.a); }
+  // The VISIBLE text of an accidental, as the pages have always written it (a double sharp is two sharp signs, driver answer 19, 2026-12-19: "keep for now, but might override"): the ONE place that decides it, so an override is a one-line change here. Out of range: nothing.
+  function spAccText(a) { return a === 0 ? "" : a === 1 ? "♯" : a === -1 ? "♭" : a === 2 ? "♯♯" : a === -2 ? "♭♭" : ""; }
+  function spNameText(n) { return SP_LETTERS[n.l] + spAccText(n.a); }
+  function spWords(n) { return SP_LETTERS[n.l] + spAccWords(n.a); }
+  // ==== spelling END ================================================================================================================================================================
   // ==== circle core BEGIN (2026-11-19-0900) =========================================================================================================
-  // The SAME block is in the four circle of fifths gadgets (circle_of_fifths.html and the three circle_exercise_*.html; each gadget is one self-contained file, so it is copied; a test pins them identical). Pure: no DOM, no Web Audio. It uses the scale core above.
+  // The SAME block is in the four circle of fifths gadgets (circle_of_fifths.html and the three circle_exercise_*.html; each gadget is one self-contained file, so it is copied; a test pins them identical). Pure: no DOM, no Web Audio. It uses the scale core and the spelling block above (1218: the keys, the scales and the signatures are the spelling block's rule, spMajorTonic, spScale, spSignature; the sector arithmetic and the staff positions stay here).
   // SECTOR i (0..11, C at the top, clockwise) is the major key whose tonic is i fifths above C: pitch class 7 x i mod 12. Its relative minor is the 6th degree of that major scale (3 half steps below the tonic). One step clockwise adds a sharp (or removes a flat),
   // one step counter-clockwise adds a flat (or removes a sharp). Sector 6 has two names: F-sharp (six sharps, reached clockwise) and G-flat (six flats, reached counter-clockwise); `alt` = true means the flat one. The letters are those of the Scales gadgets (C = 0 .. B = 6).
-  var CIRCLE_MAJOR_STEPS = [2, 2, 1, 2, 2, 2, 1];
-  var CIRCLE_TONICS = [{ l: 0, a: 0 }, { l: 4, a: 0 }, { l: 1, a: 0 }, { l: 5, a: 0 }, { l: 2, a: 0 }, { l: 6, a: 0 }, { l: 3, a: 1 }, { l: 1, a: -1 }, { l: 5, a: -1 }, { l: 2, a: -1 }, { l: 6, a: -1 }, { l: 3, a: 0 }];     // C G D A E B F-sharp D-flat A-flat E-flat B-flat F
-  var CIRCLE_ALT_TONIC = { l: 4, a: -1 };                                                                      // sector 6 spelled with flats: G-flat
-  var CI_SHARP_ORDER = [3, 0, 4, 1, 5, 2, 6], CI_FLAT_ORDER = [6, 2, 5, 1, 4, 0, 3];                          // the letters in the order sharps (F C G D A E B) and flats (B E A D G C F) are added
   var CI_SHARP_POS = [8, 5, 9, 6, 3, 7, 4], CI_FLAT_POS = [4, 7, 3, 6, 2, 5, 1];                              // where each one sits on the treble staff (0 = the bottom line, E4; 8 = the top line)
   var CI_SHARED = [7, 6, 5, 4, 3, 2, 2];                                                                       // notes two major keys share, by their distance in steps round the circle (0..6)
   function ciSector(i) { return scMod(i, 12); }
   function ciPc(i) { return scMod(7 * i, 12); }
   function ciMinorPc(i) { return scMod(ciPc(i) - 3, 12); }
-  function ciTonic(i, alt) { return ciSector(i) === 6 && alt ? CIRCLE_ALT_TONIC : CIRCLE_TONICS[ciSector(i)]; }
-  // The seven spelled notes of the major key: [{ l, a }], one letter per degree (the scale core's rule).
-  function ciScale(i, alt) { var t = ciTonic(i, alt); return scHeptatonic(t.l, ciPc(i), CIRCLE_MAJOR_STEPS); }
+  function ciTonic(i, alt) { return spMajorTonic(ciPc(i), alt); }
+  // The seven spelled notes of the major key: [{ l, a, pc }], one letter per degree (the spelling block's rule).
+  function ciScale(i, alt) { return spScale(ciTonic(i, alt), SP_MAJOR); }
   // Sharps counted positive, flats negative: C 0, G +1 .. F-sharp +6 (alt: G-flat -6), D-flat -5 .. F -1.
-  function ciSigned(i, alt) { var s = ciSector(i); return s === 6 ? (alt ? -6 : 6) : s < 6 ? s : s - 12; }
+  function ciSigned(i, alt) { return spSignedCount(ciTonic(i, alt)); }
   // The key signature: the accidentals in the order they are written, [{ l, a (1 or -1), pos }].
   function ciSignature(i, alt) {
-    var n = ciSigned(i, alt), k = Math.abs(n), order = n > 0 ? CI_SHARP_ORDER : CI_FLAT_ORDER, pos = n > 0 ? CI_SHARP_POS : CI_FLAT_POS, out = [], j;
-    for (j = 0; j < k; j++) out.push({ l: order[j], a: n > 0 ? 1 : -1, pos: pos[j] });
-    return out;
+    var pos = ciSigned(i, alt) > 0 ? CI_SHARP_POS : CI_FLAT_POS;
+    return spSignature(ciTonic(i, alt)).map(function (s, j) { return { l: s.l, a: s.a, pos: pos[j] }; });
   }
   function ciName(i, alt) { return noteName(ciTonic(i, alt)); }                                                // "G♭"
   function ciWords(i, alt) { return noteWords(ciTonic(i, alt)); }                                              // "G flat"
-  function ciMinorTonic(i, alt) { return ciScale(i, alt)[5]; }
+  function ciMinorTonic(i, alt) { return spRelativeMinor(ciTonic(i, alt)); }
   function ciMinorName(i, alt) { return noteName(ciMinorTonic(i, alt)); }
   function ciMinorWords(i, alt) { return noteWords(ciMinorTonic(i, alt)); }
   function ciKeyTitle(i, alt) { return ciName(i, alt) + " major"; }
@@ -328,7 +386,7 @@
   // ==== key to signature core END ===================================================================================================================
   if (typeof document === "undefined") {           // node test harness
     module.exports = { BASE: BASE, SC_SCALES: SC_SCALES, scaleNotes: scaleNotes, spellScale: spellScale, scHeptatonic: scHeptatonic, noteName: noteName, noteWords: noteWords,
-      CIRCLE_TONICS: CIRCLE_TONICS, ciPc: ciPc, ciMinorPc: ciMinorPc, ciTonic: ciTonic, ciScale: ciScale, ciSigned: ciSigned, ciSignature: ciSignature, ciName: ciName, ciKeyTitle: ciKeyTitle, ciKeyWords: ciKeyWords, ciCountText: ciCountText, ciCountWords: ciCountWords, ciNeighbours: ciNeighbours, ciOpposite: ciOpposite, ciShared: ciShared,
+      ciPc: ciPc, ciMinorPc: ciMinorPc, ciTonic: ciTonic, ciScale: ciScale, ciSigned: ciSigned, ciSignature: ciSignature, ciName: ciName, ciKeyTitle: ciKeyTitle, ciKeyWords: ciKeyWords, ciCountText: ciCountText, ciCountWords: ciCountWords, ciNeighbours: ciNeighbours, ciOpposite: ciOpposite, ciShared: ciShared,
       EX_LEVELS: EX_LEVELS, EX_DEFAULT_LEVEL: EX_DEFAULT_LEVEL, exAttempts: exAttempts, exEmptyScores: exEmptyScores, exTried: exTried, exBuilt: exBuilt, exCounterText: exCounterText, exBoardText: exBoardText, exRandomKey: exRandomKey,
       k1Start: k1Start, k1Targets: k1Targets, k1Tap: k1Tap, k1TapNote: k1TapNote, k1Prompt: k1Prompt, k1Hint: k1Hint, k1Announce: k1Announce, K1_COUNTS: K1_COUNTS, k1CountText: k1CountText, k1CountWords: k1CountWords, PICK_LETTERS: PICK_LETTERS };
     return;

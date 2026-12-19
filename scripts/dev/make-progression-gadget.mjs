@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { readCaptions, withCaption } from './apply-captions.mjs';
-import { darkTheme, generatedHeader, optional, playerBlocks, withDarkTheme, withGeneratedHeader } from './gadget-template-core.mjs';   // 2026-12-10-1141: the one generator core (blocks, header, player blocks, dark theme)
+import { darkTheme, generatedHeader, optional, playerBlocks, withDarkTheme, withGeneratedHeader, withSpelling } from './gadget-template-core.mjs';   // 2026-12-10-1141: the one generator core (blocks, header, player blocks, dark theme)
 import { isMain } from './is-main.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
@@ -62,7 +62,7 @@ export function buildProgressionGadget(vaultRoot, file = PROGRESSION_FILE, cfgOv
     .replace('@@CONFIG@@', () => `  var CFG = ${JSON.stringify(spec.cfg)};                                                                       // this page's choices; every other line of the script is the same in the four progression gadgets`)
     .replace('@@CIRCLE_WHEEL@@', () => rd(CIRCLE, 'circle-wheel-view.js')) + '\n';
   const captions = readCaptions(vaultRoot); if (!captions[file]) throw new Error(`captions.json has no entry for ${file}`);
-  const withCap = withCaption(vaultRoot, file, filled, captions);
+  const withCap = withCaption(vaultRoot, file, withSpelling(filled), captions);   // 2026-12-19-1218: the spelling block right after the scale core
   // the dark theme is the last style of the page (after the caption's own): the circle pages' dark.css with every marked line left out (no progression page has a ring, a strip, a neck or the diminished ring), this page's own lines before the closing brace
   const out = withDarkTheme(withCap, darkTheme(rd(CIRCLE, 'dark.css'), () => false, rd(T, 'dark-extra.css')));
   if (/@@\w+@@/.test(out)) throw new Error(`${file}: a placeholder is left`);
