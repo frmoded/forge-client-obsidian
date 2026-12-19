@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 2026-11-17-2003 - build the five SCALE EXERCISE widgets (the "build the scale" gadgets redesigned to look like the Scales hub player) from ONE template and the blocks of scale_player.html, so the blocks are byte-identical by construction:
-//   scripts/dev/templates/scale-exercise.template.html  +  the player's `scale core`, `piano voice` and `scale view` blocks  ->  scale_build_modes_and_minor / _other_scales and scale_ear_build_the_scale (.html)   (levels, New exercise, Random, tonic and scale selects)
+//   scripts/dev/templates/scale-exercise.template.html  +  the player's `scale core` and `piano voice` blocks and the score block template (`scale view`, 1209)  ->  scale_build_modes_and_minor / _other_scales and scale_ear_build_the_scale (.html)   (levels, New exercise, Random, tonic and scale selects)
 //   scripts/dev/templates/scale-exercise-simple.template.html  + the same three blocks                               ->  scale_build_major / _natural_minor (.html)                                          (2026-11-18-0930, the SIMPLE variant: no levels, no New exercise, no Random; the twelve tonic slots are the chooser; one rule: 3 wrong taps)
 // 2026-11-19-0938: both templates carry the SHELF (twelve slots, one per tonic, a completed build fills its slot with a mini score drawn by the shared drawStaff); src/scale-shelf.test.ts pins it.
 // 2026-11-19-0994: the SIMPLE template's `config` block also carries two RULE FLAGS, `COUNT_WRONG_TAPS` and `SHOW_STEP_CHIPS`; each simple FILES entry states both (`countWrongTaps`, `showStepChips`; both false in scale_build_major and scale_build_natural_minor: wrong taps are not counted, the W W H row is not drawn). The FULL template has no flags: its three files do not change.
@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { readCaptions, withCaption } from './apply-captions.mjs';
+import { scoreViewTemplate, withScoreView } from './gadget-template-core.mjs';   // 2026-12-19-1209: the score block's ONE source
 
 const args = process.argv.slice(2);
 const take = (name) => { const out = []; for (let i = 0; i < args.length; i++) if (args[i] === name) { out.push(args[i + 1]); args.splice(i, 2); i--; } return out; };
@@ -20,7 +21,11 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../.
 const templates = { full: fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/scale-exercise.template.html'), 'utf8'), simple: fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/scale-exercise-simple.template.html'), 'utf8') };
 const dir = (root) => path.join(root, 'scales/resources/html');
 const CAPTIONS = readCaptions(vault);                                                                                  // the caption inside the figure (2026-11-19-0940): the same block the apply-captions script writes
-const player = fs.readFileSync(path.join(dir(vault), 'scale_player.html'), 'utf8');
+// 2026-12-19-1209: the player's `scale view` region is GENERATED from scripts/dev/templates/score-view.js (the region between the page's own `// ==== scale view BEGIN` and `END` lines: never hand-edit it, edit the template and run this).
+const playerFile = path.join(dir(vault), 'scale_player.html');
+const playerOnDisk = fs.readFileSync(playerFile, 'utf8');
+const player = withScoreView(playerOnDisk);
+if (player !== playerOnDisk) fs.writeFileSync(playerFile, player);
 
 /** The lines of a marked block of the player, BEGIN line to END line inclusive (each with its newline). */
 function block(name) {
@@ -46,7 +51,7 @@ const fill = (t, f) => t
   .replace('@@PRELUDE@@', () => prelude)
   .replace('@@SCALE_CORE@@', () => block('scale core'))
   .replace('@@PIANO_VOICE@@', () => block('piano voice'))
-  .replace('@@SCALE_VIEW@@', () => block('scale view'));
+  .replace('@@SCALE_VIEW@@', () => scoreViewTemplate());
 for (const root of [vault, ...also]) {
   fs.mkdirSync(dir(root), { recursive: true });
   if (root !== vault) fs.copyFileSync(path.join(dir(vault), 'scale_player.html'), path.join(dir(root), 'scale_player.html'));      // the player carries the shared view block: the copy must match

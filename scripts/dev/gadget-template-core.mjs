@@ -1,5 +1,7 @@
 // 2026-12-10-1141 - the ONE generator core of the gadget generators (step 1 of the circle-family design, forge-moda-bootstrap projects/circle-family-design-2026-12-10.md): make-circle-gadgets.mjs,
-// make-progression-gadget.mjs and make-triad-gadgets.mjs import these helpers and keep no copy. Pure: text in, text out (no file is read here). Tests: src/gadget-template-core-1141.test.ts.
+// make-progression-gadget.mjs and make-triad-gadgets.mjs import these helpers and keep no copy. Pure: text in, text out (the one file read is the score block template, 2026-12-19-1209). Tests: src/gadget-template-core-1141.test.ts.
+
+import fs from 'node:fs';
 
 /** An optional block of a template (between `<!-- name BEGIN -->` and `<!-- name END -->` lines): kept without its two marker lines, or dropped whole. A name may mark more than one block (1137: `random` marks the button and the script that answers it); every one of them is kept or dropped, and at least one must exist. */
 export function optional(text, name, keep) {
@@ -28,9 +30,26 @@ export function withGeneratedHeader(html, script, template) {
 /** The page without its header line (a page with none comes back as it is): what a SHA-256 "minus the header" is taken of. */
 export const withoutGeneratedHeader = (html) => html.replace(HEADER_LINE, '');
 
-/** The Scales player's shared blocks (scales/resources/html/scale_player.html), read by their markers: `block(name)` from its `  // ==== name BEGIN` line to the end of its END line; `prelude()` the lines from `var BASE = 60, LOW` to the `function isBlack` line. */
+/**
+ * 2026-12-19-1209: the score block (`scale view`: the staff, the clef, the notes, the piano strip) has ONE source, scripts/dev/templates/score-view.js (the text from the `  // ==== scale view BEGIN` line to the end of the END line, no trailing newline).
+ * Every generator takes it from there; the Scales player page (scale_player.html) carries it in the region between its own two marker lines, which `withScoreView` rewrites: that region is generated, never hand-edited.
+ */
+const SCORE_VIEW_FILE = new URL('./templates/score-view.js', import.meta.url);
+export const scoreViewTemplate = () => fs.readFileSync(SCORE_VIEW_FILE, 'utf8');
+/** `html` with the region of its `scale view` markers (BEGIN line to the end of the END line) replaced by the template; every byte outside the region is left as it is. */
+export function withScoreView(html) {
+  const BEGIN = '  // ==== scale view BEGIN', END = '  // ==== scale view END';
+  const a = html.indexOf(BEGIN), e = html.indexOf(END);
+  if (a < 0 || e < a) throw new Error('the page has no "scale view" block');
+  if (html.indexOf(BEGIN, a + 1) >= 0 || html.indexOf(END, e + 1) >= 0) throw new Error('the page has more than one "scale view" block');
+  const end = html.indexOf('\n', e);
+  return html.slice(0, a) + scoreViewTemplate() + (end < 0 ? '' : html.slice(end));
+}
+
+/** The Scales player's shared blocks (scales/resources/html/scale_player.html), read by their markers: `block(name)` from its `  // ==== name BEGIN` line to the end of its END line (the `scale view` from the template, 1209); `prelude()` the lines from `var BASE = 60, LOW` to the `function isBlack` line. */
 export function playerBlocks(player) {
   const block = (name) => {
+    if (name === 'scale view') return scoreViewTemplate();
     const a = player.indexOf(`  // ==== ${name} BEGIN`), e = player.indexOf(`  // ==== ${name} END`);
     if (a < 0 || e < a) throw new Error(`scale_player.html has no "${name}" block`);
     return player.slice(a, player.indexOf('\n', e));

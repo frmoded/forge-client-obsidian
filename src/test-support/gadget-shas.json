@@ -1,5 +1,5 @@
 {
-  "doc": "SHA-256 of every generated gadget of the circle family. whole = the file as committed; minusHeader = the file without the generator header line. Move it with: node scripts/dev/update-gadget-shas.mjs (one command per step; commit this file). Read it with src/test-support/gadget-shas.ts.",
+  "doc": "SHA-256 of every generated gadget of the circle family and of the seven staff pages that carry no generator header (1209). whole = the file as committed; minusHeader = the file without the generator header line. Move it with: node scripts/dev/update-gadget-shas.mjs (one command per step; commit this file). Read it with src/test-support/gadget-shas.ts.",
   "files": {
     "chord_progressions/resources/html/progression_cadences_on_the_wheel.html": {
       "whole": "5fdf00625a53c3abffc07dbd2363cfb3258d0cf11a62e2588bd05f098e8ead5b",
@@ -64,6 +64,34 @@
     "circle_of_fifths/resources/html/circle_of_fifths_with_diminished.html": {
       "whole": "3490a43039819ef9b183dac8bbf2d5af341fb773761004c0d904eadc182e81ca",
       "minusHeader": "cfcfb0502e3fe4ada6c0100ce312c2f9043013727737a3015ad30ae589efb78e"
+    },
+    "music_instruments/resources/html/tune_shifter.html": {
+      "whole": "0e943b1a45edc1eb66fdeea4ac590fc28194ab15d8f500072ce90425953f0104",
+      "minusHeader": "0e943b1a45edc1eb66fdeea4ac590fc28194ab15d8f500072ce90425953f0104"
+    },
+    "scales/resources/html/scale_build_major.html": {
+      "whole": "a457e762a7a7ecb2672c875745520f25c61bb55ff321002ee75cceea96067f9a",
+      "minusHeader": "a457e762a7a7ecb2672c875745520f25c61bb55ff321002ee75cceea96067f9a"
+    },
+    "scales/resources/html/scale_build_modes_and_minor.html": {
+      "whole": "770bb11ad139590cf46b108f8dd277de451159c43d387d85cad3608c6c7438a4",
+      "minusHeader": "770bb11ad139590cf46b108f8dd277de451159c43d387d85cad3608c6c7438a4"
+    },
+    "scales/resources/html/scale_build_natural_minor.html": {
+      "whole": "0712d1f15709651dba58194f3818730449fe7f050f6ea7a5ed7b62aaf4e7e5cd",
+      "minusHeader": "0712d1f15709651dba58194f3818730449fe7f050f6ea7a5ed7b62aaf4e7e5cd"
+    },
+    "scales/resources/html/scale_build_other_scales.html": {
+      "whole": "c934141ac1c63f06587c40c0bbc238f9d55c69dc90fb610fad5390fa2fe8c73f",
+      "minusHeader": "c934141ac1c63f06587c40c0bbc238f9d55c69dc90fb610fad5390fa2fe8c73f"
+    },
+    "scales/resources/html/scale_ear_build_the_scale.html": {
+      "whole": "06d1aef6985d68e54541ee2903e7bd4f6c7f6d35ab6dd202169951cd0b839d7a",
+      "minusHeader": "06d1aef6985d68e54541ee2903e7bd4f6c7f6d35ab6dd202169951cd0b839d7a"
+    },
+    "scales/resources/html/scale_player.html": {
+      "whole": "44fa6d370c141d44a51d6e78f4b53630b4acf5bd9a1989e438581b36ffe33d6c",
+      "minusHeader": "44fa6d370c141d44a51d6e78f4b53630b4acf5bd9a1989e438581b36ffe33d6c"
     },
     "triads/resources/html/triad_build_a_triad.html": {
       "whole": "f6f925d31fdafb1c303e21a8f6842adfba24daa568536c744ef630991c3e8f4d",

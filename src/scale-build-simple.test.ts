@@ -19,15 +19,16 @@ import { Window } from 'happy-dom';
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { EXERCISE_DIR, rulesOn } from './test-support/scale-exercise-dir.ts';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
+import { gadgetSha } from './test-support/gadget-shas.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const DIR = EXERCISE_DIR;                                   // the bundled vault, or the vault source when SCALE_EXERCISE_VAULT is set
 const SIMPLE: Array<[string, string, string]> = [['scale_build_major.html', 'major', 'C major'], ['scale_build_natural_minor.html', 'natural_minor', 'C natural minor']];
 // the three FULL files must stay byte-identical (sha-256 of their committed content without the caption block; a deliberate change of one of them updates its line here, in the same commit; 2026-11-19-0938: the shelf and the word tonic; 2026-11-19-0955: a tap on a completed slot shows its scale)
 const FULL_SHA: Record<string, string> = {
-  'scale_build_modes_and_minor.html': '770bb11ad139590cf46b108f8dd277de451159c43d387d85cad3608c6c7438a4',
-  'scale_build_other_scales.html': 'c934141ac1c63f06587c40c0bbc238f9d55c69dc90fb610fad5390fa2fe8c73f',
-  'scale_ear_build_the_scale.html': '06d1aef6985d68e54541ee2903e7bd4f6c7f6d35ab6dd202169951cd0b839d7a',
+  'scale_build_modes_and_minor.html': gadgetSha('scales/resources/html/scale_build_modes_and_minor.html').whole,   // 2026-12-19-1209: read from the table (src/test-support/gadget-shas.json), no private copy
+  'scale_build_other_scales.html': gadgetSha('scales/resources/html/scale_build_other_scales.html').whole,   // 2026-12-19-1209: read from the table (src/test-support/gadget-shas.json), no private copy
+  'scale_ear_build_the_scale.html': gadgetSha('scales/resources/html/scale_ear_build_the_scale.html').whole,   // 2026-12-19-1209: read from the table (src/test-support/gadget-shas.json), no private copy
 };
 const ALL_FIVE = [...SIMPLE.map((s) => s[0]), ...Object.keys(FULL_SHA)];
 const same = (a: unknown, b: unknown, m?: string): void => assert.equal(JSON.stringify(a), JSON.stringify(b), m);

@@ -1,4 +1,4 @@
-// 2026-11-16-1200 - the whole/half step gadget and the basic scale player in REAL headless Chrome, with real mouse clicks: the page is exactly as tall as its content (no vertical scroll in an embed of that height), the SAME height for every state (the
+// 2026-11-16-1200 - the whole/half step gadget in REAL headless Chrome, with real mouse clicks: the page is exactly as tall as its content (no vertical scroll in an embed of that height), the SAME height for every state (the
 // rows that change reserve their height), no horizontal scroll at 800 and at 360 px wide, the chips never wrap, a real click on two keys says the distance, the scale player's Play lights the sounding note. Heights are printed for the embed
 // (the page height; the notes use it plus 12).   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what measure -- node scripts/dev/measure-step-gadgets.mjs [--vault ~/projects/music-theory] [--out <dir>]        exit 0 = every verdict true
 import fs from 'node:fs';
@@ -70,22 +70,6 @@ await run('whole-half-steps', 'music_instruments/resources/html/whole_half_steps
   }
 });
 
-// ---- the basic scale player: real clicks on Play, the heights across tonics and scales (the staff with accidentals is the tallest state) -----------------------------------------------------------------------------------
-await run('scale-player-basic', 'scales/resources/html/scale_player_basic.html', async (page, w, measure) => {
-  await page.ev('location.reload()'); await sleep(500);
-  await measure('C major');
-  for (const [tonic, scale] of [['9', 'natural_minor'], ['1', 'natural_minor'], ['3', 'major'], ['6', 'major'], ['8', 'natural_minor'], ['0', 'major']]) {
-    await page.ev(`(function(){ var t = document.getElementById('tonic'), s = document.getElementById('scale'); t.value = ${JSON.stringify(tonic)}; t.dispatchEvent(new Event('change', { bubbles: true })); s.value = ${JSON.stringify(scale)}; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-    await sleep(120); await measure(`${tonic}/${scale}`);
-  }
-  if (w === 800) {
-    const buttons = JSON.parse(await page.ev(`JSON.stringify([].map.call(document.querySelectorAll('button'), function (b) { return b.id; }))`));
-    verdict.scale_player_basic_oneButton = JSON.stringify(buttons) === '["play"]';
-    verdict.scale_player_basic_twoScales = (await page.ev(`[].map.call(document.querySelectorAll('#scale option'), function (o) { return o.value; }).join()`)) === 'major,natural_minor';
-    await clickSel(page, '#play'); await sleep(700);
-    verdict.scale_player_basic_playLightsTheSoundingNote = (await page.ev(`document.querySelectorAll('.key.sounding, .letter.sounding').length`)) >= 1;
-    await sleep(4500);
-  }
-});
+// 2026-12-19-1209: the basic scale player page (a stale fork, not embedded, not on the site) is deleted; its run and its three verdicts are gone with it.
 console.log(JSON.stringify(heights, null, 1)); console.log(JSON.stringify(verdict, null, 1));
 const ok = Object.values(verdict).every(Boolean); console.log(`${Object.keys(verdict).length} verdicts, ${ok ? 'all true' : 'NOT all true'}`); process.exit(ok ? 0 : 1);

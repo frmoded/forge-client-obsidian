@@ -13,6 +13,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { buildLoadMessage } from './rhythm-edit-core.ts';
+import { gadgetSha } from './test-support/gadget-shas.ts';
 import { ROCK, WIDGET_FILE, loadWidget, skip, type Harness } from './test-support/rhythm-widget-harness.ts';
 
 const UNDO = { type: 'forge-rhythm-undo' };
@@ -167,7 +168,7 @@ const OTHER_WIDGET_SHA256: Record<string, string> = {
   'piano_voice_demo.html': '91cd81c9cdb220cda7c325bbc55fdb4fb165c13fd4cdd0fd5b95a97bf6e2b778',
   'piano_voice_lab.html': '67b4ca91dc376c3505906c92d5d0108ce6161de8880ef7ba20721c17e1f113f0',
   'plucked_voice_demo.html': '5e4b331cc745b230331db2e1262593d5ea4647a17678b70b32974e0431ab7d6c',
-  'tune_shifter.html': '0e943b1a45edc1eb66fdeea4ac590fc28194ab15d8f500072ce90425953f0104',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
+  'tune_shifter.html': gadgetSha('music_instruments/resources/html/tune_shifter.html').whole,   // 2026-12-19-1209: read from the table, no private copy;          // 2026-12-09-1132 (deliberate): the baked caption block taken out
   'whole_half_steps.html': 'ce568dcdcd660fe14c1f5ffa805d64b876dc736ffd9d4fe14c0cab7d8de546b4',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
 };
 
