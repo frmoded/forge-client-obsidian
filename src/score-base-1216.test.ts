@@ -9,6 +9,7 @@ import { test } from 'node:test';
 
 import { scoreViewTemplate } from '../scripts/dev/gadget-template-core.mjs';
 import { callSites, regionsRemoved, sha256, staffTranscript } from './test-support/staff-facts-1216.ts';
+import { undo1216 } from './test-support/undo-1216.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const BUNDLE = path.join(ROOT, 'assets/vaults/music-theory');
@@ -86,4 +87,25 @@ test('1216.5 NO HARM: the staff markup of every page (first render, drawStaff wi
     const t = staffTranscript(pageOf(n)); assert.deepEqual(t.errors, [], `${n}: console errors`);
     assert.equal(sixteen(JSON.stringify(t.steps)), BEFORE[n].transcript, `${n}: the staff markup moved`);
   }
+});
+
+/** The 13 block pages at client 0adfe773 / vault 6c0965c: SHA-256 of the whole file, first 16 hex digits. */
+const BEFORE_WHOLE: Record<string, string> = {
+  circle_exercise_key_to_signature: '92a74f4f2ca3ca01',
+  circle_exercise_signature_counts: '53852848261821a9',
+  circle_exercise_signature_to_key: '62faf268752531c9',
+  circle_of_fifths: '08e998f1c3715feb',
+  circle_of_fifths_with_diminished: '3490a43039819ef9',
+  triad_build_a_triad: 'f6f925d31fdafb1c',
+  triad_build_the_triads_of_a_key: '4469de006a6f2678',
+  scale_build_major: 'a457e762a7a7ecb2',
+  scale_build_modes_and_minor: '770bb11ad139590c',
+  scale_build_natural_minor: '0712d1f15709651d',
+  scale_build_other_scales: 'c934141ac1c63f06',
+  scale_ear_build_the_scale: '06d1aef6985d68e5',
+  scale_player: '44fa6d370c141d44',
+};
+test('1216.6 the undo the older tests use is exact: every one of the 13 pages with 1216 taken back is the page as music-theory 6c0965c shipped it, byte for byte (SHA-256 of the whole file)', () => {
+  for (const [n, want] of Object.entries(BEFORE_WHOLE)) assert.equal(sixteen(undo1216(pageOf(n))), want, `${n}: undo1216 does not give the pre-1216 page`);
+  assert.equal(undo1216(pageOf('tune_shifter')), pageOf('tune_shifter'), 'a page with neither block is left alone');
 });
