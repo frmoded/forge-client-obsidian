@@ -2,8 +2,9 @@
 // (src/score-base-1216.test.ts pins that with the whole-file SHA-256 of all 13 pages). The older tests that pin a page's bytes from before their own change (1154, 1168, 1179) put this undo FIRST, then their own.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const HERE = import.meta.dirname;
+const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BEFORE_SCORE_VIEW = fs.readFileSync(path.join(HERE, 'score-view-before-1216.txt'), 'utf8');       // the `scale view` block as the pages carried it until 1216 (5,373 B)
 const BEFORE_CIRCLE_STAFF = fs.readFileSync(path.join(HERE, 'circle-staff-before-1216.txt'), 'utf8');   // the `circle staff` block with its own ciStaffBase
 
