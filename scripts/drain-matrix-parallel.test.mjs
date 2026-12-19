@@ -25,7 +25,7 @@ const assertOverlapped = (a, b, what) => assert.ok(overlap(a, b), `${what}: ${JS
 test('the music edition, the lean edition and the forge pytest leg run AT THE SAME TIME, each built with its own edition, and every result is read from its own log', { skip }, () => {
   const p = projects();
   try {
-    const r = matrix(p, ['--forge'], LONG_LEGS);
+    const r = matrix(p, ['--forge', '--parallel'], LONG_LEGS);   // 2026-12-19-1213: the default is serial now (scripts/matrix-mode-1213.test.mjs); the legs overlap when asked for with --parallel
     assert.equal(r.status, 0, r.out + r.err);
     const music = mark(p, 'music'), lean = mark(p, 'lean'), forge = mark(p, 'forge');
     assertOverlapped(music, lean, 'music and lean ran one after the other');

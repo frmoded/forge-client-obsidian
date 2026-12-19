@@ -78,10 +78,10 @@ for (const name of ['swap', 'load']) {
   });
 }
 
-test('the matrix on a calm machine prints the readings and NO sentence, and the legs run at once (the control: the two assertions above can fail)', { skip }, () => {
+test('the matrix on a calm machine prints the readings and NO sentence, and (asked for with --parallel since 1213: the default is serial) the legs run at once (the control: the two assertions above can fail)', { skip }, () => {
   const p = projects();
   try {
-    const r = matrix(p, ['--no-forge']);
+    const r = matrix(p, ['--no-forge', '--parallel']);
     assert.equal(r.status, 0, r.out + r.err);
     assert.match(r.out, /^machine: load average /m);
     assert.doesNotMatch(r.out, /the machine is thrashing/);

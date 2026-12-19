@@ -50,7 +50,7 @@ function main(argv) {
   if (!fs.existsSync(root)) { console.error(`gate-select: no such directory: ${root}`); return 2; }
   let r;
   try { r = selectForRepo(root, { range, files, sharedTests: shared ?? SHARED_TESTS }); } catch (e) { console.error(`gate-select: ${e.message}`); return 2; }
-  if (json) console.log(JSON.stringify({ changed: r.changed, tests: r.sel.tests, measures: r.sel.measures, full: r.sel.full, derived: r.sel.derived }, null, 1));
+  if (json) console.log(JSON.stringify({ changed: r.changed, tests: r.sel.tests, nearest: r.sel.nearest, measures: r.sel.measures, full: r.sel.full, derived: r.sel.derived }, null, 1));
   else for (const l of formatSelection(r.sel, { changedCount: r.changed.length, why })) console.log(l);
   return 0;
 }

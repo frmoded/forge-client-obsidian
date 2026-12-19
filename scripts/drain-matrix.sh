@@ -9,7 +9,8 @@
 #          --quiet-only                                # 2026-11-19-0945: run ONLY the hygiene step (the load-sensitive test files, below): the small re-run for the day a matrix said NEEDS A QUIET MACHINE (exit 3)
 #   2026-11-19-0945: BEFORE the legs the matrix runs the load-sensitive test files (scripts/test-groups.mjs LOAD_SENSITIVE_FILES: the process-hygiene tests that wait on kill timing) with `scripts/run-tests.mjs --load-sensitive=only`, and the legs run
 #   without them (--load-sensitive=skip). When that step says `needs-quiet-machine` (a failure while the machine was thrashing) the matrix names it, still runs and reports the legs, and ends NEITHER green (exit 0) NOR red (exit 1): exit 3.
-#          --serial                                    # run the legs one after the other (the pre-2026-10-26 behaviour; for a machine that cannot take three at once)
+#          --serial                                    # run the legs one after the other (the pre-2026-10-26 behaviour; for a machine that cannot take three at once). Since 2026-12-19-1213 this is the DEFAULT unless a parallel run is known to fit under the heavy guard's cap (scripts/dev/mem-core.mjs chooseMatrixMode)
+#          --parallel                                  # 2026-12-19-1213: run music and lean at the same time anyway (the explicit override; the tree peaks at 6.3 to 6.6 GB and the guard's cap is 6144 MB, so it may be stopped, exit 76; it wins over a heavy compressor and a thrashing machine). With --serial: refused, exit 2
 #          --cleanup-worktrees                         # take back the git worktrees a KILLED matrix left registered in the seven repos (`git worktree remove --force` on each one registered under a drain-matrix.* directory, then `git worktree prune`; never a recursive delete of a tree), then exit
 #          FORGE_POWER_GUARD=off / FORGE_CAFFEINATE=off  # the two switches of the power guard below
 #          --full-lean                                 # the LEAN leg runs the WHOLE suite again (the behaviour before 2026-11-04-1174); by default it runs only the edition-sensitive files (below)
@@ -67,7 +68,7 @@ fi
 
 PROJECTS="${PROJECTS:-$HOME/projects}"
 REPOS=(forge-client-obsidian music-theory forge-tutorial forge-moda music-core forge music-playground forge-transpile)          # 2026-12-02-1079: forge-transpile (private, local, committed state only) so the test that compares the plugin's agent message with the service's golden cases (read at a pinned commit, never copied) runs in the matrix instead of being skipped
-FORGE_MODE=auto; FORGE_ONLY=0; QUIET_ONLY=0; NEEDQUIET=0; CLIENT_REF=HEAD; SERIAL=0; LEAN_FULL=0; CLEANUP_ONLY=0; CAFF=""
+FORGE_MODE=auto; FORGE_ONLY=0; QUIET_ONLY=0; NEEDQUIET=0; CLIENT_REF=HEAD; SERIAL=0; PARALLEL=0; SERIAL_ASKED=0; LEAN_FULL=0; CLEANUP_ONLY=0; CAFF=""
 for arg in "$@"; do
   case "$arg" in
     --forge) FORGE_MODE=on ;;
@@ -75,13 +76,15 @@ for arg in "$@"; do
     --forge-only) FORGE_ONLY=1; [ "$FORGE_MODE" = auto ] && FORGE_MODE=on ;;      # the quick check runs the leg; follow it with --auto to let the change decide (the test uses that)
     --quiet-only) QUIET_ONLY=1; FORGE_MODE=off ;;                                  # the hygiene step only (no leg, no forge pytest)
     --auto) FORGE_MODE=auto ;;
-    --serial) SERIAL=1 ;;
+    --serial) SERIAL=1; SERIAL_ASKED=1 ;;
+    --parallel) PARALLEL=1 ;;
     --full-lean) LEAN_FULL=1 ;;
     --cleanup-worktrees) CLEANUP_ONLY=1 ;;
     --*) echo "unknown option: $arg" >&2; exit 2 ;;
     *) CLIENT_REF="$arg" ;;
   esac
 done
+if [ "$SERIAL_ASKED" = "1" ] && [ "$PARALLEL" = "1" ]; then echo "--serial and --parallel contradict each other: choose one" >&2; exit 2; fi
 # 2026-11-18-1200: the worktrees git has registered for <repo> under a directory a matrix made (drain-matrix.XXXXXX, the mktemp name below); this is git's own record, not a sweep of the temp directory by name.
 matrix_worktrees() { git -C "$PROJECTS/$1" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p' | grep -E '/drain-matrix\.[A-Za-z0-9]+/' || true; }
 cleanup_worktrees() {
@@ -235,7 +238,14 @@ LEANSCAN="$SCRIPT_DIR/dev/lean-leg-files.mjs"
 # (the sentence says so and the run goes on --serial). Never a failure: a machine that cannot be read, or the check erroring, is silence and the run goes on as asked. FORGE_MACHINE_READ_FILE stands in for the machine in the tests.
 STRAIN="$(node "$SCRIPT_DIR/dev/mem-plan.mjs" strain 2>/dev/null || true)"
 [ -n "$STRAIN" ] && printf '%s\n' "$STRAIN"
-if printf '%s\n' "$STRAIN" | grep -q '^the machine is thrashing'; then SERIAL=1; fi
+THRASHING=0; if printf '%s\n' "$STRAIN" | grep -q '^the machine is thrashing'; then THRASHING=1; fi
+# 2026-12-19-1213: the mode of the client legs is chosen in ONE place (scripts/dev/mem-core.mjs chooseMatrixMode, asked through mem-plan.mjs): --serial and --parallel win; a heavy compressor (above) and a thrashing machine go serial; otherwise serial unless the recorded parallel peak
+# plus a margin fits under the guard's cap (FORGE_HEAVY_RSS_MB). The first line of its answer is serial or parallel, the second (when there is one) the sentence printed here. Any trouble reading it is `serial`.
+MODE_ASK=auto; [ "$SERIAL_ASKED" = "1" ] && MODE_ASK=serial; [ "$PARALLEL" = "1" ] && MODE_ASK=parallel
+MODE_OUT="$(node "$SCRIPT_DIR/dev/mem-plan.mjs" mode --ask "$MODE_ASK" --compressor-heavy "$([ -n "${COMPRESSOR_SAYS:-}" ] && echo 1 || echo 0)" --thrashing "$THRASHING" 2>/dev/null || true)"
+MODE_WORD="$(printf '%s\n' "$MODE_OUT" | sed -n 1p)"; MODE_SAYS="$(printf '%s\n' "$MODE_OUT" | sed -n '2,$p')"
+[ -n "$MODE_SAYS" ] && printf '%s\n' "$MODE_SAYS"
+if [ "$MODE_WORD" = "parallel" ]; then SERIAL=0; else SERIAL=1; fi
 LEGS_AT_ONCE=2; [ "$SERIAL" = "1" ] && LEGS_AT_ONCE=1
 # 2026-11-20-1001z: FORGE_MATRIX_FILE_CONC=<n> sets the files one leg runs at once outright (a whole number from 1; mem-plan.mjs reads it and it wins over the budget calculation); the fallback below honours it too.
 FILE_CONC="$(node "$SCRIPT_DIR/dev/mem-plan.mjs" matrix-files --legs "$LEGS_AT_ONCE" 2>/dev/null || echo "${FORGE_MATRIX_FILE_CONC:-8}")"

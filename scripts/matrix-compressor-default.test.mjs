@@ -55,7 +55,7 @@ test('the control: a compressor at 3 GB prints no sentence and the legs run at o
   const p = projects();
   try {
     const f = path.join(p.dir, 'vm_stat.txt'); fs.writeFileSync(f, vmStat(3));
-    const r = matrix(p, ['--no-forge'], { FORGE_VM_STAT_FILE: f });
+    const r = matrix(p, ['--no-forge', '--parallel'], { FORGE_VM_STAT_FILE: f });   // 2026-12-19-1213: --parallel, the default is serial now (the compressor is not why)
     assert.equal(r.status, 0, r.out + r.err); assert.doesNotMatch(r.out, /the memory compressor already holds/); assert.match(r.out, /client legs: music and lean at the same time/);
   } finally { p.done(); }
 });

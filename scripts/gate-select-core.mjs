@@ -16,7 +16,7 @@
 // A miss is the failure that matters (a test that goes red later and was not selected), so every rule errs towards selecting more. scripts/dev/gate-select-validate.mjs replays the last commits of the client against it.
 import path from 'node:path';
 
-export const SHARED_TESTS = 40;
+export const SHARED_TESTS = 40, NEAREST_DEPTH = 2, LIST_LIMIT = 40;
 export const TEST_RE = /^(?:src\/[^/]+\.test\.ts|scripts\/[^/]+\.test\.mjs)$/;
 export const MEASURE_RE = /^scripts\/dev\/measure[^/]*\.(?:mjs|ts)$/;
 export const TEST_SUPPORT_RE = /^(?:src\/test-support\/|scripts\/test-support\/)/;
@@ -149,14 +149,18 @@ export function selectGate({ changed, files, readText, sharedTests = SHARED_TEST
   }
   const tests = [...reached.keys()].filter((p) => TEST_RE.test(p)).sort(), measures = [...reached.keys()].filter((p) => MEASURE_RE.test(p)).sort();
   const unreached = [...touched].filter((c) => g.nodes.has(c) && !TEST_RE.test(c) && !MEASURE_RE.test(c) && !usersOf(g, c).size);
-  return { tests, measures, full: { required: reasons.length > 0, reasons }, derived, reached, unreached, totalTests: g.files.filter((f) => TEST_RE.test(f)).length, graph: g };
+  const depth = (p) => { let n = 0; for (let q = p; reached.get(q) != null; q = reached.get(q)) n++; return n; };
+  const nearest = tests.filter((t) => depth(t) <= NEAREST_DEPTH);   // the tests at most two uses away from a changed file: where to look first when the reach is the whole suite
+  return { tests, nearest, measures, full: { required: reasons.length > 0, reasons }, derived, reached, unreached, totalTests: g.files.filter((f) => TEST_RE.test(f)).length, graph: g };
 }
 
 /** The lines the CLI prints (and gate-line.py shows at the start of a batch prompt's run). */
-export function formatSelection(sel, { changedCount, why = false } = {}) {
+export function formatSelection(sel, { changedCount, why = false, listLimit = LIST_LIMIT } = {}) {
   const out = [`gate-select: ${changedCount ?? '?'} changed file(s)${sel.derived.length ? `, ${sel.derived.length} derived (${sel.derived.map((d) => d.path).slice(0, 3).join(', ')}${sel.derived.length > 3 ? ', ...' : ''})` : ''}`];
   const chain = (p) => { const c = []; for (let q = p; q != null && c.length < 8; q = sel.reached.get(q)) c.push(q); return c.join(' <- '); };
-  out.push(`tests (${sel.tests.length} of ${sel.totalTests}):`, ...(sel.tests.length ? sel.tests.map((t) => `  ${t}${why ? `   [${chain(t)}]` : ''}`) : ['  none']));
+  if (sel.tests.length > listLimit && sel.nearest.length < sel.tests.length) {                 // a reach this wide is "the whole suite": print the nearest tests, say how many more reach the change
+    out.push(`tests nearest the change (${sel.nearest.length} of the ${sel.tests.length} that reach it, of ${sel.totalTests}; the rest are covered by the full suite):`, ...(sel.nearest.length ? sel.nearest.map((t) => `  ${t}${why ? `   [${chain(t)}]` : ''}`) : ['  none']));
+  } else out.push(`tests (${sel.tests.length} of ${sel.totalTests}):`, ...(sel.tests.length ? sel.tests.map((t) => `  ${t}${why ? `   [${chain(t)}]` : ''}`) : ['  none']));
   out.push(`measures (${sel.measures.length}):`, ...(sel.measures.length ? sel.measures.map((t) => `  ${t}${why ? `   [${chain(t)}]` : ''}`) : ['  none']));
   out.push(sel.full.required ? `full suite + matrix: REQUIRED` : `full suite + matrix: not required by this change (the batch's last gate still runs them)`);
   for (const r of sel.full.reasons.slice(0, 12)) out.push(`  ${r}`);

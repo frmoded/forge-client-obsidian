@@ -126,6 +126,16 @@ test('1202 10: the printed lines: counts, the full-gate verdict with its reasons
   assert.match(formatSelection(sel([PAGE_A]), { changedCount: 1 }).join('\n'), /derived \(src\/test-support\/gadget-shas\.json\)/);
 });
 
+test('1202 10b: a reach as wide as the suite prints the NEAREST tests (at most two uses away), says how many more reach the change, and keeps the whole reach in the data', () => {
+  const r = sel(['src/util.ts']);                                  // lib.test.ts and util-only.test.ts are one use away (lib.test.ts through lib.ts: two), noext.test.ts one
+  assert.deepEqual(r.nearest, ['src/lib.test.ts', 'src/noext.test.ts', 'src/util-only.test.ts']);
+  const deep = selectGate({ changed: ['src/a.ts'], files: ['src/a.ts', 'src/b.ts', 'src/c.ts', 'src/d.test.ts', 'src/e.test.ts'], readText: (p) => ({ 'src/b.ts': "import './a.ts';", 'src/c.ts': "import './b.ts';", 'src/d.test.ts': "import './c.ts';", 'src/e.test.ts': "import './a.ts';" })[p] ?? null });
+  assert.deepEqual(deep.tests, ['src/d.test.ts', 'src/e.test.ts']); assert.deepEqual(deep.nearest, ['src/e.test.ts'], 'd.test.ts is three uses away (a <- b <- c <- d)');
+  const text = formatSelection(deep, { changedCount: 1, listLimit: 1 }).join('\n');
+  assert.match(text, /tests nearest the change \(1 of the 2 that reach it, of 2; the rest are covered by the full suite\):\n  src\/e\.test\.ts\n/); assert.doesNotMatch(text, /d\.test\.ts/);
+  assert.match(formatSelection(deep, { changedCount: 1, listLimit: 2 }).join('\n'), /tests \(2 of 2\):\n  src\/d\.test\.ts\n  src\/e\.test\.ts/, 'inside the limit: all of them');
+});
+
 // the command line, on a real fixture repo
 const run = (cwd, ...args) => spawnSync(process.execPath, [path.join(ROOT, 'scripts/gate-select.mjs'), '--root', cwd, ...args], { encoding: 'utf8' });
 function fixtureRepo() {

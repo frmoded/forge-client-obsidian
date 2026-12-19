@@ -244,6 +244,28 @@ export const COMPRESSED_SERIAL_MB = 5120;
 export const compressorHeavy = (m) => typeof m.compressedMb === 'number' && Number.isFinite(m.compressedMb) && m.compressedMb > COMPRESSED_SERIAL_MB;
 export const compressorSentence = (m) => `the memory compressor already holds ${gb(m.compressedMb)} GB (over 5 GB): the matrix runs --serial with 2 files per leg (FORGE_MATRIX_FILE_CONC=<n> chooses another number)`;
 
+// ---- 2026-12-19-1213 (driver, 2026-12-18, "[8] accept recommendation", on 1202 recommendation 1): the matrix goes SERIAL BY ITSELF unless a parallel run is known to fit under the heavy guard's cap.
+// Before, it went serial only when the compressor already held over 5 GB; otherwise music and lean ran at the same time and that tree (19 processes, an esbuild service of 2.2 GB) reached 6,254 to 6,626 MB, over the 6,144 MB cap: six stops in 1202.
+// The choice is made from the real peak: MATRIX_PARALLEL_PEAK_MB is the highest tree the guard saw in a parallel run (it stopped the run there, so the true peak is higher; FORGE_MATRIX_PARALLEL_PEAK_MB says another measured number, e.g. after
+// a leg got lighter) against the cap in force (FORGE_HEAVY_RSS_MB, the driver's: no limit is changed here), with a margin. No reading, no peak or a bad number: serial. `--parallel` is the explicit override and wins over every automatic reason.
+export const MATRIX_PARALLEL_PEAK_MB = 6626;
+export const MATRIX_PEAK_MARGIN_MB = 300;
+export const DEFAULT_HEAVY_RSS_MB = 6144;
+const positiveNumber = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; };      // Number('') and Number(null) are 0 and Number(undefined) is NaN: all refused here
+export const matrixParallelPeakMb = (env = process.env) => positiveNumber(env.FORGE_MATRIX_PARALLEL_PEAK_MB) ?? MATRIX_PARALLEL_PEAK_MB;
+export const heavyRssCapMb = (env = process.env) => positiveNumber(env.FORGE_HEAVY_RSS_MB) ?? DEFAULT_HEAVY_RSS_MB;
+/** The mode of the client legs: { mode: 'serial' | 'parallel', reason, sentence } (the sentence is '' when there is nothing new to say: the compressor and the thrashing machine have their own). */
+export function chooseMatrixMode({ ask = 'auto', compressorHeavy: heavy = false, thrashing = false, peakMb, capMb } = {}) {
+  if (ask !== 'auto' && ask !== 'serial' && ask !== 'parallel') throw new Error(`ask must be auto, serial or parallel (got ${String(ask)})`);
+  const peak = positiveNumber(peakMb), cap = positiveNumber(capMb) ?? DEFAULT_HEAVY_RSS_MB, fits = peak !== null && peak + MATRIX_PEAK_MARGIN_MB <= cap;
+  if (ask === 'serial') return { mode: 'serial', reason: 'asked-serial', sentence: '' };
+  if (ask === 'parallel') return { mode: 'parallel', reason: 'asked-parallel', sentence: fits ? '' : `--parallel: the legs run at the same time; ${peak === null ? 'no peak is recorded, so the tree' : `the tree peaks at ${gb(peak)} GB (${peak} MB) and`} may pass the guard's cap of ${cap} MB and be stopped (exit 76, not a test failure)` };
+  if (heavy) return { mode: 'serial', reason: 'compressor', sentence: '' };
+  if (thrashing) return { mode: 'serial', reason: 'thrashing', sentence: '' };
+  if (fits) return { mode: 'parallel', reason: 'peak-fits', sentence: `the matrix runs the legs at the same time: the recorded parallel peak (${peak} MB, plus a margin of ${MATRIX_PEAK_MARGIN_MB} MB) fits under the guard's cap of ${cap} MB` };
+  return { mode: 'serial', reason: peak === null ? 'no-peak' : 'peak-over-cap', sentence: peak === null ? `the matrix runs --serial: no parallel peak is recorded; --parallel runs the legs at the same time anyway` : `the matrix runs --serial: a parallel run's tree peaks at ${gb(peak)} GB (the recorded peak: ${peak} MB) against the guard's cap of ${cap} MB; --parallel runs the legs at the same time anyway` };
+}
+
 /** The line the matrix prints at its start, always. */
 export function readingsLine(m) {
   const swap = Number.isFinite(m.swapTotalMb) && Number.isFinite(m.swapUsedMb) ? `swap ${gb(m.swapUsedMb)} of ${gb(m.swapTotalMb)} GB used` : 'swap unknown';
