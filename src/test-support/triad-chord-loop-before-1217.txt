@@ -1,0 +1,5 @@
+      t.midis.forEach(function (mm, i) {
+        var pos = staffPos(mm, t.notes[i]);
+        ledgersOf(pos).forEach(function (lp) { el("line", { "class": "ledger", x1: x - ST.ledgerHalf, y1: yOf(lp), x2: x + ST.ledgerHalf, y2: yOf(lp) }, g); });
+        el("ellipse", { "class": "head", cx: x, cy: mids[i], rx: ST.headRx, ry: ST.headRy, transform: "rotate(-20 " + x + " " + mids[i] + ")" }, g);
+      });

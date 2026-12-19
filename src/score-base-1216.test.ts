@@ -10,6 +10,7 @@ import { test } from 'node:test';
 import { scoreViewTemplate } from '../scripts/dev/gadget-template-core.mjs';
 import { callSites, regionsRemoved, sha256, staffTranscript } from './test-support/staff-facts-1216.ts';
 import { undo1216 } from './test-support/undo-1216.ts';
+import { undo1217 } from './test-support/undo-1217.ts';   // 2026-12-19-1217: this test describes the pages as 1216 left them: every page is read with 1217 taken back (exact, pinned in score-heads-1217.test.ts)
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const BUNDLE = path.join(ROOT, 'assets/vaults/music-theory');
@@ -19,7 +20,7 @@ const PATHS: Record<string, string> = {
   triad_build_a_triad: 'triads', triad_build_the_triads_of_a_key: 'triads', tune_shifter: 'music_instruments',
   scale_build_major: 'scales', scale_build_modes_and_minor: 'scales', scale_build_natural_minor: 'scales', scale_build_other_scales: 'scales', scale_ear_build_the_scale: 'scales', scale_player: 'scales',
 };
-const pageOf = (name: string): string => fs.readFileSync(path.join(BUNDLE, PATHS[name], 'resources/html', `${name}.html`), 'utf8');
+const pageOf = (name: string): string => undo1217(fs.readFileSync(path.join(BUNDLE, PATHS[name], 'resources/html', `${name}.html`), 'utf8'));
 /** The six pages that carry the circle staff block (the ones that lose `ciStaffBase`), the other seven pages with the scale view, and tune_shifter (neither block). */
 const CIRCLE_PAGES = ['circle_exercise_key_to_signature', 'circle_exercise_signature_counts', 'circle_exercise_signature_to_key', 'circle_of_fifths', 'circle_of_fifths_with_diminished', 'triad_build_the_triads_of_a_key'];
 const BLOCK_ONLY = ['scale_build_major', 'scale_build_modes_and_minor', 'scale_build_natural_minor', 'scale_build_other_scales', 'scale_ear_build_the_scale', 'scale_player', 'triad_build_a_triad'];
@@ -79,7 +80,7 @@ test('1216.4 the 13 block pages change their bytes (the reason: the staff base i
   for (const n of [...CIRCLE_PAGES, ...BLOCK_ONLY]) assert.equal(Buffer.byteLength(pageOf(n)), AFTER_BYTES[n], `${n}: bytes`);
   for (const n of BLOCK_ONLY) assert.equal(AFTER_BYTES[n] - BEFORE[n].bytes, BLOCK_GROWTH, `${n}: grows by the block alone`);
   for (const n of CIRCLE_PAGES) assert.ok(BEFORE[n].bytes - AFTER_BYTES[n] > 0 && BEFORE[n].bytes - AFTER_BYTES[n] < 200, `${n}: saves ${BEFORE[n].bytes - AFTER_BYTES[n]} B (ciStaffBase less the block's growth)`);
-  assert.equal(Buffer.byteLength(scoreViewTemplate()) - 5373, BLOCK_GROWTH, 'the block was 5,373 B (1209)');
+  assert.equal(Buffer.byteLength(fs.readFileSync(path.join(ROOT, 'src/test-support/score-view-before-1217.txt'), 'utf8')) - 5373, BLOCK_GROWTH, 'the block was 5,373 B (1209) and was 5,603 B when 1216 shipped (the fixture that 1217 keeps)');
 });
 
 test('1216.5 NO HARM: the staff markup of every page (first render, drawStaff with ledger lines above and below, ciDrawSignature for 12 sectors x both spellings and a label) hashes to what it was', () => {

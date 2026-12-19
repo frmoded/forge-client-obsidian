@@ -157,15 +157,11 @@
     if (state.key) ciDrawSignature(state.key.sector, state.key.alt, "Treble staff: the seven triads of " + ciKeyWords(state.key.sector, state.key.alt) + ", under its key signature"); else base();
     while (marks.firstChild) marks.removeChild(marks.firstChild);
     state.triads.forEach(function (t, d) {
-      var x = chordX(d, sigCount), mids = t.midis.map(function (mm, i) { return yOf(staffPos(mm, t.notes[i])); });
+      var x = chordX(d, sigCount);
       var cls = "chord" + (d === state.selected && state.phase === "asked" ? " sel" : "") + (state.done[d] ? " right" : state.phase === "answered" ? " shown" : "");
       var g = el("g", { "class": cls, "data-degree": d + 1, tabindex: "0", role: "button", "aria-label": "Triad on degree " + (d + 1) + (state.done[d] ? ": " + t.words : "") }, staff);
       el("rect", { "class": "hit", x: x - 15, y: 2, width: 30, height: ST.height - 4, rx: 4 }, g);
-      t.midis.forEach(function (mm, i) {
-        var pos = staffPos(mm, t.notes[i]);
-        ledgersOf(pos).forEach(function (lp) { el("line", { "class": "ledger", x1: x - ST.ledgerHalf, y1: yOf(lp), x2: x + ST.ledgerHalf, y2: yOf(lp) }, g); });
-        el("ellipse", { "class": "head", cx: x, cy: mids[i], rx: ST.headRx, ry: ST.headRy, transform: "rotate(-20 " + x + " " + mids[i] + ")" }, g);
-      });
+      heads(t.notes, t.midis, x, g, "head", false);
       g.addEventListener("click", function () { tap(d); });
       g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(d); } });
       if (state.done[d] || state.phase === "answered") { var tx = el("text", { "class": state.done[d] ? "" : "shown", x: x, y: 15 }, marks); tx.textContent = t.name; }

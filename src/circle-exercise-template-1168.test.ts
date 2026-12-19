@@ -15,6 +15,7 @@ import { seeded } from './test-support/interval-ear-core-checks.ts';
 import { undo1179 } from './test-support/wheel-names-1179.ts';
 import { undo1201c } from './test-support/hear-together-1201c.ts';   // 2026-12-18-1201c: the hear-the-distance page has Together buttons now; the pre-1168 pin is of the page without them
 import { undo1196 } from './test-support/wheel-names-1196.ts';   // 2026-12-18-1196: the neighbours and hear-the-distance wheels print counts now; the pre-1154 / pre-1168 pins are of the pages without them
+import { undo1217 } from './test-support/undo-1217.ts';   // 2026-12-19-1217: the head loop is one statement (heads() in the score block): taken back FIRST (before undo1216), so the pre-1216 page is rebuilt from today's
 import { undo1216 } from './test-support/undo-1216.ts';   // 2026-12-19-1216: the staff base is one statement (base() in the score block): taken back FIRST, so the pre-1154/1168/1179 pins still hold
 
 const { buildCircleGadget, CIRCLE_FILES } = gen as any;
@@ -50,7 +51,7 @@ test('1168.2: the header line is the whole difference, per exercise: with the ol
   for (const ask of MOVED) {
     const now = read(DIR + BEFORE[ask].file), NEW = header('circle-exercise.template.html');
     assert.ok(now.includes(NEW + '\n'), `${ask}: the header names the one template`);
-    assert.equal(sha(undo1179(undo1196(undo1201c(undo1216(now)))).replace(NEW, header(BEFORE[ask].oldTemplate))), BEFORE[ask].sha,   // 2026-12-17-1179: the naming hook is undone first (undo1179, pinned exact in wheel-naming-hook-1179.test.ts)
+    assert.equal(sha(undo1179(undo1196(undo1201c(undo1216(undo1217(now))))).replace(NEW, header(BEFORE[ask].oldTemplate))), BEFORE[ask].sha,   // 2026-12-17-1179: the naming hook is undone first (undo1179, pinned exact in wheel-naming-hook-1179.test.ts)
      `${ask}: the pre-1168 file, byte for byte`);
   }
 });

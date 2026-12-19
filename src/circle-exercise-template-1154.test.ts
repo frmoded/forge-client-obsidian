@@ -14,6 +14,7 @@ import { test } from 'node:test';
 import * as gen from '../scripts/dev/make-circle-gadgets.mjs';
 import { undo1179 } from './test-support/wheel-names-1179.ts';
 import { undo1196 } from './test-support/wheel-names-1196.ts';   // 2026-12-18-1196: the neighbours and hear-the-distance wheels print counts now; the pre-1154 / pre-1168 pins are of the pages without them
+import { undo1217 } from './test-support/undo-1217.ts';   // 2026-12-19-1217: the head loop is one statement (heads() in the score block): taken back FIRST (before undo1216), so the pre-1216 page is rebuilt from today's
 import { undo1216 } from './test-support/undo-1216.ts';   // 2026-12-19-1216: the staff base is one statement (base() in the score block): taken back FIRST, so the pre-1154/1168/1179 pins still hold
 
 const { buildCircleGadget, CIRCLE_FILES, EXERCISE_SLOTS } = gen as any;
@@ -93,7 +94,7 @@ test('1154.3: the bytes moved by the expected lines only, per exercise (the pre-
   for (const ask of MOVED) {
     const now = read(DIR + BEFORE[ask].file);
     assert.ok(now.includes(NEW_HEADER + '\n'), `${ask}: the header names the one template`);
-    const restored = undo[ask](undo1179(undo1196(undo1216(now))).replace(NEW_HEADER, OLD_HEADER(BEFORE[ask].oldTemplate)));   // 2026-12-17-1179: the naming hook is undone first (undo1179, pinned exact in wheel-naming-hook-1179.test.ts)
+    const restored = undo[ask](undo1179(undo1196(undo1216(undo1217(now)))).replace(NEW_HEADER, OLD_HEADER(BEFORE[ask].oldTemplate)));   // 2026-12-17-1179: the naming hook is undone first (undo1179, pinned exact in wheel-naming-hook-1179.test.ts)
     assert.equal(sha(restored), BEFORE[ask].sha, `${ask}: undoing the expected lines gives the pre-1154 file, byte for byte`);
   }
 });

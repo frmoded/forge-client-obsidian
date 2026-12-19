@@ -18,6 +18,7 @@ import { undo1183 } from './test-support/wheel-names-1183.ts';
 import { undo1201c } from './test-support/hear-together-1201c.ts';   // 2026-12-18-1201c: the pre-1179 page is the page without the Together buttons too
 import { undo1196 } from './test-support/wheel-names-1196.ts';   // 2026-12-18-1196: the neighbours and hear-the-distance wheels print counts now; those two pages are pinned as they were, so 1196 is taken back first
 import { undo1185 } from './test-support/wheel-names-1185.ts';   // 2026-12-18-1185: and the progression pages' arrows are curves now; taken back too   // 2026-12-17-1183: the progression pages' F♯/G♭ name is one row now; this byte pin is of the pre-1179 page, so 1183 is taken back too
+import { undo1217 } from './test-support/undo-1217.ts';   // 2026-12-19-1217: the head loop is one statement (heads() in the score block): taken back FIRST (before undo1216), so the pre-1216 page is rebuilt from today's
 import { undo1216 } from './test-support/undo-1216.ts';   // 2026-12-19-1216: the staff base is one statement (base() in the score block): taken back FIRST, so the pre-1154/1168/1179 pins still hold
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -95,7 +96,7 @@ for (const f of ALL) {
 
 test('1179 6: the undo the older tests use is exact: every wheel page with 1179 taken back is the page as music-theory 804656b shipped it, byte for byte (SHA-256 of the whole file)', () => {
   assert.deepEqual(Object.keys(BEFORE_SHAS).sort(), [...ALL].sort());
-  for (const f of ALL) assert.equal(crypto.createHash('sha256').update(undo1185(undo1183(undo1179(undo1196(undo1201c(undo1216(pageOf(f)))))))).digest('hex'), BEFORE_SHAS[f], `${f}: the pre-1179 page`);
+  for (const f of ALL) assert.equal(crypto.createHash('sha256').update(undo1185(undo1183(undo1179(undo1196(undo1201c(undo1216(undo1217(pageOf(f))))))))).digest('hex'), BEFORE_SHAS[f], `${f}: the pre-1179 page`);
 });
 test('1179 7: CONTROL - the transcript check goes red when one label is dropped or reworded: the page with the inner ring\'s "empty" reworded, and the page with the middle ring\'s names left out, each differ from the frozen names', () => {
   const html = pageOf('circle_exercise_outer_ring.html'), want = FROZEN['circle_exercise_outer_ring.html'];

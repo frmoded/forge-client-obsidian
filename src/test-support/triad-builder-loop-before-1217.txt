@@ -1,0 +1,7 @@
+    notes.forEach(function (n, i) {
+      if (!n) return;
+      var pos = staffPos(midis[i], n), y = yOf(pos), cls = "head" + (state.phase === "answered" ? (shown ? " shown" : " right") : "");
+      ledgersOf(pos).forEach(function (lp) { el("line", { "class": "ledger", x1: x - ST.ledgerHalf, y1: yOf(lp), x2: x + ST.ledgerHalf, y2: yOf(lp) }, staff); });
+      el("ellipse", { "class": cls, "data-slot": i, cx: x, cy: y, rx: ST.headRx, ry: ST.headRy, transform: "rotate(-20 " + x + " " + y + ")" }, staff);
+      if (n.a !== 0) { var t = el("text", { "class": "acc", x: x - ST.headRx - 9 - (i % 2) * 10, y: y + 4.5, "text-anchor": "middle" }, staff); t.textContent = n.a === 1 ? "♯" : n.a === -1 ? "♭" : n.a === 2 ? "×" : "♭♭"; }
+    });
