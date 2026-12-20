@@ -55,6 +55,11 @@
       "file": "assets/vaults/music-theory/chord_progressions/resources/html/progression_free_on_the_wheel.html",
       "pattern": "g.addEventListener(\"pointermove\", function (e) { dragMove(idx, e); });",
       "reason": "dragging a numbered mark (1139, the free variant, the same engine as the four of 1130): dragMove() returns at once unless a drag is running (set on pointerdown, with the pointer captured, cleared on pointerup or pointercancel), so a pointer that merely rests or moves over a mark changes nothing; a mark's cursor is a grab hand, nothing lights."
+    },
+    {
+      "file": "assets/vaults/music-theory/circle_of_fifths/resources/html/circle_to_score.html",
+      "pattern": "wheel.addEventListener(\"pointermove\", function (e) {",
+      "reason": "drawing a path across the wheel (1221): the handler returns at once unless a press started on a seat (drag is set on pointerdown, cleared on pointerup or pointercancel), so a pointer that merely rests or moves over the wheel does nothing"
     }
   ]
 }

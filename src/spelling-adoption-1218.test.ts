@@ -71,7 +71,9 @@ test('1218.1 the spelling block is in the 25 pages that spell, once, equal to th
       for (const later of ['circle core', 'scale view']) if (at(later) > 0) assert.ok(s < at(later), `${n}: before the ${later}`);
     }
   }
-  for (const [n, dir] of Object.entries(DIRS)) if (!NAMES.includes(n)) assert.equal(pageOf(n).includes('// ==== spelling BEGIN'), false, `${n} (${dir}) is not a page that spells`);
+  // 2026-12-20-1221: the Time board (circle_to_score, built after 1218) is the one later page that spells: it carries the same block once, equal to the template, right after the scale core; every OTHER page still has none.
+  const LATER = ['circle_to_score']; for (const n of LATER) { const h = pageOf(n); assert.equal(h.split('// ==== spelling BEGIN').length, 2, `${n}: the spelling block once`); assert.equal(regionOf(h, 'spelling'), TEMPLATE, `${n}: the block is the template`); assert.equal(h.indexOf('\n', h.indexOf('  // ==== scale core END')) + 1, h.indexOf('  // ==== spelling BEGIN'), `${n}: right after the scale core`); }
+  for (const [n, dir] of Object.entries(DIRS)) if (!NAMES.includes(n) && !LATER.includes(n)) assert.equal(pageOf(n).includes('// ==== spelling BEGIN'), false, `${n} (${dir}) is not a page that spells`);
 });
 
 const OWN = /function scAcc\(|function scAccText|function scAccWords|SC_MAJOR_KEYS|CIRCLE_TONICS|CIRCLE_ALT_TONIC|CI_SHARP_ORDER|CI_FLAT_ORDER|CIRCLE_MAJOR_STEPS|ROOT_SPELLING|function accText|function accWords|\baccText\(|\baccWords\(/;
