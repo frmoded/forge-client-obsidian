@@ -16,7 +16,7 @@ export function audioStub(): AudioStub {
     createOscillator() {
       nodes.oscillator++;
       const mine = onset; onset = false;
-      const o = { type: '', frequency: { value: 0 }, setPeriodicWave() {}, connect() {}, start(t?: number) { all.push(o.frequency.value); allTimes.push(+(t ?? 0)); if (mine) { osc.push(o.frequency.value); times.push(+(t ?? 0)); } }, stop() {} };
+      const o = { type: '', frequency: { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, setPeriodicWave() {}, connect() {}, start(t?: number) { all.push(o.frequency.value); allTimes.push(+(t ?? 0)); if (mine) { osc.push(o.frequency.value); times.push(+(t ?? 0)); } }, stop() {} };
       return o;
     }
     resume() {}

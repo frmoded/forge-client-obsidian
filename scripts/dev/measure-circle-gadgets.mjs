@@ -702,7 +702,8 @@ if (!only || only.split(',').some((o) => '1078'.includes(o) && o === '1078')) {
 // G-flat, back to C), the board grown to eight bars at one beat and at four beats (the longest key names: G-flat major, where D is E-double-flat), and Play (the voices started are the comping's count, in all three comping patterns; the playhead lights a bar; Stop lets go). In EVERY state: one height read, no
 // lane text clipped (symbol, numeral, bar), the lane and its bar as wide as each other (same left edge and width), every bar as wide as its beats, no sideways scroll. The frame height is the largest height of all of them (+ the plugin's 4 px, 1194); EMBED_1221 below is that number, and the verdict
 // says every state fits it with no vertical scroll. Verdicts name their numbers (standing answer 3).
-const EMBED_1221 = { 700: 959, 360: 959 };   // the one number the note embeds: the larger of the two widths' tallest states (8 bars of 4 beats at 360: 955) + the plugin's 4 px; at 700 the same frame leaves 100 px of room
+const EMBED_1222 = { 700: 1130, 360: 1130 };   // 2026-12-20-1222: the number the note embeds with the drum lane ON (the default); (the tallest state is 8 bars of 4 beats at 360: 1126, + the plugin's 4 px; at 700 the tallest is 1007; lane OFF: 1006 at 360, 887 at 700)
+const EMBED_1221_LANE_OFF = { 700: 959, 360: 959 };   // the one number the note embeds: the larger of the two widths' tallest states (8 bars of 4 beats at 360: 955) + the plugin's 4 px; at 700 the same frame leaves 100 px of room
 const COVER_1221 = `(function () {
   var marks = Array.prototype.map.call(document.querySelectorAll('#cs-wheel .mark circle.dot'), function (c) { return c.getBoundingClientRect(); }), worst = 0, who = '';
   Array.prototype.forEach.call(document.querySelectorAll('#cs-wheel text.name, #cs-wheel text.count'), function (t) {
@@ -720,19 +721,26 @@ const CLIP_1221 = `(function () {
     if (unit === null) unit = (cw - (n - 1) * 6) / n; else off = Math.max(off, Math.abs(cw - (n * unit + (n - 1) * 6)));
     widths.push(Math.round(cw * 10) / 10);
   });
-  return { texts: texts, clipped: bad.slice(0, 6), cells: cells.length, misaligned: misaligned.slice(0, 6), widthOff: Math.round(off * 100) / 100, unit: unit === null ? null : Math.round(unit * 10) / 10, side: document.documentElement.scrollWidth - document.documentElement.clientWidth, h: Math.ceil(document.body.getBoundingClientRect().height) };
+  var drm = [], drmBad = [], drmCols = 0, drmCells = 0;
+  cells.forEach(function (c) {
+    var d = c.querySelector('.drm'); if (!d) return; var bar = c.querySelector('.bar').getBoundingClientRect(), r = d.getBoundingClientRect(), n = +c.style.gridColumn.replace('span ', ''), cs = getComputedStyle(d).gridTemplateColumns.split(' ').length, kids = d.querySelectorAll('i.d').length;
+    drmCells++; if (Math.abs(r.left - bar.left) > 0.5 || Math.abs(r.width - bar.width) > 0.5) drmBad.push('lane edge ' + n); if (cs !== n || kids !== 3 * n) drmBad.push('columns ' + cs + '/' + kids + ' for ' + n + ' beats');
+    var k = Array.prototype.slice.call(d.querySelectorAll('i.d.k')).map(function (e) { return Math.round(e.getBoundingClientRect().width * 10) / 10; }); if (k.some(function (w) { return Math.abs(w - k[0]) > 0.6; })) drmBad.push('unequal columns ' + k.join(','));
+    drmCols += n;
+  });
+  return { drmCells: drmCells, drmCols: drmCols, drmBad: drmBad.slice(0, 6), texts: texts, clipped: bad.slice(0, 6), cells: cells.length, misaligned: misaligned.slice(0, 6), widthOff: Math.round(off * 100) / 100, unit: unit === null ? null : Math.round(unit * 10) / 10, side: document.documentElement.scrollWidth - document.documentElement.clientWidth, h: Math.ceil(document.body.getBoundingClientRect().height) };
 })()`;
 for (const f of ['circle_to_score'].filter((x) => !only || only.split(',').some((o) => x.includes(o) || o === '1221'))) {
-  numbers.timeBoard = {}; const allHeights = { 700: [], 360: [] };
+  numbers.timeBoard = {}; const allHeights = { 700: [], 360: [] }, offHeights = { 700: [], 360: [] };
   for (const width of [700, 360]) for (const scheme of ['light', 'dark']) {
-    const g = await mount(DIR + f + '.html', width); const tag = `${f}${width}_${scheme}`; const R = readingChecker(verdict, numbers); numbers.timeBoard[tag] = { states: 0, heights: [], clipped: 0, misaligned: 0, widthOff: 0, side: 0 };
+    const g = await mount(DIR + f + '.html', width); const tag = `${f}${width}_${scheme}`; const R = readingChecker(verdict, numbers); numbers.timeBoard[tag] = { states: 0, heights: [], clipped: 0, misaligned: 0, widthOff: 0, side: 0, drmBad: 0, drmCols: 0 };
     const rec = numbers.timeBoard[tag]; const dark = scheme === 'dark';
     await g.page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }); await sleep(150);
     const sel = (s) => JSON.stringify(s), probeNum = (js) => g.probe(js);
-    const state = async (label) => {
+    const state = async (label, list = allHeights) => {
       STEP = `${tag} ${label}`; const r = await g.probe(CLIP_1221);
       if (!r || typeof r !== 'object') { rec.states++; rec.clipped += 99; return null; }
-      rec.states++; rec.heights.push(r.h); allHeights[width].push(r.h); rec.clipped += r.clipped.length; rec.misaligned += r.misaligned.length; rec.widthOff = Math.max(rec.widthOff, r.widthOff); rec.side = Math.max(rec.side, r.side);
+      rec.states++; if (list === allHeights) rec.heights.push(r.h); list[width].push(r.h); rec.drmBad += r.drmBad.length; rec.drmCols += r.drmCols; if (r.drmBad.length) rec.drmBadWho = (rec.drmBadWho ?? []).concat(label + ': ' + r.drmBad.join('; ')).slice(0, 6); rec.clipped += r.clipped.length; rec.misaligned += r.misaligned.length; rec.widthOff = Math.max(rec.widthOff, r.widthOff); rec.side = Math.max(rec.side, r.side);
       if (r.clipped.length) rec.clippedWho = (rec.clippedWho ?? []).concat(label + ': ' + r.clipped.join('; ')).slice(0, 6); if (r.misaligned.length) rec.misalignedWho = (rec.misalignedWho ?? []).concat(label + ': ' + r.misaligned.join('; ')).slice(0, 6);
       return r;
     };
@@ -768,6 +776,7 @@ for (const f of ['circle_to_score'].filter((x) => !only || only.split(',').some(
     // Play: the voices started are the comping's count (twenty oscillators to a voice), in all three patterns; the first scheme and width only, the rest is the same code
     if (!dark) {
       await clear(); for (const k of [0, 11, 1, 0]) await tap('major', k);
+      await g.press('#cs-drums'); R.check(`${tag}_drumsButtonOffSaysSo`, await g.probe(`document.getElementById('cs-drums').getAttribute('aria-pressed')`), (v) => v === 'false', { nonEmpty: true });   // 1222: the piano alone first
       for (const [comp, want] of [['block', 32], ['arpeggio', 32], ['clave', 80]]) {
         await g.press(`.cmp[data-k="${comp}"]`); await g.clearHz(); await g.press('#cs-play'); await sleep(500);
         const voices = (await g.hz()).length / 20; R.check(`${tag}_play_${comp}_voicesStarted`, voices, (v) => v === want, { atLeast: 1, atMost: 400 });
@@ -776,25 +785,40 @@ for (const f of ['circle_to_score'].filter((x) => !only || only.split(',').some(
         R.check(`${tag}_stopLetsGoOfTheBar_${comp}`, await g.probe(`document.querySelectorAll('button.bar.now').length`), (v) => v === 0, { atLeast: 0, atMost: 8 });
       }
       await g.press('.cmp[data-k="block"]');
+      // 1222: Drums ON again: the kit starts with the chords, in all three comping patterns (the drums do not depend on the comping): oscillators = the piano's 20 a voice + a kick (150 Hz) each bar + a snare tone (185 Hz) each Block beat;
+      // the gain ramps of the kit are the levels (kick 0.15, snare 0.09, hat 0.06 = DRUM_LEVEL 0.3 x 0.5 / 0.3 / 0.2) and the kicks are one bar (4 beats at 100 bpm = 2.4 s) apart
+      await g.press('#cs-drums'); R.check(`${tag}_drumsButtonOnSaysSo`, await g.probe(`document.getElementById('cs-drums').getAttribute('aria-pressed')`), (v) => v === 'true', { nonEmpty: true });
+      for (const [comp, want] of [['block', 32], ['arpeggio', 32], ['clave', 80]]) {
+        await g.press(`.cmp[data-k="${comp}"]`); await g.clearHz(); await g.press('#cs-play'); await sleep(500);
+        const hz = await g.hz(), pk = await g.peaks(), at = (lv) => pk.filter((x) => Math.abs(x[0] - lv) < 0.0006), kicks = at(0.15), ev = (lv) => at(lv).length;
+        R.check(`${tag}_drums_${comp}_extraOscillators_kicks4_snareTones8`, hz.length - 20 * want, (v) => v === 12, { atLeast: 1, atMost: 400 });
+        R.check(`${tag}_drums_${comp}_kickOscillatorsAt150Hz`, hz.filter((x) => x === 150).length, (v) => v === 4, { atLeast: 1, atMost: 40 }); R.check(`${tag}_drums_${comp}_snareTonesAt185Hz`, hz.filter((x) => x === 185).length, (v) => v === 8, { atLeast: 1, atMost: 40 });
+        R.check(`${tag}_drums_${comp}_kickPeaks0.15`, ev(0.15), (v) => v === 4, { atLeast: 1, atMost: 40 }); R.check(`${tag}_drums_${comp}_snarePeaks0.09`, ev(0.09), (v) => v === 8, { atLeast: 1, atMost: 40 }); R.check(`${tag}_drums_${comp}_hatPeaks0.06`, ev(0.06), (v) => v === 32, { atLeast: 1, atMost: 400 });
+        R.check(`${tag}_drums_${comp}_kickSpacingSeconds`, Math.round((kicks[1][1] - kicks[0][1]) * 100) / 100, (v) => v === 2.4, { atLeast: 0.1, atMost: 10 });
+        await g.press('#cs-stop'); await sleep(80);
+      }
+      await g.press('.cmp[data-k="block"]');
     }
     // grown to eight bars: at one beat and at four beats; the seats are the ones whose names are longest in G-flat major (E-double-flat, F-flat, E-double-flat minor) and the minor ring
     const wide = [['major', 2], ['major', 4], ['minor', 11], ['minor', 4], ['major', 7], ['major', 6], ['minor', 6], ['minor', 2]];
     for (const [len, id] of [[1, '6g'], [4, '6g'], [4, '6'], [1, '1'], [2, '9']]) {
       await clear(); await setKey(id); await g.press(`.len[data-n="${len}"]`); for (const [ring, k] of wide) await tap(ring, k);
       await state(`eight bars of ${len} in key ${id}`); R.check(`${tag}_eightBarsOf${len}InKey${id}`, await bars(), (v) => v === 8, { atLeast: 1 });
+      await g.press('#cs-drums'); await state(`eight bars of ${len} in key ${id}, drums off`, offHeights); R.check(`${tag}_laneOffHasNoLane_${len}_${id}`, await g.probe(`document.querySelectorAll('.drm').length`), (v) => v === 0, { atLeast: 0, atMost: 8 }); await g.press('#cs-drums');
     }
     await tap('major', 0); R.check(`${tag}_theNinthTouchAddsNothing`, await bars(), (v) => v === 8, { atLeast: 1 });
     if (width === 700 && !dark) { await g.setHeight(await g.height()); await g.shot(`${f}-grown-${scheme}`, await g.height()); await g.setHeight(900); }
     await clear(); await setKey('0'); await g.press('.len[data-n="4"]'); for (const k of [0, 11, 1, 0]) await tap('major', k);
     if (!dark) { await g.setHeight(await g.height()); await g.shot(`${f}-cfgc-${width}`, await g.height()); await g.setHeight(900); }
-    verdict[`${tag}_noClippedLaneText`] = rec.clipped === 0; verdict[`${tag}_laneAndBarAreAsWideAsEachOther`] = rec.misaligned === 0; verdict[`${tag}_noSidewaysScroll`] = rec.side <= 0;
-    R.check(`${tag}_statesWalked`, rec.states, (v) => v >= 12, { atLeast: 1, atMost: 400 });
+    verdict[`${tag}_noClippedLaneText`] = rec.clipped === 0; R.check(`${tag}_drumLaneIsABarWideWithOneColumnABeat_badStates`, rec.drmBad, (v) => v === 0, { atLeast: 0, atMost: 1000 }); R.check(`${tag}_drumColumnsWalked`, rec.drmCols, (v) => v >= 100, { atLeast: 1, atMost: 100000 }); verdict[`${tag}_laneAndBarAreAsWideAsEachOther`] = rec.misaligned === 0; verdict[`${tag}_noSidewaysScroll`] = rec.side <= 0;
+    R.check(`${tag}_statesWalked`, rec.states, (v) => v >= 18, { atLeast: 1, atMost: 400 });
     verdict[`${tag}_noConsoleError`] = (await g.errs()).length === 0; reportProbeErrors(tag, g); g.page.close();
   }
   // the frame: the largest height of every state at each width (+ 4 for the plugin's own, 1194), light and dark together; the numbers are what the note embeds
   for (const width of [700, 360]) {
-    const hmax = Math.max(...allHeights[width]), hmin = Math.min(...allHeights[width]); numbers.timeBoard[`heights${width}`] = { min: hmin, max: hmax, embed: hmax + 4, states: allHeights[width].length };
-    verdict[`${f}${width}_everyStateFitsTheEmbedHeight_max${hmax}Plus4Is${hmax + 4}Embed${EMBED_1221[width]}`] = allHeights[width].length >= 24 && EMBED_1221[width] >= hmax + 4;
+    const hmax = Math.max(...allHeights[width]), hmin = Math.min(...allHeights[width]), omax = Math.max(...offHeights[width]); numbers.timeBoard[`heights${width}`] = { min: hmin, max: hmax, embed: hmax + 4, states: allHeights[width].length, laneOffMax: omax, laneOffEmbed: omax + 4, laneOffStates: offHeights[width].length };
+    verdict[`${f}${width}_everyStateFitsTheEmbedHeight_laneOn_max${hmax}Plus4Is${hmax + 4}Embed${EMBED_1222[width]}`] = allHeights[width].length >= 24 && EMBED_1222[width] >= hmax + 4;
+    verdict[`${f}${width}_laneOffIsNeverTallerThanLaneOn_${omax}_${hmax}`] = offHeights[width].length >= 10 && omax <= hmax;
   }
 }
 reportLeftoverProbeErrors();

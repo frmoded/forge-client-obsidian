@@ -22,6 +22,8 @@ function open(cfg?: unknown, html: string = HTML): Page {
   win.AudioContext = class extends stub.Ctx { constructor() { super(); ctxs.push(this); (this as any).closed = false; } close() { (this as any).closed = true; } };
   win.__schedule = (fn: () => void) => { ticks.push(fn); return ticks.length; }; win.__unschedule = () => {};
   const m = /<script>([\s\S]*?)<\/script>/.exec(html)!; let code = m[1];
+  // 2026-12-20-1222: the 1221 tests are about the board WITHOUT the drum lane (the bar names, the piano voice counts); the lane and its sound are src/circle-to-score-drums-1222.test.ts, so the default mount here turns the lane off.
+  if (cfg === undefined && code.includes(MOUNT)) { assert.equal(code.split(MOUNT).length, 2, 'the page mounts with the defaults on one line'); code = code.replace(MOUNT, '  mount($("app"), { lanes: { drums: false } });'); }
   if (cfg !== undefined) { assert.equal(code.split(MOUNT).length, 2, 'the page mounts with the defaults on one line'); win.__cfg = cfg; code = code.replace(MOUNT, '  mount($("app"), window.__cfg);'); }
   win.document.write(html.replace(m[0], '')); win.eval(code);
   return { win, doc: win.document, errors, stub, ticks, ctxs };
@@ -160,7 +162,7 @@ test('1221.p10 the config: CircleScore.mount(root, { key, bars, lengths, tempo, 
   const p = open({ key: '6g', bars, lengths: [2, 4], tempo: 140, comping: 'arpeggio', lanes: { symbols: true, numerals: false, drums: true }, play: true });
   assert.equal($(p, '#cs-key').value, '6g'); assert.equal($(p, '#cs-tempo').value, '140'); assert.deepEqual($$(p, '.len').map((b) => b.textContent), ['2', '4']); assert.equal($$(p, '.cmp')[1].getAttribute('aria-pressed'), 'true');
   assert.deepEqual(lane(p, 'sym'), ['G♭', 'D♭', 'E♭m'], 'in G-flat: the chords spelled by the key'); assert.deepEqual(lane(p, 'num'), [], 'the numerals lane is off'); assert.equal($$(p, '.bar i.nm').length, 3, 'the numeral then sits in the bar'); assert.deepEqual($$(p, '.bar i.nm').map((e) => e.textContent), ['I', 'V', 'vi']);
-  assert.equal($(p, '.drums, #drums, [data-lane="drums"]'), null, 'the drum lane is not built yet: accepted and ignored');
+  assert.equal($$(p, '.drm').length, $$(p, 'button.bar').length, 'the drum lane is built (1222): lanes.drums true gives a lane under every bar');
   assert.deepEqual($$(p, '.len').map((b) => b.getAttribute('aria-pressed')), ['false', 'true'], 'new bars are four beats when four is offered');
   // the API
   const api = p.win.CircleScore; assert.deepEqual([...Object.keys(api)], ['mount']);

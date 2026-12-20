@@ -33,6 +33,11 @@
   .ticks i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); opacity: 0.7; }
   .bar[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: -1px; }
   .bar.now { background: var(--highlight); }
+  .drm { display: grid; grid-auto-rows: 9px; margin-top: 3px; }
+  .d { display: flex; align-items: center; justify-content: center; min-width: 0; }
+  .d.k.on::before, .d.s.on::before { content: ""; width: 7px; height: 7px; background: var(--ink); opacity: 0.85; }
+  .d.k.on::before { border-radius: 50%; }
+  .d.h.on b { width: 2px; height: 7px; margin: 0 2px; background: var(--ink); opacity: 0.7; }
   .bar::after { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: var(--accent); }
   .bar.now::after { width: calc(var(--p, 0) * 100%); }
   #readout { min-height: 34px; margin: 6px 0 0; font-size: 13px; line-height: 17px; color: var(--ink); }
@@ -50,7 +55,7 @@
   // Draw a path on the wheel: every seat you touch becomes a BAR of the strip (1, 2 or 4 beats). Above each bar of the strip is the LEAD-SHEET LANE: the chord symbol and the Roman numeral for the chosen key, spelled by the spelling rule, as wide as the bar. Select a bar to replace it,
   // change its length or remove it; Undo takes the last edit back. Play sounds the chords with the piano voice in the comping pattern (Block, Arpeggio, Clave-like) at the tempo (60 to 180), and the playhead follows the same clock. Nothing is stored: the page forgets on reload.
   // ONE widget, many uses: CircleScore.mount(root, { key, bars: [{ seat: { ring, sector }, beats }], lengths, tempo, comping, lanes: { symbols, numerals, drums }, play }) returns { bars(), setBars(list), onChange(fn) }; this page mounts it with the defaults. One mount to a page (the wheel's seat names are ids).
-  // The drum lane is in the config but not built yet (it comes in the next step): `lanes.drums` is accepted and ignored.
+  // 2026-12-20-1222: THE DRUM LANE (config lanes.drums, default ON; the Drums button): under each bar three rows, one column a beat: the kick on the bar's first beat, the snare on the beats the Block strikes the chord, the hat on the half beats; Play sounds them with the piano, on the same clock.
   // ---- pure functions (no DOM; the node harness exports them) ------------------------------------------------------------------------------------------
   @@PRELUDE@@
 @@SCALE_CORE@@
@@ -59,9 +64,10 @@
 @@SCORE_CORE@@
   if (typeof document === "undefined") {           // node test harness
     module.exports = {
-      CS_LENGTHS: CS_LENGTHS, CS_MAX_BARS: CS_MAX_BARS, CS_ROW_BEATS: CS_ROW_BEATS, CS_TEMPO_MIN: CS_TEMPO_MIN, CS_TEMPO_MAX: CS_TEMPO_MAX, CS_TEMPO: CS_TEMPO, CS_COMPING: CS_COMPING, CS_COMPING_LABEL: CS_COMPING_LABEL, CS_CHORD_VOICES: CS_CHORD_VOICES,
+      CS_LENGTHS: CS_LENGTHS, CS_MAX_BARS: CS_MAX_BARS, CS_ROW_BEATS: CS_ROW_BEATS, CS_TEMPO_MIN: CS_TEMPO_MIN, CS_TEMPO_MAX: CS_TEMPO_MAX, CS_TEMPO: CS_TEMPO, CS_COMPING: CS_COMPING, CS_COMPING_LABEL: CS_COMPING_LABEL, CS_CHORD_VOICES: CS_CHORD_VOICES, CS_VELOCITY: CS_VELOCITY,
       csKeys: csKeys, csKey: csKey, csSeatPc: csSeatPc, csValidBar: csValidBar, csChord: csChord, csBarWords: csBarWords, csStarts: csStarts, csRows: csRows, csPlayhead: csPlayhead, csVoicing: csVoicing, csHits: csHits, csPlan: csPlan, csStatus: csStatus,
-      csTouch: csTouch, csRemove: csRemove, csSetLength: csSetLength, csMove: csMove, ciName: ciName, ciPc: ciPc, noteName: noteName, midiToHz: midiToHz
+      csTouch: csTouch, csRemove: csRemove, csSetLength: csSetLength, csMove: csMove,
+      CS_DRUM_VOICES: CS_DRUM_VOICES, DRUM_LEVEL: DRUM_LEVEL, CS_DRUM_SHARE: CS_DRUM_SHARE, CS_KICK_HZ: CS_KICK_HZ, CS_SNARE_HZ: CS_SNARE_HZ, csDrumPeak: csDrumPeak, csDrumHits: csDrumHits, csDrumPlan: csDrumPlan, csDrumColumns: csDrumColumns, csDrumWords: csDrumWords, csDrumVoice: csDrumVoice, ciName: ciName, ciPc: ciPc, noteName: noteName, midiToHz: midiToHz
     };
     return;
   }
@@ -86,7 +92,7 @@
   }
   function mount(root, opts) {
     opts = opts || {};
-    var cfgLanes = opts.lanes || {}, lanes = { symbols: cfgLanes.symbols !== false, numerals: cfgLanes.numerals !== false, drums: false };
+    var cfgLanes = opts.lanes || {}, lanes = { symbols: cfgLanes.symbols !== false, numerals: cfgLanes.numerals !== false, drums: cfgLanes.drums !== false };
     var lengths = (Array.isArray(opts.lengths) ? opts.lengths : CS_LENGTHS).filter(function (n) { return CS_LENGTHS.indexOf(n) >= 0; });
     if (!lengths.length) lengths = CS_LENGTHS.slice();
     var key = csKey(opts.key), tempo = csClamp(Math.round(Number(opts.tempo)) || CS_TEMPO, CS_TEMPO_MIN, CS_TEMPO_MAX), comping = CS_COMPING.indexOf(opts.comping) >= 0 ? opts.comping : "block", hasPlay = opts.play !== false;
@@ -98,14 +104,14 @@
       '<span class="fld"><label for="cs-tempo">Tempo</label><input type="range" id="cs-tempo" min="' + CS_TEMPO_MIN + '" max="' + CS_TEMPO_MAX + '" step="1"><output id="cs-tempo-out" for="cs-tempo"></output><span class="lab">bpm</span></span></div>' +
       '<div class="fields"><span class="fld" role="group" aria-labelledby="cs-len-lab"><span class="lab" id="cs-len-lab">Length</span>' + lengths.map(function (n) { return '<button type="button" class="opt len" data-n="' + n + '" aria-pressed="false">' + n + '</button>'; }).join("") + '<span class="lab">beats</span></span>' +
       '<span class="fld" role="group" aria-labelledby="cs-cmp-lab"><span class="lab" id="cs-cmp-lab">Comping</span>' + CS_COMPING.map(function (k) { return '<button type="button" class="opt cmp" data-k="' + k + '" aria-pressed="false">' + CS_COMPING_LABEL[k] + '</button>'; }).join("") + '</span></div>' +
-      '<div class="fields">' + (hasPlay ? '<span class="fld"><button type="button" id="cs-play">Play</button><button type="button" id="cs-stop" disabled>Stop</button></span>' : "") +
+      '<div class="fields">' + '<span class="fld"><button type="button" class="opt" id="cs-drums" aria-pressed="true">Drums</button></span>' + (hasPlay ? '<span class="fld"><button type="button" id="cs-play">Play</button><button type="button" id="cs-stop" disabled>Stop</button></span>' : "") +
       '<span class="fld"><button type="button" id="cs-del" disabled>Remove selected</button><button type="button" id="cs-undo" disabled>Undo</button><button type="button" id="cs-clear" disabled>Clear</button></span></div>' +
       '<div class="wheelbox"><svg id="cs-wheel" role="group" aria-label="The circle of fifths as a chord palette: the major chords on the middle ring, their relative minors on the inner ring. Touch a seat to add its chord as a bar, or draw across several seats."></svg></div>' +
       '<div id="cs-strip" class="strip" role="group" aria-label="The bars, in order"></div>' +
       '<p id="readout"></p>' +
-      '<p class="hint">Select a bar to replace it with the next seat you touch, to change its length, or to remove it. Keys: Tab to a bar, Enter selects, Delete removes, the arrow keys move between bars, Alt and an arrow key moves the bar.</p>' +
+      '<p class="hint">Select a bar to replace it with the next seat you touch, to change its length, or to remove it. Keys: Tab to a bar, Enter selects, Delete removes, the arrow keys move between bars, Alt and an arrow key moves the bar. Under the bars the drum lane has three rows, kick (a circle), snare (a square) and hat (two ticks), one column a beat; the Drums button turns the lane and its sound off.</p>' +
       '<span id="cs-sr" class="sr" role="status" aria-live="polite"></span>';
-    var wheel = $("cs-wheel"), strip = $("cs-strip"), keySel = $("cs-key"), tempoIn = $("cs-tempo"), tempoOut = $("cs-tempo-out"), playBtn = $("cs-play"), stopBtn = $("cs-stop"), delBtn = $("cs-del"), undoBtn = $("cs-undo"), clearBtn = $("cs-clear");
+    var wheel = $("cs-wheel"), strip = $("cs-strip"), keySel = $("cs-key"), tempoIn = $("cs-tempo"), tempoOut = $("cs-tempo-out"), playBtn = $("cs-play"), stopBtn = $("cs-stop"), delBtn = $("cs-del"), undoBtn = $("cs-undo"), clearBtn = $("cs-clear"), drumsBtn = $("cs-drums");
     csKeys().forEach(function (k) { html("option", { value: k.id }, keySel, k.name); });
     keySel.value = key.id; tempoIn.value = String(tempo); tempoOut.textContent = String(tempo);
     var seatNames = wheelSeatNames(wheel);                                                                       // a seat's name is a hidden span it points at (aria-labelledby), never an aria-label
@@ -155,7 +161,7 @@
           cell.style.gridColumn = "span " + b.beats;
           if (lanes.symbols) html("div", { "class": "sym", "aria-hidden": "true" }, cell, c.symbol);
           if (lanes.numerals) html("div", { "class": "num", "aria-hidden": "true" }, cell, c.numeral);
-          var btn = html("button", { type: "button", "class": "bar", "data-i": i, "aria-pressed": String(i === sel), "aria-label": csBarWords(i, b, key, i === sel) }, cell);
+          var btn = html("button", { type: "button", "class": "bar", "data-i": i, "aria-pressed": String(i === sel), "aria-label": csBarWords(i, b, key, i === sel, lanes.drums) }, cell);
           html("span", { "class": "n", "aria-hidden": "true" }, btn, String(i + 1));
           if (!lanes.symbols) html("b", {}, btn, c.symbol);
           if (!lanes.numerals) html("i", { "class": "nm" }, btn, c.numeral);
@@ -163,6 +169,11 @@
           btn.addEventListener("click", function () { sel = sel === i ? -1 : i; focusIdx = i; drawAll(); });
           btn.addEventListener("keydown", function (e) { barKey(i, e); });
           cells.push(btn);
+          if (lanes.drums) {                                                                                       // the drum lane: three rows (kick, snare, hat), one column a beat, as wide as the bar
+            var drm = html("div", { "class": "drm", "aria-hidden": "true" }, cell), cd = csDrumColumns(b.beats);
+            drm.style.gridTemplateColumns = "repeat(" + b.beats + ", minmax(0, 1fr))";
+            CS_DRUM_VOICES.forEach(function (v) { cd.forEach(function (c, k) { var d = html("i", { "class": "d " + v.charAt(0) + (c[v] ? " on" : ""), "data-beat": k }, drm); if (v === "hat" && c.hat) { html("b", {}, d); html("b", {}, d); } }); });
+          }
         });
       });
       if (hadFocus && focusIdx >= 0 && cells[focusIdx]) cells[focusIdx].focus();
@@ -171,6 +182,7 @@
       var len = sel >= 0 && bars[sel] ? bars[sel].beats : defLen;
       Array.prototype.forEach.call(document.querySelectorAll(".len"), function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-n") === len)); });
       Array.prototype.forEach.call(document.querySelectorAll(".cmp"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-k") === comping)); });
+      drumsBtn.setAttribute("aria-pressed", String(lanes.drums));
       delBtn.disabled = sel < 0; undoBtn.disabled = history.length === 0; clearBtn.disabled = bars.length === 0;
       if (playBtn) { playBtn.disabled = bars.length === 0 || !!playing; stopBtn.disabled = !playing; }
       $("readout").textContent = csStatus(bars, key);
@@ -249,6 +261,7 @@
       stopSound();
       var c = audio(), spb = 60 / tempo, plan = csPlan(bars, comping), total = csStarts(bars).total, clock = function () { return c ? c.currentTime : (window.__now ? window.__now() : Date.now()) / 1000; }, t0 = clock() + 0.05;
       if (c) plan.forEach(function (v) { pianoVoice(c, pianoBus(c), midiToHz(v.midi), t0 + v.at * spb, Math.max(0.3, v.len * spb), v.vel, 1); });
+      if (c && lanes.drums) csDrumPlan(bars).forEach(function (h) { csDrumVoice(c, pianoBus(c), h.voice, t0 + h.at * spb); });         // the drums on the same clock as the chords
       playing = { timer: 0 }; lastBar = -1; drawControls();
       (function tick() {
         if (!playing) return;
@@ -258,6 +271,7 @@
         playing.timer = schedule(tick, 40);
       })();
     }
+    drumsBtn.addEventListener("click", function () { lanes.drums = !lanes.drums; stopSound(); drawAll(); say(lanes.drums ? "Drums on." : "Drums off."); });
     if (playBtn) { playBtn.addEventListener("click", play); stopBtn.addEventListener("click", function () { stopSound(); say("Stopped."); }); }
     drawAll();
     return {

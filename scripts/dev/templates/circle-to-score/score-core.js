@@ -43,9 +43,9 @@
     };
   }
   // "Bar 2: F major, IV, 4 beats" (", selected" when it is).
-  function csBarWords(i, bar, key, selected) {
+  function csBarWords(i, bar, key, selected, drums) {
     var c = csChord(bar.seat, key);
-    return "Bar " + (i + 1) + ": " + c.words + ", " + c.numeralWords + ", " + bar.beats + (bar.beats === 1 ? " beat" : " beats") + (selected ? ", selected" : "");
+    return "Bar " + (i + 1) + ": " + c.words + ", " + c.numeralWords + ", " + bar.beats + (bar.beats === 1 ? " beat" : " beats") + (selected ? ", selected" : "") + (drums ? ", drums: " + csDrumWords(bar.beats) : "");
   }
   // Where each bar starts, in beats, and how long the whole thing is.
   function csStarts(bars) { var starts = [], t = 0; bars.forEach(function (b) { starts.push(t); t += b.beats; }); return { starts: starts, total: t }; }
@@ -87,6 +87,69 @@
       });
     });
     return out;
+  }
+  // ---- THE DRUM LANE (2026-12-20-1222) ----------------------------------------------------------------------------------------------------------------
+  // Three voices, one beat a column. The rule (read from the comping, so the two cannot drift apart): the KICK on the first beat of every bar (the beat the chord's root arrives), the SNARE on every beat the comping Block strikes the chord (the
+  // first beat, then every second), the HAT on every half beat (the pace of the arpeggio). The lane is a bar wide and has one column a beat, so it follows a length change or a new order because it is built from the bar list.
+  // THE LEVELS, by arithmetic: DRUM_LEVEL is the whole kit at its loudest instant (all three at once, the first beat of a bar); each voice's output gain peaks at DRUM_LEVEL times its SHARE (the shares add to 1). The piano's loudest instant
+  // is a Block chord, CS_CHORD_VOICES voices of peak 0.1 + 0.2 x CS_VELOCITY = 0.26, 1.04 in all; the kit is at most a third of that (0.3 of 1.04/3 = 0.347), and both go through the piano's soft limiter (threshold -10 dB, ratio 12), which turns the
+  // sum 1.34 into 0.316 + (1.34 - 0.316) / 12 = 0.40: no clipping, and the kit moves the limited peak by 0.025. One constant to change if the driver wants the kit louder or quieter.
+  var CS_DRUM_VOICES = ["kick", "snare", "hat"], DRUM_LEVEL = 0.3, CS_DRUM_SHARE = { kick: 0.5, snare: 0.3, hat: 0.2 };
+  var CS_KICK_HZ = 150, CS_SNARE_HZ = 185;                                                                              // where the kick's fall starts, the snare's tone
+  function csDrumPeak(voice) { return DRUM_LEVEL * CS_DRUM_SHARE[voice]; }
+  // The hits of one bar of `beats` beats: { at (beats from the bar's start), voice }, in time order (kick, then snare, then hat at the same time).
+  function csDrumHits(beats) {
+    var out = [{ at: 0, voice: "kick" }];
+    csHits("block", beats).forEach(function (h) { out.push({ at: h.at, voice: "snare" }); });
+    csHits("arpeggio", beats).forEach(function (h) { out.push({ at: h.at, voice: "hat" }); });
+    return out.map(function (h, i) { return { h: h, i: i }; }).sort(function (a, b) { return a.h.at - b.h.at || CS_DRUM_VOICES.indexOf(a.h.voice) - CS_DRUM_VOICES.indexOf(b.h.voice) || a.i - b.i; }).map(function (x) { return x.h; });
+  }
+  // The hits of the whole progression: { at (beats from the start of play), voice, bar }, in time order.
+  function csDrumPlan(bars) {
+    var s = csStarts(bars), out = [];
+    bars.forEach(function (b, i) { csDrumHits(b.beats).forEach(function (h) { out.push({ at: s.starts[i] + h.at, voice: h.voice, bar: i }); }); });
+    return out.map(function (h, i) { return { h: h, i: i }; }).sort(function (a, b) { return a.h.at - b.h.at || CS_DRUM_VOICES.indexOf(a.h.voice) - CS_DRUM_VOICES.indexOf(b.h.voice) || a.i - b.i; }).map(function (x) { return x.h; });
+  }
+  // The lane's columns for a bar of `beats` beats: one per beat, { kick, snare, hat } = how many of each fall in that beat.
+  function csDrumColumns(beats) {
+    var cols = [], k;
+    for (k = 0; k < beats; k++) cols.push({ kick: 0, snare: 0, hat: 0 });
+    csDrumHits(beats).forEach(function (h) { cols[Math.min(beats - 1, Math.floor(h.at))][h.voice]++; });
+    return cols;
+  }
+  // What the lane says in words, for the bar's name: "kick on beat 1, snare on beats 1 and 3, hat on every half beat".
+  function csDrumWords(beats) {
+    var sn = csDrumHits(beats).filter(function (h) { return h.voice === "snare"; }).map(function (h) { return String(h.at + 1); });
+    return "kick on beat 1, snare on beat" + (sn.length > 1 ? "s " + sn.slice(0, -1).join(", ") + " and " + sn[sn.length - 1] : " " + sn[0]) + ", hat on every half beat";
+  }
+  // A fixed burst of noise (0.2 s, the same every time: generated, not a sample) for the snare and the hat.
+  var csDrumNoiseCache = null;
+  function csDrumNoise(ctx) {
+    if (!csDrumNoiseCache || csDrumNoiseCache.ctx !== ctx) {
+      var n = Math.max(1, Math.round(ctx.sampleRate * 0.2)), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0), seed = 7, i;
+      for (i = 0; i < n; i++) { seed = (seed * 16807) % 2147483647; d[i] = seed / 1073741823.5 - 1; }
+      csDrumNoiseCache = { ctx: ctx, buffer: b };
+    }
+    return csDrumNoiseCache.buffer;
+  }
+  // One drum voice at `when` (seconds on the audio clock) into `destination`: the widget's own synth. The KICK is one sine falling from 150 Hz to 45 Hz in 0.12 s; the SNARE a triangle tone at 185 Hz (0.4 of it) with high-passed noise (0.6);
+  // the HAT only noise above 7 kHz. One output gain a voice, which peaks at csDrumPeak(voice); the mix gains inside are shares of 1.
+  function csDrumVoice(ctx, destination, voice, when) {
+    if (CS_DRUM_VOICES.indexOf(voice) < 0) throw new Error("csDrumVoice: unknown voice " + voice);
+    var len = voice === "kick" ? 0.28 : voice === "snare" ? 0.16 : 0.05, out = ctx.createGain(), o, g, ns, hp, ng;
+    out.gain.setValueAtTime(0.0001, when); out.gain.linearRampToValueAtTime(csDrumPeak(voice), when + 0.002); out.gain.exponentialRampToValueAtTime(0.0001, when + len);
+    out.connect(destination);
+    if (voice === "kick") {
+      o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = CS_KICK_HZ; o.frequency.setValueAtTime(CS_KICK_HZ, when); o.frequency.exponentialRampToValueAtTime(45, when + 0.12);
+      o.connect(out); o.start(when); o.stop(when + len + 0.02); return;
+    }
+    if (voice === "snare") {
+      o = ctx.createOscillator(); g = ctx.createGain(); o.type = "triangle"; o.frequency.value = CS_SNARE_HZ; g.gain.setValueAtTime(0.4, when);
+      o.connect(g); g.connect(out); o.start(when); o.stop(when + len + 0.02);
+    }
+    ns = ctx.createBufferSource(); hp = ctx.createBiquadFilter(); ng = ctx.createGain();
+    ns.buffer = csDrumNoise(ctx); ns.loop = true; hp.type = "highpass"; hp.frequency.value = voice === "snare" ? 1800 : 7000; hp.Q.value = 0.7; ng.gain.setValueAtTime(voice === "snare" ? 0.6 : 1, when);
+    ns.connect(hp); hp.connect(ng); ng.connect(out); ns.start(when); ns.stop(when + len + 0.02);
   }
   // The readout: "4 bars, 16 beats, in C major: C – F – G – C".
   function csStatus(bars, key) {
