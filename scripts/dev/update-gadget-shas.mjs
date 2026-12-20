@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { isMain } from './is-main.mjs';
 import { withoutGeneratedHeader } from './gadget-template-core.mjs';
 import { CIRCLE_FILES } from './make-circle-gadgets.mjs';
+import { CIRCLE_TO_SCORE_FILE } from './make-circle-to-score.mjs';
 import { PROGRESSION_FILES } from './make-progression-gadget.mjs';
 import { TRIAD_FILES } from './make-triad-gadgets.mjs';
 
@@ -20,7 +21,7 @@ export const CIRCLE_DIR = 'circle_of_fifths/resources/html/';
 export const SCALE_STAFF_PAGES = ['scale_player', 'scale_build_major', 'scale_build_natural_minor', 'scale_build_modes_and_minor', 'scale_build_other_scales', 'scale_ear_build_the_scale'].map((n) => `scales/resources/html/${n}.html`);
 export const HEADERLESS_STAFF_PAGES = [...SCALE_STAFF_PAGES, 'music_instruments/resources/html/tune_shifter.html'];
 /** Every generated gadget of the circle family and every staff page, by its path inside a vault. */
-export const GENERATED_GADGETS = [...CIRCLE_FILES.map((f) => CIRCLE_DIR + f.file), ...TRIAD_FILES.map((f) => f.file), ...PROGRESSION_FILES, ...HEADERLESS_STAFF_PAGES];
+export const GENERATED_GADGETS = [...CIRCLE_FILES.map((f) => CIRCLE_DIR + f.file), CIRCLE_TO_SCORE_FILE, ...TRIAD_FILES.map((f) => f.file), ...PROGRESSION_FILES, ...HEADERLESS_STAFF_PAGES];   // 2026-12-20-1221: the Time board (make-circle-to-score.mjs)
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
 /** The table as the files in `root` say it (sorted by path). */

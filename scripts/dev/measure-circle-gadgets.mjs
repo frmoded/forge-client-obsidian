@@ -13,7 +13,7 @@ import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { stripSvgCaption } from './caption-core.mjs';
 import { countVerdicts } from './verdict-count.mjs';
-import { finishMeasure, probeVerdicts, trackProbe } from './probe-errors-core.mjs';   // 2026-12-18-1195: a probe that answers 'ERR ...' (a tap on a missing element) is a FALSE verdict naming the element and the step
+import { finishMeasure, probeVerdicts, readingChecker, trackProbe } from './probe-errors-core.mjs';   // 2026-12-18-1195: a probe that answers 'ERR ...' (a tap on a missing element) is a FALSE verdict naming the element and the step
 countVerdicts(() => { try { reportLeftoverProbeErrors(); } catch { /* nothing mounted yet */ } return verdict; }); // 1142 A.2: the verdict count is printed on every exit, a crash included; 1195: the missing elements found so far are counted in it too
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
@@ -696,6 +696,105 @@ if (!only || only.split(',').some((o) => '1078'.includes(o) && o === '1078')) {
     else verdict.drawing_wideLabelsAsWritten = got.px.arrowlabel === 18 && got.px.arrowwhere === 15 && got.px.keylabel === 14 && got.px.octave === 16;
     verdict[`drawing_noLabelOverAnotherOrOutside@${column}`] = got.hit.length === 0;
     q.close();
+  }
+}
+// ---- 2026-12-20-1221 (circle to score, step 3): THE TIME BOARD, circle_of_fifths/resources/html/circle_to_score.html, at 700 and 360, light and dark, REAL clicks and keys. One walk: the fresh board, four bars drawn (C F G C), a bar made 1 beat long, a bar removed with the real Delete key, the key changed (G, F-sharp,
+// G-flat, back to C), the board grown to eight bars at one beat and at four beats (the longest key names: G-flat major, where D is E-double-flat), and Play (the voices started are the comping's count, in all three comping patterns; the playhead lights a bar; Stop lets go). In EVERY state: one height read, no
+// lane text clipped (symbol, numeral, bar), the lane and its bar as wide as each other (same left edge and width), every bar as wide as its beats, no sideways scroll. The frame height is the largest height of all of them (+ the plugin's 4 px, 1194); EMBED_1221 below is that number, and the verdict
+// says every state fits it with no vertical scroll. Verdicts name their numbers (standing answer 3).
+const EMBED_1221 = { 700: 959, 360: 959 };   // the one number the note embeds: the larger of the two widths' tallest states (8 bars of 4 beats at 360: 955) + the plugin's 4 px; at 700 the same frame leaves 100 px of room
+const COVER_1221 = `(function () {
+  var marks = Array.prototype.map.call(document.querySelectorAll('#cs-wheel .mark circle.dot'), function (c) { return c.getBoundingClientRect(); }), worst = 0, who = '';
+  Array.prototype.forEach.call(document.querySelectorAll('#cs-wheel text.name, #cs-wheel text.count'), function (t) {
+    var r = t.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) return;
+    marks.forEach(function (m) { var w = Math.max(0, Math.min(r.right, m.right) - Math.max(r.left, m.left)), h = Math.max(0, Math.min(r.bottom, m.bottom) - Math.max(r.top, m.top)), s = w * h / (r.width * r.height); if (s > worst) { worst = s; who = t.textContent; } });
+  });
+  return { worst: Math.round(worst * 1000) / 1000, who: who, marks: marks.length };
+})()`;
+const CLIP_1221 = `(function () {
+  var bad = [], texts = 0, cells = Array.prototype.slice.call(document.querySelectorAll('.cell')), misaligned = [], widths = [], unit = null, off = 0;
+  Array.prototype.forEach.call(document.querySelectorAll('.sym, .num, .bar b, .bar i.nm'), function (e) { texts++; if (e.scrollWidth > e.clientWidth + 0.5) bad.push(e.className + ':' + e.textContent + ' ' + e.scrollWidth + '>' + e.clientWidth); });
+  cells.forEach(function (c) {
+    var bar = c.querySelector('.bar'), b = bar.getBoundingClientRect(), n = +c.style.gridColumn.replace('span ', ''), cw = c.getBoundingClientRect().width;
+    ['.sym', '.num'].forEach(function (s) { var l = c.querySelector(s); if (!l) return; var r = l.getBoundingClientRect(); if (Math.abs(r.left - b.left) > 0.5 || Math.abs(r.width - b.width) > 0.5) misaligned.push(s + ' ' + l.textContent); });
+    if (unit === null) unit = (cw - (n - 1) * 6) / n; else off = Math.max(off, Math.abs(cw - (n * unit + (n - 1) * 6)));
+    widths.push(Math.round(cw * 10) / 10);
+  });
+  return { texts: texts, clipped: bad.slice(0, 6), cells: cells.length, misaligned: misaligned.slice(0, 6), widthOff: Math.round(off * 100) / 100, unit: unit === null ? null : Math.round(unit * 10) / 10, side: document.documentElement.scrollWidth - document.documentElement.clientWidth, h: Math.ceil(document.body.getBoundingClientRect().height) };
+})()`;
+for (const f of ['circle_to_score'].filter((x) => !only || only.split(',').some((o) => x.includes(o) || o === '1221'))) {
+  numbers.timeBoard = {}; const allHeights = { 700: [], 360: [] };
+  for (const width of [700, 360]) for (const scheme of ['light', 'dark']) {
+    const g = await mount(DIR + f + '.html', width); const tag = `${f}${width}_${scheme}`; const R = readingChecker(verdict, numbers); numbers.timeBoard[tag] = { states: 0, heights: [], clipped: 0, misaligned: 0, widthOff: 0, side: 0 };
+    const rec = numbers.timeBoard[tag]; const dark = scheme === 'dark';
+    await g.page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }); await sleep(150);
+    const sel = (s) => JSON.stringify(s), probeNum = (js) => g.probe(js);
+    const state = async (label) => {
+      STEP = `${tag} ${label}`; const r = await g.probe(CLIP_1221);
+      if (!r || typeof r !== 'object') { rec.states++; rec.clipped += 99; return null; }
+      rec.states++; rec.heights.push(r.h); allHeights[width].push(r.h); rec.clipped += r.clipped.length; rec.misaligned += r.misaligned.length; rec.widthOff = Math.max(rec.widthOff, r.widthOff); rec.side = Math.max(rec.side, r.side);
+      if (r.clipped.length) rec.clippedWho = (rec.clippedWho ?? []).concat(label + ': ' + r.clipped.join('; ')).slice(0, 6); if (r.misaligned.length) rec.misalignedWho = (rec.misalignedWho ?? []).concat(label + ': ' + r.misaligned.join('; ')).slice(0, 6);
+      return r;
+    };
+    const tap = async (ring, k) => { await g.press(`#cs-wheel g.seg.${ring}[data-sector="${k}"]`); };
+    const setKey = async (id) => { await g.probe(`(function () { var s = document.getElementById('cs-key'); s.value = ${sel(id)}; s.dispatchEvent(new Event('change', { bubbles: true })); return s.value; })()`); await sleep(60); };
+    const realKey = async (name, code) => { await g.page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: name, code: name, windowsVirtualKeyCode: code }); await g.page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code: name, windowsVirtualKeyCode: code }); await sleep(80); };
+    const bars = () => g.probe(`document.querySelectorAll('button.bar').length`), syms = () => g.probe(`Array.prototype.map.call(document.querySelectorAll('.sym'), function (e) { return e.textContent; }).join(' ')`), nums = () => g.probe(`Array.prototype.map.call(document.querySelectorAll('.num'), function (e) { return e.textContent; }).join(' ')`);
+    const clear = async () => { await g.press('#cs-clear'); await sleep(60); };
+    verdict[`${tag}_loadsWithoutErrors`] = (await g.errs()).length === 0;
+    await state('fresh'); R.check(`${tag}_freshBarsIs0`, await bars(), (v) => v === 0, { atLeast: 0 });
+    for (const k of [0, 11, 1, 0]) await tap('major', k); await state('four bars C F G C');
+    R.check(`${tag}_fourTouchesGaveFourBars`, await bars(), (v) => v === 4, { atLeast: 1 }); R.check(`${tag}_symbolLaneSaysCFGC`, await syms(), (v) => v === 'C F G C', { nonEmpty: true }); R.check(`${tag}_numeralLaneSaysIIVVI`, await nums(), (v) => v === 'I IV V I', { nonEmpty: true });
+    { const c = await g.probe(COVER_1221); R.check(`${tag}_noMarkCoversASeatNameOrCount_worstShareOfATextBox_${c && c.who}`, c && c.worst, (v) => v === 0, { atLeast: 0, atMost: 1 }); R.check(`${tag}_fourMarksOnTheWheel`, c && c.marks, (v) => v === 4, { atLeast: 1 }); }
+    const rows4 = await g.probe(`document.querySelectorAll('.srow').length`); R.check(`${tag}_fourBarsOfFourBeatsAreTwoRows`, rows4, (v) => v === 2, { atLeast: 1 });
+    const pos = await g.probe(CLIP_1221); R.check(`${tag}_everyBarIsAsWideAsItsBeats_largestDeviationPx`, pos.widthOff, (v) => v <= 1, { atLeast: 0, atMost: 50 }); R.check(`${tag}_aBeatIsAtLeast30pxWide`, pos.unit, (v) => v >= 30, { atLeast: 1, atMost: 400 });
+    // a bar 1 beat long: select bar 2, press 1
+    await g.press('button.bar[data-i="1"]'); await g.press('.len[data-n="1"]'); await state('bar 2 is one beat'); R.check(`${tag}_barTwoIsOneBeatWide`, await g.probe(`document.querySelectorAll('.cell')[1].style.gridColumn`), (v) => v === 'span 1', { nonEmpty: true });
+    // remove bar 3 with the real Delete key (a click on a bar gives it the focus)
+    await g.press('button.bar[data-i="2"]'); await realKey('Delete', 46); await state('bar 3 removed'); R.check(`${tag}_deleteKeyRemovedABar`, await syms(), (v) => v === 'C F C', { nonEmpty: true });
+    // the key
+    for (const id of ['1', '6', '6g', '0']) { await setKey(id); await state(`key ${id}`); } R.check(`${tag}_backInCSaysCFC`, await syms(), (v) => v === 'C F C', { nonEmpty: true });
+    await setKey('6g'); R.check(`${tag}_inGFlatTheNumeralsAreSharpIVVIIIsharpIV`, await nums(), (v) => v === '♯IV VII ♯IV', { nonEmpty: true }); await setKey('0');
+    // a REAL drag across the wheel (mouse down on C, through G, to D: three adjacent seats of the middle ring) draws three bars, and the click that ends it adds none; a REAL Enter on a focused seat adds one
+    await clear(); STEP = `${tag} drag`;
+    { const at = async (k) => g.probe(`(function () { var e = document.querySelector('#cs-wheel g.seg.major[data-sector="${k}"]'); var b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`);
+      const a = await at(0), b = await at(1), c = await at(2); const send = (type, p) => g.page.send('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 });
+      await send('mouseMoved', a); await send('mousePressed', a);
+      for (const [from, to] of [[a, b], [b, c]]) for (let i = 1; i <= 8; i++) await send('mouseMoved', { x: from.x + (to.x - from.x) * i / 8, y: from.y + (to.y - from.y) * i / 8 });
+      await send('mouseReleased', c); await sleep(150);
+      R.check(`${tag}_aRealDragFromCThroughGToDDrawsThreeBars`, await syms(), (v) => v === 'C G D', { nonEmpty: true }); await state('after a drag');
+      await g.probe(`(function () { document.querySelector('#cs-wheel g.seg.major[data-sector="3"]').focus(); return 1; })()`); await realKey('Enter', 13);
+      R.check(`${tag}_aRealEnterOnAFocusedSeatAddsABar`, await syms(), (v) => v === 'C G D A', { nonEmpty: true }); await state('after Enter on a seat'); }
+    // Play: the voices started are the comping's count (twenty oscillators to a voice), in all three patterns; the first scheme and width only, the rest is the same code
+    if (!dark) {
+      await clear(); for (const k of [0, 11, 1, 0]) await tap('major', k);
+      for (const [comp, want] of [['block', 32], ['arpeggio', 32], ['clave', 80]]) {
+        await g.press(`.cmp[data-k="${comp}"]`); await g.clearHz(); await g.press('#cs-play'); await sleep(500);
+        const voices = (await g.hz()).length / 20; R.check(`${tag}_play_${comp}_voicesStarted`, voices, (v) => v === want, { atLeast: 1, atMost: 400 });
+        if (comp === 'block') { await sleep(2800); const now = await g.probe(`(function () { var b = document.querySelector('button.bar.now'); return b ? +b.getAttribute('data-i') : -1; })()`); R.check(`${tag}_playheadIsOnBar2AtAboutThreeSeconds`, now, (v) => v === 1, { atLeast: 0, atMost: 7 }); await state('playing'); }
+        await g.press('#cs-stop'); await sleep(80);
+        R.check(`${tag}_stopLetsGoOfTheBar_${comp}`, await g.probe(`document.querySelectorAll('button.bar.now').length`), (v) => v === 0, { atLeast: 0, atMost: 8 });
+      }
+      await g.press('.cmp[data-k="block"]');
+    }
+    // grown to eight bars: at one beat and at four beats; the seats are the ones whose names are longest in G-flat major (E-double-flat, F-flat, E-double-flat minor) and the minor ring
+    const wide = [['major', 2], ['major', 4], ['minor', 11], ['minor', 4], ['major', 7], ['major', 6], ['minor', 6], ['minor', 2]];
+    for (const [len, id] of [[1, '6g'], [4, '6g'], [4, '6'], [1, '1'], [2, '9']]) {
+      await clear(); await setKey(id); await g.press(`.len[data-n="${len}"]`); for (const [ring, k] of wide) await tap(ring, k);
+      await state(`eight bars of ${len} in key ${id}`); R.check(`${tag}_eightBarsOf${len}InKey${id}`, await bars(), (v) => v === 8, { atLeast: 1 });
+    }
+    await tap('major', 0); R.check(`${tag}_theNinthTouchAddsNothing`, await bars(), (v) => v === 8, { atLeast: 1 });
+    if (width === 700 && !dark) { await g.setHeight(await g.height()); await g.shot(`${f}-grown-${scheme}`, await g.height()); await g.setHeight(900); }
+    await clear(); await setKey('0'); await g.press('.len[data-n="4"]'); for (const k of [0, 11, 1, 0]) await tap('major', k);
+    if (!dark) { await g.setHeight(await g.height()); await g.shot(`${f}-cfgc-${width}`, await g.height()); await g.setHeight(900); }
+    verdict[`${tag}_noClippedLaneText`] = rec.clipped === 0; verdict[`${tag}_laneAndBarAreAsWideAsEachOther`] = rec.misaligned === 0; verdict[`${tag}_noSidewaysScroll`] = rec.side <= 0;
+    R.check(`${tag}_statesWalked`, rec.states, (v) => v >= 12, { atLeast: 1, atMost: 400 });
+    verdict[`${tag}_noConsoleError`] = (await g.errs()).length === 0; reportProbeErrors(tag, g); g.page.close();
+  }
+  // the frame: the largest height of every state at each width (+ 4 for the plugin's own, 1194), light and dark together; the numbers are what the note embeds
+  for (const width of [700, 360]) {
+    const hmax = Math.max(...allHeights[width]), hmin = Math.min(...allHeights[width]); numbers.timeBoard[`heights${width}`] = { min: hmin, max: hmax, embed: hmax + 4, states: allHeights[width].length };
+    verdict[`${f}${width}_everyStateFitsTheEmbedHeight_max${hmax}Plus4Is${hmax + 4}Embed${EMBED_1221[width]}`] = allHeights[width].length >= 24 && EMBED_1221[width] >= hmax + 4;
   }
 }
 reportLeftoverProbeErrors();
