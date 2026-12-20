@@ -42,4 +42,5 @@ The wheel walks keys too, not just chords. Go from C to G to D and you've change
 ">
 <span>&larr; <a class="internal-link" data-href="how a progression ends" href="how a progression ends" style="color:#1963D1;">how a progression ends</a></span>
 <span>&uarr; <a class="internal-link" data-href="Chord progressions" href="Chord progressions" style="color:#1963D1;">Chord progressions</a></span>
+<span><a class="internal-link" data-href="drawing a progression on the wheel" href="drawing a progression on the wheel" style="color:#1963D1;">drawing a progression on the wheel</a> &rarr;</span>
 </div>

@@ -3,12 +3,13 @@ description: "Chords in an order: what a progression is, the three jobs a chord 
 ---
 [[Triads - basic chords]] gave you the seven chords of a [[building a triad#^def-key|key]] and their names. This chapter puts them in a row. That row is a [[what a progression is#^def-chord-progression|chord progression]], and it's where harmony stops being a list and starts being music.
 
-Four notes, one idea each. Play every one: the order is the whole point, and you can't hear order on paper.
+Five notes, one idea each. Play every one: the order is the whole point, and you can't hear order on paper.
 
 1. [[what a progression is]] — chords in an order; reorder them, get a different tune.
 2. [[the three jobs of a chord]] — home, leaving, pull: what each chord is for.
 3. [[how a progression ends]] — four endings, four kinds of punctuation.
 4. [[walking the circle of fifths]] — roots falling by fifths walk the wheel.
+5. [[drawing a progression on the wheel]] — draw one on the wheel and read it as a lead sheet.
 
 ## Words in this chapter
 
