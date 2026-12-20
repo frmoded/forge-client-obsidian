@@ -1,3 +1,4 @@
+// 2026-12-20-1219: tests no longer chain this helper: they ask the undo registry (src/test-support/page-undo-registry.ts: undoAll / undoTo / undoThrough). A new step adds one line there.
 // 2026-12-18-1196: the neighbours and the hear-the-distance exercises print the sharps / flats counts in every middle-ring seat and end each major seat's name with the count words (src/exercise-counts-1196.test.ts). The older tests that pin those two pages
 // byte for byte, or by a transcript of what a screen reader says, pin the page as it was BEFORE 1196: they take this change back first, so what they pin is unchanged and the new counts are pinned by 1196's own tests. The pieces the change added:
 const COUNT_WORDS = '(segs.major[k].querySelector("text.count") ? ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false)) : "")';

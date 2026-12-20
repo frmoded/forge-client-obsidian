@@ -17,7 +17,8 @@ import { test } from 'node:test';
 import { Window } from 'happy-dom';
 
 import { seeded } from './test-support/interval-ear-core-checks.ts';
-import { labelOf, undo1179 } from './test-support/wheel-names-1179.ts';
+import { labelOf } from './test-support/wheel-names-1179.ts';
+import { undoAll } from './test-support/page-undo-registry.ts';   // 2026-12-20-1219: the older pages come from the undo registry (one ordered list), not from a chain of undoNNNN helpers
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const VAULT = path.join(ROOT, 'assets/vaults/music-theory');
@@ -107,7 +108,7 @@ const before1167 = (h: string): string => {
 };
 // 2026-12-16-1170: and it gained the sharps / flats counts on the middle ring (src/outer-ring-counts-1170.test.ts); opened with that option off (no printed count, so no count words either)
 // 2026-12-17-1179: and its seats are named by hidden spans (the naming hook); the page's script is opened with that taken back too (undo1179, pinned exact in wheel-naming-hook-1179.test.ts)
-const before1170 = (h: string): string => { assert.ok(h.includes('counts: true'), 'the option 1170 added'); return before1167(undo1179(h)).replace('counts: true', 'counts: false'); };
+const before1170 = (h: string): string => { assert.ok(h.includes('counts: true'), 'the option 1170 added'); return before1167(undoAll(h)).replace('counts: true', 'counts: false'); };
 test('1158 D5: everything but the inner ring is what it was: the words, the verdicts (wrong / found), the finished line, the outer names, the triangles and the tab stops hash to the pre-1158 transcript', () => {
   const p = open(AUG, 7, before1170); const t: unknown[] = []; walk(p, (step) => { t.push([step, outside(p)]); });
   assert.equal(t.length, 9); assert.equal(sha16(JSON.stringify(t)), GOLDEN_OUTSIDE);

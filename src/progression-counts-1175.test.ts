@@ -9,10 +9,8 @@ import { Window } from 'happy-dom';
 // @ts-expect-error the generator is a plain .mjs module
 import { PROGRESSION_FILES, buildProgressionGadget } from '../scripts/dev/make-progression-gadget.mjs';
 import { accessibleName } from './test-support/accessible-name.ts';
-import { labelOf, undo1179 } from './test-support/wheel-names-1179.ts';
-import { undo1183 } from './test-support/wheel-names-1183.ts';
-import { undo1218 } from './test-support/undo-1218.ts';   // 2026-12-19-1218: the spelling rule is one statement (the spelling block in the page): taken back FIRST, so the page as it was before the older change is rebuilt from today's
-import { undo1185 } from './test-support/wheel-names-1185.ts';   // 2026-12-18-1185: the move arrows are curves now; the transcript and the byte pin are of the pages as they were before that
+import { labelOf } from './test-support/wheel-names-1179.ts';
+import { undoAll, undoThrough } from './test-support/page-undo-registry.ts';   // 2026-12-20-1219: the older pages come from the undo registry (one ordered list), not from a chain of undoNNNN helpers
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const DIR = 'chord_progressions/resources/html/';
@@ -117,11 +115,11 @@ test('1175 3: the seats of the four pages that label their seats end the label w
 });
 for (const f of files) {
   test(`1175 4: nothing else moved on ${f.slice(DIR.length)}: names and their places, classes, marks, arrows, readouts and announcements over the whole walk hash to the pre-change transcript`, () => {
-    assert.equal(transcript(undo1185(undo1183(build(f)))), before(f).transcript);   // 2026-12-17-1183: the F♯/G♭ name moved to one row; the transcript pins the page as it was before that (src/test-support/wheel-names-1183.ts), and progression-name-row-1183.test.ts pins the new row
+    assert.equal(transcript(undoThrough(build(f), '1183')), before(f).transcript);   // 2026-12-17-1183: the F♯/G♭ name moved to one row; the transcript pins the page as it was before that (src/test-support/wheel-names-1183.ts), and progression-name-row-1183.test.ts pins the new row
   });
 }
 test('1175 5: with the flag off the generator writes the five files byte for byte as they were before this change', () => {
-  for (const f of files) assert.equal(sha(undo1185(undo1179(undo1218(build(f, { counts: false }))))), before(f).whole, f);   // 2026-12-17-1179: with the naming hook taken back (undo1179, pinned exact in wheel-naming-hook-1179.test.ts)
+  for (const f of files) assert.equal(sha(undoAll(build(f, { counts: false }))), before(f).whole, f);   // 2026-12-20-1219: the page as it was before every later byte-changing step (src/test-support/page-undo-registry.ts: newest step taken back first)
 });
 test('1175 6: no tooltip on any of the five', () => {
   for (const f of files) { const p = open(build(f)); assert.equal(p.doc.querySelectorAll('[title]').length + p.doc.querySelectorAll('svg title').length, 0, f); }

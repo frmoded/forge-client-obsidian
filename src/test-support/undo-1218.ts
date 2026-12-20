@@ -1,3 +1,4 @@
+// 2026-12-20-1219: tests no longer chain this helper: they ask the undo registry (src/test-support/page-undo-registry.ts: undoAll / undoTo / undoThrough). A new step adds one line there.
 // 2026-12-19-1218 - the exact inverse of the spelling adoption (the generators put the spelling block into the 25 pages that spell; the scale core, the circle core and the triad ear core call it): a page with 1218 taken back is the page as it was at
 // client ea5fb87c / music-theory 5536b068 (0.11.214), byte for byte (src/spelling-adoption-1218.test.ts pins that with the whole-file SHA-256 of all 25 pages). Older tests that pin a page from before their own change put this undo FIRST, then undo1217, undo1216 and the rest.
 import fs from 'node:fs';

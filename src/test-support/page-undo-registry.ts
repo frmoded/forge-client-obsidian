@@ -1,0 +1,77 @@
+// 2026-12-20-1219 - THE UNDO REGISTRY: one ordered list of the byte-changing steps a bundled page has had, each with the function that takes it back, and three ways to ask for an older page.
+//
+// Why: a test that pins a page as it was before its own change (a whole-file hash, a transcript, a byte table) has to read the page with every LATER byte-changing step taken back. Until 1218 each such step added an `undoNNNN` helper and edited three to eight
+// older tests to chain it in the right order. Now the tests ask the registry, and a new byte-changing step adds ONE line at the bottom of this file and edits no old test:
+//     await register('1219x', 1219, (await import('./undo-1219x.ts')).undo1219x);      // (the helper file is the new step's own; it exports `undo1219x(html)`, the exact inverse of the step)
+//
+// The three questions (newest step first, always):
+//   undoAll(html)             the page before the oldest registered step (the pre-1179 page).
+//   undoTo(html, '1217')      the page as step 1217 LEFT it: every step newer than 1217 taken back. A test about step N reads its pages like this ("the page as N left it"), so a later step never changes what N's test pins.
+//   undoThrough(html, '1217') the page as it was BEFORE step 1217: 1217 and every newer step taken back (the older steps stay).
+//   undoPinned(html, { '1217': sha256, ... }) like undoAll, but after each step's undo the page's SHA-256 is compared with the recorded one for that step, and a mismatch names the step.
+// A page a step does not touch comes back as it is (each undo is written that way), so one call serves every page, and a file that is no page is returned unchanged.
+//
+// The order is checked when a step registers: ids are a prompt number with an optional letter ('1201c'), must grow strictly, and the prompt number must match the id; a step registered out of order or twice is refused.
+// src/page-undo-registry-1219.test.ts holds this, and fails if an `export function undoNNNN` in src/test-support is not in the list below.
+import crypto from 'node:crypto';
+
+export interface UndoStep { id: string; prompt: number; undo: (html: string) => string }
+export interface UndoRegistry {
+  steps: UndoStep[];
+  register(id: string, prompt: number, undo: (html: string) => string): void;
+  undoAll(html: string): string;
+  undoTo(html: string, id: string): string;
+  undoThrough(html: string, id: string): string;
+  undoPinned(html: string, pins: Record<string, string>): string;
+}
+const sha256 = (s: string): string => crypto.createHash('sha256').update(s).digest('hex');
+/** The order of an id: 1201 < 1201a < 1201b < 1202. */
+const keyOf = (id: string): number => Number(id.replace(/\D/g, '')) * 100 + (/[a-z]$/.test(id) ? id.charCodeAt(id.length - 1) - 96 : 0);
+
+export function createUndoRegistry(): UndoRegistry {
+  const steps: UndoStep[] = [];
+  const indexOf = (id: string): number => {
+    const i = steps.findIndex((s) => s.id === id);
+    if (i < 0) throw new Error(`undo registry: unknown step "${id}" (registered: ${steps.map((s) => s.id).join(' ')})`);
+    return i;
+  };
+  /** Take back the steps from the newest down to index `from` (inclusive). */
+  const back = (html: string, from: number, pins?: Record<string, string>): string => {
+    let h = html;
+    for (let i = steps.length - 1; i >= from; i--) {
+      h = steps[i]!.undo(h);
+      const want = pins?.[steps[i]!.id];
+      if (want !== undefined && !sha256(h).startsWith(want)) throw new Error(`undo registry: step ${steps[i]!.id} (prompt ${steps[i]!.prompt}) did not restore the recorded page: the SHA-256 after taking it back is ${sha256(h).slice(0, 16)}, the record says ${want.slice(0, 16)}`);
+    }
+    return h;
+  };
+  return {
+    steps,
+    register(id, prompt, undo) {
+      if (!/^\d{4}[a-z]?$/.test(id)) throw new Error(`undo registry: the id "${id}" must be a prompt number with an optional letter, such as 1201 or 1201c`);
+      if (String(prompt) !== id.replace(/\D/g, '')) throw new Error(`undo registry: step ${id} says prompt ${prompt}: the id starts with the prompt number`);
+      const last = steps[steps.length - 1];
+      if (steps.some((s) => s.id === id)) throw new Error(`undo registry: step ${id} is registered twice`);
+      if (last && keyOf(id) <= keyOf(last.id)) throw new Error(`undo registry: step ${id} is registered after ${last.id}: the steps must be registered oldest first (add the new line at the bottom)`);
+      steps.push({ id, prompt, undo });
+    },
+    undoAll: (html) => back(html, 0),
+    undoTo: (html, id) => back(html, indexOf(id) + 1),
+    undoThrough: (html, id) => back(html, indexOf(id)),
+    undoPinned: (html, pins) => back(html, 0, pins),
+  };
+}
+
+// ---- THE REGISTRY: one line per byte-changing step, oldest first, newest at the bottom ----
+const registry = createUndoRegistry();
+export const UNDO_STEPS: UndoStep[] = registry.steps;
+export const { undoAll, undoTo, undoThrough, undoPinned } = registry;
+const register = registry.register;
+register('1179', 1179, (await import('./wheel-names-1179.ts')).undo1179);      // the naming hook: seats named by hidden spans
+register('1183', 1183, (await import('./wheel-names-1183.ts')).undo1183);      // the F♯/G♭ name on one row (progression wheels)
+register('1185', 1185, (await import('./wheel-names-1185.ts')).undo1185);      // the move arrows are curves (progression wheels)
+register('1196', 1196, (await import('./wheel-names-1196.ts')).undo1196);      // counts in the seats of neighbours and hear the distance
+register('1201c', 1201, (await import('./hear-together-1201c.ts')).undo1201c); // the Together buttons of hear the distance
+register('1216', 1216, (await import('./undo-1216.ts')).undo1216);             // base() in the score block
+register('1217', 1217, (await import('./undo-1217.ts')).undo1217);             // heads() in the score block
+register('1218', 1218, (await import('./undo-1218.ts')).undo1218);             // the spelling block

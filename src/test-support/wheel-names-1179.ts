@@ -1,3 +1,4 @@
+// 2026-12-20-1219: tests no longer chain this helper: they ask the undo registry (src/test-support/page-undo-registry.ts: undoAll / undoTo / undoThrough). A new step adds one line there.
 // 2026-12-17-1179: what a screen reader says on a wheel gadget, as a SCENARIO a page can be walked through in happy-dom: after the first render, then (a progression page) every preset in two keys, a step more, a step less, a mark moved
 // with the keyboard; (any other wheel page) after a press on every seat in turn. After each step the accessible NAME of every seat, mark and move arrow of the wheel is read (aria-labelledby resolved, else aria-label).
 // The frozen file (wheel-names-1179.json) was taken from the pages as shipped BEFORE this step (music-theory 804656b); the test of the step runs the same scenario on what the templates make now. The Chrome transcript

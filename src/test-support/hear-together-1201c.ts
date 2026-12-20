@@ -1,3 +1,4 @@
+// 2026-12-20-1219: tests no longer chain this helper: they ask the undo registry (src/test-support/page-undo-registry.ts: undoAll / undoTo / undoThrough). A new step adds one line there.
 // 2026-12-18-1201c: the hear-the-distance exercise got a "Together" button beside each of its three Play buttons (src/hear-together-1201c.test.ts). The older tests that pin that page byte for byte pin the page as it was
 // BEFORE 1201c: they take this change back first (as `undo1196` takes 1196 back), so what they pin is unchanged and the new buttons are pinned by 1201c's own tests. Newest change first in a chain:
 // undo1179(undo1196(undo1201c(page))). The pieces the change added or changed, in the page's order (any other page comes back as it is):

@@ -12,14 +12,14 @@ import { Window } from 'happy-dom';
 
 // @ts-expect-error the generator is a plain .mjs module
 import { PROGRESSION_FILES, buildProgressionGadget } from '../scripts/dev/make-progression-gadget.mjs';
-import { undo1218 } from './test-support/undo-1218.ts';   // 2026-12-19-1218: the spelling rule is one statement (the spelling block in the page): taken back FIRST, so the page as it was before the older change is rebuilt from today's
-import { undo1185, withoutArrowRegion } from './test-support/wheel-names-1185.ts';
+import { withoutArrowRegion } from './test-support/wheel-names-1185.ts';
+import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';   // 2026-12-20-1219: the older pages come from the undo registry (one ordered list), not from a chain of undoNNNN helpers
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const files = PROGRESSION_FILES as string[];
 const FREE = files.find((f) => f.includes('free'))!;
 const OLD = process.env.FORGE_TEST_OLD_1185 === '1';                  // run the new checks on the pages with 1185 taken back: the red evidence
-const build = (f: string): string => { const h = buildProgressionGadget(BUNDLE, f, {}); return OLD ? undo1185(h) : h; };
+const build = (f: string): string => { const h = buildProgressionGadget(BUNDLE, f, {}); return OLD ? undoThrough(h, '1185') : h; };
 const sha = (s: string): string => crypto.createHash('sha256').update(s).digest('hex');
 function open(h: string) {
   const errors: string[] = []; const win: any = new Window({ url: 'http://localhost/' });
@@ -95,10 +95,10 @@ test('1185 R4: where the straight way between two neighbouring seats is clear, t
   assert.equal(seen, 6);
 });
 test('1185 R5: everything on a page OUTSIDE the arrow region is byte for byte what it was (the page with the region cut out hashes to the old value)', () => {
-  for (const f of files) assert.equal(sha(withoutArrowRegion(undo1218(build(f)))), BEFORE_OUTSIDE[path.basename(f)], f);
+  for (const f of files) assert.equal(sha(withoutArrowRegion(undoTo(build(f), '1185'))), BEFORE_OUTSIDE[path.basename(f)], f);
 });
 test('1185 R6: CONTROL - the checks can fail: the page with 1185 taken back (straight lines) is red on the reported case and on the stand-off', () => {
-  const p = open(undo1185(buildProgressionGadget(BUNDLE, FREE, {}))); type(p, 'C Am F G'); const bad = failures(p.doc, 'old');
+  const p = open(undoThrough(buildProgressionGadget(BUNDLE, FREE, {}), '1185')); type(p, 'C Am F G'); const bad = failures(p.doc, 'old');
   assert.ok(bad.some((b) => /crosses/.test(b)), 'a crossing is not seen'); assert.ok(bad.some((b) => /starts|ends/.test(b)), 'the stand-off is not checked');
   const q = open(buildProgressionGadget(BUNDLE, FREE, {})); type(q, 'C Am F G'); assert.deepEqual(failures(q.doc, 'new'), []);
 });

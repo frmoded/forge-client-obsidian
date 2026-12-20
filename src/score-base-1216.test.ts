@@ -9,9 +9,7 @@ import { test } from 'node:test';
 
 import { scoreViewTemplate } from '../scripts/dev/gadget-template-core.mjs';
 import { callSites, regionsRemoved, sha256, staffTranscript } from './test-support/staff-facts-1216.ts';
-import { undo1216 } from './test-support/undo-1216.ts';
-import { undo1218 } from './test-support/undo-1218.ts';   // 2026-12-19-1218: the spelling rule is one statement (the spelling block in 25 pages): taken back FIRST (before undo1217), so the older page is rebuilt from today's
-import { undo1217 } from './test-support/undo-1217.ts';   // 2026-12-19-1217: this test describes the pages as 1216 left them: every page is read with 1217 taken back (exact, pinned in score-heads-1217.test.ts)
+import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';   // 2026-12-20-1219: the older pages come from the undo registry (src/test-support/page-undo-registry.ts), not from a chain of undoNNNN helpers
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const BUNDLE = path.join(ROOT, 'assets/vaults/music-theory');
@@ -21,7 +19,8 @@ const PATHS: Record<string, string> = {
   triad_build_a_triad: 'triads', triad_build_the_triads_of_a_key: 'triads', tune_shifter: 'music_instruments',
   scale_build_major: 'scales', scale_build_modes_and_minor: 'scales', scale_build_natural_minor: 'scales', scale_build_other_scales: 'scales', scale_ear_build_the_scale: 'scales', scale_player: 'scales',
 };
-const pageOf = (name: string): string => undo1217(undo1218(fs.readFileSync(path.join(BUNDLE, PATHS[name], 'resources/html', `${name}.html`), 'utf8')));
+const rawOf = (name: string): string => fs.readFileSync(path.join(BUNDLE, PATHS[name], 'resources/html', `${name}.html`), 'utf8');
+const pageOf = (name: string): string => undoTo(rawOf(name), '1216');   // the page as 1216 left it (every later step taken back by the registry)
 /** The six pages that carry the circle staff block (the ones that lose `ciStaffBase`), the other seven pages with the scale view, and tune_shifter (neither block). */
 const CIRCLE_PAGES = ['circle_exercise_key_to_signature', 'circle_exercise_signature_counts', 'circle_exercise_signature_to_key', 'circle_of_fifths', 'circle_of_fifths_with_diminished', 'triad_build_the_triads_of_a_key'];
 const BLOCK_ONLY = ['scale_build_major', 'scale_build_modes_and_minor', 'scale_build_natural_minor', 'scale_build_other_scales', 'scale_ear_build_the_scale', 'scale_player', 'triad_build_a_triad'];
@@ -108,6 +107,6 @@ const BEFORE_WHOLE: Record<string, string> = {
   scale_player: '44fa6d370c141d44',
 };
 test('1216.6 the undo the older tests use is exact: every one of the 13 pages with 1216 taken back is the page as music-theory 6c0965c shipped it, byte for byte (SHA-256 of the whole file)', () => {
-  for (const [n, want] of Object.entries(BEFORE_WHOLE)) assert.equal(sixteen(undo1216(pageOf(n))), want, `${n}: undo1216 does not give the pre-1216 page`);
-  assert.equal(undo1216(pageOf('tune_shifter')), pageOf('tune_shifter'), 'a page with neither block is left alone');
+  for (const [n, want] of Object.entries(BEFORE_WHOLE)) assert.equal(sixteen(undoThrough(rawOf(n), '1216')), want, `${n}: undo1216 does not give the pre-1216 page`);
+  assert.equal(undoThrough(rawOf('tune_shifter'), '1216'), pageOf('tune_shifter'), 'a page with neither block is left alone');
 });

@@ -1,3 +1,4 @@
+// 2026-12-20-1219: tests no longer chain this helper: they ask the undo registry (src/test-support/page-undo-registry.ts: undoAll / undoTo / undoThrough). A new step adds one line there.
 // 2026-12-19-1216 - the exact inverse of the staff-base change (the score block got base(), the circle core lost ciStaffBase): a page with 1216 taken back is the page as it was at client 0adfe773 / music-theory 0.11.212, byte for byte
 // (src/score-base-1216.test.ts pins that with the whole-file SHA-256 of all 13 pages). The older tests that pin a page's bytes from before their own change (1154, 1168, 1179) put this undo FIRST, then their own.
 import fs from 'node:fs';

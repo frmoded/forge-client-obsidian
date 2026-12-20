@@ -1,3 +1,4 @@
+// 2026-12-20-1219: tests no longer chain this helper: they ask the undo registry (src/test-support/page-undo-registry.ts: undoAll / undoTo / undoThrough). A new step adds one line there.
 // 2026-12-19-1217 - the exact inverse of the heads change (the score block got heads(); the triad builder's head loop and the chord loop of triads of a key became calls to it): a page with 1217 taken back is the page as it was at
 // client 24a19d10 / music-theory 0.11.213, byte for byte (src/score-heads-1217.test.ts pins that with the whole-file SHA-256 of all 13 pages). Older tests that pin a page from before their own change put this undo FIRST, then undo1216 and the rest.
 import fs from 'node:fs';
