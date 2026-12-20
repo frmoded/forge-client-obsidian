@@ -638,8 +638,9 @@
   var MARK_R = 7, HIT_R = 11, MARK_RADIUS = { major: 136, minor: 65.5 }, now = -1, timers = [], ctx = null, shown = [], drag = null;
   var sector = 0, numerals = [], bad = "";                               // bad: the plain sentence when a written list cannot be read
   var wheel = $("wheel"), own = $("own"), key = $("key"), prog = $("prog"), more = $("more"), less = $("less"), k;
-  var segs = buildWheel(wheel, { counts: true, onPick: function () {} });                    // no key to pick: a seat is no button (the marks are what moves)
-  Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g) { g.removeAttribute("role"); g.removeAttribute("tabindex"); }); });
+  var seatNames = wheelSeatNames(wheel);                                                                       // 2026-12-20-1224: the free wheel has the naming hook too: a seat's words are a hidden span it points at (aria-labelledby), as on the key wheels
+  var segs = buildWheel(wheel, { counts: true, labelOf: seatNames.labelOf, onPick: function () {} });   // no key to pick: a seat is no button (the marks are what moves)
+  Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g) { g.setAttribute("role", "img"); g.removeAttribute("tabindex"); }); });   // 1224: a named image, not a control and not a tab stop
   // 2026-12-16-1175: the sharps / flats counts. The wheel's own placement moves each key name outward, under this page's chord marks, so the name goes back to the middle of its seat and the count is drawn at the seat's inner edge.
   segs.major.forEach(function (g, k) {
     var n = wheelXY((WHEEL.r0 + WHEEL.r1) / 2, k * 30), c = wheelXY(WHEEL.r1 + 7, k * 30), t = g.querySelector("text.name"), ct = g.querySelector("text.count");
@@ -674,9 +675,14 @@
   function paintSegs(dropSeg) {
     Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, j) {
       var seat = pgSeatAt(sector, r, j), job = CFG.jobs && seat >= 0 ? PG_JOBS[PG_SEATS[seat].numeral] || "" : "", cls = "seg " + r + (r === "major" && j === sector ? " tonic" : "") + (job ? " job-" + (job === "tonic" ? "tonic" : job === "dominant" ? "dom" : "sub") : "") + (dropSeg && dropSeg.ring === r && dropSeg.sector === j ? " drop" : "");
-      g.setAttribute("class", cls);                                                          // a seat is no control here: its drawn name is its words
+      g.setAttribute("class", cls); seatNames.say(g, segWords[r][j]);                          // a seat is no control here: its name is its words (1224: the hook), the count words follow below
     }); });
   }
+  var paintSegsBare = paintSegs;                                                                                  // 2026-12-16-1175: a middle-ring seat's label ends with the count it prints
+  paintSegs = function (dropSeg) {
+    paintSegsBare(dropSeg);
+    segs.major.forEach(function (g, k) { seatNames.say(g, seatNames.words(g) + ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false))); });
+  };
   /** 2026-12-18-1185 (CCQA on d2a4bc43, 2e: on the free wheel with C Am F G the 1 to 2 arrow was a vertical 1.8 px line through the middle of the `C` and of the `0` count under it, and the 2 to 3 arrowhead landed on the top bar of the `F`): an arrow is a curve, not a line, and it keeps clear of every key name and every count of the wheel. It starts and ends ARROW_GAP (5) px short of its marks and points at the centre of the mark it ends on. First it tries one gentle bow, to the side facing away from the wheel's centre and then to the other, growing; when no single bow is clear (a minor-ring mark sits just under its own name and has to leave sideways) it tries curves that leave and arrive at their own angles, the straightest first. `textBoxes`: where the names and counts are, from the texts' own attributes (a happy-dom page has no layout). */
   var ARROW_GAP = 5, BOWS = [8, 16, 26, 38, 52, 70, 92, 120], TURNS = (function () { var a = [0, 20, -20, 40, -40, 60, -60, 80, -80, 100, -100, 125, -125, 150, -150], o = [], i, j; for (i = 0; i < a.length; i++) for (j = 0; j < a.length; j++) o.push([a[i], a[j]]); return o.sort(function (x, y) { return Math.abs(x[0]) + Math.abs(x[1]) - Math.abs(y[0]) - Math.abs(y[1]); }); })();
   function textBoxes() {

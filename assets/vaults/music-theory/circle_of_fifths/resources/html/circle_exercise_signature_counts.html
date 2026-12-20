@@ -340,6 +340,9 @@
   function rgMinorSlotName(k) { return k === 6 ? ciMinorName(6, false) + "m/" + ciMinorName(6, true) + "m" : ciMinorName(k, false) + "m"; }
   function rgMajorTitle(k) { return k === 6 ? ciName(6, false) + "/" + ciName(6, true) + " major" : ciKeyTitle(k, false); }
   function rgMinorTitle(k) { return k === 6 ? ciMinorName(6, false) + "/" + ciMinorName(6, true) + " minor" : ciMinorTitle(k, false); }
+  // 2026-12-20-1224: ONE rule for what a seat of a wheel says (the driver, 2026-12-19, on 1220): WORDS ("D flat major"), and the sixth seat names BOTH spellings ("F sharp major or G flat major"; "6 sharps or 6 flats"). The ring exercises ask these two (the exercise core carries the same two lines for the older exercises); the glyphs stay on the seats, only the accessible names are words.
+  function exSeatWords(ring, k) { return ring === "major" ? ciKeyWords(k, false) + (k === 6 ? " or " + ciKeyWords(6, true) : "") : ciMinorKeyWords(k, false) + (k === 6 ? " or " + ciMinorKeyWords(6, true) : ""); }
+  function exSeatCountWords(k) { return k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false); }
   function rgHalfSteps(n) { return RG_NUMBER_WORDS[n] + (n === 1 ? " half step" : " half steps"); }
   // ==== circle ring core END =======================================================================================================================
   // ==== circle ring pick BEGIN (2026-11-29-1061) ==================================================================================================
@@ -648,7 +651,7 @@
       labels.count(k, state.counts[k] !== null);
       cls = (state.counts[k] !== null ? " found" : done ? " empty" : " empty open") + (!done && k === next ? " lit" : "");
       segs.major[k].setAttribute("class", "seg major" + cls); segs.minor[k].setAttribute("class", "seg minor" + cls);
-      seatNames.say(segs.major[k], ciKeyTitle(k, false) + (state.counts[k] !== null ? ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false)) : ", empty count" + (!done && k === next ? ", lit" : ""))); seatNames.say(segs.minor[k], ciMinorTitle(k, false));
+      seatNames.say(segs.major[k], exSeatWords("major", k) + (state.counts[k] !== null ? ", " + exSeatCountWords(k) : ", empty count" + (!done && k === next ? ", lit" : ""))); seatNames.say(segs.minor[k], exSeatWords("minor", k));
     }
     if (state.look !== null) c3DrawScale(state.look, state.lookFlat); else if (done || next < 0) { base(); staff.setAttribute("aria-label", "Treble staff, empty"); } else c3DrawScale(next, state.flat6);
     rgTabStop(segs.major, next);

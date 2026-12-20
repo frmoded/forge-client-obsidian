@@ -4,6 +4,7 @@
 // (3) the counts exercise draws the MAJOR SCALE of the asked key on the staff (an accidental before its note, no key signature) and says the count comes from that scale, never from a rule about the wheel.
 // The files are read from what scripts/dev/make-circle-gadgets.mjs writes into a scratch vault (the Scales player copied from the bundle, captions.json from the live vault when it exists); src/circle-of-fifths-gadget.test.ts pins that the live vault and the bundle hold the same bytes.
 // How tall each is in every state, and the staff as Chrome lays it out: scripts/dev/measure-circle-gadgets.mjs.
+import { undoThrough } from './test-support/page-undo-registry.ts';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -31,7 +32,8 @@ function generatedDir(): string {
   const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/dev/make-circle-gadgets.mjs'), '--vault', tmp], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr);
   generated = path.join(tmp, 'circle_of_fifths/resources/html'); return generated;
 }
-const read = (f: string): string => fs.readFileSync(path.join(generatedDir(), f), 'utf8');
+// 2026-12-20-1224: the seat names of every wheel became words with both spellings at six; these tests pin the page as it was BEFORE that step (the registry takes it back), and 1224 pins the new names (src/seat-names-1224.test.ts)
+const read = (f: string): string => undoThrough(fs.readFileSync(path.join(generatedDir(), f), 'utf8'), '1224');
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
 const coreOf = (f: string): any => pureOf(scriptOf(read(f)));
 const outer = () => coreOf(OUTER), inner = () => coreOf(INNER), counts = () => coreOf(COUNTS);

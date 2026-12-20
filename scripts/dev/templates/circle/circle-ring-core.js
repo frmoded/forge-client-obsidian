@@ -11,5 +11,8 @@
   function rgMinorSlotName(k) { return k === 6 ? ciMinorName(6, false) + "m/" + ciMinorName(6, true) + "m" : ciMinorName(k, false) + "m"; }
   function rgMajorTitle(k) { return k === 6 ? ciName(6, false) + "/" + ciName(6, true) + " major" : ciKeyTitle(k, false); }
   function rgMinorTitle(k) { return k === 6 ? ciMinorName(6, false) + "/" + ciMinorName(6, true) + " minor" : ciMinorTitle(k, false); }
+  // 2026-12-20-1224: ONE rule for what a seat of a wheel says (the driver, 2026-12-19, on 1220): WORDS ("D flat major"), and the sixth seat names BOTH spellings ("F sharp major or G flat major"; "6 sharps or 6 flats"). The ring exercises ask these two (the exercise core carries the same two lines for the older exercises); the glyphs stay on the seats, only the accessible names are words.
+  function exSeatWords(ring, k) { return ring === "major" ? ciKeyWords(k, false) + (k === 6 ? " or " + ciKeyWords(6, true) : "") : ciMinorKeyWords(k, false) + (k === 6 ? " or " + ciMinorKeyWords(6, true) : ""); }
+  function exSeatCountWords(k) { return k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false); }
   function rgHalfSteps(n) { return RG_NUMBER_WORDS[n] + (n === 1 ? " half step" : " half steps"); }
   // ==== circle ring core END =======================================================================================================================

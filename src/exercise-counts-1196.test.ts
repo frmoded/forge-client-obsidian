@@ -2,6 +2,7 @@
 // print the sharps / flats count in every middle-ring seat from the first render, as the explorer, the inner and outer ring exercises and the progression wheels do, and each major seat's name ends with the count words (as 1166 and 1170).
 // Neither question is answered by the count: neighbours asks which keys sit next to this one (the position on the wheel already says it), hear the distance asks which of two pairs sounds closer. Nothing else moves: the
 // transcript of a scripted walk (prompt, feedback, words, every seat's class, tab stop and name WITHOUT the count words) hashes to what the pages said BEFORE the change.
+import { undoThrough } from './test-support/page-undo-registry.ts';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -25,7 +26,7 @@ function page(w: Which): string {
     fs.mkdirSync(path.join(tmp, 'scales/resources/html'), { recursive: true }); fs.copyFileSync(path.join(VAULT, 'scales/resources/html/scale_player.html'), path.join(tmp, 'scales/resources/html/scale_player.html'));
     fs.copyFileSync(path.join(VAULT, 'captions.json'), path.join(tmp, 'captions.json'));
     const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/dev/make-circle-gadgets.mjs'), '--vault', tmp], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr);
-    for (const [k, f] of Object.entries(FILES)) generated[k as Which] = fs.readFileSync(path.join(tmp, 'circle_of_fifths/resources/html', f), 'utf8');
+    for (const [k, f] of Object.entries(FILES)) generated[k as Which] = undoThrough(fs.readFileSync(path.join(tmp, 'circle_of_fifths/resources/html', f), 'utf8'), '1224');   // 2026-12-20-1224: the seat names of every wheel became words with both spellings at six; these tests pin the page as it was BEFORE that step (the registry takes it back), and 1224 pins the new names (src/seat-names-1224.test.ts)
   }
   return generated[w]!;
 }

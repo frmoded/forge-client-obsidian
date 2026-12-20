@@ -1,6 +1,7 @@
 // 2026-12-16-1170 - the "build the outer ring" exercise (circle_exercise_augmented_ring.html) prints the number of sharps and flats in every MIDDLE-ring seat from the first render (driver, 2026-12-16: "always show the
 // sharp/flat count once we know in theory how they are done"), as the inner-ring exercise does since 1162, and each major seat's label ends with the count words, as there since 1166. Nothing else moves: the
 // transcript hash was taken from the generated page BEFORE the change.
+import { undoThrough } from './test-support/page-undo-registry.ts';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -23,7 +24,8 @@ function page(): string {
     fs.mkdirSync(path.join(tmp, 'scales/resources/html'), { recursive: true }); fs.copyFileSync(path.join(VAULT, 'scales/resources/html/scale_player.html'), path.join(tmp, 'scales/resources/html/scale_player.html'));
     fs.copyFileSync(path.join(VAULT, 'captions.json'), path.join(tmp, 'captions.json'));
     const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/dev/make-circle-gadgets.mjs'), '--vault', tmp], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr);
-    generated = fs.readFileSync(path.join(tmp, 'circle_of_fifths/resources/html/circle_exercise_augmented_ring.html'), 'utf8');
+    // 2026-12-20-1224: the seat names of every wheel became words with both spellings at six; these tests pin the page as it was BEFORE that step (the registry takes it back), and 1224 pins the new names (src/seat-names-1224.test.ts)
+    generated = undoThrough(fs.readFileSync(path.join(tmp, 'circle_of_fifths/resources/html/circle_exercise_augmented_ring.html'), 'utf8'), '1224');
   }
   return generated;
 }

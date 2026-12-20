@@ -50,7 +50,7 @@ export function buildProgressionGadget(vaultRoot, file = PROGRESSION_FILE, cfgOv
   const player = fs.readFileSync(path.join(vaultRoot, 'scales/resources/html/scale_player.html'), 'utf8');
   const { block, prelude } = playerBlocks(player);
   let template = rd(T, 'progression-on-the-wheel.template.html');
-  for (const [name, keep] of [['typed', spec.cfg.typed], ['jobs', spec.cfg.jobs], ['verdict', spec.cfg.verdict !== 'none'], ['moves', spec.cfg.moves], ['random', spec.cfg.random === true], ['key', spec.cfg.scope !== 'free'], ['free', spec.cfg.scope === 'free'], ['counts', counts], ['countwords', counts && spec.cfg.scope !== 'free']]) template = optional(template, name, keep);
+  for (const [name, keep] of [['typed', spec.cfg.typed], ['jobs', spec.cfg.jobs], ['verdict', spec.cfg.verdict !== 'none'], ['moves', spec.cfg.moves], ['random', spec.cfg.random === true], ['key', spec.cfg.scope !== 'free'], ['free', spec.cfg.scope === 'free'], ['counts', counts], ['countwords', counts]]) template = optional(template, name, keep);
   template = template.replace(/@@COUNTS@@/g, String(counts));
   const filled = template
     .replace('@@HEAD@@', () => rd(CIRCLE, 'head.html').replace('@@TITLE@@', spec.title))

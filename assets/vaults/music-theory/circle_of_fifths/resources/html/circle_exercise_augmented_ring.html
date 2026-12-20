@@ -347,6 +347,9 @@
   function rgMinorSlotName(k) { return k === 6 ? ciMinorName(6, false) + "m/" + ciMinorName(6, true) + "m" : ciMinorName(k, false) + "m"; }
   function rgMajorTitle(k) { return k === 6 ? ciName(6, false) + "/" + ciName(6, true) + " major" : ciKeyTitle(k, false); }
   function rgMinorTitle(k) { return k === 6 ? ciMinorName(6, false) + "/" + ciMinorName(6, true) + " minor" : ciMinorTitle(k, false); }
+  // 2026-12-20-1224: ONE rule for what a seat of a wheel says (the driver, 2026-12-19, on 1220): WORDS ("D flat major"), and the sixth seat names BOTH spellings ("F sharp major or G flat major"; "6 sharps or 6 flats"). The ring exercises ask these two (the exercise core carries the same two lines for the older exercises); the glyphs stay on the seats, only the accessible names are words.
+  function exSeatWords(ring, k) { return ring === "major" ? ciKeyWords(k, false) + (k === 6 ? " or " + ciKeyWords(6, true) : "") : ciMinorKeyWords(k, false) + (k === 6 ? " or " + ciMinorKeyWords(6, true) : ""); }
+  function exSeatCountWords(k) { return k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false); }
   function rgHalfSteps(n) { return RG_NUMBER_WORDS[n] + (n === 1 ? " half step" : " half steps"); }
   // ==== circle ring core END =======================================================================================================================
   // ==== circle ring pick BEGIN (2026-11-29-1061) ==================================================================================================
@@ -636,8 +639,8 @@
     for (k = 0; k < 12; k++) {
       labels.name("major", k, "full"); labels.name("minor", k, "full");
       cls = "seg major" + (foundNow[k] ? " found" : state.wrong.indexOf(k) >= 0 ? " wrong" : playing ? " open" : "") + (playing && k === state.root ? " tonic" : "");
-      segs.major[k].setAttribute("class", cls); seatNames.say(segs.major[k], rgMajorTitle(k) + (foundNow[k] ? ", in the chord" : playing ? "" : ", waiting for the next chord") + (segs.major[k].querySelector("text.count") ? ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false)) : ""));
-      segs.minor[k].setAttribute("class", "seg minor"); seatNames.say(segs.minor[k], rgMinorTitle(k));   // 2026-12-15-1158: the inner ring (the relative minors) is GIVEN, as the middle ring is: named from the first render, not a button, never "empty"
+      segs.major[k].setAttribute("class", cls); seatNames.say(segs.major[k], exSeatWords("major", k) + (foundNow[k] ? ", in the chord" : playing ? "" : ", waiting for the next chord") + (segs.major[k].querySelector("text.count") ? ", " + exSeatCountWords(k) : ""));
+      segs.minor[k].setAttribute("class", "seg minor"); seatNames.say(segs.minor[k], exSeatWords("minor", k));   // 2026-12-15-1158: the inner ring (the relative minors) is GIVEN, as the middle ring is: named from the first render, not a button, never "empty"
       segs.aug[k].setAttribute("class", "seg aug" + (state.named[k] ? " found" : "") + (between && !state.named[k] ? " open" : "") + ((between && k === next) || k === auGold(state) ? " lit" : ""));
       wheelAugLabel(segs.aug[k], k, state.named[k]); $("aug-words-" + k).textContent = auSeatWords(state, k);
     }

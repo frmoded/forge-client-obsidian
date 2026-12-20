@@ -6,8 +6,8 @@
       "minusHeader": "22f38935a005b0f3955f0b18ed4d3f6ba37de69a9043169daf118efa3d71c218"
     },
     "chord_progressions/resources/html/progression_free_on_the_wheel.html": {
-      "whole": "8b8b731dea4ee7efde61ae0b07de89c811a9e28064c05b54ecab83aa47326436",
-      "minusHeader": "f09061a96ad5639462c291bd415eaefd488c2f2de3c8ab2c45a8fdb594447108"
+      "whole": "66a8a20b9fa32e66b970121a17ff480a28bbe10775923342ca7504a14fd6605b",
+      "minusHeader": "fbdeb8348c746eb2c9be82e3a587d40e814f1bda09c90562032a1cfd4c97b393"
     },
     "chord_progressions/resources/html/progression_jobs_on_the_wheel.html": {
       "whole": "229ab1bd98463bc3663aba36181eef21b5eac227cff08e5c0118e561760ae11d",
@@ -22,36 +22,36 @@
       "minusHeader": "3d35f8b5c4c1c89da5811785ff465bf1bd527ba068c910ca2def7a8fb598a5ef"
     },
     "circle_of_fifths/resources/html/circle_exercise_augmented_ring.html": {
-      "whole": "1ed48edd3f99fc3463c633bcf4cac7e0d3b28882123df76b88036c29d39b0171",
-      "minusHeader": "8945e4bf45d8569b4827f62d12930074cfccafb20cd7a60e73a9e8b4d508ed86"
+      "whole": "43db4948d8aee91a344248ccdd230d8aa17cc7a72789926a060c2605b6c289de",
+      "minusHeader": "ad6c23ba4b449529dafdc86c1a75988b3b14a12d38fe924cf7be4ab667ba86f7"
     },
     "circle_of_fifths/resources/html/circle_exercise_hear_distance.html": {
-      "whole": "191eccbae3e3dfd0cfab9759907f2aa547df8e96fa5d830c70d4775444eb1786",
-      "minusHeader": "f3717130540049930dac0ee93f7b88b3609235f54afaf2a5f8e1f349dacd6d94"
+      "whole": "79423d9ef2773d0e74c2995ad0ef3dddbb0ed63ffe7df8596970560e9eed96d2",
+      "minusHeader": "62c30e1a2d00e7923d7fcb635ab84b767ed5c4c43b3b6406c3a264295382cda3"
     },
     "circle_of_fifths/resources/html/circle_exercise_inner_ring.html": {
-      "whole": "dce3ae9b1d1167e442fae47bda0c0b9d9129f92d9cd69cfb9b1c32fbbf4d10ff",
-      "minusHeader": "4bd76a6ad684eac030cac43c4cb9d15a4a316e135f66aea901590eec0af3fa15"
+      "whole": "3baa83bd360ff1f95dbc8106409fc356bf2051b3c87d723a6a747ac7325c08a0",
+      "minusHeader": "0b84af028ac03c79c9c1dab875ac75c904231938718122e9a1cc1ed712b7e9a8"
     },
     "circle_of_fifths/resources/html/circle_exercise_key_to_signature.html": {
-      "whole": "953022b38ea046d9d355aaffd02c5d87ce5725ff3f7f462418ccc04b636497f6",
-      "minusHeader": "50bce351bd923fc0944a842179b2ccdc59a079df0dfe95ec92090a477336d361"
+      "whole": "faaa7c8d2e64a7140ecb75b6d7f3eeb55f0d53a4beea39edc0faa99ba1640420",
+      "minusHeader": "7d70e515a04301bcffc56808875805ae11fb8269af52bea2dcd6d877c1915a20"
     },
     "circle_of_fifths/resources/html/circle_exercise_neighbours.html": {
-      "whole": "b5057d4eb437ed5ca830f0a14633cb6b913d546281d162c7e423a1f632bf8d91",
-      "minusHeader": "f7665ec2b26101a2002ed9aff5cd82f2a2c8d0d0a911ebaf456126b3e32d40a9"
+      "whole": "4330a300e071b4f57901b684d48a755f3fc25e4f378deeb777b79a73afe38bcf",
+      "minusHeader": "d0bc0feb19f1ef5b650e482ffce9507e3335b8af750fa944bd820a80824a49e5"
     },
     "circle_of_fifths/resources/html/circle_exercise_outer_ring.html": {
-      "whole": "f89b562ef89fa5c0103578d2d4febba15181eb81ddbae6cf1513d19e106484cc",
-      "minusHeader": "f6763b7574785ad0b8a050e7a7983c225f6fa75228b79bb58ae0e998feb451c2"
+      "whole": "d5bb54057b35ab942a4e376db7daf1e2ec28a0717c6bc669bb3a06c1630eed23",
+      "minusHeader": "31b89a8ee803868852038a5ba91e516f95d60148003159fce0317b3aab0167b6"
     },
     "circle_of_fifths/resources/html/circle_exercise_signature_counts.html": {
-      "whole": "d5f7d4cb594591df53d062111573f6119d8225fcfa006975c64d29b4faab2b54",
-      "minusHeader": "791f5193c86f9fc67747a44e7882f93a11f52a64bf53b0e557a2bbaa73d31547"
+      "whole": "d288db16bab83bec8f414554d67b13d91135dec909c1189a0563a4ab0a52ca8c",
+      "minusHeader": "c3172f88e5d882d0154847ee48446e3314abcab5c6be4d39bdc325eeb2d321fc"
     },
     "circle_of_fifths/resources/html/circle_exercise_signature_to_key.html": {
-      "whole": "ab5e09efa059e774b7f548a8109cfd2842be374c677695e5ca8de08e9ad96ce3",
-      "minusHeader": "12c91b3e58ebb30d45b8909629546e55755ce735dca6b999c297cadd7a1a5160"
+      "whole": "608c17ac7be3c3ecfd56a8e4340be11d74646ef49e20a4d7fdb244b7321a488f",
+      "minusHeader": "c0c65433869be768f6972fa3e3f119e417410b750e7e1fe777bc9eab37fe12db"
     },
     "circle_of_fifths/resources/html/circle_history_timeline.html": {
       "whole": "a8e5b6366e66cf121b91bef87e864d394a900fbaeb36876e0185bb0bf7482f07",

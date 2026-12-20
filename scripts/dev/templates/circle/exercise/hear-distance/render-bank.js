@@ -2,7 +2,7 @@
       g = segs[r][k]; role = m[0] === k ? "first key" : m.length > 1 && m[1] === k ? "second key" : "";
       cls = "seg " + r + (m[0] === k ? " lit" : m.length > 1 && m[1] === k ? " second" : "") + (soundingKeys.indexOf(k) >= 0 ? " sounding" : "");
       g.setAttribute("class", cls);
-      seatNames.say(g, (r === "major" ? hdWords(k) : ciMinorWords(k, false) + " minor, the relative minor of " + hdWords(k)) + (role ? ", " + role : "") + (r === "major" ? (segs.major[k].querySelector("text.count") ? ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false)) : "") : ""));
+      seatNames.say(g, (r === "major" ? exSeatWords("major", k) : exSeatWords("minor", k) + ", the relative minor of " + exSeatWords("major", k)) + (role ? ", " + role : "") + (r === "major" ? (segs.major[k].querySelector("text.count") ? ", " + exSeatCountWords(k) : "") : ""));   // 2026-12-20-1224: the one rule (exSeatWords): both spellings at six
     }
     $("prompt").textContent = mode === "pick" ? hdPickPrompt(state.picks) : "Pair " + mode + " is on the wheel: " + hdPairText(marked()) + ".";
     var facts = $("facts"); facts.textContent = ""; hdPickRows(state.picks).forEach(function (t) { var d = document.createElement("div"); d.textContent = t; facts.appendChild(d); });

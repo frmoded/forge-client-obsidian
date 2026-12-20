@@ -320,6 +320,9 @@
   function exCounterText(scores, level) { var c = scores[level]; return exLevelName(level) + ": score " + c.score + " of " + c.tried + (c.tried === 1 ? " exercise" : " exercises"); }
   function exBoardText(scores) { return EX_LEVELS.map(function (l) { return exLevelName(l) + " " + scores[l].score + "/" + scores[l].tried; }); }
   function exLeftText(left) { return left + (left === 1 ? " wrong tap left" : " wrong taps left"); }
+  // 2026-12-20-1224: ONE rule for what a seat of a wheel says (the driver, 2026-12-19, on 1220): WORDS ("D flat major"), and the sixth seat names BOTH spellings ("F sharp major or G flat major"; "6 sharps or 6 flats"). Every exercise's wheel asks these two; the glyphs stay on the seats, only the accessible names are words.
+  function exSeatWords(ring, k) { return ring === "major" ? ciKeyWords(k, false) + (k === 6 ? " or " + ciKeyWords(6, true) : "") : ciMinorKeyWords(k, false) + (k === 6 ? " or " + ciMinorKeyWords(6, true) : ""); }
+  function exSeatCountWords(k) { return k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false); }
   // A random key (a sector, and for sector 6 either spelling), never the one on screen (`not` = its sector, or null).
   function exRandomKey(rng, not) {
     var i, tries = 0;
@@ -464,7 +467,8 @@
   }
   // ==== circle wheel END ===========================================================================================================================
   var seatNames = wheelSeatNames($("wheel")); var segs = buildWheel($("wheel"), { labelOf: seatNames.labelOf, counts: true, onPick: function (ring, k) { var r = n3Tap(state, k); if (r.event === "ignored") return; state = r.state; if (r.first) scores = exTried(scores, level); if (r.event === "built") scores = exBuilt(scores, level); render(n3Announce(state, r.event)); } });
-  Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, k) { seatNames.say(g, r === "major" ? (k === 6 ? ciName(6, false) + " or " + ciName(6, true) + " major" : ciKeyTitle(k, false)) + (segs.major[k].querySelector("text.count") ? ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false)) : "") : (k === 6 ? ciMinorName(6, false) + " or " + ciMinorName(6, true) + " minor" : ciMinorTitle(k, false))); }); });
+  // 2026-12-20-1224: the one rule for what a seat says (exSeatWords in the exercise core): words, both spellings at six
+  Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, k) { seatNames.say(g, exSeatWords(r, k) + (r === "major" ? (segs.major[k].querySelector("text.count") ? ", " + exSeatCountWords(k) : "") : "")); }); });
   function render(announce) {
     var done = state.phase === "done", r, k, g, cls;
     for (r in segs) for (k = 0; k < 12; k++) {

@@ -298,8 +298,9 @@
   var segs = buildWheel(wheel, { counts: @@COUNTS@@, labelOf: seatNames.labelOf, onPick: function (ring, k) { sector = k; key.value = String(k); stopSound(); draw(); } });
 <!-- key END -->
 <!-- free BEGIN -->
-  var segs = buildWheel(wheel, { counts: @@COUNTS@@, onPick: function () {} });                    // no key to pick: a seat is no button (the marks are what moves)
-  Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g) { g.removeAttribute("role"); g.removeAttribute("tabindex"); }); });
+  var seatNames = wheelSeatNames(wheel);                                                                       // 2026-12-20-1224: the free wheel has the naming hook too: a seat's words are a hidden span it points at (aria-labelledby), as on the key wheels
+  var segs = buildWheel(wheel, { counts: @@COUNTS@@, labelOf: seatNames.labelOf, onPick: function () {} });   // no key to pick: a seat is no button (the marks are what moves)
+  Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g) { g.setAttribute("role", "img"); g.removeAttribute("tabindex"); }); });   // 1224: a named image, not a control and not a tab stop
 <!-- free END -->
 <!-- counts BEGIN -->
   // 2026-12-16-1175: the sharps / flats counts. The wheel's own placement moves each key name outward, under this page's chord marks, so the name goes back to the middle of its seat and the count is drawn at the seat's inner edge.
@@ -351,7 +352,7 @@
       g.setAttribute("class", cls); seatNames.say(g, segWords[r][j] + (job ? ", " + job : ""));
 <!-- key END -->
 <!-- free BEGIN -->
-      g.setAttribute("class", cls);                                                          // a seat is no control here: its drawn name is its words
+      g.setAttribute("class", cls); seatNames.say(g, segWords[r][j]);                          // a seat is no control here: its name is its words (1224: the hook), the count words follow below
 <!-- free END -->
     }); });
   }

@@ -103,11 +103,12 @@ test('1175 1: on each of the five pages, from the first render: twelve counts, e
 test('1175 2: and they hold through a full interaction walk on each page: every preset in every key, a step more, a step less, a mark moved', () => {
   for (const f of files) { const p = open(build(f)); let steps = 0; walk(p, (step) => { steps++; assert.deepEqual(countFailures(p), [], `${f}, ${step}`); }); assert.ok(steps >= 7, f); }
 });
-test('1175 3: the seats of the four pages that label their seats end the label with the count words, after the job on the jobs page; the free page\'s seats still have no label', () => {
+test('1175 3: the seats of the four pages that label their seats end the label with the count words, after the job on the jobs page; the free page\'s seats carry the label by the hook, never an aria-label (1224)', () => {
   for (const f of files) {
     const p = open(build(f));
     const labels = majors(p).map((g) => accessibleName(g));
-    if (f === FREE) { assert.deepEqual(majors(p).map((g) => [g.getAttribute('aria-label'), g.getAttribute('aria-labelledby')]), Array(12).fill([null, null]), f); continue; }
+    // 2026-12-20-1224: the free page's seats have the naming hook now (an image that points at a hidden span with its words and its count; never an aria-label); the count words end its names like the others (the hook is pinned in seat-names-1224.test.ts)
+    if (f === FREE) { assert.deepEqual(majors(p).map((g) => g.getAttribute('aria-label')), Array(12).fill(null), f); assert.ok(majors(p).every((g) => g.getAttribute('aria-labelledby')), f); }
     labels.forEach((l, k) => { assert.ok(l!.endsWith(`, ${WORDS[k]}`) && l!.split(WORDS[k]).length === 2, `${f}, seat ${k}: ${l}`); });
   }
   const jobs = majors(open(build(DIR + 'progression_jobs_on_the_wheel.html'))).map((g) => accessibleName(g));

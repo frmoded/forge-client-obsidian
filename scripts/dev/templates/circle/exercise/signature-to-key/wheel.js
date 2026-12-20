@@ -1,2 +1,3 @@
   var seatNames = wheelSeatNames($("wheel")); var segs = buildWheel($("wheel"), { labelOf: seatNames.labelOf, counts: false, onPick: function (ring, k) { var r = s2Tap(state, ring, k); if (r.event === "ignored") return; state = r.state; if (r.first) scores = exTried(scores, level); if (r.event === "built") scores = exBuilt(scores, level); render(s2Announce(state, r.event)); } });
-  Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, k) { seatNames.say(g, r === "major" ? (k === 6 ? ciName(6, false) + " or " + ciName(6, true) + " major" : ciKeyTitle(k, false)) : (k === 6 ? ciMinorName(6, false) + " or " + ciMinorName(6, true) + " minor" : ciMinorTitle(k, false))); }); });
+  // 2026-12-20-1224: the one rule for what a seat says (exSeatWords in the exercise core): words, both spellings at six
+  Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, k) { seatNames.say(g, exSeatWords(r, k)); }); });

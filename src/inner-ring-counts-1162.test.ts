@@ -10,6 +10,7 @@
 //  (E8, 1166) the labels hold through the whole walk, the minor seats' labels are what they were, and a wheel that prints no count says none;
 //  (E9, 1166) the label check can fail: a label without its count words, with a wrong count, or with the six o'clock seat said as sharps only, each go red;
 //  (E7) the check can fail: the same page with the option off, or with a count removed, goes red.
+import { undoThrough } from './test-support/page-undo-registry.ts';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -34,7 +35,8 @@ function generatedDir(): string {
   const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/dev/make-circle-gadgets.mjs'), '--vault', tmp], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr);
   generated = path.join(tmp, 'circle_of_fifths/resources/html'); return generated;
 }
-const read = (f: string): string => fs.readFileSync(path.join(generatedDir(), f), 'utf8');
+// 2026-12-20-1224: the seat names of every wheel became words with both spellings at six; these tests pin the page as it was BEFORE that step (the registry takes it back), and 1224 pins the new names (src/seat-names-1224.test.ts)
+const read = (f: string): string => undoThrough(fs.readFileSync(path.join(generatedDir(), f), 'utf8'), '1224');
 const same = (a: unknown, b: unknown, m?: string): void => assert.equal(JSON.stringify(a), JSON.stringify(b), m);
 const sha16 = (s: string): string => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
 
