@@ -55,7 +55,7 @@
   // Draw a path on the wheel: every seat you touch becomes a BAR of the strip (1, 2 or 4 beats). Above each bar of the strip is the LEAD-SHEET LANE: the chord symbol and the Roman numeral for the chosen key, spelled by the spelling rule, as wide as the bar. Select a bar to replace it,
   // change its length or remove it; Undo takes the last edit back. Play sounds the chords with the piano voice in the comping pattern (Block, Arpeggio, Clave-like) at the tempo (60 to 180), and the playhead follows the same clock. Nothing is stored: the page forgets on reload.
   // ONE widget, many uses: CircleScore.mount(root, { key, bars: [{ seat: { ring, sector }, beats }], lengths, tempo, comping, lanes: { symbols, numerals, drums }, play }) returns { bars(), setBars(list), onChange(fn) }; this page mounts it with the defaults. One mount to a page (the wheel's seat names are ids).
-  // 2026-12-20-1222: THE DRUM LANE (config lanes.drums, default ON; the Drums button): under each bar three rows, one column a beat: the kick on the bar's first beat, the snare on the beats the Block strikes the chord, the hat on the half beats; Play sounds them with the piano, on the same clock.
+  // 2026-12-20-1222: THE DRUM LANE (config lanes.drums, default ON; the Drums button): under each bar three rows, one column a beat: the backbeat (1223): the kick on beats 1 and 3, the snare on beats 2 and 4, the hat on the half beats; Play sounds them with the piano, on the same clock.
   // ---- pure functions (no DOM; the node harness exports them) ------------------------------------------------------------------------------------------
   @@PRELUDE@@
 @@SCALE_CORE@@

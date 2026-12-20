@@ -1,6 +1,8 @@
 // 2026-12-20-1222 (circle to score, step 4): THE DRUM LANE of the Time board, circle_of_fifths/resources/html/circle_to_score.html (scripts/dev/make-circle-to-score.mjs, templates/circle-to-score/). Written before the lane existed (red first).
-// The rule the lane keeps (DEFAULTED, see the FEEDBACK): a bar of `beats` beats has the KICK on its first beat (the beat the chord's root arrives), the SNARE on every beat the comping Block strikes the chord (beat 1, then every second beat),
-// the HAT on every half beat (the pace of the arpeggio). One column a beat; the lane is as wide as its bar. Pure half: the hit list, the columns, the words, the levels, the voices on a fake audio context. Page half: the Drums button, the lane in
+// 2026-12-20-1223 (the backbeat): the rule the lane keeps is now the one the driver's picture shows (prototype 2, Ideas tab, idea 3): a 4-beat bar has the KICK on beats 1 and 3, the SNARE on beats 2 and 4, the HAT on every half beat (the picture's hat
+// every second step of sixteen is the eighth note, which is also the arpeggio's pace, so the hat still reads the arpeggio's steps). A shorter bar does not hit past its end: 2 beats = kick on 1, snare on 2; 1 beat = kick on 1 only. (1222 had kick on 1, snare on
+// 1 and 3, which followed the prompt's words; 1223 replaced it: the tests that pinned it are 1222.1, 1222.2, 1222.3, 1222.4, 1222.p1, 1222.p2, 1222.p3 and 1222.p4, re-pinned below with dated comments.) One column a beat; the lane is as wide as its bar.
+// Pure half: the hit list, the columns, the words, the levels, the voices on a fake audio context. Page half: the Drums button, the lane in
 // the strip, the lane following a length change, Play scheduling the drums on the piano's clock, the config. Chrome (heights, real audio graph): scripts/dev/measure-circle-gadgets.mjs.
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -22,20 +24,21 @@ const bar = (ring: string, sector: number, beats = 4) => ({ seat: seat(ring, sec
 const CFGC = [bar('major', 0), bar('major', 11), bar('major', 1), bar('major', 0)];   // C F G C, 4 beats each
 const at = (list: Array<{ at: number; voice: string }>, voice: string): number[] => list.filter((h) => h.voice === voice).map((h) => h.at);
 
-test('1222.1 the hit list of ONE bar at 1, 2 and 4 beats: kick on the first beat, snare on the Block beats (1, then every second), hat on every half beat; in time order, kick before snare before hat at the same time', () => {
-  assert.deepEqual(g.csDrumHits(1), [{ at: 0, voice: 'kick' }, { at: 0, voice: 'snare' }, { at: 0, voice: 'hat' }, { at: 0.5, voice: 'hat' }]);
-  assert.deepEqual(g.csDrumHits(2), [{ at: 0, voice: 'kick' }, { at: 0, voice: 'snare' }, { at: 0, voice: 'hat' }, { at: 0.5, voice: 'hat' }, { at: 1, voice: 'hat' }, { at: 1.5, voice: 'hat' }]);
+test('1222.1 the hit list of ONE bar at 1, 2 and 4 beats (1223: the backbeat): kick on the even beats (1 and 3), snare on the odd beats (2 and 4), hat on every half beat; nothing past the bar\'s end; in time order, kick before snare before hat at the same time', () => {
+  assert.deepEqual(g.csDrumHits(1), [{ at: 0, voice: 'kick' }, { at: 0, voice: 'hat' }, { at: 0.5, voice: 'hat' }]);
+  assert.deepEqual(g.csDrumHits(2), [{ at: 0, voice: 'kick' }, { at: 0, voice: 'hat' }, { at: 0.5, voice: 'hat' }, { at: 1, voice: 'snare' }, { at: 1, voice: 'hat' }, { at: 1.5, voice: 'hat' }]);
   const four = g.csDrumHits(4);
-  assert.deepEqual(at(four, 'kick'), [0]); assert.deepEqual(at(four, 'snare'), [0, 2]); assert.deepEqual(at(four, 'hat'), [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]); assert.equal(four.length, 11);
+  assert.deepEqual(at(four, 'kick'), [0, 2]); assert.deepEqual(at(four, 'snare'), [1, 3]); assert.deepEqual(at(four, 'hat'), [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]); assert.equal(four.length, 12);
   for (let i = 1; i < four.length; i++) assert.ok(four[i].at >= four[i - 1].at, 'time order');
-  // the snare is the comping Block's chord stabs, read from the comping itself (so the two cannot drift apart)
-  for (const n of [1, 2, 4]) assert.deepEqual(at(g.csDrumHits(n), 'snare'), g.csHits('block', n).map((h: any) => h.at), `snare = block hits at ${n}`);
-  // the hat is the arpeggio's pace
+  for (const n of [1, 2, 4]) for (const h of g.csDrumHits(n)) assert.ok(h.at >= 0 && h.at < n, `${n} beats: a hit at ${h.at} is inside the bar`);
+  // the kick and the snare are on the beats (whole numbers), the kick never on the same beat as the snare
+  for (const n of [1, 2, 4]) { const hits = g.csDrumHits(n), k = at(hits, 'kick'), s = at(hits, 'snare'); assert.ok(k.concat(s).every(Number.isInteger), `${n}: on the beats`); assert.deepEqual(k.filter((x: number) => s.includes(x)), [], `${n}: kick and snare never together`); }
+  // the hat is the arpeggio's pace (the picture's hat: every second sixteenth)
   for (const n of [1, 2, 4]) assert.deepEqual(at(g.csDrumHits(n), 'hat'), g.csHits('arpeggio', n).map((h: any) => h.at), `hat = arpeggio steps at ${n}`);
 });
 
 test('1222.2 the plan of a known 4-bar progression (C F G C) at 1, 2 and 4 beats a bar: the hit list table (kicks, snares, hats, the beat of each kick) and the whole list in time order', () => {
-  const table: Record<number, { kicks: number[]; snares: number[]; hats: number }> = { 1: { kicks: [0, 1, 2, 3], snares: [0, 1, 2, 3], hats: 8 }, 2: { kicks: [0, 2, 4, 6], snares: [0, 2, 4, 6], hats: 16 }, 4: { kicks: [0, 4, 8, 12], snares: [0, 2, 4, 6, 8, 10, 12, 14], hats: 32 } };
+  const table: Record<number, { kicks: number[]; snares: number[]; hats: number }> = { 1: { kicks: [0, 1, 2, 3], snares: [], hats: 8 }, 2: { kicks: [0, 2, 4, 6], snares: [1, 3, 5, 7], hats: 16 }, 4: { kicks: [0, 2, 4, 6, 8, 10, 12, 14], snares: [1, 3, 5, 7, 9, 11, 13, 15], hats: 32 } };   // 1223: the backbeat (1222 had kicks 4 and snares 4 / 4 / 8)
   for (const n of [1, 2, 4]) {
     const plan = g.csDrumPlan(CFGC.map((b) => ({ ...b, beats: n })));
     assert.deepEqual(at(plan, 'kick'), table[n].kicks, `${n} beats: kicks`); assert.deepEqual(at(plan, 'snare'), table[n].snares, `${n} beats: snares`); assert.equal(at(plan, 'hat').length, table[n].hats, `${n} beats: hats`);
@@ -45,29 +48,29 @@ test('1222.2 the plan of a known 4-bar progression (C F G C) at 1, 2 and 4 beats
   }
   // a mixed list: bars of 2, 4, 1 beats start at 0, 2, 6
   const mixed = g.csDrumPlan([{ ...CFGC[0], beats: 2 }, { ...CFGC[1], beats: 4 }, { ...CFGC[2], beats: 1 }]);
-  assert.deepEqual(at(mixed, 'kick'), [0, 2, 6]); assert.deepEqual(at(mixed, 'snare'), [0, 2, 4, 6]); assert.deepEqual(g.csDrumPlan([]), []);
+  assert.deepEqual(at(mixed, 'kick'), [0, 2, 4, 6]); assert.deepEqual(at(mixed, 'snare'), [1, 3, 5]);   // 2 beats: kick 0, snare 1; 4 beats from 2: kick 2 and 4, snare 3 and 5; 1 beat at 6: kick 6 assert.deepEqual(g.csDrumPlan([]), []);
 });
 
 test('1222.3 the lane follows a bar: changing ONE bar\'s length changes that bar\'s hits and the start of every later bar; moving a bar moves its hits; removing a bar removes them', () => {
   const four = g.csDrumPlan(CFGC);
-  const shorter = g.csDrumPlan(g.csSetLength(CFGC, 1, 1));            // bar 2 becomes 1 beat: its kick stays on its first beat, every later bar starts 3 beats earlier
-  assert.deepEqual(at(shorter, 'kick'), [0, 4, 5, 9]); assert.equal(shorter.filter((h: any) => h.bar === 1).length, 4); assert.equal(four.filter((h: any) => h.bar === 1).length, 11);
-  const moved = g.csDrumPlan(g.csMove([bar('major', 0, 4), bar('major', 11, 1)], 1, -1).bars);     // [1-beat bar, 4-beat bar]: the kicks are at 0 and 1
-  assert.deepEqual(at(moved, 'kick'), [0, 1]);
-  assert.deepEqual(at(g.csDrumPlan(g.csRemove(CFGC, 3)), 'kick'), [0, 4, 8]);
+  const shorter = g.csDrumPlan(g.csSetLength(CFGC, 1, 1));            // bar 2 becomes 1 beat: it keeps its kick and loses its snares, every later bar starts 3 beats earlier
+  assert.deepEqual(at(shorter, 'kick'), [0, 2, 4, 5, 7, 9, 11]); assert.equal(shorter.filter((h: any) => h.bar === 1).length, 3); assert.equal(four.filter((h: any) => h.bar === 1).length, 12); assert.deepEqual(at(shorter, 'snare').filter((x: number) => x >= 4 && x < 5), []);
+  const moved = g.csDrumPlan(g.csMove([bar('major', 0, 4), bar('major', 11, 1)], 1, -1).bars);     // [1-beat bar, 4-beat bar]: the kicks are at 0, 1 and 3
+  assert.deepEqual(at(moved, 'kick'), [0, 1, 3]);
+  assert.deepEqual(at(g.csDrumPlan(g.csRemove(CFGC, 3)), 'kick'), [0, 2, 4, 6, 8, 10]);
   // the columns of a bar: one per beat, each with its kick / snare / hat counts (the lane draws these)
-  assert.deepEqual(g.csDrumColumns(4), [{ kick: 1, snare: 1, hat: 2 }, { kick: 0, snare: 0, hat: 2 }, { kick: 0, snare: 1, hat: 2 }, { kick: 0, snare: 0, hat: 2 }]);
-  assert.deepEqual(g.csDrumColumns(1), [{ kick: 1, snare: 1, hat: 2 }]); assert.equal(g.csDrumColumns(2).length, 2);
+  assert.deepEqual(g.csDrumColumns(4), [{ kick: 1, snare: 0, hat: 2 }, { kick: 0, snare: 1, hat: 2 }, { kick: 1, snare: 0, hat: 2 }, { kick: 0, snare: 1, hat: 2 }]);
+  assert.deepEqual(g.csDrumColumns(1), [{ kick: 1, snare: 0, hat: 2 }]); assert.deepEqual(g.csDrumColumns(2), [{ kick: 1, snare: 0, hat: 2 }, { kick: 0, snare: 1, hat: 2 }]); assert.equal(g.csDrumColumns(2).length, 2);
   for (const n of [1, 2, 4]) { const cols = g.csDrumColumns(n), sum = (k: string) => cols.reduce((s: number, c: any) => s + c[k], 0), hits = g.csDrumHits(n); assert.equal(cols.length, n, 'columns = beats'); assert.equal(sum('kick'), at(hits, 'kick').length); assert.equal(sum('snare'), at(hits, 'snare').length); assert.equal(sum('hat'), at(hits, 'hat').length); }
 });
 
 test('1222.4 the words of a bar\'s drums (for the bar\'s accessible name): where the kick, the snare and the hat are, and the bar name carries them only when the lane is on', () => {
-  assert.equal(g.csDrumWords(4), 'kick on beat 1, snare on beats 1 and 3, hat on every half beat');
-  assert.equal(g.csDrumWords(2), 'kick on beat 1, snare on beat 1, hat on every half beat'); assert.equal(g.csDrumWords(1), 'kick on beat 1, snare on beat 1, hat on every half beat');
+  assert.equal(g.csDrumWords(4), 'kick on beats 1 and 3, snare on beats 2 and 4, hat on every half beat');
+  assert.equal(g.csDrumWords(2), 'kick on beat 1, snare on beat 2, hat on every half beat'); assert.equal(g.csDrumWords(1), 'kick on beat 1, hat on every half beat');   // 1223: a 1-beat bar has no snare
   const key = g.csKey(0), b = bar('major', 11, 4);
   assert.equal(g.csBarWords(1, b, key, false), 'Bar 2: F major, IV, 4 beats');                         // the 1221 name, unchanged with no lane
-  assert.equal(g.csBarWords(1, b, key, false, true), 'Bar 2: F major, IV, 4 beats, drums: kick on beat 1, snare on beats 1 and 3, hat on every half beat');
-  assert.equal(g.csBarWords(1, b, key, true, true).endsWith(', drums: kick on beat 1, snare on beats 1 and 3, hat on every half beat'), true);
+  assert.equal(g.csBarWords(1, b, key, false, true), 'Bar 2: F major, IV, 4 beats, drums: kick on beats 1 and 3, snare on beats 2 and 4, hat on every half beat');
+  assert.equal(g.csBarWords(1, b, key, true, true).endsWith(', drums: kick on beats 1 and 3, snare on beats 2 and 4, hat on every half beat'), true);
 });
 
 // ---- the voices on a fake audio context: a graph recorder (nodes, their connections, the values a gain is given) -------------------------------------------------
@@ -145,14 +148,14 @@ test('1222.p1 the Drums button: there from the start, pressed (the default is ON
   assert.equal($$(p, '.drm').length, 0, 'no bars, no lane yet'); drawCFGC(p);
   assert.equal($$(p, '.cell').length, 4); assert.equal($$(p, '.drm').length, 4, 'a lane under every bar');
   for (let i = 0; i < 4; i++) { assert.equal(cols(p, i).length, 3 * 4, `bar ${i + 1}: 3 rows x 4 beats`); assert.equal($$(p, '.cell')[i].querySelector('.drm').getAttribute('aria-hidden'), 'true'); }
-  assert.deepEqual(onCols(p, 0, 'k'), [0]); assert.deepEqual(onCols(p, 0, 's'), [0, 2]); assert.deepEqual(onCols(p, 0, 'h'), [0, 1, 2, 3]);
+  assert.deepEqual(onCols(p, 0, 'k'), [0, 2]); assert.deepEqual(onCols(p, 0, 's'), [1, 3]); assert.deepEqual(onCols(p, 0, 'h'), [0, 1, 2, 3]);   // 1223: the backbeat
   assert.equal(p.ctxs.length, 0, 'touching, drawing and the button start no audio'); assert.deepEqual(p.errors, []);
 });
 
 test('1222.p2 the lane follows the strip: a bar made 1 beat or 2 beats long has 1 or 2 columns; a moved bar takes its lane; a removed bar loses it; the grid is as wide as the cell (one column a beat)', () => {
   const p = open(); drawCFGC(p); click(p, $$(p, 'button.bar')[1]); click(p, $(p, '.len[data-n="1"]'));
-  assert.equal(cols(p, 1).length, 3, 'bar 2 is 1 beat: 3 cells'); assert.deepEqual(onCols(p, 1, 'k'), [0]); assert.deepEqual(onCols(p, 1, 's'), [0]); assert.equal($$(p, '.cell')[1].style.gridColumn, 'span 1');
-  click(p, $(p, '.len[data-n="2"]')); assert.equal(cols(p, 1).length, 6, 'bar 2 is 2 beats: 6 cells'); assert.deepEqual(onCols(p, 1, 's'), [0]);
+  assert.equal(cols(p, 1).length, 3, 'bar 2 is 1 beat: 3 cells'); assert.deepEqual(onCols(p, 1, 'k'), [0]); assert.deepEqual(onCols(p, 1, 's'), []); assert.equal($$(p, '.cell')[1].style.gridColumn, 'span 1');   // 1223: a 1-beat bar has a kick and no snare
+  click(p, $(p, '.len[data-n="2"]')); assert.equal(cols(p, 1).length, 6, 'bar 2 is 2 beats: 6 cells'); assert.deepEqual(onCols(p, 1, 'k'), [0]); assert.deepEqual(onCols(p, 1, 's'), [1]);
   for (const c of $$(p, '.cell')) { const n = +c.style.gridColumn.replace('span ', ''); assert.equal(c.querySelector('.drm').style.gridTemplateColumns, `repeat(${n}, minmax(0, 1fr))`, 'one column a beat'); }
   click(p, $(p, '.len[data-n="4"]')); click(p, $$(p, 'button.bar')[0]); click(p, $$(p, 'button.bar')[0]);   // deselect
   click(p, $$(p, 'button.bar')[3]); click(p, $(p, '#cs-del')); assert.equal($$(p, '.drm').length, 3, 'a removed bar loses its lane');
@@ -163,17 +166,17 @@ test('1222.p3 Drums OFF: the lane is gone, the button says so, the bar names dro
   assert.equal(btn.getAttribute('aria-pressed'), 'false'); assert.equal($$(p, '.drm').length, 0); assert.ok(!$$(p, 'button.bar').some((b) => /drums/.test(b.getAttribute('aria-label'))));
   click(p, $(p, '#cs-play')); assert.equal(p.stub.all.length, 32 * 20, 'the piano only: 32 voices of 20 oscillators'); assert.equal(p.stub.nodes.bufferSource, 32, 'one hammer noise a piano voice, no drum noise');
   click(p, $(p, '#cs-stop')); click(p, btn); assert.equal(btn.getAttribute('aria-pressed'), 'true'); assert.equal($$(p, '.drm').length, 4);
-  assert.ok($$(p, 'button.bar').every((b) => /, drums: kick on beat 1, snare on beats 1 and 3, hat on every half beat$/.test(b.getAttribute('aria-label'))), 'every bar name carries its drums');
+  assert.ok($$(p, 'button.bar').every((b) => /, drums: kick on beats 1 and 3, snare on beats 2 and 4, hat on every half beat$/.test(b.getAttribute('aria-label'))), 'every bar name carries its drums');
 });
 
-test('1222.p4 Play with Drums ON schedules the kit on the SAME clock as the chords: kicks at each bar\'s first beat, snares with each chord stab, the hats on the half beats; the counts for C F G C at 4 beats are 4 / 8 / 32', () => {
+test('1222.p4 Play with Drums ON schedules the kit on the SAME clock as the chords (1223: the backbeat): kicks on beats 1 and 3 of each bar, snares on beats 2 and 4, the hats on the half beats; the counts for C F G C at 4 beats are 8 / 8 / 32', () => {
   const p = open(); drawCFGC(p); click(p, $(p, '#cs-play')); const spb = 60 / 100;
   const KICK_HZ = raw.CS_KICK_HZ; assert.ok(typeof KICK_HZ === 'number');
   const kicks = p.stub.allTimes.filter((_t: number, i: number) => p.stub.all[i] === KICK_HZ), t0 = p.stub.times[0];
-  assert.equal(kicks.length, 4, 'four kicks'); kicks.forEach((t: number, i: number) => assert.ok(Math.abs(t - (t0 + i * 4 * spb)) < 1e-9, `kick ${i + 1} on the first beat of bar ${i + 1}`));
+  assert.equal(kicks.length, 8, 'eight kicks'); kicks.forEach((t: number, i: number) => assert.ok(Math.abs(t - (t0 + i * 2 * spb)) < 1e-9, `kick ${i + 1} on beat ${i * 2} (beats 1 and 3 of bar ${Math.floor(i / 2) + 1})`));
   const SNARE_HZ = raw.CS_SNARE_HZ, snares = p.stub.allTimes.filter((_t: number, i: number) => p.stub.all[i] === SNARE_HZ);
-  assert.equal(snares.length, 8, 'eight snares'); snares.forEach((t: number, i: number) => assert.ok(Math.abs(t - (t0 + i * 2 * spb)) < 1e-9, `snare ${i + 1} with the chord stab at beat ${i * 2}`));
-  assert.equal(p.stub.all.length, 32 * 20 + 4 + 8, 'the piano voices plus one kick oscillator and one snare tone each'); assert.equal(p.stub.nodes.bufferSource, 32 + 8 + 32, 'hammer noise 32, snare noise 8, hat noise 32');
+  assert.equal(snares.length, 8, 'eight snares'); snares.forEach((t: number, i: number) => assert.ok(Math.abs(t - (t0 + (i * 2 + 1) * spb)) < 1e-9, `snare ${i + 1} on beat ${i * 2 + 1} (beats 2 and 4 of bar ${Math.floor(i / 2) + 1})`));
+  assert.equal(p.stub.all.length, 32 * 20 + 8 + 8, 'the piano voices plus one kick oscillator and one snare tone each'); assert.equal(p.stub.nodes.bufferSource, 32 + 8 + 32, 'hammer noise 32, snare noise 8, hat noise 32');
   assert.equal(p.ctxs.length, 1); assert.deepEqual(p.errors, []);
 });
 

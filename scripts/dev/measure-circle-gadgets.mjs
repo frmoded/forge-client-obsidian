@@ -754,6 +754,8 @@ for (const f of ['circle_to_score'].filter((x) => !only || only.split(',').some(
     for (const k of [0, 11, 1, 0]) await tap('major', k); await state('four bars C F G C');
     R.check(`${tag}_fourTouchesGaveFourBars`, await bars(), (v) => v === 4, { atLeast: 1 }); R.check(`${tag}_symbolLaneSaysCFGC`, await syms(), (v) => v === 'C F G C', { nonEmpty: true }); R.check(`${tag}_numeralLaneSaysIIVVI`, await nums(), (v) => v === 'I IV V I', { nonEmpty: true });
     { const c = await g.probe(COVER_1221); R.check(`${tag}_noMarkCoversASeatNameOrCount_worstShareOfATextBox_${c && c.who}`, c && c.worst, (v) => v === 0, { atLeast: 0, atMost: 1 }); R.check(`${tag}_fourMarksOnTheWheel`, c && c.marks, (v) => v === 4, { atLeast: 1 }); }
+    { const lane = (cls) => g.probe(`JSON.stringify(Array.prototype.map.call(document.querySelectorAll('.cell')[0].querySelectorAll('.drm i.d.${cls}.on'), function (e) { return +e.getAttribute('data-beat'); }))`);
+      R.check(`${tag}_laneKickBeatsOfBar1`, await lane('k'), (v) => v === '[0,2]', { nonEmpty: true }); R.check(`${tag}_laneSnareBeatsOfBar1`, await lane('s'), (v) => v === '[1,3]', { nonEmpty: true }); R.check(`${tag}_laneHatBeatsOfBar1`, await lane('h'), (v) => v === '[0,1,2,3]', { nonEmpty: true }); }
     const rows4 = await g.probe(`document.querySelectorAll('.srow').length`); R.check(`${tag}_fourBarsOfFourBeatsAreTwoRows`, rows4, (v) => v === 2, { atLeast: 1 });
     const pos = await g.probe(CLIP_1221); R.check(`${tag}_everyBarIsAsWideAsItsBeats_largestDeviationPx`, pos.widthOff, (v) => v <= 1, { atLeast: 0, atMost: 50 }); R.check(`${tag}_aBeatIsAtLeast30pxWide`, pos.unit, (v) => v >= 30, { atLeast: 1, atMost: 400 });
     // a bar 1 beat long: select bar 2, press 1
@@ -785,16 +787,16 @@ for (const f of ['circle_to_score'].filter((x) => !only || only.split(',').some(
         R.check(`${tag}_stopLetsGoOfTheBar_${comp}`, await g.probe(`document.querySelectorAll('button.bar.now').length`), (v) => v === 0, { atLeast: 0, atMost: 8 });
       }
       await g.press('.cmp[data-k="block"]');
-      // 1222: Drums ON again: the kit starts with the chords, in all three comping patterns (the drums do not depend on the comping): oscillators = the piano's 20 a voice + a kick (150 Hz) each bar + a snare tone (185 Hz) each Block beat;
-      // the gain ramps of the kit are the levels (kick 0.15, snare 0.09, hat 0.06 = DRUM_LEVEL 0.3 x 0.5 / 0.3 / 0.2) and the kicks are one bar (4 beats at 100 bpm = 2.4 s) apart
+      // 1222: Drums ON again: the kit starts with the chords, in all three comping patterns (the drums do not depend on the comping): oscillators = the piano's 20 a voice + a kick (150 Hz) on beats 1 and 3 of each bar + a snare tone (185 Hz) on beats 2 and 4;
+      // the gain ramps of the kit are the levels (kick 0.15, snare 0.09, hat 0.06 = DRUM_LEVEL 0.3 x 0.5 / 0.3 / 0.2) and the kicks are two beats (1.2 s at 100 bpm) apart: the backbeat of 1223, kick on beats 1 and 3, snare on 2 and 4 (kicks 8, snares 8, hats 32)
       await g.press('#cs-drums'); R.check(`${tag}_drumsButtonOnSaysSo`, await g.probe(`document.getElementById('cs-drums').getAttribute('aria-pressed')`), (v) => v === 'true', { nonEmpty: true });
       for (const [comp, want] of [['block', 32], ['arpeggio', 32], ['clave', 80]]) {
         await g.press(`.cmp[data-k="${comp}"]`); await g.clearHz(); await g.press('#cs-play'); await sleep(500);
         const hz = await g.hz(), pk = await g.peaks(), at = (lv) => pk.filter((x) => Math.abs(x[0] - lv) < 0.0006), kicks = at(0.15), ev = (lv) => at(lv).length;
-        R.check(`${tag}_drums_${comp}_extraOscillators_kicks4_snareTones8`, hz.length - 20 * want, (v) => v === 12, { atLeast: 1, atMost: 400 });
-        R.check(`${tag}_drums_${comp}_kickOscillatorsAt150Hz`, hz.filter((x) => x === 150).length, (v) => v === 4, { atLeast: 1, atMost: 40 }); R.check(`${tag}_drums_${comp}_snareTonesAt185Hz`, hz.filter((x) => x === 185).length, (v) => v === 8, { atLeast: 1, atMost: 40 });
-        R.check(`${tag}_drums_${comp}_kickPeaks0.15`, ev(0.15), (v) => v === 4, { atLeast: 1, atMost: 40 }); R.check(`${tag}_drums_${comp}_snarePeaks0.09`, ev(0.09), (v) => v === 8, { atLeast: 1, atMost: 40 }); R.check(`${tag}_drums_${comp}_hatPeaks0.06`, ev(0.06), (v) => v === 32, { atLeast: 1, atMost: 400 });
-        R.check(`${tag}_drums_${comp}_kickSpacingSeconds`, Math.round((kicks[1][1] - kicks[0][1]) * 100) / 100, (v) => v === 2.4, { atLeast: 0.1, atMost: 10 });
+        R.check(`${tag}_drums_${comp}_extraOscillators_kicks8_snareTones8`, hz.length - 20 * want, (v) => v === 16, { atLeast: 1, atMost: 400 });
+        R.check(`${tag}_drums_${comp}_kickOscillatorsAt150Hz`, hz.filter((x) => x === 150).length, (v) => v === 8, { atLeast: 1, atMost: 40 }); R.check(`${tag}_drums_${comp}_snareTonesAt185Hz`, hz.filter((x) => x === 185).length, (v) => v === 8, { atLeast: 1, atMost: 40 });
+        R.check(`${tag}_drums_${comp}_kickPeaks0.15`, ev(0.15), (v) => v === 8, { atLeast: 1, atMost: 40 }); R.check(`${tag}_drums_${comp}_snarePeaks0.09`, ev(0.09), (v) => v === 8, { atLeast: 1, atMost: 40 }); R.check(`${tag}_drums_${comp}_hatPeaks0.06`, ev(0.06), (v) => v === 32, { atLeast: 1, atMost: 400 });
+        R.check(`${tag}_drums_${comp}_kickSpacingSeconds`, Math.round((kicks[1][1] - kicks[0][1]) * 100) / 100, (v) => v === 1.2, { atLeast: 0.1, atMost: 10 });
         await g.press('#cs-stop'); await sleep(80);
       }
       await g.press('.cmp[data-k="block"]');
