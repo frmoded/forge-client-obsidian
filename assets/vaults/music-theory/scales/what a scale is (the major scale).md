@@ -5,7 +5,7 @@ A scale is a recipe of steps that starts on a home note, the **tonic**, the lowe
 
 ## Major
 
-Major is the one everybody knows, the "do re mi" scale. Whole, whole, half, whole, whole, whole, half: W-W-H-W-W-W-H. A half step is the next piano key, black keys included; a whole step is two. Seven steps, and the last one lands back on the tonic, an octave up.
+The **major scale** is the one everybody knows, the "do re mi" scale. Whole, whole, half, whole, whole, whole, half: W-W-H-W-W-W-H. A half step is the next piano key, black keys included; a whole step is two. Seven steps, and the last one lands back on the tonic, an octave up. ^def-major-scale
 
 W and H look like code? They're not: [[interval notation and jargon]] explains them.
 

@@ -1,7 +1,7 @@
 ---
 description: "Build the inner ring: every major key has a relative minor three half steps down that plays the same seven notes under the same key signature."
 ---
-The middle ring is done: twelve major keys, built in [[building the circle of fifths (7 half steps)]]. Now the ring inside it.
+The middle ring is done: twelve major [[building a triad#^def-key|keys]], built in [[building the circle of fifths (7 half steps)]]. Now the ring inside it.
 
 The **relative minor** of a major key is the minor key that plays the same seven notes under the same key signature. Its tonic sits three half steps below the major key's tonic: C major's is A minor. Every major key on the middle ring has one tucked inside it. ^def-relative-minor
 

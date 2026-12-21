@@ -1,7 +1,11 @@
 ---
 description: "Every term defined so far in the chapters of this vault, with a link to where it is defined."
 ---
-Every term defined so far, each linked to the paragraph that defines it; Intervals and Scales join once their terms get their labels.
+Every term defined so far, each linked to the paragraph that defines it; Intervals joins once its terms get their labels.
+
+## Scales
+
+- [[what a scale is (the major scale)#^def-major-scale|major scale]] — the "do re mi" scale: whole, whole, half, whole, whole, whole, half, from the tonic
 
 ## Circle of fifths
 

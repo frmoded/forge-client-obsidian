@@ -24,7 +24,7 @@ The 5th note is the [[building the circle of fifths (7 half steps)#^def-fifth|fi
 
 One thing doesn't matter: where the notes sit. Spread them across the keyboard, double one, put E on the bottom: still a C major triad. Which note ends up lowest has its own name, [[inversion]], and its own page. For now, keep the root on the bottom.
 
-A note and a kind of scale give you a **key**: here C and major, seven notes, and for now they're the only ones you get. ^def-key
+A note and a kind of scale give you a **key**: here C and [[what a scale is (the major scale)#^def-major-scale|major scale]], seven notes, and for now they're the only ones you get. ^def-key
 
 ## Scale degree
 
