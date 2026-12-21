@@ -107,6 +107,8 @@ test('1222.5 the three voices are the widget\'s own synth (oscillators and gener
 
 test('1222.6 the LEVELS, by arithmetic: one constant (DRUM_LEVEL) times a share per voice (the shares add to 1), so the whole kit at its loudest instant is DRUM_LEVEL; each voice\'s output gain peaks at exactly its own level; the kit plus the piano chord stays under the limiter\'s budget', () => {
   const share = g.CS_DRUM_SHARE, level = g.DRUM_LEVEL;
+  // 2026-12-21-1226a (driver: "the drums are a bit too weak"): DRUM_LEVEL went 0.3 to 0.5 and the shares stay 0.5 / 0.3 / 0.2, so the kit's voices peak at 0.25 / 0.15 / 0.10 (they were 0.15 / 0.09 / 0.06)
+  assert.equal(level, 0.5, 'DRUM_LEVEL'); assert.deepEqual([share.kick, share.snare, share.hat], [0.5, 0.3, 0.2], 'the shares'); assert.deepEqual(['kick', 'snare', 'hat'].map((v) => Math.round(g.csDrumPeak(v) * 1e6) / 1e6), [0.25, 0.15, 0.1], 'the voices\' peaks');
   assert.equal(typeof level, 'number'); assert.ok(level > 0 && level <= 0.5); assert.ok(Math.abs(share.kick + share.snare + share.hat - 1) < 1e-9, 'the shares add to 1'); assert.ok(share.kick > share.snare && share.snare > share.hat, 'kick loudest, hat quietest');
   for (const v of ['kick', 'snare', 'hat']) assert.ok(Math.abs(g.csDrumPeak(v) - level * share[v]) < 1e-12, `${v} peak = level x share`);
   const sum = g.csDrumPeak('kick') + g.csDrumPeak('snare') + g.csDrumPeak('hat'); assert.ok(Math.abs(sum - level) < 1e-12, 'the kit at its loudest instant = DRUM_LEVEL');
@@ -118,8 +120,8 @@ test('1222.6 the LEVELS, by arithmetic: one constant (DRUM_LEVEL) times a share 
   // the worst instant: the first beat of a bar, a Block chord (CS_CHORD_VOICES piano voices at the comping's velocity, each peak 0.1 + 0.2 v at level 1: the piano voice) and the whole kit; the bus is the piano's soft limiter
   // (threshold -10 dB, ratio 12): above the threshold th the output is th + (x - th) / 12.
   const pianoPeak = 0.1 + 0.2 * g.CS_VELOCITY, chord = g.CS_CHORD_VOICES * pianoPeak, th = Math.pow(10, -10 / 20), limit = (x: number) => (x > th ? th + (x - th) / 12 : x);
-  assert.ok(level <= chord / 3, `the kit (${level}) is at most a third of the chord (${chord})`);
-  assert.ok(limit(chord + level) < 0.95, `the loudest instant after the limiter is ${limit(chord + level)}, under 0.95`); assert.ok(limit(chord + level) - limit(chord) < 0.05, 'the kit adds under 0.05 to the limited peak');
+  assert.ok(level <= chord / 2, `the kit (${level}) is at most half of the chord (${chord})`);   // 2026-12-21-1226a: was a third (0.3 of 1.04/3 = 0.347); at 0.5 the kit is 0.48 of the chord
+  assert.ok(limit(chord + level) < 0.95, `the loudest instant after the limiter is ${limit(chord + level)}, under 0.95`); assert.ok(limit(chord + level) - limit(chord) < 0.05, 'the kit adds under 0.05 to the limited peak'); assert.ok(Math.abs(limit(chord + level) - 0.418) < 0.001, 'the limited peak of kit plus chord is about 0.42 (1226a: 1.54 gives 0.316 + 1.224 / 12)');
 });
 
 // ---- the page ------------------------------------------------------------------------------------------------------------------------------------------------

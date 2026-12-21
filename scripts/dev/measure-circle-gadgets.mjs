@@ -788,14 +788,14 @@ for (const f of ['circle_to_score'].filter((x) => !only || only.split(',').some(
       }
       await g.press('.cmp[data-k="block"]');
       // 1222: Drums ON again: the kit starts with the chords, in all three comping patterns (the drums do not depend on the comping): oscillators = the piano's 20 a voice + a kick (150 Hz) on beats 1 and 3 of each bar + a snare tone (185 Hz) on beats 2 and 4;
-      // the gain ramps of the kit are the levels (kick 0.15, snare 0.09, hat 0.06 = DRUM_LEVEL 0.3 x 0.5 / 0.3 / 0.2) and the kicks are two beats (1.2 s at 100 bpm) apart: the backbeat of 1223, kick on beats 1 and 3, snare on 2 and 4 (kicks 8, snares 8, hats 32)
+      // the gain ramps of the kit are the levels (2026-12-21-1226a: kick 0.25, snare 0.15, hat 0.10 = DRUM_LEVEL 0.5 x 0.5 / 0.3 / 0.2; they were 0.15 / 0.09 / 0.06 at 0.3) and the kicks are two beats (1.2 s at 100 bpm) apart: the backbeat of 1223, kick on beats 1 and 3, snare on 2 and 4 (kicks 8, snares 8, hats 32)
       await g.press('#cs-drums'); R.check(`${tag}_drumsButtonOnSaysSo`, await g.probe(`document.getElementById('cs-drums').getAttribute('aria-pressed')`), (v) => v === 'true', { nonEmpty: true });
       for (const [comp, want] of [['block', 32], ['arpeggio', 32], ['clave', 80]]) {
         await g.press(`.cmp[data-k="${comp}"]`); await g.clearHz(); await g.press('#cs-play'); await sleep(500);
-        const hz = await g.hz(), pk = await g.peaks(), at = (lv) => pk.filter((x) => Math.abs(x[0] - lv) < 0.0006), kicks = at(0.15), ev = (lv) => at(lv).length;
+        const hz = await g.hz(), pk = await g.peaks(), at = (lv) => pk.filter((x) => Math.abs(x[0] - lv) < 0.0006), kicks = at(0.25), ev = (lv) => at(lv).length;
         R.check(`${tag}_drums_${comp}_extraOscillators_kicks8_snareTones8`, hz.length - 20 * want, (v) => v === 16, { atLeast: 1, atMost: 400 });
         R.check(`${tag}_drums_${comp}_kickOscillatorsAt150Hz`, hz.filter((x) => x === 150).length, (v) => v === 8, { atLeast: 1, atMost: 40 }); R.check(`${tag}_drums_${comp}_snareTonesAt185Hz`, hz.filter((x) => x === 185).length, (v) => v === 8, { atLeast: 1, atMost: 40 });
-        R.check(`${tag}_drums_${comp}_kickPeaks0.15`, ev(0.15), (v) => v === 8, { atLeast: 1, atMost: 40 }); R.check(`${tag}_drums_${comp}_snarePeaks0.09`, ev(0.09), (v) => v === 8, { atLeast: 1, atMost: 40 }); R.check(`${tag}_drums_${comp}_hatPeaks0.06`, ev(0.06), (v) => v === 32, { atLeast: 1, atMost: 400 });
+        R.check(`${tag}_drums_${comp}_kickPeaks0.25`, ev(0.25), (v) => v === 8, { atLeast: 1, atMost: 40 }); R.check(`${tag}_drums_${comp}_snarePeaks0.15`, ev(0.15), (v) => v === 8, { atLeast: 1, atMost: 40 }); R.check(`${tag}_drums_${comp}_hatPeaks0.1`, ev(0.1), (v) => v === 32, { atLeast: 1, atMost: 400 });
         R.check(`${tag}_drums_${comp}_kickSpacingSeconds`, Math.round((kicks[1][1] - kicks[0][1]) * 100) / 100, (v) => v === 1.2, { atLeast: 0.1, atMost: 10 });
         await g.press('#cs-stop'); await sleep(80);
       }
