@@ -11,7 +11,7 @@ On the wheel every chord is a seat: the middle ring is major, the inner ring is 
 
 ```html-embed
 chord_progressions/resources/html/progression_free_on_the_wheel.html
-460
+508
 ```
 
 Same wheel, any seats, no rules. Listen: some orders go somewhere and some just wander. Most of the music you know goes somewhere, because it keeps its chords inside one key.
@@ -28,7 +28,7 @@ Play I V vi IV, then drag the numbers into vi IV I V (or pick it from the list) 
 
 ```html-embed
 chord_progressions/resources/html/progression_play_and_reorder.html
-505
+553
 ```
 
 Same four chords. I V vi IV starts at home and wanders off. vi IV I V starts on the minor chord, sounds a little wistful, and only lands home halfway through. You didn't change a single note. You changed the order.

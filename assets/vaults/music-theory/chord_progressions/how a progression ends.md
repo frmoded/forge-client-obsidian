@@ -22,7 +22,7 @@ Here are all four, in C major:
 
 ```html-embed
 chord_progressions/resources/html/progression_cadences_on_the_wheel.html
-594
+642
 ```
 
 Listen to the last two chords. That's where the whole story is. The authentic, half and deceptive runs all open I IV V; the only difference is where they land: on I, stopped on V, or on vi.

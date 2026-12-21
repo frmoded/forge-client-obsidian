@@ -52,11 +52,11 @@ test('1221.p1 the first render: the keys, the tempo, the wheel with its 24 named
   assert.equal($(p, '#cs-key').value, '0'); assert.equal($(p, '#cs-tempo').value, '100'); assert.equal($(p, '#cs-tempo-out').textContent, '100'); assert.equal($(p, '#cs-tempo').getAttribute('min'), '60'); assert.equal($(p, '#cs-tempo').getAttribute('max'), '180');
   assert.deepEqual($$(p, '.len').map((b) => [b.textContent, b.getAttribute('aria-pressed')]), [['1', 'false'], ['2', 'false'], ['4', 'true']]);
   assert.deepEqual($$(p, '.cmp').map((b) => [b.textContent, b.getAttribute('aria-pressed')]), [['Block', 'true'], ['Arpeggio', 'false'], ['Clave-like', 'false']]);
-  assert.equal($$(p, '#cs-wheel g.seg').length, 24); assert.equal($$(p, '#cs-wheel g.seg.major').length, 12);
+  assert.equal($$(p, '#cs-wheel g.seg:not(.aug)').length, 24); assert.equal($$(p, '#cs-wheel g.seg.aug').length, 12);   // 2026-12-20-1226: the twelve grey seats of the third ring are a picture assert.equal($$(p, '#cs-wheel g.seg.major').length, 12);
   assert.equal(accessibleName(seatEl(p, 'major', 0)), 'C major, no sharps or flats'); assert.equal(accessibleName(seatEl(p, 'major', 11)), 'F major, 1 flat');
   assert.equal(accessibleName(seatEl(p, 'major', 6)), 'F sharp major or G flat major, 6 sharps or 6 flats'); assert.equal(accessibleName(seatEl(p, 'minor', 0)), 'A minor, the relative minor of C major');
   assert.equal(accessibleName(seatEl(p, 'minor', 6)), 'D sharp minor or E flat minor, the relative minor of F sharp major');
-  for (const g of $$(p, '#cs-wheel g.seg')) { assert.equal(g.getAttribute('aria-label'), null, 'a seat is named by the hook, never an aria-label'); assert.ok(g.getAttribute('aria-labelledby')); }
+  for (const g of $$(p, '#cs-wheel g.seg:not(.aug)')) { assert.equal(g.getAttribute('aria-label'), null, 'a seat is named by the hook, never an aria-label'); assert.ok(g.getAttribute('aria-labelledby')); }
   assert.ok(seatEl(p, 'major', 0).getAttribute('class').includes('tonic'), 'the key\'s own seat is marked');
   assert.equal($(p, '.empty').textContent, 'Draw on the wheel: every seat you touch becomes a bar here.'); assert.equal($(p, '#readout').textContent, 'No bars yet: touch a seat of the wheel.');
   assert.equal($(p, '#cs-play').disabled, true); assert.equal($(p, '#cs-stop').disabled, true); assert.equal($(p, '#cs-del').disabled, true); assert.equal($(p, '#cs-undo').disabled, true); assert.equal($(p, '#cs-clear').disabled, true);

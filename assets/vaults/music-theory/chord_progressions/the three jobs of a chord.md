@@ -17,7 +17,7 @@ Play the plot. I IV V I is home, leaving, pull, home; I ii V I is the same shape
 
 ```html-embed
 chord_progressions/resources/html/progression_jobs_on_the_wheel.html
-800
+848
 ```
 
 ```forge-scale

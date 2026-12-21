@@ -72,6 +72,8 @@
   button.opt { padding: 4px 10px; min-width: 30px; }
   .wheelbox { max-width: 300px; margin: 6px auto 0; }
   .wheelbox svg { touch-action: none; }
+  .seg.aug path { fill: #F1ECF7; stroke: #CFC5DD; }   /* 2026-12-20-1226: the grey third ring (the augmented chords) is only a picture */
+  .seg.aug.grey { pointer-events: none; cursor: default; }
   .mark { pointer-events: none; }
   .mark .dot { fill: var(--highlight); stroke: var(--ink); stroke-width: 1.5; }
   .mark.sel .dot { stroke: var(--accent); stroke-width: 3; }
@@ -729,7 +731,8 @@
     if (ring === "major") return (k === 6 ? ciKeyWords(6, false) + " or " + ciKeyWords(6, true) : ciKeyWords(k, false)) + ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false));
     return (k === 6 ? ciMinorKeyWords(6, false) + " or " + ciMinorKeyWords(6, true) : ciMinorKeyWords(k, false)) + ", the relative minor of " + ciKeyWords(k, false);
   }
-  function toSvg(wheel, e) { var r = wheel.getBoundingClientRect(), s = r.width > 0 ? WHEEL.size / r.width : 1; return { x: (e.clientX - r.left) * s, y: (e.clientY - r.top) * s }; }
+  // 2026-12-20-1226: the wheel's box is 24 wider on every side (the grey ring): a client point is converted through the box the wheel really has (an empty box, as in a test, is the point itself)
+  function toSvg(wheel, e) { var r = wheel.getBoundingClientRect(), box = WHEEL.size + 2 * AUG.pad, s = r.width > 0 ? box / r.width : 1, o = r.width > 0 ? AUG.pad : 0; return { x: (e.clientX - r.left) * s - o, y: (e.clientY - r.top) * s - o }; }
   /** The seat of the wheel under a point (ring and sector), or null on no seat. */
   function seatUnder(p) {
     var dx = p.x - WHEEL.cx, dy = p.y - WHEEL.cy, r = Math.sqrt(dx * dx + dy * dy), ring = r <= WHEEL.r0 && r > WHEEL.r1 ? "major" : r <= WHEEL.r1 && r >= WHEEL.r2 ? "minor" : null;
@@ -760,7 +763,7 @@
     csKeys().forEach(function (k) { html("option", { value: k.id }, keySel, k.name); });
     keySel.value = key.id; tempoIn.value = String(tempo); tempoOut.textContent = String(tempo);
     var seatNames = wheelSeatNames(wheel);                                                                       // a seat's name is a hidden span it points at (aria-labelledby), never an aria-label
-    var segs = buildWheel(wheel, { counts: true, labelOf: seatNames.labelOf, onPick: function (ring, k) { if (suppressClick) { suppressClick = false; return; } touch({ ring: ring, sector: k }, true); } });
+    var segs = buildWheel(wheel, { counts: true, labelOf: seatNames.labelOf, outerRing: "grey", onPick: function (ring, k) { if (suppressClick) { suppressClick = false; return; } touch({ ring: ring, sector: k }, true); } }); delete segs.aug;   // 2026-12-20-1226: the grey third ring is a picture: the board's seats are the two rings
     Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, k) { seatNames.say(g, seatWords(r, k)); }); });
     var lineLayer = el("g", { "aria-hidden": "true" }, wheel), markLayer = el("g", { "aria-hidden": "true" }, wheel);
     function say(text) { $("cs-sr").textContent = text; }
@@ -970,6 +973,7 @@
   body .fig-cap .l { color: var(--muted); }
   .bar.now { color: var(--ink); }
   .mark.now text { fill: #1E1E1E; }
+  .seg.aug path { fill: #2D2638; stroke: #5B5070; }   /* 1226: the grey ring */
 }
 </style>
 </body>

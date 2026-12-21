@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// 2026-12-20-1226: the wheel's box is 348 wide (the grey ring adds 24 on every side): a user point x is at left + (x + 24) * k, k = width / 348
 // 2026-12-10-1139 (Part A2) - the FREE progression gadget (chord_progressions/resources/html/progression_free_on_the_wheel.html: no key, the 24 seats of the wheel are the chords) in REAL Chrome (CDP), the page in a sandboxed iframe as the plugin
 // shows it, at 360 / 500 / 700 px (--widths), light and dark:
 //  - the page's height in every state (the three presets, 20 Random presses, the worst lists: 8 chords on one seat, 8 different minor chords, two chords, an unreadable list) - the plugin sizes the frame to the content, so these are
@@ -53,7 +54,7 @@ async function mount(width) {
 }
 /** What Chrome draws, as numbers (the iframe sits at 0,0). */
 const LOOK = `(function () {
-  var wheel = document.getElementById('wheel'), wr = wheel.getBoundingClientRect(), k = wr.width / 300, out = { marks: [], chords: document.getElementById('chords').textContent, prog: document.getElementById('prog').value, own: document.getElementById('own').value, wheel: { left: wr.left, top: wr.top, k: k } };
+  var wheel = document.getElementById('wheel'), wr = wheel.getBoundingClientRect(), k = wr.width / 348, out = { marks: [], chords: document.getElementById('chords').textContent, prog: document.getElementById('prog').value, own: document.getElementById('own').value, wheel: { left: wr.left, top: wr.top, k: k } };
   function rgb(s) { var m = /rgba?\\(([^)]+)\\)/.exec(s); if (!m) return null; var p = m[1].split(/[ ,\\/]+/).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; }
   Array.prototype.forEach.call(document.querySelectorAll('#marks .mark'), function (g) {
     var c = g.querySelector('.dot'), b = c.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2, dx = cx - (wr.left + wr.width / 2), dy = cy - (wr.top + wr.height / 2), r = Math.sqrt(dx * dx + dy * dy) / k, ang = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
@@ -69,7 +70,7 @@ const LOOK = `(function () {
 const PICK = (id) => `(function () { var p = document.getElementById('prog'); p.value = ${JSON.stringify(id)}; p.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()`;
 const TYPE = (text) => `(function () { var o = document.getElementById('own'); o.value = ${JSON.stringify(text)}; o.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`;
 const near = (a, b, t) => Math.hypot(a.x - b.x, a.y - b.y) <= t;
-const seatXY = (look, ring, sector) => { const r = ring === 'major' ? 122 : 80, t = (sector * 30 - 90) * Math.PI / 180; return { x: look.wheel.left + (150 + r * Math.cos(t)) * look.wheel.k, y: look.wheel.top + (150 + r * Math.sin(t)) * look.wheel.k }; };
+const seatXY = (look, ring, sector) => { const r = ring === 'major' ? 122 : 80, t = (sector * 30 - 90) * Math.PI / 180; return { x: look.wheel.left + (174 + r * Math.cos(t)) * look.wheel.k, y: look.wheel.top + (174 + r * Math.sin(t)) * look.wheel.k }; };
 const STATES = [['preset', 'C-Am-F-G'], ['preset', 'C-E♭-B♭-F'], ['preset', 'Am-G-F-E'], ['typed', 'C C C C C C C C'], ['typed', 'C♯m D♯m G♯m F♯m B♭m E♭ A♭ D♭'], ['typed', 'C G'], ['typed', 'C Xyzzy'], ['typed', 'C Bdim']];
 
 const verdict = {}, numbers = { heights: {}, contrast: {} };
@@ -101,7 +102,7 @@ for (const width of WIDTHS) {
   await g.probe(PICK('C-Am-F-G')); let base = await g.probe(LOOK);
   let d = await drag(0, seatXY(base, 'minor', 9)); verdict[`${tag}_mouseDrag_ontoCminor`] = d.after.marks[0].chord === 'Cm' && d.after.marks[0].says === 'minor9' && d.after.own === 'Cm Am F G' && /drag/.test(d.mid.marks[0].cls) && near({ x: d.mid.marks[0].cx, y: d.mid.marks[0].cy }, seatXY(base, 'minor', 9), 3);
   d = await drag(0, seatXY(base, 'major', 6)); verdict[`${tag}_mouseDrag_ontoFsharp`] = d.after.marks[0].chord === 'F♯' && d.after.marks[0].says === 'major6';
-  d = await drag(0, { x: base.wheel.left + 150 * base.wheel.k, y: base.wheel.top + 150 * base.wheel.k }); verdict[`${tag}_mouseDrag_offTheRingsSnapsBack`] = d.after.marks[0].chord === 'F♯';
+  d = await drag(0, { x: base.wheel.left + 174 * base.wheel.k, y: base.wheel.top + 174 * base.wheel.k }); verdict[`${tag}_mouseDrag_offTheRingsSnapsBack`] = d.after.marks[0].chord === 'F♯';
   // ---- real keys: focus step 1, ArrowRight walks to the next of the 24, ArrowLeft back
   await g.probe(PICK('C-Am-F-G')); await g.probe(`document.querySelector('#marks .mark').focus()`);
   await g.key('ArrowRight', 'ArrowRight', 39); let k1 = await g.probe(LOOK); await g.key('ArrowLeft', 'ArrowLeft', 37); const k2 = await g.probe(LOOK); await g.key('ArrowLeft', 'ArrowLeft', 37); const k3 = await g.probe(LOOK);

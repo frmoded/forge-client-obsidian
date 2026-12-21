@@ -152,7 +152,7 @@ test('the page: the controls start on C and ii V I; the wheel has its 24 sectors
   assert.equal(doc.getElementById('key').value, '0'); assert.equal(doc.getElementById('key').options.length, 12); assert.equal(doc.getElementById('prog').value, 'ii-V-I'); assert.equal(doc.getElementById('own').value, 'ii V I');
   assert.deepEqual([...doc.getElementById('prog').options].map((o: any) => o.textContent), ['ii V I', 'I IV V I', 'I vi IV V', 'I V vi IV', 'the circle progression', 'Your own (written below)']);
   assert.deepEqual([...doc.getElementById('key').options].map((o: any) => o.textContent), ['C major', 'G major', 'D major', 'A major', 'E major', 'B major', 'F♯ major', 'D♭ major', 'A♭ major', 'E♭ major', 'B♭ major', 'F major']);
-  assert.equal(doc.querySelectorAll('#wheel .seg').length, 24); assert.equal(doc.querySelectorAll('#wheel .seg.tonic').length, 1); assert.equal(doc.querySelector('#wheel .seg.tonic').getAttribute('data-sector'), '0');
+  assert.equal(doc.querySelectorAll('#wheel .seg:not(.aug)').length, 24); assert.equal(doc.querySelectorAll('#wheel .seg.tonic').length, 1);   // 2026-12-20-1226: the twelve grey seats of the third ring (g.seg.aug, a picture) are not seats of the page assert.equal(doc.querySelector('#wheel .seg.tonic').getAttribute('data-sector'), '0');
   assert.deepEqual(marks(doc).map((m) => [m.step, m.root, m.ring, m.sector]), [[1, 'D', 'minor', 11], [2, 'G', 'major', 1], [3, 'C', 'major', 0]]);
   assert.deepEqual(arrows(doc), ['1>2:fifth:arrow fifth', '2>3:fifth:arrow fifth']);
   assert.equal(doc.getElementById('chords').textContent, 'C major: 1 Dm, 2 G, 3 C.'); assert.deepEqual([...doc.querySelectorAll('#moves li')].map((l: any) => l.textContent), ['D to G: down a fifth', 'G to C: down a fifth']);
@@ -223,7 +223,7 @@ test('changing the key or the progression while it plays stops the sound and the
 
 test('keyboard and screen reader: the sectors are buttons in the tab order (one per ring), the selects, the field and the buttons are native, the live region says what was chosen, including that vii° has no seat', () => {
   const { win, doc } = page();
-  assert.equal(doc.querySelectorAll('#wheel .seg[role="button"][tabindex="0"]').length, 2); assert.ok([...doc.querySelectorAll('#wheel .seg')].every((s: any) => accessibleName(s)));
+  assert.equal(doc.querySelectorAll('#wheel .seg[role="button"][tabindex="0"]').length, 2); assert.ok([...doc.querySelectorAll('#wheel .seg:not(.aug)')].every((s: any) => accessibleName(s)));
   assert.equal(doc.getElementById('own').getAttribute('aria-describedby'), 'how'); assert.match(doc.getElementById('how').textContent, /Roman numerals/);
   change(win, doc.getElementById('prog'), 'circle'); assert.match(doc.getElementById('sr').textContent, /B diminished/); assert.match(doc.getElementById('sr').textContent, /no seat on the wheel/);
   assert.equal(doc.getElementById('sr').getAttribute('role'), 'status'); assert.equal(doc.getElementById('sr').getAttribute('aria-live'), 'polite');

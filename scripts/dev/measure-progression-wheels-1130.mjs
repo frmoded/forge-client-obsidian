@@ -1,4 +1,5 @@
 // 2026-12-09-1130 - the FOUR PROGRESSION WHEEL GADGETS (chord_progressions/resources/html/progression_on_the_wheel.html, progression_jobs_on_the_wheel.html, progression_play_and_reorder.html, progression_cadences_on_the_wheel.html) in REAL Chrome, in the sandboxed iframe the plugin gives a gadget,
+// 2026-12-20-1226: the wheel's box is 348 wide (the grey ring adds 24 on every side): a user point x is at left + (x + 24) * k, k = width / 348
 // at 328 / 360 / 400 / 500 / 640 / 800 px, in both themes. Measured: the page's height in EVERY state (every preset in every one of the 12 keys, and the worst-case 8-step lists with the longest chord names) and that it is ONE height per width and gadget (the embed height is the number the note's `html-embed`
 // block carries); no horizontal scroll, no vertical scroll at its own height; every mark drawn in the ring and sector the page says; the contrast of the words and of the seat words on the function colours (>= 4.5), the seat fills of the jobs gadget; a REAL mouse drag (CDP mouse events) of a mark onto a seat: the mark follows the pointer, the arrows and the move
 // lines change BEFORE the drop, the drop keeps the chord, the drop on no seat snaps back; the same drag with TOUCH events; the keyboard route with real key events (Tab reaches the marks, ArrowRight and ArrowLeft move a step, the focus ring shows); plus and minus; Play lights the marks in order; the heavy last arrow of the cadence gadget; no page error; no network.
@@ -60,7 +61,7 @@ async function mount(file, width) {
 }
 /** Everything Chrome draws, as numbers (page coordinates: the iframe sits at 0,0). */
 const LOOK = `(function () {
-  var wheel = document.getElementById('wheel'), wr = wheel.getBoundingClientRect(), k = wr.width / 300, out = { k: k, marks: [], arrows: [], moves: [], chords: document.getElementById('chords').textContent, verdict: (document.getElementById('verdict') || {}).textContent || '', prog: document.getElementById('prog').value, own: (document.getElementById('own') || {}).value };
+  var wheel = document.getElementById('wheel'), wr = wheel.getBoundingClientRect(), k = wr.width / 348, out = { k: k, marks: [], arrows: [], moves: [], chords: document.getElementById('chords').textContent, verdict: (document.getElementById('verdict') || {}).textContent || '', prog: document.getElementById('prog').value, own: (document.getElementById('own') || {}).value };
   function rgb(s) { var m = /rgba?\\(([^)]+)\\)/.exec(s); if (!m) return null; var p = m[1].split(/[ ,\\/]+/).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; }
   Array.prototype.forEach.call(document.querySelectorAll('#marks .mark'), function (g) {
     var c = g.querySelector('.dot'), b = c.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2, dx = cx - (wr.left + wr.width / 2), dy = cy - (wr.top + wr.height / 2), r = Math.sqrt(dx * dx + dy * dy) / k;
@@ -70,7 +71,7 @@ const LOOK = `(function () {
   });
   Array.prototype.forEach.call(document.querySelectorAll('#arrows .move'), function (g) {
     var l = g.querySelector('.arrow'), cs = getComputedStyle(l), s0 = l.getPointAtLength(0), s1 = l.getPointAtLength(l.getTotalLength());   // 2026-12-18-1185: a move arrow is a <path> now (a curve); its ends are the stroke's first and last points
-    out.arrows.push({ from: +g.getAttribute('data-from'), to: +g.getAttribute('data-to'), kind: g.getAttribute('data-kind'), dash: cs.strokeDasharray, w: parseFloat(cs.strokeWidth), x1: wr.left + s0.x * k, y1: wr.top + s0.y * k, x2: wr.left + s1.x * k, y2: wr.top + s1.y * k });
+    out.arrows.push({ from: +g.getAttribute('data-from'), to: +g.getAttribute('data-to'), kind: g.getAttribute('data-kind'), dash: cs.strokeDasharray, w: parseFloat(cs.strokeWidth), x1: wr.left + (s0.x + 24) * k, y1: wr.top + (s0.y + 24) * k, x2: wr.left + (s1.x + 24) * k, y2: wr.top + (s1.y + 24) * k });
   });
   out.moves = Array.prototype.map.call(document.querySelectorAll('#moves li'), function (l) { return l.textContent; });
   function bgOf(e) { for (var n = e; n && n.nodeType === 1; n = n.parentNode) { var c = rgb(getComputedStyle(n).backgroundColor); if (c && c.a > 0.99) return c; } return rgb(getComputedStyle(document.body).backgroundColor); }
@@ -98,7 +99,7 @@ const SET = (list, keyIdx) => `(function () { var k = document.getElementById('k
   return 1; })()`;
 const PICK = (keyIdx, prog) => `(function () { var k = document.getElementById('key'), p = document.getElementById('prog'); k.value = ${JSON.stringify(String(keyIdx))}; k.dispatchEvent(new Event('change', { bubbles: true })); p.value = ${JSON.stringify(prog)}; p.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()`;
 const near = (a, b, t) => Math.hypot(a.x - b.x, a.y - b.y) <= t;
-const seatXY = (look, ring, sector) => { const r = ring === 'major' ? 122 : 80, t = (sector * 30 - 90) * Math.PI / 180; return { x: look.wheel.left + (150 + r * Math.cos(t)) * look.wheel.k, y: look.wheel.top + (150 + r * Math.sin(t)) * look.wheel.k }; };
+const seatXY = (look, ring, sector) => { const r = ring === 'major' ? 122 : 80, t = (sector * 30 - 90) * Math.PI / 180; return { x: look.wheel.left + (174 + r * Math.cos(t)) * look.wheel.k, y: look.wheel.top + (174 + r * Math.sin(t)) * look.wheel.k }; };
 const verdict = {}, numbers = { heights: {}, embed: {} };
 for (const G of GADGETS) for (const width of WIDTHS) {
   const g = await mount(G.file, width), tag = `${G.name}_w${width}`, hs = new Set(), hsFirst = {}, readouts = []; let hscroll = 0, worstContrast = { ratio: 99 }, lowestRead = Infinity, bandMax = 0; const sampleH = async () => { const h = await g.height(); hs.add(h); readouts.push([h, await g.probe(`Math.ceil(document.querySelector('.fields').getBoundingClientRect().height)`)]); bandMax = Math.max(bandMax, await g.probe(BAND_1145)); return h; };
@@ -139,7 +140,7 @@ for (const G of GADGETS) for (const width of WIDTHS) {
   await P.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: to.x, y: to.y, button: 'left', buttons: 0, clickCount: 1 }); await sleep(120); let after = await g.probe(LOOK);
   const want = s0.split(' '); want[step] = mouseTo[2]; verdict[`${tag}_mouseDrag_dropPlaysTheChord`] = after.marks.map((m) => m.numeral).join(' ') === want.join(' ') && after.prog === 'own' && (G.typed ? after.own === want.join(' ') : true) && after.active === `mark${step + 1}`;
   numbers[`${tag}_afterDrag`] = after.marks.map((m) => m.numeral).join(' ');
-  const centre = { x: look.wheel.left + 150 * look.wheel.k, y: look.wheel.top + 150 * look.wheel.k }; look = after; const f2 = look.marks[0];
+  const centre = { x: look.wheel.left + 174 * look.wheel.k, y: look.wheel.top + 174 * look.wheel.k }; look = after; const f2 = look.marks[0];
   await P.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: f2.cx, y: f2.cy }); await P.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: f2.cx, y: f2.cy, button: 'left', buttons: 1, clickCount: 1 });
   for (let i = 1; i <= 5; i++) { await P.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: f2.cx + (centre.x - f2.cx) * i / 5, y: f2.cy + (centre.y - f2.cy) * i / 5, button: 'left', buttons: 1 }); await sleep(15); }
   await P.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: centre.x, y: centre.y, button: 'left', buttons: 0, clickCount: 1 }); await sleep(120); after = await g.probe(LOOK);

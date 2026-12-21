@@ -87,6 +87,8 @@
   .sw.job-sub, .seg.job-sub path { fill: #D3E2F7; } .sw.job-sub { background: #D3E2F7; }
   .sw.job-dom, .seg.job-dom path { fill: #F6D8C2; } .sw.job-dom { background: #F6D8C2; }
   .seg.drop path { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 5 3; }
+  .seg.aug path { fill: #F1ECF7; stroke: #CFC5DD; }   /* 2026-12-20-1226: the grey third ring (the augmented chords) is only a picture */
+  .seg.aug.grey { pointer-events: none; cursor: default; }
   .mark { cursor: grab; touch-action: none; }
   .mark.drag { cursor: grabbing; }
   .mark .dot { fill: var(--highlight); stroke: var(--ink); stroke-width: 1.5; }
@@ -639,7 +641,7 @@
   var sector = 0, numerals = [], bad = "";                               // bad: the plain sentence when a written list cannot be read
   var wheel = $("wheel"), own = $("own"), key = $("key"), prog = $("prog"), more = $("more"), less = $("less"), k;
   var seatNames = wheelSeatNames(wheel);                                                                       // 2026-12-20-1224: the free wheel has the naming hook too: a seat's words are a hidden span it points at (aria-labelledby), as on the key wheels
-  var segs = buildWheel(wheel, { counts: true, labelOf: seatNames.labelOf, onPick: function () {} });   // no key to pick: a seat is no button (the marks are what moves)
+  var segs = buildWheel(wheel, { counts: true, labelOf: seatNames.labelOf, outerRing: "grey", onPick: function () {} }); delete segs.aug;   // no key to pick: a seat is no button (the marks are what moves); 1226: the grey ring is a picture
   Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g) { g.setAttribute("role", "img"); g.removeAttribute("tabindex"); }); });   // 1224: a named image, not a control and not a tab stop
   // 2026-12-16-1175: the sharps / flats counts. The wheel's own placement moves each key name outward, under this page's chord marks, so the name goes back to the middle of its seat and the count is drawn at the seat's inner edge.
   segs.major.forEach(function (g, k) {
@@ -798,7 +800,8 @@
    *  on a mark), `Your own` after Random, plus or minus (CCQA saw "(dragged)" after Random, when nothing was dragged). Picking a preset leaves the words as they are. */
   function ownWords(dragged) { ownOption.textContent = dragged ? "Your own (dragged)" : "Your own"; }
   // ---- dragging a mark: pointer events (mouse, touch and pen), the arrows and the move lines follow; a drop on a seat plays that seat's chord, anywhere else the mark snaps back -------------------------
-  function toSvg(e) { var r = wheel.getBoundingClientRect(), s = r.width > 0 ? WHEEL.size / r.width : 1; return { x: (e.clientX - r.left) * s, y: (e.clientY - r.top) * s }; }
+  // 2026-12-20-1226: the wheel's box is 24 wider on every side (the grey ring): a client point is converted through the box the wheel really has (an empty box, as in a test, is the point itself)
+  function toSvg(e) { var r = wheel.getBoundingClientRect(), box = WHEEL.size + 2 * AUG.pad, s = r.width > 0 ? box / r.width : 1, o = r.width > 0 ? AUG.pad : 0; return { x: (e.clientX - r.left) * s - o, y: (e.clientY - r.top) * s - o }; }
   /** The seat of the key (an index of PG_SEATS) under a point of the wheel, with the ring and sector it is, or null outside the six seats. */
   function seatUnder(p) {
     var dx = p.x - WHEEL.cx, dy = p.y - WHEEL.cy, r = Math.sqrt(dx * dx + dy * dy), ring = r <= WHEEL.r0 && r > WHEEL.r1 ? "major" : r <= WHEEL.r1 && r >= WHEEL.r2 ? "minor" : null, ang, sec, seat;
@@ -923,6 +926,7 @@
   .seg.job-tonic path { fill: #1E5636; } .seg.job-sub path { fill: #233A5C; } .seg.job-dom path { fill: #6B3A1B; }
   .sw.job-tonic { background: #1E5636; } .sw.job-sub { background: #233A5C; } .sw.job-dom { background: #6B3A1B; }
   .seg.drop path { stroke: var(--accent); }
+  .seg.aug path { fill: #2D2638; stroke: #5B5070; }   /* 1226: the grey ring */
 }
 </style>
 </body>

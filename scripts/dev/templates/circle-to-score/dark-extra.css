@@ -1,2 +1,3 @@
   .bar.now { color: var(--ink); }
   .mark.now text { fill: #1E1E1E; }
+  .seg.aug path { fill: #2D2638; stroke: #5B5070; }   /* 1226: the grey ring */

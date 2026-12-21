@@ -119,7 +119,7 @@ test('1139 A2: the page: no key select, no numerals, no jobs; the start preset C
   assert.deepEqual([...doc.querySelectorAll('#arrows .move')].map((m: any) => `${m.getAttribute('data-from')}>${m.getAttribute('data-to')}:${m.getAttribute('data-kind')}`), ['1>2:plain', '2>3:plain', '3>4:plain']);
   assert.ok(markEls(doc).every((m: any) => m.getAttribute('data-hollow') === 'false' && !/ hollow/.test(m.getAttribute('class'))), 'no hollow mark');
   assert.equal(doc.querySelectorAll('.seg[role="button"]').length, 0, 'a seat is not a button (no key to pick)'); assert.equal(doc.querySelectorAll('.seg.tonic').length, 0, 'no seat is the tonic');
-  assert.equal(doc.querySelectorAll('.seg').length, 24);
+  assert.equal(doc.querySelectorAll('.seg:not(.aug)').length, 24);   // 2026-12-20-1226: the twelve grey seats of the third ring (g.seg.aug, a picture) are not seats of the page
   assert.deepEqual([...doc.getElementById('prog').options].map((o: any) => o.textContent), ['C Am F G', 'C E♭ B♭ F', 'Am G F E', 'Your own (written below)']);
   assert.match(doc.getElementById('how').textContent, /chord names/); assert.match(doc.getElementById('drag').textContent, /any seat of the wheel/);
   const b = doc.getElementById('random'); assert.equal(b.textContent, 'Random'); assert.equal(b.getAttribute('title'), null); assert.equal(b.getAttribute('aria-label'), null);

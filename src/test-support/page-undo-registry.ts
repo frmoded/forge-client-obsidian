@@ -76,3 +76,4 @@ register('1216', 1216, (await import('./undo-1216.ts')).undo1216);             /
 register('1217', 1217, (await import('./undo-1217.ts')).undo1217);             // heads() in the score block
 register('1218', 1218, (await import('./undo-1218.ts')).undo1218);             // the spelling block
 register('1224', 1224, (await import('./undo-1224.ts')).undo1224);             // the seat names of every wheel: words, both spellings at six
+register('1226', 1226, (await import('./undo-1226.ts')).undo1226);             // the grey outer ring on the progression pages and the Time board

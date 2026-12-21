@@ -21,7 +21,7 @@ Watch the walk instead of picturing it: every root, one arrow at a time, and the
 
 ```html-embed
 chord_progressions/resources/html/progression_on_the_wheel.html
-780
+828
 caption: Try it: drag a number onto another chord and the path changes, then press Play.
 ```
 

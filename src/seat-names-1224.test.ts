@@ -71,11 +71,11 @@ test('1224.8 outer ring: an empty slot still says its o\'clock; a placed key say
 });
 
 test('1224.9 the free progression wheel has the naming hook: every seat is an image (no button, no tab stop) that points at a hidden span with its words and its count; the other four progression wheels are as they were (buttons)', () => {
-  const p = open(FREE()); const segs = [...p.doc.querySelectorAll('#wheel g.seg')];
+  const p = open(FREE()); const segs = [...p.doc.querySelectorAll('#wheel g.seg:not(.aug)')];   // 2026-12-20-1226: the grey third ring (g.seg.aug) is a picture, not a seat
   assert.equal(segs.length, 24);
   for (const g of segs) { assert.equal(g.getAttribute('role'), 'img', 'a named image'); assert.equal(g.getAttribute('tabindex'), null, 'not a tab stop'); assert.ok(g.getAttribute('aria-labelledby'), 'points at its words'); assert.equal(g.getAttribute('aria-label'), null, 'no aria-label (a tooltip in some browsers)'); }
   assert.deepEqual(ring(p, 'major'), twelve((k) => `${MAJOR[k]}, ${COUNT[k]}`)); assert.deepEqual(ring(p, 'minor'), MINOR); assert.deepEqual(p.errors, []);
-  const keyed = open(page('chord_progressions/resources/html/progression_on_the_wheel.html')); assert.ok([...keyed.doc.querySelectorAll('#wheel g.seg')].every((g: any) => g.getAttribute('role') === 'button'));
+  const keyed = open(page('chord_progressions/resources/html/progression_on_the_wheel.html')); assert.ok([...keyed.doc.querySelectorAll('#wheel g.seg:not(.aug)')].every((g: any) => g.getAttribute('role') === 'button'));   // 2026-12-20-1226: not the grey third ring
 });
 
 test('1224.10 ONE shared function, not seven copies: the exercise core carries exSeatWords and exSeatCountWords, the pages call them, and no exercise page builds a seat name from the glyph helpers any more', () => {

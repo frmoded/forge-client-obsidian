@@ -117,7 +117,7 @@ function page(file: string = ON_WHEEL): Page {
   const win: any = new Window({ url: 'https://localhost/', settings: { disableJavaScriptEvaluation: true, disableJavaScriptFileLoading: true, disableCSSFileLoading: true } });
   const audio = audioStub(), timers: Page['timers'] = [];
   win.document.write(read(file).replace(/<script>[\s\S]*?<\/script>/, ''));
-  win.document.getElementById('wheel').getBoundingClientRect = () => ({ left: 0, top: 0, width: 300, height: 300, right: 300, bottom: 300 });           // a client point is a wheel point
+  win.document.getElementById('wheel').getBoundingClientRect = () => ({ left: -24, top: -24, width: 348, height: 348, right: 324, bottom: 324 });           // a client point is a wheel point (2026-12-20-1226: the box is 348 wide, the grey ring's 24 on every side; it was left 0, top 0, width 300)
   win.AudioContext = audio.Ctx; win.__schedule = (fn: () => void, ms: number) => { timers.push({ fn, ms, id: timers.length + 1, live: true }); return timers.length; }; win.__unschedule = (id: number) => { if (timers[id - 1]) timers[id - 1].live = false; };
   const run = new Function('window', 'document', 'module', scriptOf(read(file))); run.call(win, win, win.document, undefined);
   return { win, doc: win.document, audio, timers };
@@ -142,7 +142,7 @@ test('each page starts as its config says: C major, the start preset, one number
   for (const f of PROGRESSION_FILES) {
     const { doc } = page(f), [text, chords, verdict] = want[f];
     assert.equal(doc.getElementById('key').value, '0', f); assert.equal(doc.getElementById('key').options.length, 12); assert.equal(numeralsOf(doc), text, f); assert.equal(doc.getElementById('chords').textContent, chords, f);
-    assert.equal(doc.getElementById('verdict')?.textContent ?? '', verdict, f); assert.equal(doc.querySelectorAll('#wheel .seg').length, 24);
+    assert.equal(doc.getElementById('verdict')?.textContent ?? '', verdict, f); assert.equal(doc.querySelectorAll('#wheel .seg:not(.aug)').length, 24);   // 2026-12-20-1226: the twelve grey seats of the third ring are not seats of the page (outer-ring-grey-1226.test.ts)
     assert.equal(doc.querySelectorAll('#marks .mark[role="button"][tabindex="0"]').length, text.split(' ').length, 'every mark takes focus');
     assert.equal(doc.getElementById('prog').value, PROGRESSION_GADGETS[f].cfg.start); assert.equal([...doc.getElementById('prog').options].at(-1).textContent, f === ON_WHEEL ? 'Your own (written below)' : 'Your own');   // 1142 C.1 (deliberate): "(dragged)" only after a drag
     assert.equal(doc.querySelectorAll('#overlay[aria-hidden="true"]').length, 1, 'the drawn arrows are hidden from a screen reader; the marks are not (they are the controls)'); assert.equal(doc.querySelectorAll('#overlay .mark').length, 0);
