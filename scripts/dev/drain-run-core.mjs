@@ -87,3 +87,20 @@ export function sleepJumpMs(wallDeltaMs, tickMs, thresholdMs) { const extra = wa
 
 /** The one log line for a sleep the wrapper did not count (minutes to 2 decimals at most). */
 export function sleptLine(ms) { return `drain-run: slept ${Number((ms / 60000).toFixed(2))} min (the Mac was asleep: not counted against the cap)`; }
+
+// ---- 2026-12-22-1230 (c): the whole process tree at the cap ---------------------------------------------------------------------------------------------------------------------------------------------
+/** Parse `ps -axo pid=,ppid=` into Map(pid -> ppid); lines that are not two numbers are skipped. */
+export function parsePsRows(text) {
+  const rows = new Map();
+  for (const line of String(text ?? '').split('\n')) { const m = /^\s*(\d+)\s+(\d+)\s*$/.exec(line); if (m) rows.set(Number(m[1]), Number(m[2])); }
+  return rows;
+}
+
+/** Every descendant of `root` by parent links (children, grandchildren, ...), not `root` itself; a process that is its own parent or a cycle ends the walk. */
+export function descendantsOf(root, rows) {
+  const kids = new Map();
+  for (const [pid, ppid] of rows) { if (pid === ppid) continue; if (!kids.has(ppid)) kids.set(ppid, []); kids.get(ppid).push(pid); }
+  const out = [], seen = new Set([root]), todo = [root];
+  while (todo.length) for (const k of kids.get(todo.pop()) ?? []) if (!seen.has(k)) { seen.add(k); out.push(k); todo.push(k); }
+  return out;
+}

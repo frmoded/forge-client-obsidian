@@ -7,11 +7,11 @@
 //           The cap counts RUNNING time: while the guard or the matrix prints a "waiting for memory" / "waiting for the matrix start" line the clock stands still (90 s after each line), so a legitimate start wait is never killed.
 //           2026-12-19-1207: it also stands still while the run waits for the HEAVY LOCK (another session's run holds it): from the guard's `heavy-lock: waiting` line to its `heavy-lock: acquired after N s` line; the wrapper logs "drain-run: cap paused N s: heavy lock". Such pauses are bounded by the retry budget (--retry-min, 45; 45 without it), all pauses together: then the run is stopped, ONE paragraph asks the driver ONE question, exit 78.
 //   It changes NO limit: it reads exit codes and the last lines of output only (a test pins that no limit name appears in it).  Exit codes: the command's own; 77 = killed at the cap; 78 = gave up waiting for the heavy lock; 2 usage; 127 the command could not start.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { capMinutesFor, giveUpText, loadCaps, lockGiveUpText, lockHolderLine, lockPauseBudgetMin, lockWaitEvent, notCountedText, pauseLine, reasonLine, retryLine, retryableReason, sleepJumpMs, sleepJumpThresholdMs, sleptLine } from './drain-run-core.mjs';
+import { capMinutesFor, descendantsOf, giveUpText, loadCaps, lockGiveUpText, lockHolderLine, lockPauseBudgetMin, lockWaitEvent, notCountedText, pauseLine, reasonLine, parsePsRows, retryLine, retryableReason, sleepJumpMs, sleepJumpThresholdMs, sleptLine } from './drain-run-core.mjs';
 import { clearStale } from './heavy-lock.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -58,10 +58,24 @@ function runOnce() {
     };
     child.stdout.on('data', watch); child.stderr.on('data', watch);
     const tickMs = Math.max(20, Math.min(1000, cap.minutes * 6000)), capMs = cap.minutes * 60000;
+    // 2026-12-22-1230 (c): the process group is not the whole tree (a descendant that opened a group of its own, as a test runner or a matrix leg does, is outside it, and 1228's orphan held the heavy lock). Before any signal the wrapper snapshots the child's descendants by
+    // parent links (once the parent dies they are re-parented to launchd and the link is gone), repeats it until no new one turns up, and freezes them so nothing forks on the way out; then it ends the group and every pid of the snapshot.
+    const snapshotTree = () => {
+      const seen = new Set();
+      for (let i = 0; i < 5; i++) {
+        const ps = spawnSync('ps', ['-axo', 'pid=,ppid='], { encoding: 'utf8' }); const fresh = descendantsOf(child.pid, parsePsRows(ps.stdout)).filter((p) => !seen.has(p));
+        if (!fresh.length) break;
+        for (const p of fresh) { seen.add(p); try { process.kill(p, 'SIGSTOP'); } catch { /* gone */ } }
+      }
+      return [...seen];
+    };
     const stop = async () => {
+      const tree = snapshotTree();
       try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ }
+      for (const p of tree) { try { process.kill(p, 'SIGTERM'); process.kill(p, 'SIGCONT'); } catch { /* gone */ } }
       await sleep(graceMs);
       try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ }
+      for (const p of tree) { try { process.kill(p, 'SIGKILL'); } catch { /* gone */ } }
       await sleep(100);
       try { clearStale(process.env); } catch { /* no lock */ }
     };
