@@ -57,11 +57,12 @@ export function lockPauseBudgetMin(retryMin) { return retryMin > 0 ? retryMin : 
 /** The log line for one finished pause (seconds, one decimal at most). */
 export function pauseLine(seconds) { return `drain-run: cap paused ${Number(Math.max(0, seconds).toFixed(1))} s: heavy lock`; }
 
-/** The "not counted" part of the kill message: minutes of waiting for memory and for the heavy lock, each only when it reached 0.01 minutes; '' when neither did. Memory keeps its old wording. */
-export function notCountedText({ memoryMin = 0, lockMin = 0 }) {
+/** The "not counted" part of the kill message: minutes of waiting for memory, for the heavy lock and of sleep (1230), each only when it reached 0.01 minutes; '' when none did. Memory keeps its old wording. */
+export function notCountedText({ memoryMin = 0, lockMin = 0, sleepMin = 0 }) {
   const parts = [];
   if (memoryMin >= 0.01) parts.push(`${Number(memoryMin.toFixed(2))} minutes of waiting for memory`);
   if (lockMin >= 0.01) parts.push(`${Number(lockMin.toFixed(2))} minutes of waiting for the heavy lock`);
+  if (sleepMin >= 0.01) parts.push(`${Number(sleepMin.toFixed(2))} minutes of sleep`);
   return parts.length ? `; not counted: ${parts.join(' and ')}` : '';
 }
 
@@ -76,3 +77,13 @@ export function lockHolderLine(tail) {
   return lines[lines.length - 1] ?? '';
 }
 
+
+// ---- 2026-12-22-1230: the cap's clock also stands still while the Mac SLEEPS -----------------------------------------------------------------------------------------------------------------------------
+/** How late a timer tick may be before it counts as a sleep, in ms: 10 s (FORGE_DRAIN_SLEEP_JUMP_S). The wrapper's timer ticks once a second and its loop only copies output, so a tick this late means the whole process was suspended. */
+export function sleepJumpThresholdMs(env = {}) { const s = Number(env.FORGE_DRAIN_SLEEP_JUMP_S ?? 10); return (Number.isFinite(s) && s >= 0 ? s : 10) * 1000; }
+
+/** The milliseconds a tick was late by, when that is over the threshold (the Mac slept that long); 0 for a tick on time, a little late, early or from a clock set back. wallDeltaMs = the wall clock between two ticks, tickMs = the tick's own interval. */
+export function sleepJumpMs(wallDeltaMs, tickMs, thresholdMs) { const extra = wallDeltaMs - tickMs; return extra > thresholdMs ? extra : 0; }
+
+/** The one log line for a sleep the wrapper did not count (minutes to 2 decimals at most). */
+export function sleptLine(ms) { return `drain-run: slept ${Number((ms / 60000).toFixed(2))} min (the Mac was asleep: not counted against the cap)`; }

@@ -192,6 +192,10 @@ pin_check() {
     [ "$have" = "$expect" ] && { echo "pin: music-theory is the detached clone at ${have:0:8}, as FORGE_PIN_EXPECT says (the vault repo is at ${want:0:8})"; return 0; }
     die "music-theory under PROJECTS is a detached clone at ${have:0:8} but FORGE_PIN_EXPECT says ${expect:0:8} (the vault repo is at ${want:0:8}): move the clone with git -C $clone checkout --detach ${expect:0:8}"
   fi
+  # 2026-12-22-1230 (1223's suggestion): say what the vault repo is ahead by. Commits that touch no file the bundle carries (scripts/exclusions.mjs) leave the bundle exactly as far behind as it was: the matrix goes on with a note; one carried file keeps the refusal, with the list before it.
+  local rep rc=0; rep=$(node "$SCRIPT_DIR/pin-lag-report.mjs" "$origin" "$have" "$want" 2>&1) || rc=$?
+  if [ "$rc" = 0 ]; then echo "pin: music-theory is the detached clone at ${have:0:8}, the vault repo is at ${want:0:8}: its commits touch no file the bundle carries, so the bundle is not behind them"; echo "$rep" | sed 's/^/pin:   /'; return 0; fi
+  [ "$rc" = 1 ] && red "$rep"
   die "music-theory under PROJECTS is a detached clone at ${have:0:8} but the vault repo it was cloned from ($origin) is at ${want:0:8}, so the bundle would be ahead of the vault under test (bundle-lag): move the clone first with git -C $clone fetch origin && git -C $clone checkout --detach ${want:0:8}, or, when the vault repo has commits the committed bundle deliberately does not carry yet (the wizard's unsynced batch), say which commit it carries with FORGE_PIN_EXPECT=<sha>"
 }
 pin_check

@@ -9,9 +9,9 @@
 //   It changes NO limit: it reads exit codes and the last lines of output only (a test pins that no limit name appears in it).  Exit codes: the command's own; 77 = killed at the cap; 78 = gave up waiting for the heavy lock; 2 usage; 127 the command could not start.
 import { spawn } from 'node:child_process';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { capMinutesFor, giveUpText, loadCaps, lockGiveUpText, lockHolderLine, lockPauseBudgetMin, lockWaitEvent, notCountedText, pauseLine, reasonLine, retryLine, retryableReason } from './drain-run-core.mjs';
+import { capMinutesFor, giveUpText, loadCaps, lockGiveUpText, lockHolderLine, lockPauseBudgetMin, lockWaitEvent, notCountedText, pauseLine, reasonLine, retryLine, retryableReason, sleepJumpMs, sleepJumpThresholdMs, sleptLine } from './drain-run-core.mjs';
 import { clearStale } from './heavy-lock.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -32,6 +32,9 @@ const table = loadCaps(path.join(HERE, 'run-caps.json'));
 const cap = capOpt != null ? { minutes: capOpt, normal: null } : capMinutesFor(command, table);
 const gapMs = Number(process.env.FORGE_DRAIN_RETRY_GAP_S ?? 60) * 1000, graceMs = Number(process.env.FORGE_DRAIN_KILL_GRACE_MS ?? 5000), windowMs = Number(process.env.FORGE_DRAIN_WAIT_WINDOW_S ?? 90) * 1000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// 2026-12-22-1230: the wall clock of the cap's timer. FORGE_DRAIN_CLOCK names a module whose default export has `wall()` (a test's fake clock that can jump, as the Mac's does when it sleeps); otherwise Date.now.
+const clock = process.env.FORGE_DRAIN_CLOCK ? (await import(pathToFileURL(path.resolve(process.env.FORGE_DRAIN_CLOCK)).href)).default : { wall: () => Date.now() };
+const sleepThresholdMs = sleepJumpThresholdMs(process.env);
 
 let lockPausedMs = 0;          // 2026-12-19-1207: every pause for the heavy lock of this invocation (all tries): the budget below bounds their sum
 const lockBudgetMs = lockPauseBudgetMin(retryMin) * 60000;
@@ -45,13 +48,13 @@ function runOnce() {
     child.stderr.on('data', (b) => { keep(b); process.stderr.write(b); });
     // The cap counts RUNNING time, not waiting. Two kinds of wait stand the clock still: (1) the heavy guard and the matrix print "waiting for memory: ..." / "waiting for the matrix start: ..." (one line per 30 to 60 s) while they wait for the machine: the clock stands still for FORGE_DRAIN_WAIT_WINDOW_S (90) seconds after each line;
     // (2) 2026-12-19-1207: scripts/dev/heavy-lock.mjs prints `heavy-lock: waiting - ...` ONCE per holder while another session's run holds the lock, and `heavy-lock: acquired after N s` when the wait is over: the clock stands still from the first line to the second (or to the run's exit), and the pause is logged.
-    const t0 = Date.now(); let lastWait = 0, ran = 0, last = t0, lockSince = null, lockMs = 0;
-    const endLockPause = (now = Date.now()) => { if (lockSince == null) return; const s = (now - lockSince) / 1000; lockSince = null; console.error(pauseLine(s)); };
+    const t0 = clock.wall(); let lastWait = 0, ran = 0, last = t0, lockSince = null, lockMs = 0, sleptMs = 0;
+    const endLockPause = (now = clock.wall()) => { if (lockSince == null) return; const s = (now - lockSince) / 1000; lockSince = null; console.error(pauseLine(s)); };
     const watch = (b) => {
       const text = b.toString();
-      if (/waiting for (memory|the matrix start)/.test(text)) lastWait = Date.now();
+      if (/waiting for (memory|the matrix start)/.test(text)) lastWait = clock.wall();
       const ev = lockWaitEvent(text);
-      if (ev === 'wait' && lockSince == null) lockSince = Date.now(); else if (ev === 'over') endLockPause();
+      if (ev === 'wait' && lockSince == null) lockSince = clock.wall(); else if (ev === 'over') endLockPause();
     };
     child.stdout.on('data', watch); child.stderr.on('data', watch);
     const tickMs = Math.max(20, Math.min(1000, cap.minutes * 6000)), capMs = cap.minutes * 60000;
@@ -63,9 +66,12 @@ function runOnce() {
       try { clearStale(process.env); } catch { /* no lock */ }
     };
     const timer = setInterval(async () => {
-      const now = Date.now(), dt = now - last; last = now;
+      const now = clock.wall(), dtWall = now - last; last = now;
       if (killed) return;
-      if (lockSince != null) { lockMs += dt; lockPausedMs += dt; } else if (now - lastWait >= windowMs) ran += dt;
+      // 2026-12-22-1230: a tick that comes minutes late is the Mac having slept: those minutes are not running time (the pause budget below still counts the wall clock, as before)
+      const slept = sleepJumpMs(dtWall, tickMs, sleepThresholdMs), dt = dtWall - slept;
+      if (slept > 0) { sleptMs += slept; console.error(sleptLine(slept)); }
+      if (lockSince != null) { lockMs += dt; lockPausedMs += dtWall; } else if (now - lastWait >= windowMs) ran += dt;
       if (lockSince != null && lockPausedMs >= lockBudgetMs) {          // a pause that never ends: the same budget as the silent retry, then ONE question
         killed = true; clearInterval(timer);
         console.error(lockGiveUpText({ budgetMin: fmt(lockPauseBudgetMin(retryMin)), last: lockHolderLine(tail) }));
@@ -73,8 +79,8 @@ function runOnce() {
       }
       if (ran < capMs) return;
       killed = true; clearInterval(timer);
-      const waited = (now - t0 - ran) / 60000, lockMin = lockMs / 60000;
-      console.error(`drain-run: killed at ${fmt(ran / 60000)} minutes (cap ${fmt(cap.minutes)}${cap.normal != null ? `, normal ${fmt(cap.normal)}` : ''}${notCountedText({ memoryMin: Math.max(0, waited - lockMin), lockMin })}): ${command.slice(0, 4).join(' ')}`);
+      const waited = (now - t0 - ran - sleptMs) / 60000, lockMin = lockMs / 60000;
+      console.error(`drain-run: killed at ${fmt(ran / 60000)} minutes (cap ${fmt(cap.minutes)}${cap.normal != null ? `, normal ${fmt(cap.normal)}` : ''}${notCountedText({ memoryMin: Math.max(0, waited - lockMin), lockMin, sleepMin: sleptMs / 60000 })}): ${command.slice(0, 4).join(' ')}`);
       await stop(); resolve({ code: 77, tail, killed: true });
     }, tickMs);
     for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { try { process.kill(-child.pid, sig); } catch { /* gone */ } });
