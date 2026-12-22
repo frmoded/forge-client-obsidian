@@ -55,8 +55,9 @@ test('1216.1 the block defines base() ONCE and says what it is in its header; th
 });
 
 test('1216.2 ciStaffBase is nowhere: not in the circle core, the templates, the generators or any of the 14 pages; ciDrawSignature starts from base()', () => {
-  const core = fs.readFileSync(path.join(TEMPLATES, 'circle/circle-staff-view.js'), 'utf8');
-  assert.doesNotMatch(core, /ciStaffBase/); assert.match(core, /function ciDrawSignature\(i, alt, label\) \{\n    base\(\);\n/);
+  // 2026-12-22-1228: circle-staff-view.js is gone (its ciDrawSignature is the score block's signature(), which starts from base(): src/score-signature-1228.test.ts); the block is what is checked here
+  const core = scoreViewTemplate();
+  assert.doesNotMatch(core, /ciStaffBase/); assert.match(core, /function signature\(sig, label\) \{\n    base\(\);\n/);
   const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
   for (const f of walk(TEMPLATES)) assert.ok(!/ciStaffBase/.test(fs.readFileSync(f, 'utf8')), `${path.relative(ROOT, f)} still names ciStaffBase`);
   for (const n of Object.keys(PATHS)) assert.ok(!/ciStaffBase/.test(pageOf(n)), `${n} still names ciStaffBase`);

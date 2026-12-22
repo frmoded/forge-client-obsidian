@@ -75,7 +75,6 @@ const fill = (t, f, p) => t                                                     
   .replace('@@CIRCLE_CORE@@', () => rd('circle-core.js'))
   .replace('@@CIRCLE_EXERCISE_CORE@@', () => rd('circle-exercise-core.js'))
   .replace('@@CIRCLE_WHEEL@@', () => rd('circle-wheel-view.js'))
-  .replace('@@CIRCLE_STAFF@@', () => rd('circle-staff-view.js'))
   .replace('@@RING_CORE@@', () => rd('circle-ring-core.js'))
   .replace('@@RING_PAGE@@', () => rd('circle-ring-page.js'))
   .replace('@@RING_CSS@@', () => rd('ring.css'))

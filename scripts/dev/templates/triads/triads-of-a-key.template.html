@@ -146,7 +146,6 @@
   }
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
 @@SCALE_VIEW@@
-@@CIRCLE_STAFF@@
   var rng = function () { return (window.__earRandom || Math.random)(); };               // an injected random source for tests
   var state = tkInitial(), previous = null, level = DEFAULT_LEVEL, scores = emptyScores(), sounding = [];
   var marks = $("marks"); marks.setAttribute("viewBox", "0 0 " + ST.width + " 20");
@@ -154,7 +153,7 @@
   function chordX(d, sigCount) { var left = ST.left + Math.max(sigCount, 2) * 11 + 6, room = ST.width - left - ST.right, gap = room / 7; return left + gap * d + gap / 2; }
   function drawChords() {
     var sigCount = state.key ? ciSignature(state.key.sector, state.key.alt).length : 0;
-    if (state.key) ciDrawSignature(state.key.sector, state.key.alt, "Treble staff: the seven triads of " + ciKeyWords(state.key.sector, state.key.alt) + ", under its key signature"); else base();
+    if (state.key) signature(ciSignature(state.key.sector, state.key.alt), "Treble staff: the seven triads of " + ciKeyWords(state.key.sector, state.key.alt) + ", under its key signature"); else base();
     while (marks.firstChild) marks.removeChild(marks.firstChild);
     state.triads.forEach(function (t, d) {
       var x = chordX(d, sigCount);

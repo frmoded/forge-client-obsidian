@@ -26,7 +26,8 @@ test('the bundle copy is exactly what the generator writes; the shared blocks ar
   const player = fs.readFileSync(path.join(BUNDLE, 'scales/resources/html/scale_player.html'), 'utf8');
   for (const b of ['scale core', 'scale view', 'piano voice']) assert.equal(blockOf(read(), b), blockOf(player, b), b);
   const circle = fs.readFileSync(path.join(BUNDLE, 'circle_of_fifths/resources/html/circle_exercise_key_to_signature.html'), 'utf8');
-  for (const b of ['circle core', 'circle staff']) assert.equal(blockOf(read(), b), blockOf(circle, b), b);
+  for (const b of ['circle core']) assert.equal(blockOf(read(), b), blockOf(circle, b), b);
+  assert.equal(read().includes('// ==== circle staff BEGIN'), false, '2026-12-22-1228: the circle staff block is the score block\'s signature(), no page carries it');
 });
 
 test('the words: the title says build; no "quiz", no tooltip, no typed field, no "Start over"; dark mode through the 1081 path, the caption turning dark too', () => {

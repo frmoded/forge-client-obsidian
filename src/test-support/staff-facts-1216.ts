@@ -32,7 +32,7 @@ export function staffTranscript(html: string): { steps: string[]; errors: string
   const m = /<script>([\s\S]*?)<\/script>/.exec(html); if (!m) throw new Error('no inline script');
   // the page's script is one closure: expose its two draws (the same line for every page, before and after a change)
   const tail = m[1].lastIndexOf('})();'); if (tail < 0) throw new Error('the page script does not end with })();');
-  const script = m[1].slice(0, tail) + 'window.__draws = { drawStaff: typeof drawStaff === "function" ? drawStaff : null, ciDrawSignature: typeof ciDrawSignature === "function" ? ciDrawSignature : null };\n' + m[1].slice(tail);
+  const script = m[1].slice(0, tail) + 'window.__draws = { drawStaff: typeof drawStaff === "function" ? drawStaff : null, ciDrawSignature: typeof ciDrawSignature === "function" ? ciDrawSignature : null, signature: typeof signature === "function" ? signature : null, sigWords: typeof sigWords === "function" ? sigWords : null, ciSignature: typeof ciSignature === "function" ? ciSignature : null, ciKeyWords: typeof ciKeyWords === "function" ? ciKeyWords : null, ciCountWords: typeof ciCountWords === "function" ? ciCountWords : null };\n' + m[1].slice(tail);
   win.document.write(html.replace(m[0], '')); win.eval(script);
   const staff = win.document.getElementById('staff'); if (!staff) throw new Error('no #staff');
   const dump = (): string => {
@@ -42,9 +42,14 @@ export function staffTranscript(html: string): { steps: string[]; errors: string
   const steps: string[] = ['first:' + dump()];
   const d = win.__draws;
   if (d.drawStaff) { d.drawStaff(NOTES, MIDIS); steps.push('drawStaff:' + dump()); d.drawStaff(NOTES.map((n, i) => (i === 3 ? { ...n, hidden: true } : i === 4 ? { ...n, ghost: true } : n)), MIDIS); steps.push('drawStaff hidden+ghost:' + dump()); }
-  if (d.ciDrawSignature) {
-    for (let i = 0; i < 12; i++) for (const alt of [0, 1]) { d.ciDrawSignature(i, alt); steps.push(`sig ${i}/${alt}:` + dump()); }
-    d.ciDrawSignature(2, 0, 'a label'); steps.push('sig label:' + dump());
+  // 2026-12-22-1228: the circle staff view is the block's signature(sig, label): until then the circle core's ciDrawSignature(i, alt, label). Both are driven the same way (the default text is what the explorer says), so the transcripts are comparable across the change.
+  const sigDraw = d.ciDrawSignature ?? (d.signature && d.ciSignature ? (i: number, alt: number, label?: string): void => {
+    const sg = d.ciSignature(i, alt);
+    d.signature(sg, label !== undefined ? label : 'Treble staff: the key signature of ' + d.ciKeyWords(i, alt) + ', ' + d.ciCountWords(i, alt) + (sg.length ? ': ' + d.sigWords(sg) : ''));
+  } : null);
+  if (sigDraw) {
+    for (let i = 0; i < 12; i++) for (const alt of [0, 1]) { sigDraw(i, alt); steps.push(`sig ${i}/${alt}:` + dump()); }
+    sigDraw(2, 0, 'a label'); steps.push('sig label:' + dump());
   }
   return { steps, errors };
 }

@@ -37,7 +37,6 @@ export function buildTriadGadget(vaultRoot, f) {
     .replace('@@SCALE_CORE@@', () => blockOf('scale core'))
     .replace('@@SCALE_VIEW@@', () => blockOf('scale view'))
     .replace('@@CIRCLE_CORE@@', () => circle('circle-core.js'))
-    .replace('@@CIRCLE_STAFF@@', () => circle('circle-staff-view.js'))
     .replace('@@TRIAD_EAR_CORE@@', () => earCore());                                              // 2026-12-03-1092: "Play and name the triad"'s spelling core, byte for byte
   const filled = withSpelling(filled0);                                                           // 2026-12-19-1218: the spelling block right after the scale core, or before the triad ear core where there is none
   if (/@@\w+@@/.test(filled)) throw new Error(`${f.file}: a placeholder is left`);

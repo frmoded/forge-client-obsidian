@@ -75,7 +75,7 @@ const AFTER_BYTES: Record<string, number> = {
   triad_build_the_triads_of_a_key: 52561,
 };
 test('1217.3 the byte table (the reason: the head loop is one statement): the block grows by the same number of bytes in every page; the two triad pages lose their own loops on top of that', () => {
-  const growth = Buffer.byteLength(scoreViewTemplate()) - 5603;
+  const growth = Buffer.byteLength(fs.readFileSync(path.join(ROOT, 'src/test-support/score-view-before-1228.txt'), 'utf8')) - 5603;   // 2026-12-22-1228: the block as 1217 left it (6,696 B) is kept as a text file; the template has grown since
   assert.ok(growth > 0, 'the block grows by heads()');
   for (const n of Object.keys(PATHS)) assert.equal(Buffer.byteLength(pageOf(n)), AFTER_BYTES[n], `${n}: bytes`);
   for (const n of OTHERS) assert.equal(AFTER_BYTES[n] - BEFORE[n].bytes, growth, `${n}: grows by the block alone`);

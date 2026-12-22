@@ -60,7 +60,9 @@ const STAFF = `(function () {
   var marks = Array.prototype.map.call(s.children, function (n) { var b = n.getBoundingClientRect(); return [n.tagName.toLowerCase(), n.getAttribute('class') || '', r2(b.left), r2(b.top), r2(b.width), r2(b.height)].join(' '); });
   return { body: Math.ceil(document.body.getBoundingClientRect().height), scrollH: document.documentElement.scrollHeight, hOver: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     staffBox: [r2(sb.left), r2(sb.top), r2(sb.width), r2(sb.height)].join(' '), viewBox: s.getAttribute('viewBox'), count: marks.length, ledgers: marks.filter(function (m) { return /^line ledger/.test(m); }).length, heads: marks.filter(function (m) { return /^ellipse/.test(m); }).length,
-    signature: marks.filter(function (m) { return /^text acc sig/.test(m); }).length, marks: marks };
+    signature: marks.filter(function (m) { return /^text acc sig/.test(m); }).length, marks: marks,
+    // 2026-12-22-1228: the tab stops and the accessible names too (the staff's own label, every aria-label of the page, every element with a tabindex of 0 or more)
+    staffLabel: s.getAttribute('aria-label'), labels: Array.prototype.map.call(document.querySelectorAll('[aria-label]'), function (n) { return n.tagName.toLowerCase() + ':' + n.getAttribute('aria-label'); }), tabs: Array.prototype.filter.call(document.querySelectorAll('[tabindex]'), function (n) { return +n.getAttribute('tabindex') >= 0; }).map(function (n) { return n.tagName.toLowerCase() + '#' + (n.id || '') + '.' + (n.getAttribute('class') || '') + '[' + (n.getAttribute('data-sector') || '') + ']'; }) };
 })()`;
 const verdict = {}, numbers = {};
 const before = AGAINST ? JSON.parse(fs.readFileSync(AGAINST.replace(/^~/, os.homedir()), 'utf8')).numbers : null;
@@ -79,7 +81,7 @@ for (const scheme of ['light', 'dark']) for (const width of WIDTHS) for (const n
     numbers[`${tag}_${st}`] = v;
     verdict[`${tag}_${st}_noSidewaysScroll`] = v.hOver <= 0;
     verdict[`${tag}_${st}_theStaffIsDrawn`] = v.count >= 6 && v.marks.some((m) => /^path /.test(m)) && v.marks.filter((m) => /^line staffline/.test(m)).length === 5;   // five lines and the clef, at least
-    if (before) { const was = before[`${tag}_${st}`]; verdict[`${tag}_${st}_theStaffMarksAndTheFrameHeightAreTheSameNumbersAsBefore`] = !!was && JSON.stringify([was.body, was.scrollH, was.staffBox, was.viewBox, was.marks]) === JSON.stringify([v.body, v.scrollH, v.staffBox, v.viewBox, v.marks]); }
+    if (before) { const was = before[`${tag}_${st}`]; verdict[`${tag}_${st}_theStaffMarksAndTheFrameHeightAreTheSameNumbersAsBefore`] = !!was && JSON.stringify([was.body, was.scrollH, was.staffBox, was.viewBox, was.marks, was.staffLabel, was.labels, was.tabs]) === JSON.stringify([v.body, v.scrollH, v.staffBox, v.viewBox, v.marks, v.staffLabel, v.labels, v.tabs]); }
   }
   await g.page.close?.();
 }
