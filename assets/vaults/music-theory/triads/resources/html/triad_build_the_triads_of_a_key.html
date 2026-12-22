@@ -309,6 +309,8 @@
   var TK_SUFFIX = { major: "", minor: "m", diminished: "°" };
   var TK_NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII"];
   // A key: a sector of the circle (0 = C, clockwise) and, for the sixth, which spelling (F-sharp or G-flat major).
+  // 2026-12-22-1232: the staff's top position (the block's ST.top is 14: E6, the page's own limit). The seventh triad's top head in B and B-flat major sits AT position 14, its center 2.2 px below the svg's top edge and its top 1.7 px outside it (the svg hides overflow). The page's staff is one step taller (see the page part).
+  var TK_STAFF_TOP = 15;
   function tkKeys() { var out = [], i; for (i = 0; i < 12; i++) out.push({ sector: i, alt: false }); out.push({ sector: 6, alt: true }); return out; }
   function tkSame(a, b) { return !!a && !!b && a.sector === b.sector && a.alt === b.alt; }
   function tkPick(rng, previous) { var keys = tkKeys(), k, tries = 0; do { k = keys[Math.min(keys.length - 1, Math.floor(rng() * keys.length))]; tries++; } while (tkSame(k, previous) && tries < 50); return k; }
@@ -455,7 +457,7 @@
   // ==== piano voice END ===========================================================================================================================
 
   if (typeof document === "undefined") {           // node test harness
-    module.exports = { BASE: BASE, TK_KINDS: TK_KINDS, tkKeys: tkKeys, tkPick: tkPick, tkTriads: tkTriads, tkInitial: tkInitial, tkAsk: tkAsk, tkSelect: tkSelect, tkSay: tkSay, tkHint: tkHint, LEVELS: LEVELS, DEFAULT_LEVEL: DEFAULT_LEVEL, attemptsFor: attemptsFor,
+    module.exports = { BASE: BASE, TK_STAFF_TOP: TK_STAFF_TOP, TK_KINDS: TK_KINDS, tkKeys: tkKeys, tkPick: tkPick, tkTriads: tkTriads, tkInitial: tkInitial, tkAsk: tkAsk, tkSelect: tkSelect, tkSay: tkSay, tkHint: tkHint, LEVELS: LEVELS, DEFAULT_LEVEL: DEFAULT_LEVEL, attemptsFor: attemptsFor,
       emptyScores: emptyScores, bump: bump, counterText: counterText, boardText: boardText, ciKeyTitle: ciKeyTitle, noteName: noteName };
     return;
   }
@@ -524,6 +526,7 @@
     staff.setAttribute("aria-label", "Treble staff: " + notes.filter(function (n) { return !n.hidden; }).map(noteWords).join(", "));
   }
   // ==== scale view END ============================================================================================================================
+  ST.top = TK_STAFF_TOP; ST.height = (ST.top - ST.bottom + 1) * ST.half; staff.setAttribute("viewBox", "0 0 " + ST.width + " " + ST.height);      // 2026-12-22-1232: this page's staff only: the block's own ST.top is not touched
   var rng = function () { return (window.__earRandom || Math.random)(); };               // an injected random source for tests
   var state = tkInitial(), previous = null, level = DEFAULT_LEVEL, scores = emptyScores(), sounding = [];
   var marks = $("marks"); marks.setAttribute("viewBox", "0 0 " + ST.width + " 20");

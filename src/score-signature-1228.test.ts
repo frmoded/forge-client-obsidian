@@ -69,6 +69,9 @@ test('1228.2 NOTHING ELSE moved: with 1228 taken back every one of the 13 pages 
   for (const n of Object.keys(CALL_SITES)) assert.equal(sixteen(regionsRemoved(undoThrough(rawOf(n), '1228'))), BEFORE[n].outside, `${n}: with 1228 taken back the page outside its blocks is what it was`);
 });
 
+// 2026-12-22-1232: step 1232 made the triads-of-a-key page's own staff one step taller (its bytes and its staff markup moved by design), so the two tests below read the pages with every step AFTER 1228 that moved them taken back, as the undo registry is for; the table and the hashes still say what 1228 left.
+const as1228 = (n: string): string => undoThrough(rawOf(n), '1232');
+
 /** The 13 pages after the change (bytes). */
 const AFTER_BYTES: Record<string, number> = {
   circle_exercise_key_to_signature: 55083,
@@ -88,14 +91,14 @@ const AFTER_BYTES: Record<string, number> = {
 test('1228.3 the byte table (the reason: the circle staff view is the block\'s signature()): the block grows by the same number of bytes in the seven pages that had no circle staff block; the six that had it lose it (and gain the block and a changed call)', () => {
   const growth = Buffer.byteLength(scoreViewTemplate()) - 6696;
   assert.ok(growth > 0, 'the block grows by signature() and sigWords()');
-  for (const n of Object.keys(PATHS)) assert.equal(Buffer.byteLength(rawOf(n)), AFTER_BYTES[n], `${n}: bytes`);
+  for (const n of Object.keys(PATHS)) assert.equal(Buffer.byteLength(as1228(n)), AFTER_BYTES[n], `${n}: bytes`);
   for (const n of Object.keys(PATHS)) if (!CIRCLE_STAFF_PAGES.includes(n)) assert.equal(AFTER_BYTES[n] - BEFORE[n].bytes, growth, `${n}: grows by the block alone`);
   for (const n of CIRCLE_STAFF_PAGES) assert.ok(AFTER_BYTES[n] - BEFORE[n].bytes < growth, `${n}: grows by less than the block (the circle staff block is gone)`);
 });
 
 test('1228.4 NO HARM: the staff markup of all 13 pages hashes to what it was (the first render, drawStaff with ledger lines above and below, hidden and ghost, a key signature for 12 sectors x both spellings with its default text and with a label), and so does a scripted walk of each triad page', () => {
-  for (const n of Object.keys(PATHS)) { const t = staffTranscript(rawOf(n)); assert.deepEqual(t.errors, [], `${n}: errors`); assert.equal(sixteen(JSON.stringify(t.steps)), BEFORE[n].transcript, `${n}: the staff markup moved`); }
-  const b = builderWalk(rawOf('triad_build_a_triad')), k = keyWalk(rawOf('triad_build_the_triads_of_a_key'));
+  for (const n of Object.keys(PATHS)) { const t = staffTranscript(as1228(n)); assert.deepEqual(t.errors, [], `${n}: errors`); assert.equal(sixteen(JSON.stringify(t.steps)), BEFORE[n].transcript, `${n}: the staff markup moved`); }
+  const b = builderWalk(as1228('triad_build_a_triad')), k = keyWalk(as1228('triad_build_the_triads_of_a_key'));
   assert.deepEqual([...b.errors, ...k.errors], [], 'errors in the walks');
   assert.ok(b.steps.length >= 91 && k.steps.length >= 121, 'the walks are as long as they were');
   assert.equal(walkSha(b.steps), BEFORE.triad_build_a_triad.walk, 'the builder walk moved');
