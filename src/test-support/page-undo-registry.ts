@@ -79,3 +79,4 @@ register('1224', 1224, (await import('./undo-1224.ts')).undo1224);             /
 register('1226', 1226, (await import('./undo-1226.ts')).undo1226);             // the grey outer ring on the progression pages and the Time board
 register('1226a', 1226, (await import('./undo-1226a.ts')).undo1226a);          // the drum lane a little louder (DRUM_LEVEL 0.5)
 register('1228', 1228, (await import('./undo-1228.ts')).undo1228);             // the circle staff view is the score block's signature()
+register('1229', 1229, (await import('./undo-1229.ts')).undo1229);             // the early 0 on a drum voice's gain (no click at a whole-frame start)

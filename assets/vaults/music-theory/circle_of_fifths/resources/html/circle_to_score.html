@@ -582,6 +582,8 @@
   function csDrumVoice(ctx, destination, voice, when) {
     if (CS_DRUM_VOICES.indexOf(voice) < 0) throw new Error("csDrumVoice: unknown voice " + voice);
     var len = voice === "kick" ? 0.28 : voice === "snare" ? 0.16 : 0.05, out = ctx.createGain(), o, g, ns, hp, ng;
+    // 2026-12-22-1229: a GainNode's gain is 1 until an event says otherwise, and a start within float error of a whole frame of the audio clock plays its first samples before the event at `when` takes hold (a one-frame click: the hat's noise at about 0.56, the snare's at about 0.88): the 0 a millisecond early is already in force.
+    out.gain.setValueAtTime(0, Math.max(0, when - 0.001));
     out.gain.setValueAtTime(0.0001, when); out.gain.linearRampToValueAtTime(csDrumPeak(voice), when + 0.002); out.gain.exponentialRampToValueAtTime(0.0001, when + len);
     out.connect(destination);
     if (voice === "kick") {
