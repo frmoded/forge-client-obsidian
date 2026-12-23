@@ -11,7 +11,7 @@ By the end of this chapter you'll know how to build every one of these scales: m
 4. [[modes and minor scales]] — the seven modes, plus harmonic and melodic minor.
 5. [[other scales]] — pentatonic, blues, whole-tone and diminished.
 6. [[hearing scales]] — one game to train your ear: name the scale.
-7. [[building scales]] — the last exercise: build any scale in the chapter.
+7. [[building scales]] — the big exercise: build any scale in the chapter.
 8. [[writing a scale on the staff]] — spell a scale on the staff, one letter per note.
 
 Try it: pick a home note and a scale, press Play, and hear the recipe.
