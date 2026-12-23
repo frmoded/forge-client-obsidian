@@ -5,15 +5,9 @@ Take the C major scale you already know: C D E F G A B. Now get lazy. Pick a not
 
 Here's the whole method. Choose a note and a kind of scale: here, C and major. That gives you a scale. A triad is its 1st, 3rd and 5th notes. You count notes of the scale, not half steps, not interval names.
 
-```forge-scale
-mode: triad
-tonic: C
-scale: major
-degree: 1
-show: piano, staff, guitar, mandolin, lute
-controls: tonic, scale, instrument, play
-numerals: no
-caption: Try it: pick a note, pick a kind of scale, pick an instrument.
+```html-embed
+triads/resources/html/triad_from_a_scale.html
+276
 ```
 
 Each of the three has a job. The 1st note is the **root**: it gives the chord its name. ^def-root
@@ -34,16 +28,9 @@ Now one more choice: which scale degree to start on. So far you started on the 1
 
 Start on the 2nd scale degree. D becomes your root. Count to the 3rd note of the scale and you land on F. Count to the 5th and you land on A. **D, F, A**. Same key, same seven notes, no sharp or flat snuck in. The only thing you changed is the scale degree you started on.
 
-```forge-scale
-mode: triad
-tonic: C
-scale: major
-degree: 2
-show: piano, staff, guitar, mandolin, lute
-controls: tonic, scale, instrument, degree, play
-numerals: no
-title: Same key, a different start
-caption: Try it: pick a note, a scale, an instrument and a scale degree to start on.
+```html-embed
+triads/resources/html/triad_from_a_scale_by_degree.html
+280
 ```
 
 That's a bigger deal than it looks. Every scale degree of the key can be a starting point. Seven degrees, seven triads, all out of one key. They don't come out the same, either: **D, F, A** has a darker color than **C, E, G**, and one of the seven is a real oddball. [[naming triads]] lines them all up.

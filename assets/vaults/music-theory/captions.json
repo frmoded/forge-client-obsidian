@@ -67,6 +67,10 @@
     "title": "The circle of fifths with the diminished chords",
     "line": "Click a key, or a diminished chord on the diminished ring: each sits right above the key whose seventh chord it is; Play sounds the scale"
   },
+  "circle_of_fifths/resources/html/circle_to_score.html": {
+    "title": "Draw a progression on the wheel",
+    "line": "Pick how long a chord lasts, touch seats on the wheel to add chords, and press Play to hear the lead sheet it writes"
+  },
   "circle_of_fifths/resources/images/circle_of_fifths_wheel.svg": {
     "title": "The circle of fifths",
     "line": "Twelve keys, a fifth apart, closing into a ring"
@@ -186,6 +190,10 @@
   "scales/resources/html/scale_player.html": {
     "title": "Scale player",
     "line": "Pick a tonic and a scale, press Play, and see and hear it on the keys and the staff"
+  },
+  "scales/resources/html/scale_write_the_scale.html": {
+    "title": "Exercise: write the scale",
+    "line": "Given a scale, put its notes on the staff, one letter per note, each with its sharp or flat"
   },
   "scales/resources/images/c_major_scale.svg": {
     "title": "C major",

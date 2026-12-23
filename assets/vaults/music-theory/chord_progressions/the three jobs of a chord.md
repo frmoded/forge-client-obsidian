@@ -20,12 +20,9 @@ chord_progressions/resources/html/progression_jobs_on_the_wheel.html
 848
 ```
 
-```forge-scale
-mode: free
-tonic: C
-scale: major
-show: piano, staff, diatonic
-caption: Try it: switch the tonic and watch the seven chords change; the three jobs stay put.
+```html-embed
+chord_progressions/resources/html/chords_of_a_key.html
+340
 ```
 
 The reference versions are [[harmonic_function]] and [[diatonic_chord]].

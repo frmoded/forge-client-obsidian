@@ -127,3 +127,16 @@ test('1243.11 the page: a pick is silent and redraws; the lit keys, the heads 1 
   p = open(read(KEY)); const jobs = (): string[] => [...p.doc.querySelectorAll('#chords .job')].map((j: any) => j.textContent); const before = jobs(); change(p, 'tonic', '2,-1'); assert.deepEqual(jobs(), before); assert.deepEqual(before, ['home', 'leaving', '', 'leaving', 'pull', 'home', 'pull']);
   click(p, '#chords [data-degree="4"]'); assert.deepEqual(plain(p.win.__tp.state().names), ['B♭', 'D', 'F']); assert.deepEqual(plain(p.win.__tp.state().sounding), plain(p.win.__tp.state().midis)); change(p, 'scale', 'minor'); assert.deepEqual(jobs(), ['', '', '', '', '', '', '']); assert.deepEqual(p.errors, []);
 });
+
+test('1244 the wizard\'s swap: the three notes embed the four pages at the height their measure recorded, and no `forge-scale` block is left in them; the two pages the site publishes next have a caption', () => {
+  const EMBED: Record<string, [string, number][]> = { 'triads/building a triad.md': [[SCALE, 276], [DEGREE, 280]], 'triads/hearing triads.md': [[KINDS, 262]], 'chord_progressions/the three jobs of a chord.md': [[KEY, 340]] };
+  const measured = /^const EMBED = \[([\d, ]+)\]/m.exec(fs.readFileSync(path.resolve(import.meta.dirname, '../scripts/dev/measure-triad-player-1243.mjs'), 'utf8'))![1].split(',').map(Number);
+  assert.deepEqual(Object.values(EMBED).flat().map(([, h]) => h), measured);
+  for (const [note, pages] of Object.entries(EMBED)) {
+    const got = [...read(note).matchAll(/^```html-embed\n(\S+)\n(\d+)\n```$/gm)].map((m) => [m[1], Number(m[2])]);
+    for (const page of pages) assert.equal(got.filter((g) => g[0] === page[0] && g[1] === page[1]).length, 1, `${note}: ${page[0]} at ${page[1]}`);
+    assert.doesNotMatch(read(note), /```forge-scale/, note);
+  }
+  const captions = JSON.parse(read('captions.json'));
+  for (const f of ['scales/resources/html/scale_write_the_scale.html', 'circle_of_fifths/resources/html/circle_to_score.html']) assert.ok(captions[f]?.title && captions[f].line && !captions[f].line.endsWith('.'), f);
+});
