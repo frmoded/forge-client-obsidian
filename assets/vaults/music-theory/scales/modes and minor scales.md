@@ -3,7 +3,7 @@ description: "Build the seven modes, see how each one bends major, and add harmo
 ---
 With the spelling rule from [[scales jargon]] in hand, you can start bending the major scale.
 
-Play the major scale but start on a different note of it, and you get a **mode**. Same notes, new home base, different feel. There are seven: Ionian, Dorian, Phrygian, Lydian, Mixolydian, Aeolian and Locrian. The worked examples all start on C, so you can watch the recipe change and nothing else. A half step is the next piano key (black keys count) or the next fret.
+Play the major scale but start on a different note of it, and you get a **mode**. Same notes, new home base, different feel. There are seven: Ionian, Dorian, Phrygian, Lydian, Mixolydian, Aeolian and Locrian. The worked examples all start on C, so you can watch the recipe change and nothing else. A half step is the next piano key (black keys count) or the next fret. ^def-mode
 
 ## The seven modes
 
@@ -23,9 +23,9 @@ Another way in: take a major scale and start on its 2nd note for Dorian, its 3rd
 
 Aeolian is natural minor, and it has its own page: [[natural minor scale]]. Minor has two relatives with an agenda.
 
-**Harmonic minor** raises the 7th of natural minor, so the ending pulls hard toward home: W-H-W-W-H, then a step and a half, then H. From C it's C D E♭ F G A♭ B. The gap between A♭ and B is three half steps, an augmented second, and that's the signature. Next to major, it has the 3rd and 6th lowered.
+**Harmonic minor** raises the 7th of natural minor, so the ending pulls hard toward home: W-H-W-W-H, then a step and a half, then H. From C it's C D E♭ F G A♭ B. The gap between A♭ and B is three half steps, an augmented second, and that's the signature. Next to major, it has the 3rd and 6th lowered. ^def-harmonic-minor
 
-**Melodic minor** raises both the 6th and 7th going up: W-H-W-W-W-W-H. From C: C D E♭ F G A B. Next to major, only the 3rd is lowered. Coming down, classical practice goes back to natural minor (C B♭ A♭ G F E♭ D C), while jazz keeps the raised notes both ways.
+**Melodic minor** raises both the 6th and 7th going up: W-H-W-W-W-W-H. From C: C D E♭ F G A B. Next to major, only the 3rd is lowered. Coming down, classical practice goes back to natural minor (C B♭ A♭ G F E♭ D C), while jazz keeps the raised notes both ways. ^def-melodic-minor
 
 To see any scale on a keyboard and a staff, use the player on [[Scales]].
 

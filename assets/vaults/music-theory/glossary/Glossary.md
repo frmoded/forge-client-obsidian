@@ -1,11 +1,30 @@
 ---
 description: "Every term defined so far in the chapters of this vault, with a link to where it is defined."
 ---
-Every term defined so far, each linked to the paragraph that defines it; Intervals joins once its terms get their labels.
+Every term defined so far, each linked to the paragraph that defines it.
+
+## Intervals
+
+- [[interval notation and jargon#^def-ascending-and-descending|ascending and descending]] — going up or going down in pitch
+- [[interval notation and jargon#^def-half-step|half step]] — the next key on the piano, black keys included, or the next fret
+- [[interval notation and jargon#^def-harmonic-interval|harmonic interval]] — two notes played together
+- [[what matters is intervals#^def-interval|interval]] — the distance between two notes, counted in half steps from 0 to 12
+- [[interval notation and jargon#^def-melodic-interval|melodic interval]] — two notes played one after the other
+- [[interval notation and jargon#^def-octave|octave]] — 12 half steps, the same note higher or lower
+- [[interval notation and jargon#^def-tritone|tritone]] — 6 half steps, exactly halfway through the octave
+- [[interval notation and jargon#^def-unison|unison]] — two notes that are the same, 0 half steps apart
+- [[interval notation and jargon#^def-whole-step|whole step]] — two half steps
 
 ## Scales
 
+- [[scales jargon#^def-accidental|accidental]] — a sharp, flat or natural sign that changes a note
+- [[scales jargon#^def-degree|degree]] — a note's position in the scale, counted from the tonic
+- [[scales jargon#^def-double-sharp|double sharp]] — written 𝄪: raises a note by two half steps, one whole step
+- [[modes and minor scales#^def-harmonic-minor|harmonic minor]] — natural minor with a raised 7th, so the ending pulls hard toward home
+- [[scales jargon#^def-key-signature|key signature]] — the sharps or flats written once at the start of the staff
 - [[what a scale is (the major scale)#^def-major-scale|major scale]] — the "do re mi" scale: whole, whole, half, whole, whole, whole, half, from the tonic
+- [[modes and minor scales#^def-mode|mode]] — the major scale started on a different note of it: same notes, new home
+- [[scales jargon#^def-tonic|tonic]] — the home note a scale starts and ends on
 
 ## Circle of fifths
 

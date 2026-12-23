@@ -7,13 +7,13 @@ Major and the minors use seven notes. Plenty of music gets by on fewer, or on st
 
 Five notes, and it's hard to hit a wrong one, which is why it's the improviser's safety net.
 
-**Major pentatonic** is the major scale without its 4th and 7th. From C: C D E G A. The recipe is W-W, a step and a half, W, a step and a half. Those two big gaps sit where the 4th and 7th used to be.
+**Major pentatonic** is the major scale without its 4th and 7th. From C: C D E G A. The recipe is W-W, a step and a half, W, a step and a half. Those two big gaps sit where the 4th and 7th used to be. ^def-major-pentatonic
 
-**Minor pentatonic** grows out of natural minor with its 2nd and 6th dropped. From C: C E♭ F G B♭. The recipe is a step and a half, W, W, a step and a half, W. From A it's A C D E G, and look: those are the same five notes as major pentatonic, just starting on A. The two flavours are one set of notes with two homes.
+**Minor pentatonic** grows out of natural minor with its 2nd and 6th dropped. From C: C E♭ F G B♭. The recipe is a step and a half, W, W, a step and a half, W. From A it's A C D E G, and look: those are the same five notes as major pentatonic, just starting on A. The two flavours are one set of notes with two homes. ^def-minor-pentatonic
 
 ## Blues
 
-**Blues** is the minor pentatonic plus one in-between note, the flat fifth: the black key between F and G in C. From C: C E♭ F G♭ G B♭, six notes, with a recipe of a step and a half, W, H, H, a step and a half, W. That one extra note is where the smoky sound comes from.
+**Blues** is the minor pentatonic plus one in-between note, the flat fifth: the black key between F and G in C. From C: C E♭ F G♭ G B♭, six notes, with a recipe of a step and a half, W, H, H, a step and a half, W. That one extra note is where the smoky sound comes from. ^def-blues
 
 ## Whole-tone
 

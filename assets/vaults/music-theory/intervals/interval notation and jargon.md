@@ -40,14 +40,14 @@ music_instruments/resources/html/whole_half_steps.html
 
 ## Words you will meet
 
-- **Half step** (also semitone): the next key on the piano, black keys included, or the next fret.
-- **Whole step** (also tone): two half steps.
-- **Ascending and descending**: going up or going down in pitch.
-- **Melodic interval**: two notes played one after the other.
-- **Harmonic interval**: two notes played together.
-- **Unison**: two notes that are the same, 0 half steps apart.
-- **Octave**: 12 half steps, the same note higher or lower.
-- **Tritone**: 6 half steps, exactly halfway through the octave.
+- **Half step** (also semitone): the next key on the piano, black keys included, or the next fret. ^def-half-step
+- **Whole step** (also tone): two half steps. ^def-whole-step
+- **Ascending and descending**: going up or going down in pitch. ^def-ascending-and-descending
+- **Melodic interval**: two notes played one after the other. ^def-melodic-interval
+- **Harmonic interval**: two notes played together. ^def-harmonic-interval
+- **Unison**: two notes that are the same, 0 half steps apart. ^def-unison
+- **Octave**: 12 half steps, the same note higher or lower. ^def-octave
+- **Tritone**: 6 half steps, exactly halfway through the octave. ^def-tritone
 
 <div style="
   display:flex;
