@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// 2026-12-23-1235 - build the "write the scale" page (score widget step 4, build 1) from its template (scripts/dev/templates/scale-write-the-scale.template.html), as make-triad-gadgets.mjs builds the triads chapter's pages: the Scales player's prelude, scale core and
-// scale view are copied byte for byte from <vault>/scales/resources/html/scale_player.html (a test pins every copy identical), the spelling block goes in right after the scale core (withSpelling). The page has no piano voice yet (build 2 adds Play). Writes into the vault and every `--also` root.
+// 2026-12-23-1235 - build the "write the scale" page (score widget step 4, build 1) from its template (scripts/dev/templates/scale-write-the-scale.template.html), as make-triad-gadgets.mjs builds the triads chapter's pages: the Scales player's prelude, scale core, piano voice and
+// scale view are copied byte for byte from <vault>/scales/resources/html/scale_player.html (a test pins every copy identical), the spelling block goes in right after the scale core (withSpelling). 2026-12-23-1236: the piano voice too (Play). Writes into the vault and every `--also` root.
 //   node scripts/dev/make-write-the-scale.mjs [--vault ~/projects/music-theory] [--also <another vault root, e.g. assets/vaults/music-theory>]...
 import fs from 'node:fs';
 import os from 'node:os';
@@ -22,6 +22,7 @@ export function buildWriteTheScale(vaultRoot, f) {
   const filled0 = fs.readFileSync(path.join(T, f.template), 'utf8')
     .replace('@@PRELUDE@@', () => prelude().replace(/^  /, ''))
     .replace('@@SCALE_CORE@@', () => blockOf('scale core'))
+    .replace('@@PIANO_VOICE@@', () => blockOf('piano voice'))          // 2026-12-23-1236: Play
     .replace('@@SCALE_VIEW@@', () => blockOf('scale view'));
   const filled = withSpelling(filled0);
   if (/@@\w+@@/.test(filled)) throw new Error(`${f.file}: a placeholder is left`);

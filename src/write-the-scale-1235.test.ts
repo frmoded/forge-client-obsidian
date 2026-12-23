@@ -9,6 +9,7 @@ import { test } from 'node:test';
 
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
 import { open } from './test-support/wheel-names-1179.ts';
+import { undoThrough } from './test-support/page-undo-registry.ts';
 import { WRITE_FILES, buildWriteTheScale } from '../scripts/dev/make-write-the-scale.mjs';
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
@@ -82,16 +83,17 @@ test('1235.6 the bundle copy is exactly what the generator writes; the shared bl
   const player = read('scales/resources/html/scale_player.html');
   for (const b of ['scale core', 'scale view']) assert.equal(blockOf(read(), b), blockOf(player, b), b);
   assert.equal(blockOf(read(), 'scale view'), fs.readFileSync(path.resolve(import.meta.dirname, '../scripts/dev/templates/score-view.js'), 'utf8').replace(/\n$/, ''), 'the block is the template score-view.js');
-  assert.equal(read().includes('// ==== spelling BEGIN'), true); assert.equal(read().includes('piano voice'), false, 'no sound in build 1');
+  assert.equal(read().includes('// ==== spelling BEGIN'), true); assert.equal(undoThrough(read(), '1236').includes('piano voice'), false, 'no sound in build 1');
 });
 
 test('1235.7 the page sends nothing and stores nothing: no postMessage, no window.parent, no widget-state, no storage, no network, no eval, no title attribute, no hover handler (the bridge is build 2 and stays inside the page)', () => {
   const h = read(); assert.doesNotMatch(h, /postMessage|window\.parent|widget-state|localStorage|sessionStorage|fetch\(|XMLHttpRequest|\beval\(|new Function|\stitle="|mouseover|mouseenter|:hover/);
 });
 
-/** The page in happy-dom, with the staff's box the size the browser gives it (460 wide: one unit per pixel). */
+/** 2026-12-23-1236 (deliberate): the page as 1235 shipped it (1236 taken back: the strip, Play and a staff one step taller are write-the-scale-bridge-1236.test.ts's).
+ * The page in happy-dom, with the staff's box the size the browser gives it (460 wide: one unit per pixel). */
 function pageOf() {
-  const pg = open(read()), staff = pg.doc.getElementById('staff'); staff.getBoundingClientRect = () => ({ left: 0, top: 0, width: 460, height: 136, right: 460, bottom: 136 });
+  const pg = open(undoThrough(read(), '1236')), staff = pg.doc.getElementById('staff'); staff.getBoundingClientRect = () => ({ left: 0, top: 0, width: 460, height: 136, right: 460, bottom: 136 });
   const gap = (460 - 44 - 12) / 7, xOf = (i: number): number => 44 + gap * i + gap / 2 + 6, yOf = (pos: number): number => (12 - pos + 0.5) * 8;
   const tap = (slot: number, pos: number): void => staff.dispatchEvent(new pg.win.MouseEvent('click', { clientX: xOf(slot), clientY: yOf(pos), bubbles: true }));
   const click = (id: string): void => pg.doc.getElementById(id).dispatchEvent(new pg.win.MouseEvent('click', { bubbles: true }));
