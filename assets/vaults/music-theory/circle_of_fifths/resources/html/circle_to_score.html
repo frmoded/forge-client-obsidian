@@ -878,11 +878,12 @@
     for (p = 0; p <= 8; p += 2) el("line", { "class": "staffline", x1: joined ? -6 : 0, y1: y(p), x2: "100%", y2: y(p) }, svg);
     el("line", { "class": "barline", x1: "100%", y1: y(8), x2: "100%", y2: y(0) }, svg);
     var value = csNoteValue(bar.beats), notes = csTriad(bar.seat, key), marks = notes.map(function (n) { return csMark(n, sig); }), stem = csStem(notes.map(function (n) { return n.pos; }));
-    var g = el("g", { "class": "chord", transform: SCALED }, el("svg", { x: "50%" }, svg)), x = csLean(bar.beats, marks), side = x + (ST.headRx - 0.5) * (stem.up ? 1 : -1);
+    var x = csLean(bar.beats, marks), box = el("svg", { x: "50%" }, svg), g = el("g", { "class": "chord", transform: SCALED }, x ? el("g", { "class": "fit", style: "transform-box: view-box; transform: translateX(min(0px, calc(50% - " + ((x + ST.headRx + 2.5) * CS_STAFF_SCALE).toFixed(1) + "px)))" }, box) : box), side = x + (ST.headRx - 0.5) * (stem.up ? 1 : -1);
     if (value.stem) el("line", { "class": "stem", x1: side, y1: yOf(stem.from), x2: side, y2: yOf(stem.to) }, g);
     heads(notes, notes.map(function (n) { return n.midi; }), x, g, "head" + (value.open ? "" : " full"), false);
     marks.forEach(function (t, i) { if (t) el("text", { "class": "acc", x: x - ST.headRx - 3 - csSignColumn(marks, i), y: yOf(notes[i].pos) + 4.5, "text-anchor": "end" }, g).textContent = t; });
   }
+  // 2026-12-23-1248: a one-beat chord with signs is wrapped in g.fit: in the middle while there is room, else moved left so that its heads stop before the bar line (50% is half the measure).
   var MARK_R = 7;
   function seatWords(ring, k) {                                                                                   // what a seat says: the explorer's words, both spellings on the sixth sector, and the count of a middle-ring key
     if (ring === "major") return (k === 6 ? ciKeyWords(6, false) + " or " + ciKeyWords(6, true) : ciKeyWords(k, false)) + ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false));
@@ -964,7 +965,7 @@
       while (strip.firstChild) strip.removeChild(strip.firstChild); cells = []; measures = [];
       if (!bars.length) { html("div", { "class": "empty" }, strip, "Draw on the wheel: every seat you touch becomes a bar here."); return; }
       var sig = ciSignature(key.sector, key.alt);
-      rows.forEach(function (row, at) {
+      rows.forEach(function (row) {
         var r = html("div", { "class": "srow" }, strip);
         row.forEach(function (i) {
           var b = bars[i], c = csChord(b.seat, key), cell = html("div", { "class": ghost ? "cell ghost" : "cell" }, r);
@@ -985,9 +986,9 @@
             CS_DRUM_VOICES.forEach(function (v) { cd.forEach(function (c, k) { var d = html("i", { "class": "d " + v.charAt(0) + (c[v] ? " on" : ""), "data-beat": k }, drm); if (v === "hat" && c.hat) { html("b", {}, d); html("b", {}, d); } }); });
           }
         });
-        if (!lanes.score) return;                                                                                // the score of this row: the bar's columns again; the clef and the signature in the first measure, or (the first row only) on a line of their own when that bar is too short for them
+        if (!lanes.score) return;                                                                                // the score of this row: the bar's columns again; the clef and the signature in the first measure, or on a line of their own when that bar is too short for them (2026-12-23-1248: on every row; it was the first row only)
         var fits = csLeadFits(bars[row[0]].beats, sig.length), sr;
-        if (!fits && at === 0) scoreLead(html("div", { "class": "kline", "aria-hidden": "true" }, strip), sig);
+        if (!fits) scoreLead(html("div", { "class": "kline", "aria-hidden": "true" }, strip), sig);
         sr = html("div", { "class": "scrow", "aria-hidden": "true" }, strip);
         row.forEach(function (i, n) {
           var m = html("div", { "class": ghost ? "sco ghost" : "sco" }, sr); m.style.gridColumn = "span " + bars[i].beats; measures.push(m);
@@ -1023,7 +1024,7 @@
     function touch(seat, first) {
       if (ghost) { stopSound(); reopen(); drawAll(); }
       var r = csTouch(bars, sel, seat, defLen, first, ask ? 6 : CS_MAX_BARS), c, num;
-      if (r.did === "full") { say(ask ? "The strip is full: six bars, one for each step." : "The board is full: " + CS_MAX_BARS + " bars."); return; }
+      if (r.did === "full") { if (ask) result("The strip is full: six bars, one for each step.", ""); else say("The board is full: " + CS_MAX_BARS + " bars."); return; }
       c = csChord(r.bars[r.index].seat, key); num = ask ? "" : ", " + c.numeralWords; focusIdx = r.index;
       commit(r.bars, r.sel, r.did === "replaced" ? "Bar " + (r.index + 1) + " is now " + c.words + num + "." : "Bar " + (r.index + 1) + " added: " + c.words + num + ", " + r.bars[r.index].beats + (r.bars[r.index].beats === 1 ? " beat." : " beats."));
     }

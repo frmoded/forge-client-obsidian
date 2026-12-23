@@ -97,7 +97,7 @@ test('1240.10 a wrong answer says its sentence and keeps the numerals hidden; an
 });
 
 test('1240.11 six places: a seventh touch is refused with a word; Clear empties them', () => {
-  const p = open(); ask(p, '0'); answer(p, '0'); tap(p, { ring: 'major', sector: 0 }); assert.equal($$(p, 'button.bar').length, 6); assert.equal(txt(p, '#cs-sr'), 'The strip is full: six bars, one for each step.');
+  const p = open(); ask(p, '0'); answer(p, '0'); tap(p, { ring: 'major', sector: 0 }); assert.equal($$(p, 'button.bar').length, 6); assert.equal(txt(p, '#cs-result'), 'The strip is full: six bars, one for each step.');   // 2026-12-23-1248 (deliberate): in the visible message place; it was in the hidden line #cs-sr
   click(p, $(p, '#cs-clear')); assert.equal($$(p, 'button.bar').length, 0); assert.equal($(p, '#cs-check').disabled, true); assert.equal(txt(p, '#cs-q'), g.csAskWords(g.csKey('0')));
 });
 

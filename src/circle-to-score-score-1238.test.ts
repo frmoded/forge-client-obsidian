@@ -95,9 +95,9 @@ test('1238.7 the note values on the page: half notes are open with a stem, quart
   click(q, $$(q, 'button.bar')[1]); click(q, $(q, '.len[data-n="4"]')); assert.deepEqual($$(q, '.sco .chord').map((c) => c.querySelectorAll('.stem').length), [1, 0, 1, 1]); assert.equal($$(q, '.sco')[1].style.gridColumn, 'span 4');
 });
 
-test('1238.8 a first bar too short for the clef and the signature: they stand on a line of their own above the first row\'s score; a later row does without', () => {
+test('1238.8 a first bar too short for the clef and the signature: they stand on a line of their own above that row\'s score; a later row has its own too (2026-12-23-1248, deliberate: it did without)', () => {
   const p = open({ bars: CFGC(1) }); assert.equal($$(p, '.kline').length, 1); assert.equal($$(p, '.kline .lead path').length, 1); assert.equal($$(p, '.sco .lead').length, 0); assert.deepEqual($$(p, '#cs-strip > *').map((e) => e.className), ['srow', 'kline', 'scrow']);
-  const q = open({ key: '6g', bars: [bar('major', 6, 4), bar('major', 6, 4), bar('major', 6, 2), bar('major', 6, 4)] }); assert.equal($$(q, '.kline').length, 0); assert.deepEqual($$(q, '.scrow').map((r) => r.querySelectorAll('.lead').length), [1, 0]);
+  const q = open({ key: '6g', bars: [bar('major', 6, 4), bar('major', 6, 4), bar('major', 6, 2), bar('major', 6, 4)] }); assert.equal($$(q, '.kline').length, 1); assert.deepEqual($$(q, '.scrow').map((r) => r.querySelectorAll('.lead').length), [1, 0]); assert.equal($$(q, '.scrow')[1].previousElementSibling.className, 'kline');
 });
 
 test('1238.9 the key: six flats in G flat major, D is E double flat with its signs; F sharp major has six sharps; the signs follow the key picker', () => {

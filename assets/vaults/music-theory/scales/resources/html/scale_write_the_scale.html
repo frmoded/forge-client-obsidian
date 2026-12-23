@@ -20,6 +20,7 @@
   button[aria-pressed="true"] { background: var(--highlight); border-color: var(--ink); }
   button:focus-visible, select:focus-visible, #staff:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
   .signs button { min-width: 38px; font-size: 16px; padding: 2px 6px; }
+  .pair { display: inline-flex; gap: 6px; }
   #prompt { min-height: 18px; color: var(--ink); margin: 4px 0 2px; font-size: 13px; }
   .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   /* 2026-12-23-1236: the bridge inside the page: the piano strip (lit = a placed note, green = the sounding one). 2026-12-23-1240a: the held line is not shown any more. */
@@ -280,6 +281,7 @@
     else if (got.some(function (g, j) { return g.l !== want[j].l; })) out.push("Each letter once, in order: the letters from " + SP_LETTERS[want[0].l] + " go " + want.map(function (w) { return SP_LETTERS[w.l]; }).join(", ") + ".");
     for (i = 0; i < 6; i++) { d = got[i + 1].midi - got[i].midi; if (d !== steps[i]) bad.push((i + 1) + " to " + (i + 2) + " is " + d + " half step" + (d === 1 ? "" : "s") + " (a " + key.kind + " scale has " + steps[i] + ")"); }
     if (bad.length) out.push("Half steps: " + bad.slice(0, 2).join("; ") + (bad.length > 2 ? "; and more" : "") + ".");
+    else if (spMod(got[0].midi, 12) !== want[0].pc) out.push("The half steps are right, but the scale starts on the wrong note: " + spWords(got[0]) + ", not " + spWords(want[0]) + ".");   // 2026-12-23-1248: it is another scale, so nothing is said about the sound
     else if (out.length) out.push("The half steps are right: it sounds like the scale; the names are wrong (" + wsList(got) + " against " + wsList(want) + ").");
     return { complete: true, good: false, ok: ok, text: out.join(" ") };
   }
@@ -533,8 +535,9 @@
     mkButton(signs, "sign" + (a[0] + 2), a[0] === 0 ? "♮" : spAccGlyph(a[0]), a[1], { "data-acc": a[0] }).addEventListener("click", function () { setSign(a[0]); });
   });
   // the nudge: a finger lands a step off on a small screen, so the chosen note moves one step up or down by two buttons (the arrow keys do the same)
-  mkButton(signs, "up", "▲", "Move the chosen note up one step", {}).addEventListener("click", function () { nudge(1); });
-  mkButton(signs, "down", "▼", "Move the chosen note down one step", {}).addEventListener("click", function () { nudge(-1); });
+  var pair = document.createElement("span"); pair.className = "pair"; signs.appendChild(pair);                    // 2026-12-23-1248: the two arrows go to a new row together
+  mkButton(pair, "up", "▲", "Move the chosen note up one step", {}).addEventListener("click", function () { nudge(1); });
+  mkButton(pair, "down", "▼", "Move the chosen note down one step", {}).addEventListener("click", function () { nudge(-1); });
   function clampPos(p) { return Math.max(ST.bottom + 1, Math.min(ST.top - 1, p)); }
   function nudge(d) { var c = S.slots[S.sel]; if (!c) return; c.pos = clampPos(c.pos + d); changed(); render("Place " + (S.sel + 1) + ": " + noteWordsOf(c) + "."); }
   // place first, then the sign: a new note is always natural; a sign button changes the chosen note (the last one touched)
@@ -543,7 +546,7 @@
     var full = S.slots.length === WS_SLOTS && S.slots.every(Boolean), c = S.slots[S.sel], placedWords = S.slots.map(function (s, i) { return s ? "place " + (i + 1) + " " + noteWordsOf(s) : "place " + (i + 1) + " empty"; }).join(", ");
     drawSound();
     if (S.named !== S.key) { S.named = S.key; Object.keys(keys).forEach(function (k) { $("key-name-" + k).textContent = "piano key " + noteWordsOf(wsFromPiano(menu[S.key], +k)) + " " + (Math.floor(k / 12) - 1); }); }
-    [].forEach.call(signs.querySelectorAll("[data-acc]"), function (b) { b.setAttribute("aria-pressed", String(!!c && +b.getAttribute("data-acc") === c.a)); });
+    [].forEach.call(signs.querySelectorAll("[data-acc]"), function (b) { b.disabled = !c; b.setAttribute("aria-pressed", String(!!c && +b.getAttribute("data-acc") === c.a)); });   // 1248: a sign needs a note
     $("check").disabled = !full; $("up").disabled = $("down").disabled = !c;
     $("show").setAttribute("aria-pressed", String(S.ghost));
     $("prompt").textContent = "Write the " + wsKeyWords(menu[S.key]) + " scale: seven notes going up, a letter and a sign for each.";

@@ -86,3 +86,4 @@ register('1236', 1236, (await import('./undo-1236.ts')).undo1236);             /
 register('1238', 1238, (await import('./undo-1238.ts')).undo1238);             // the Time board (circle_to_score.html): the score, a staff under the bars
 register('1240', 1240, (await import('./undo-1240.ts')).undo1240);             // the Time board (circle_to_score.html): the first ask, name the chords
 register('1240a', 1240, (await import('./undo-1240a.ts')).undo1240a);          // the write-the-scale page: the held line is an attribute of the strip, not a readout
+register('1248', 1248, (await import('./undo-1248.ts')).undo1248);             // CCQA's findings: the write-the-scale page (words, arrows, signs) and the Time board (a clef on every row, heads before the bar line, the full strip)
