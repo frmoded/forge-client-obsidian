@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write the scale</title>
+<style>
+  /* 2026-12-23-1235: WRITE THE SCALE (score widget step 4, build 1; the design is projects/score-widget-step-4-design-2026-12-22.md in the bootstrap, the behaviour is its prototype's). The page names a key; the learner TAPS the staff, one note in each of seven places, left to right (a new note is natural), then a sign button respells the chosen note. The staff is the shared score block's, TALLER on this page (a step of 8 units, so a finger can pick a line or a space); the answer key is the spelling core's spScale. The look is the scale pages': paper, ink, one yellow, one red. */
+  :root { --paper: #FDFCFA; --ink: #2B2B2B; --muted: #555555; --axis: #666666; --highlight: #F8C54B; --accent: #D72027; --chip: #F2F2EC; --good: #2E7D32; --line: #A69B91; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--paper); }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--muted); font-size: 13px; -webkit-text-size-adjust: 100%; }
+  svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .wrap { max-width: 460px; margin: 0 auto; padding: 4px 4px 8px; }
+  .row { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; flex-wrap: wrap; min-height: 30px; }
+  label { color: var(--ink); }
+  select, button { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--axis); border-radius: 6px; padding: 4px 10px; min-height: 30px; cursor: pointer; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  button[aria-pressed="true"] { background: var(--highlight); border-color: var(--ink); }
+  button:focus-visible, select:focus-visible, #staff:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .signs button { min-width: 38px; font-size: 16px; padding: 2px 6px; }
+  #prompt { min-height: 18px; color: var(--ink); margin: 4px 0 2px; font-size: 13px; }
+  .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  #strip { display: none; }
+  .staffline, .ledger { stroke: var(--line); stroke-width: 1; }
+  .slotcol { fill: transparent; pointer-events: none; }
+  .slotcol.sel { fill: rgba(248, 197, 75, 0.16); }
+  .guide { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.55; pointer-events: none; }
+  .num { font-size: 10px; fill: var(--muted); text-anchor: middle; pointer-events: none; }
+  .head { fill: #fff; stroke: var(--ink); stroke-width: 2; pointer-events: none; }
+  .head.sel { fill: var(--highlight); }
+  .head.ghost { stroke: var(--axis); stroke-dasharray: 3 2; fill: none; opacity: 0.75; }
+  .acc { fill: var(--ink); font-size: 20px; pointer-events: none; }
+  .acc.ghost { fill: var(--axis); opacity: 0.75; }
+  .mark { font-size: 15px; text-anchor: middle; pointer-events: none; font-weight: 700; }
+  .mark.ok { fill: var(--good); } .mark.no { fill: var(--accent); }
+  #msg { color: var(--ink); min-height: 40px; margin: 6px 0 0; padding: 6px 8px; background: var(--chip); border-radius: 6px; line-height: 1.35; }
+  #msg.good { border-left: 4px solid var(--good); } #msg.bad { border-left: 4px solid var(--accent); }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --highlight: #75560A; --accent: #FF6B6F; --chip: #2A2A2A; --good: #7BC47F; --line: #6B655D; }
+    select, button { background: #2C2C2C; }
+    button[aria-pressed="true"] { background: var(--highlight); }
+    #staff path { fill: var(--ink); }
+    .head { fill: var(--paper); }
+    .head.sel { fill: #75560A; }
+    .head.ghost { fill: none; }
+    .slotcol.sel { fill: rgba(248, 197, 75, 0.14); }
+    body .fig-cap .t { color: var(--ink); }
+    body .fig-cap .l { color: var(--muted); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="row"><label for="key">Key</label><select id="key"></select><button id="next" type="button">Next key</button></div>
+<div id="prompt" aria-live="polite"></div>
+<svg id="staff" tabindex="0" role="application" aria-labelledby="staff-name"></svg>
+<span id="staff-name" class="sr"></span>
+<div class="row signs" id="signs" role="group" aria-label="Sign and position of the chosen note"></div>
+<div class="row"><button id="check" type="button" disabled>Check</button><button id="clear" type="button">Clear</button><button id="show" type="button" aria-pressed="false">Show answer</button></div>
+<div id="msg" role="status" aria-live="polite"></div>
+<svg id="strip" aria-hidden="true"></svg>
+</div>
+<script>
+(function () {
+  "use strict";
+  // 2026-12-23-1235: WRITE THE SCALE. The page names a key (major or natural minor); the learner taps the staff once in each of seven places, left to right, and says each note's sign with the sign buttons. Check says one thing in words by three rules in order: the start (the named tonic), each letter once (the letters run from the tonic's letter), and the half steps. Right pitches with wrong names get their own sentence. Free retries, no levels, no sound (the piano strip and Play are build 2). The answer key is the spelling core's spScale; the staff is the score block's, taller here. Memory only: the sandboxed page stores nothing. Generated by scripts/dev/make-write-the-scale.mjs from scripts/dev/templates/scale-write-the-scale.template.html.
+  @@PRELUDE@@
+@@SCALE_CORE@@
+  // ==== write the scale core BEGIN (2026-12-23-1235) ================================================================================================
+  // PURE: no DOM, no page. A key is { kind: "major" | "minor", tonic: { l, a } } (a spelled tonic; F-sharp and G-flat major are two keys). The learner's note is { pos, a }: a staff position (E4, the bottom line, is 0; middle C is -2) and a sign (-2..2); its letter is the position's, its pitch is spPosToMidi.
+  var WS_SLOTS = 7, WS_MAJOR_WORDS = "whole, whole, half, whole, whole, whole", WS_MINOR_WORDS = "whole, half, whole, whole, half, whole";
+  /** The keys the page asks: the twelve major keys of the scale pages' spelling plus G-flat major (standing answer 15), then the twelve natural minors the scale pages offer. In menu order (by pitch class, G-flat after F-sharp). */
+  function wsKeys() {
+    var out = [], pc;
+    for (pc = 0; pc < 12; pc++) { out.push({ kind: "major", tonic: SP_MAJOR_TONICS[pc] }); if (pc === 6) out.push({ kind: "major", tonic: { l: 4, a: -1 } }); }
+    for (pc = 0; pc < 12; pc++) out.push({ kind: "minor", tonic: SP_SCALE_MINOR_TONICS[pc] });
+    return out;
+  }
+  function wsSteps(key) { return key.kind === "major" ? SP_MAJOR : SP_NATURAL_MINOR; }
+  function wsKeyName(key) { return spNameText(key.tonic) + " " + key.kind; }
+  function wsKeyWords(key) { return spWords(key.tonic) + " " + key.kind; }
+  /** The staff position of a pitch spelled n = { l, a } (the inverse of spPosToMidi). */
+  function wsPos(midi, n) { return (Math.floor((midi - n.a) / 12) - 1) * 7 + n.l - 30; }
+  /** The answer: seven notes { l, a, pc, midi, pos }. The scale starts at the tonic's pitch class in the octave from middle C (C-flat major therefore starts on C-flat 5 and is written an octave up), so it always fits C4 to C6. */
+  function wsAnswer(key) {
+    var sc = spScale(key.tonic, wsSteps(key)), steps = wsSteps(key), midi = 60 + sc[0].pc, out = [], i;
+    for (i = 0; i < WS_SLOTS; i++) { out.push({ l: sc[i].l, a: sc[i].a, pc: sc[i].pc, midi: midi, pos: wsPos(midi, sc[i]) }); midi += steps[i]; }
+    return out;
+  }
+  /** What a learner's { pos, a } is: its letter, sign, pitch and position. */
+  function wsPlaced(p) { var l = spMod(p.pos + 30, 7); return { l: l, a: p.a, pos: p.pos, midi: spPosToMidi(p.pos, { l: l, a: p.a }) }; }
+  function wsList(notes) { return notes.map(function (n) { return spNameText(n); }).join(" "); }
+  /** The check. `placed` is an array of seven { pos, a } (a missing note is null). Returns { complete, good, ok: [seven booleans, right letter and sign], text }. */
+  function wsCheck(key, placed) {
+    var want = wsAnswer(key), steps = wsSteps(key), got = [], ok = [], i;
+    for (i = 0; i < WS_SLOTS; i++) { if (!placed[i]) return { complete: false, good: false, ok: [], text: "Place all seven notes first." }; got.push(wsPlaced(placed[i])); }
+    for (i = 0; i < WS_SLOTS; i++) ok.push(got[i].l === want[i].l && got[i].a === want[i].a);
+    if (ok.every(function (x) { return x; })) return { complete: true, good: true, ok: ok, text: "Correct. " + wsList(want) + ": each letter once, and the half steps are " + (key.kind === "major" ? WS_MAJOR_WORDS : WS_MINOR_WORDS) + "." };
+    var out = [], used = {}, dup = [], miss = [], bad = [], l, d;
+    if (!ok[0]) out.push("Start: the scale starts on " + spWords(want[0]) + "; place 1 is " + spWords(got[0]) + ".");
+    got.forEach(function (g) { used[g.l] = (used[g.l] || 0) + 1; });
+    for (l = 0; l < 7; l++) { if ((used[l] || 0) > 1) dup.push(SP_LETTERS[l]); if (!used[l]) miss.push(SP_LETTERS[l]); }
+    if (dup.length || miss.length) out.push("Each letter once: " + (dup.length ? "you used " + dup.join(", ") + " twice" : "") + (dup.length && miss.length ? " and " : "") + (miss.length ? "no " + miss.join(", ") : "") + ".");
+    else if (got.some(function (g, j) { return g.l !== want[j].l; })) out.push("Each letter once, in order: the letters from " + SP_LETTERS[want[0].l] + " go " + want.map(function (w) { return SP_LETTERS[w.l]; }).join(", ") + ".");
+    for (i = 0; i < 6; i++) { d = got[i + 1].midi - got[i].midi; if (d !== steps[i]) bad.push((i + 1) + " to " + (i + 2) + " is " + d + " half step" + (d === 1 ? "" : "s") + " (a " + key.kind + " scale has " + steps[i] + ")"); }
+    if (bad.length) out.push("Half steps: " + bad.slice(0, 2).join("; ") + (bad.length > 2 ? "; and more" : "") + ".");
+    else if (out.length) out.push("The half steps are right: it sounds like the scale; the names are wrong (" + wsList(got) + " against " + wsList(want) + ").");
+    return { complete: true, good: false, ok: ok, text: out.join(" ") };
+  }
+  /** The place of a tap: the column (0..6) for a horizontal position x of the staff's own coordinates, or -1 outside the seven; the staff position for a vertical y, kept inside the staff's tap range. */
+  function wsColumn(x, left, gap) { var i = Math.floor((x - left) / gap); return i < 0 || i >= WS_SLOTS ? -1 : i; }
+  function wsPosAtY(y, half, top, bottom) { return Math.max(bottom + 1, Math.min(top - 1, Math.round(top + 0.5 - y / half))); }
+  // ==== write the scale core END ====================================================================================================================
+  if (typeof document === "undefined") {           // node test harness
+    module.exports = { WS_SLOTS: WS_SLOTS, wsKeys: wsKeys, wsKeyName: wsKeyName, wsKeyWords: wsKeyWords, wsSteps: wsSteps, wsPos: wsPos, wsAnswer: wsAnswer, wsPlaced: wsPlaced, wsCheck: wsCheck, wsColumn: wsColumn, wsPosAtY: wsPosAtY,
+      spScale: spScale, spPosToMidi: spPosToMidi };
+    return;
+  }
+  // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
+@@SCALE_VIEW@@
+  // The staff of THIS page is taller than the score block's: a step of 8 units (about 6 px at 360 wide, the block's is 3.4), a bigger head, a wider ledger line; the block's own functions (base, heads) draw with whatever ST says.
+  ST.half = 8; ST.top = 12; ST.bottom = -4; ST.headRx = 9.5; ST.headRy = 6.6; ST.ledgerHalf = 15; ST.height = (ST.top - ST.bottom + 1) * ST.half; CLEF_SCALE = (2 * ST.half) / 250;
+  staff.setAttribute("viewBox", "0 0 " + ST.width + " " + ST.height);
+  var keys = wsKeys(), keySel = $("key"), S = { key: 0, slots: [], sel: 0, ghost: false, checked: null }, gap = (ST.width - ST.left - ST.right) / WS_SLOTS, colLeft = ST.left + 6;
+  function xOf(i) { return ST.left + gap * i + gap / 2 + 6; }
+  keys.forEach(function (k, i) {
+    var g = k.kind === "major" ? "Major" : "Minor", o = document.createElement("option"), og = keySel.querySelector('optgroup[label="' + g + '"]');
+    if (!og) { og = document.createElement("optgroup"); og.setAttribute("label", g); keySel.appendChild(og); }
+    o.value = String(i); o.textContent = wsKeyName(k); og.appendChild(o);
+  });
+  function noteWordsOf(c) { var l = spMod(c.pos + 30, 7); return spWords({ l: l, a: c.a }); }
+  function stripSlot(g) { [].forEach.call(g.querySelectorAll("ellipse[data-slot]"), function (e) { e.removeAttribute("data-slot"); }); }   // the block numbers a chord's heads from 0; here the slot is the group's
+  function drawStaffNow() {
+    base();
+    var i, r, g, want;
+    for (i = 0; i < WS_SLOTS; i++) el("rect", { "class": "slotcol" + (i === S.sel ? " sel" : ""), "data-col": i, x: colLeft + gap * i, y: 0, width: gap, height: ST.height }, staff);
+    for (i = 0; i < WS_SLOTS; i++) { el("line", { "class": "guide", x1: xOf(i), y1: yOf(10) - 10, x2: xOf(i), y2: yOf(-2) + 10 }, staff); r = el("text", { "class": "num", x: xOf(i), y: ST.height - 2 }, staff); r.textContent = String(i + 1); }
+    if (S.ghost) { want = wsAnswer(keys[S.key]); want.forEach(function (n, j) { g = el("g", { "class": "slot ghost", "data-slot": j }, staff); heads([n], [n.midi], xOf(j), g, "head ghost", true); stripSlot(g); [].forEach.call(g.querySelectorAll("text.acc"), function (t) { t.setAttribute("class", "acc ghost"); }); }); }
+    S.slots.forEach(function (c, j) { if (!c) return; var n = { l: spMod(c.pos + 30, 7), a: c.a }; g = el("g", { "class": "slot", "data-slot": j, "data-pos": c.pos, "data-acc": c.a }, staff); heads([n], [spPosToMidi(c.pos, n)], xOf(j), g, "head" + (j === S.sel ? " sel" : ""), true); stripSlot(g); });
+    if (S.checked) S.checked.forEach(function (okk, j) { if (S.slots[j]) { var m = el("text", { "class": "mark " + (okk ? "ok" : "no"), x: xOf(j), y: yOf(S.slots[j].pos) - ST.headRy - 8 }, staff); m.textContent = okk ? "✓" : "×"; } });
+  }
+  function mkButton(parent, id, text, name, attrs) {
+    var b = document.createElement("button"), s = document.createElement("span"); b.type = "button"; b.id = id; b.textContent = text; s.id = id + "-name"; s.className = "sr"; s.textContent = name; b.setAttribute("aria-labelledby", id + "-name");
+    for (var a in attrs) b.setAttribute(a, attrs[a]);
+    parent.appendChild(b); parent.appendChild(s); return b;
+  }
+  var signs = $("signs");
+  [[-2, "double flat"], [-1, "flat"], [0, "natural"], [1, "sharp"], [2, "double sharp"]].forEach(function (a) {
+    mkButton(signs, "sign" + (a[0] + 2), a[0] === 0 ? "♮" : spAccGlyph(a[0]), a[1], { "data-acc": a[0] }).addEventListener("click", function () { setSign(a[0]); });
+  });
+  // the nudge: a finger lands a step off on a small screen, so the chosen note moves one step up or down by two buttons (the arrow keys do the same)
+  mkButton(signs, "up", "▲", "Move the chosen note up one step", {}).addEventListener("click", function () { nudge(1); });
+  mkButton(signs, "down", "▼", "Move the chosen note down one step", {}).addEventListener("click", function () { nudge(-1); });
+  function clampPos(p) { return Math.max(ST.bottom + 1, Math.min(ST.top - 1, p)); }
+  function nudge(d) { var c = S.slots[S.sel]; if (!c) return; c.pos = clampPos(c.pos + d); S.checked = null; render("Place " + (S.sel + 1) + ": " + noteWordsOf(c) + "."); }
+  // place first, then the sign: a new note is always natural; a sign button changes the chosen note (the last one touched)
+  function setSign(a) { var c = S.slots[S.sel]; if (!c) return; c.a = a; S.checked = null; render("Place " + (S.sel + 1) + ": " + noteWordsOf(c) + "."); }
+  function render(msg) {
+    var full = S.slots.length === WS_SLOTS && S.slots.every(Boolean), c = S.slots[S.sel], placedWords = S.slots.map(function (s, i) { return s ? "place " + (i + 1) + " " + noteWordsOf(s) : "place " + (i + 1) + " empty"; }).join(", ");
+    drawStaffNow();
+    [].forEach.call(signs.querySelectorAll("[data-acc]"), function (b) { b.setAttribute("aria-pressed", String(!!c && +b.getAttribute("data-acc") === c.a)); });
+    $("check").disabled = !full; $("up").disabled = $("down").disabled = !c;
+    $("show").setAttribute("aria-pressed", String(S.ghost));
+    $("prompt").textContent = "Write the " + wsKeyWords(keys[S.key]) + " scale: seven notes going up, a letter and a sign for each.";
+    $("staff-name").textContent = "Treble staff with seven note places. Tap a place at the height of the note you want; the arrow keys move the chosen note. " + placedWords + ".";
+    if (msg !== undefined) { $("msg").textContent = msg; $("msg").className = ""; }
+  }
+  function reset(i) { S.key = i; keySel.value = String(i); S.slots = []; for (var j = 0; j < WS_SLOTS; j++) S.slots.push(null); S.sel = 0; S.ghost = false; S.checked = null; render("Tap the staff, one note in each of the seven places, left to right; then press a sign if a note needs one."); }
+  staff.addEventListener("click", function (e) {
+    var r = staff.getBoundingClientRect(), x = (e.clientX - r.left) * (ST.width / r.width), y = (e.clientY - r.top) * (ST.height / r.height), i = wsColumn(x, colLeft, gap);
+    if (i < 0) return;
+    var pos = wsPosAtY(y, ST.half, ST.top, ST.bottom), cur = S.slots[i];
+    if (cur && cur.pos === pos) S.slots[i] = null; else S.slots[i] = { pos: pos, a: 0 };
+    S.sel = i; S.checked = null; try { staff.focus({ preventScroll: true }); } catch (_) {}
+    render(S.slots[i] ? "Place " + (i + 1) + ": " + noteWordsOf(S.slots[i]) + ". Press a sign if it needs one." : "Place " + (i + 1) + " cleared.");
+  });
+  staff.addEventListener("keydown", function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var k = e.key, cur = S.slots[S.sel];
+    if (k === "ArrowLeft") S.sel = Math.max(0, S.sel - 1); else if (k === "ArrowRight") S.sel = Math.min(WS_SLOTS - 1, S.sel + 1);
+    else if (k === "ArrowUp" || k === "ArrowDown") { var d = k === "ArrowUp" ? 1 : -1; if (!cur) S.slots[S.sel] = { pos: 0, a: 0 }; else cur.pos = clampPos(cur.pos + d); S.checked = null; }
+    else if (k === "Delete" || k === "Backspace") { S.slots[S.sel] = null; S.checked = null; } else return;
+    e.preventDefault(); var c = S.slots[S.sel]; render(c ? "Place " + (S.sel + 1) + ": " + noteWordsOf(c) + "." : "Place " + (S.sel + 1) + " is empty.");
+  });
+  $("check").addEventListener("click", function () { var r = wsCheck(keys[S.key], S.slots); if (!r.complete) { render(r.text); return; } S.checked = r.ok; render(r.text); $("msg").className = r.good ? "good" : "bad"; });
+  $("clear").addEventListener("click", function () { reset(S.key); });
+  $("show").addEventListener("click", function () { S.ghost = !S.ghost; render(); });
+  keySel.addEventListener("change", function () { reset(+keySel.value); });
+  $("next").addEventListener("click", function () { var rnd = window.__earRandom || Math.random, n, tries = 0; do { n = Math.min(keys.length - 1, Math.floor(rnd() * keys.length)); tries++; } while (n === S.key && tries < 50); reset(n === S.key ? (n + 1) % keys.length : n); });
+  reset(3);          // E-flat major: three flats, the spelling rule has work to do
+})();
+</script>
+</body>
+</html>

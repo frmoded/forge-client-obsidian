@@ -14,7 +14,7 @@ const BUNDLE = path.join(ROOT, 'assets/vaults/music-theory');
 
 test('1147 B.1: the table lists exactly the generated gadgets of the circle family (11 circle, 3 triad, 5 progression) and the 7 header-less staff pages, each with a whole-file and a minus-header pin', () => {
   assert.deepEqual(Object.keys(GADGET_SHAS).sort(), [...GENERATED_GADGETS].sort());
-  assert.equal(Object.keys(GADGET_SHAS).length, 27);   // 2026-12-20-1221 (deliberate): + circle_to_score.html (the Time board, make-circle-to-score.mjs) = 27; 2026-12-14-1149 (deliberate): 18 + circle_exercise_augmented_ring = 19; 2026-12-19-1209 (deliberate): + the 7 staff pages that had no row (Scales player, 5 scale exercises, tune_shifter) = 26
+  assert.equal(Object.keys(GADGET_SHAS).length, 28);   // 2026-12-23-1235 (deliberate): + scale_write_the_scale.html (the write-the-scale page) = 28; 2026-12-20-1221 (deliberate): + circle_to_score.html (the Time board, make-circle-to-score.mjs) = 27; 2026-12-14-1149 (deliberate): 18 + circle_exercise_augmented_ring = 19; 2026-12-19-1209 (deliberate): + the 7 staff pages that had no row (Scales player, 5 scale exercises, tune_shifter) = 26
   for (const [f, v] of Object.entries(GADGET_SHAS)) {
     assert.match(v.whole, /^[0-9a-f]{64}$/, f); assert.match(v.minusHeader, /^[0-9a-f]{64}$/, f);
     if (HEADERLESS_STAFF_PAGES.includes(f)) assert.equal(v.whole, v.minusHeader, `${f}: no generator header line, so the two pins are the same`);   // 1209
