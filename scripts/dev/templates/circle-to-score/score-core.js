@@ -42,10 +42,10 @@
       numeralWords: numeral.replace("♭", "flat ").replace("♯", "sharp "), words: spWords(root) + (minor ? " minor" : " major")
     };
   }
-  // "Bar 2: F major, IV, 4 beats" (", selected" when it is).
-  function csBarWords(i, bar, key, selected, drums) {
+  // "Bar 2: F major, IV, 4 beats" (", selected" when it is; without the numeral when `plain`: an open question of 1240).
+  function csBarWords(i, bar, key, selected, drums, plain) {
     var c = csChord(bar.seat, key);
-    return "Bar " + (i + 1) + ": " + c.words + ", " + c.numeralWords + ", " + bar.beats + (bar.beats === 1 ? " beat" : " beats") + (selected ? ", selected" : "") + (drums ? ", drums: " + csDrumWords(bar.beats) : "");
+    return "Bar " + (i + 1) + ": " + c.words + ", " + (plain ? "" : c.numeralWords + ", ") + bar.beats + (bar.beats === 1 ? " beat" : " beats") + (selected ? ", selected" : "") + (drums ? ", drums: " + csDrumWords(bar.beats) : "");
   }
   // Where each bar starts, in beats, and how long the whole thing is.
   function csStarts(bars) { var starts = [], t = 0; bars.forEach(function (b) { starts.push(t); t += b.beats; }); return { starts: starts, total: t }; }
@@ -189,6 +189,25 @@
   function csScoreWords(bars, key) {
     if (!bars.length) return "";
     return "Score: " + key.words + ", " + CS_COUNT[bars.length] + (bars.length === 1 ? " bar: " : " bars: ") + bars.map(function (b) { return csChord(b.seat, key).words + " " + csNoteValue(b.beats).name + " note"; }).join(", ") + ".";
+  }
+  // 2026-12-23-1240: THE FIRST ASK, "name the chords": the chords on the steps of a major key, in order. The wheel has a seat for the first six (I ii iii IV V vi) and none for the seventh, a diminished triad: the question asks for the six and the answer names the seventh.
+  function csAskSeats(key) {
+    return [["major", 0], ["minor", -1], ["minor", 1], ["major", -1], ["major", 1], ["minor", 0]].map(function (s) { return { ring: s[0], sector: scMod(key.sector + s[1], 12) }; });
+  }
+  function csAskBars(key) { return csAskSeats(key).map(function (s) { return { seat: s, beats: 4 }; }); }
+  function csAskWords(key) { return "Write the chords on the first six steps of " + key.words + ", in order."; }
+  function csAskSeventh(key) { return " The seventh chord, vii° (" + spWords(ciScale(key.sector, key.alt)[6]) + " diminished), has no seat on the wheel."; }
+  function csAskAnswer(key) { return "The answer: " + csAskSeats(key).map(function (s) { return csChord(s, key).words; }).join(", ") + "." + csAskSeventh(key); }
+  // The check: { ok, kind, text }, one message: how many chords, then the right six in a wrong order, then the first wrong place (and how many more). The lengths of the bars do not count.
+  function csAskCheck(bars, key) {
+    var want = csAskSeats(key), n = want.length, id = function (s) { return s.ring + s.sector; }, wrong = [], c, more;
+    if (bars.length !== n) return { ok: false, kind: "count", text: "Six chords, one for each of the first six steps: you have " + (bars.length ? CS_COUNT[bars.length] || bars.length : "none yet") + "." };
+    want.forEach(function (s, i) { if (id(s) !== id(bars[i].seat)) wrong.push(i); });
+    if (!wrong.length) return { ok: true, kind: "right", text: "Correct: " + want.map(function (s) { return csChord(s, key).numeral; }).join(", ") + " of " + key.words + "." + csAskSeventh(key) };
+    if (want.map(id).sort().join() === bars.map(function (b) { return id(b.seat); }).sort().join()) return { ok: false, kind: "order", text: "The right six chords in the wrong order: start on " + csChord(want[0], key).words + " and go up the scale one step at a time." };
+    c = csChord(want[wrong[0]], key); more = CS_COUNT[wrong.length - 1];
+    return { ok: false, kind: "place", text: "Place " + (wrong[0] + 1) + " should be the chord on " + spWords(c.root) + ", " + (c.minor ? "minor" : "major") + " (" + c.numeral + "); you have " + csChord(bars[wrong[0]].seat, key).words + "." +
+      (wrong.length === 1 ? "" : " " + more.charAt(0).toUpperCase() + more.slice(1) + (wrong.length === 2 ? " more place is wrong." : " more places are wrong.")) };
   }
   // THE EDITS, each from a list to a new list (never in place). A touch of a seat: the first touch of a gesture on a SELECTED bar replaces its seat; else the bar goes in after the selected bar (and is selected), or at the end. { bars, sel, did: "replaced" | "added" | "full", index }.
   function csTouch(bars, sel, seat, beats, first, max) {

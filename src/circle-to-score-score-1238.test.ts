@@ -64,7 +64,7 @@ test('1238.5 the score in words: the key, how many bars, each chord with its not
   assert.equal(g.csScoreWords([], g.csKey('0')), '');
 });
 
-const MOUNT = '  mount($("app"), {});';
+const MOUNT = '  mount($("app"), { ask: true });';   // 2026-12-23-1240 (deliberate): the page mounts with its first ask; the tests here mount it as a host does, without one: the board they pin has no trace of it
 type Page = { win: any; doc: any; errors: string[]; ticks: Array<() => void>; ctxs: any[] };
 function open(cfg: unknown = {}): Page {
   const errors: string[] = [], ticks: Array<() => void> = [], ctxs: any[] = [], stub = audioStub(); const win: any = new Window({ url: 'http://localhost/' });

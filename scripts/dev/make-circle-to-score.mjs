@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 2026-12-20-1221 (circle to score, step 3) - build the TIME BOARD, circle_of_fifths/resources/html/circle_to_score.html: ONE self-contained file, generated like the circle family and the progression pages from a template (scripts/dev/templates/circle-to-score/circle-to-score.template.html) and the shared
-// blocks: the Scales player's prelude, scale core and piano voice, the spelling block (withSpelling), the circle core and the wheel (scripts/dev/templates/circle/), and the board's own pure block (scripts/dev/templates/circle-to-score/score-core.js). It has no caption (no note embeds it yet) and no config line: the page mounts CircleScore with the defaults.
+// blocks: the Scales player's prelude, scale core and piano voice, the spelling block (withSpelling), the circle core and the wheel (scripts/dev/templates/circle/), and the board's own pure block (scripts/dev/templates/circle-to-score/score-core.js). It has no caption (no note embeds it yet) and no config line: the page mounts CircleScore with the defaults and, since 2026-12-23-1240, its first ask (`ask: true`).
 //   node scripts/dev/make-circle-to-score.mjs [--vault ~/projects/music-theory] [--also <another vault root, e.g. assets/vaults/music-theory>]...
 import fs from 'node:fs';
 import os from 'node:os';

@@ -1,3 +1,4 @@
   .bar.now { color: var(--ink); }
   .mark.now text { fill: #1E1E1E; }
   .seg.aug path { fill: #2D2638; stroke: #5B5070; }   /* 1226: the grey ring */
+  #cs-result.ok { border-left-color: #6FCF8E; }   /* 1240: a right answer */

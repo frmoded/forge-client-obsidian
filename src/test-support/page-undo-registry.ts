@@ -84,3 +84,4 @@ register('1232', 1232, (await import('./undo-1232.ts')).undo1232);             /
 register('1234', 1234, (await import('./undo-1234.ts')).undo1234);             // the grey outer ring on the circle explorer wheel (circle_of_fifths.html)
 register('1236', 1236, (await import('./undo-1236.ts')).undo1236);             // the write-the-scale page: the piano strip as the bridge, the held line and Play
 register('1238', 1238, (await import('./undo-1238.ts')).undo1238);             // the Time board (circle_to_score.html): the score, a staff under the bars
+register('1240', 1240, (await import('./undo-1240.ts')).undo1240);             // the Time board (circle_to_score.html): the first ask, name the chords

@@ -13,7 +13,7 @@ import { buildCircleToScore } from '../scripts/dev/make-circle-to-score.mjs';
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const HTML = buildCircleToScore(BUNDLE);
-const MOUNT = '  mount($("app"), {});';
+const MOUNT = '  mount($("app"), { ask: true });';   // 2026-12-23-1240 (deliberate): the page mounts with its first ask; the tests here mount it as a host does, without one: the board they pin has no trace of it
 type Page = { win: any; doc: any; errors: string[]; stub: ReturnType<typeof audioStub>; ticks: Array<() => void>; ctxs: any[] };
 /** The page in happy-dom; `cfg` is what the page's own last line (mount with the defaults) is replaced by (a test of the config), `win.__schedule` collects the playhead's ticks so a test runs them by hand. */
 function open(cfg?: unknown, html: string = HTML): Page {
