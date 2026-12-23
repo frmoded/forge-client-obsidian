@@ -3,7 +3,7 @@ description: "Draw a chord progression on the wheel, set how long each chord las
 ---
 You've read about progressions long enough; now write one.
 
-Pick one, two or four beats first, then touch a seat on the wheel to add that chord to the strip. Press Play and read the chord symbols and Roman numerals above the bars, like a session player would. Drums getting on your nerves, switch them off.
+Pick one, two or four beats first, then touch a seat on the wheel to add that chord to the strip. Press Play and read the chord symbols and Roman numerals above the bars and the score under them, like a session player would. Drums getting on your nerves, switch them off.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_to_score.html

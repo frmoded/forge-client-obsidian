@@ -178,12 +178,16 @@ function figuresOf(note: string): Fig[] {
   }
   return out;
 }
+// 2026-12-23-1239 (deliberate): the write-the-scale widget (1235) was built without a caption inside its figure: the note around it says what it is for. It is the only figure of the three chapters without one, listed by full path; the list is checked in both directions (a page on it that gets a caption fails until its line is removed).
+const NO_CAPTION = ['scales/resources/html/scale_write_the_scale.html'];
 const chapterFigures = CHAPTERS.flatMap((c) => walkMd(c)).flatMap(figuresOf);
 test('no note of the three chapters keeps the italic line a caption was seeded from (the caption is inside the figure now); every figure of those chapters has a caption', () => {
   // 2026-11-20-1002 (deliberate): the floor moves from 23 to 22 figures. The wizard's edit of circle_of_fifths/Circle of fifths.md (vault 1b18279, carried in 0.11.116) took the chapter's intro wheel embed out ("Try it: click a key on the wheel"); the wheel is still embedded in building the circle of fifths, and every remaining figure still has its caption. The floor only guards against a walk that finds nothing.
   // 2026-12-09-1129 (deliberate): the floor moves from 22 to 21 figures. The two deleted notes (`fun with the fifths`, `which keys are close`, the wizard's TASK ba) carried the explorer and the neighbours and hear-the-distance exercises; every remaining figure still has its caption.
   assert.ok(chapterFigures.length >= 21, `${chapterFigures.length} figures`);
+  for (const f of NO_CAPTION) { assert.ok(!(f in captions), `${f} has a caption now: take it off NO_CAPTION`); assert.ok(chapterFigures.some((x) => x.figure === f), `${f} is on NO_CAPTION but no note of the chapters shows it`); }
   for (const f of chapterFigures) {
+    if (NO_CAPTION.includes(f.figure)) continue;
     assert.ok(f.figure in captions, `${f.note}: ${f.figure} has no entry in captions.json`);
     if (f.below) { const seed = C.seedFromItalic(f.below.slice(1, -1)), cap = captions[f.figure]; assert.ok(!(seed.title === cap.title && seed.line === cap.line), `${f.note}:${f.line}: the italic line under ${f.figure} is the one the caption was seeded from`); }
   }
