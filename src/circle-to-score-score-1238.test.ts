@@ -83,7 +83,7 @@ const chords = (p: Page): number[][] => $$(p, '.sco .chord').map((c) => [...c.qu
 test('1238.6 the page: C, F, G, C draws one measure a bar in rows like the strip\'s, each as many columns as its bar; whole notes are open with no stem; five lines and one bar line a measure; the clef in each row', () => {
   const p = open({ bars: CFGC() });
   assert.equal($$(p, '.scrow').length, 2); assert.deepEqual($$(p, '.sco').map((e) => e.style.gridColumn), $$(p, '.cell').map((e) => e.style.gridColumn)); assert.equal($$(p, '.sco').length, 4);
-  assert.deepEqual($$(p, '#cs-strip > *').map((e) => e.className), ['srow', 'scrow', 'srow', 'scrow'], 'the score of a row stands under its bars and drums');
+  assert.deepEqual($$(p, '#cs-strip > *').map((e) => e.className), ['srow', 'scrow', 'drow', 'srow', 'scrow', 'drow'], 'the score of a row stands under its bars and drums; its drum line under it (2026-12-23-1250, deliberate)');
   assert.deepEqual(chords(p), [[-2, 0, 2], [1, 3, 5], [2, 4, 6], [-2, 0, 2]]); assert.equal($$(p, '.sco .stem').length, 0); assert.equal($$(p, '.sco .head.full').length, 0); assert.equal($$(p, '.sco .chord .ledger').length, 2, 'middle C twice');
   for (const s of $$(p, '.sco .meas')) { assert.equal(s.querySelectorAll('.staffline').length, 5); assert.equal(s.querySelectorAll('.barline').length, 1); }
   assert.equal($$(p, '.sco .lead path').length, 2, 'a clef at the start of each row'); assert.equal($$(p, '.sco .acc').length, 0); assert.equal($(p, '.kline'), null); assert.deepEqual(p.errors, []);
@@ -96,7 +96,7 @@ test('1238.7 the note values on the page: half notes are open with a stem, quart
 });
 
 test('1238.8 a first bar too short for the clef and the signature: they stand on a line of their own above that row\'s score; a later row has its own too (2026-12-23-1248, deliberate: it did without)', () => {
-  const p = open({ bars: CFGC(1) }); assert.equal($$(p, '.kline').length, 1); assert.equal($$(p, '.kline .lead path').length, 1); assert.equal($$(p, '.sco .lead').length, 0); assert.deepEqual($$(p, '#cs-strip > *').map((e) => e.className), ['srow', 'kline', 'scrow']);
+  const p = open({ bars: CFGC(1) }); assert.equal($$(p, '.kline').length, 1); assert.equal($$(p, '.kline .lead path').length, 1); assert.equal($$(p, '.sco .lead').length, 0); assert.deepEqual($$(p, '#cs-strip > *').map((e) => e.className), ['srow', 'kline', 'scrow', 'drow']);
   const q = open({ key: '6g', bars: [bar('major', 6, 4), bar('major', 6, 4), bar('major', 6, 2), bar('major', 6, 4)] }); assert.equal($$(q, '.kline').length, 1); assert.deepEqual($$(q, '.scrow').map((r) => r.querySelectorAll('.lead').length), [1, 0]); assert.equal($$(q, '.scrow')[1].previousElementSibling.className, 'kline');
 });
 

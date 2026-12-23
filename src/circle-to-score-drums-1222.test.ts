@@ -4,6 +4,7 @@
 // 1 and 3, which followed the prompt's words; 1223 replaced it: the tests that pinned it are 1222.1, 1222.2, 1222.3, 1222.4, 1222.p1, 1222.p2, 1222.p3 and 1222.p4, re-pinned below with dated comments.) One column a beat; the lane is as wide as its bar.
 // Pure half: the hit list, the columns, the words, the levels, the voices on a fake audio context. Page half: the Drums button, the lane in
 // the strip, the lane following a length change, Play scheduling the drums on the piano's clock, the config. Chrome (heights, real audio graph): scripts/dev/measure-circle-gadgets.mjs.
+// 2026-12-23-1250 (deliberate): the beat is data now (CS_DRUM_BAR, a rhythm note's shape): csDrumHits became csBarHits, which reads it, and the hat has the engine's name, hihat. Every hit, column, level and word below is the one it was; only those two names moved.
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -25,23 +26,23 @@ const CFGC = [bar('major', 0), bar('major', 11), bar('major', 1), bar('major', 0
 const at = (list: Array<{ at: number; voice: string }>, voice: string): number[] => list.filter((h) => h.voice === voice).map((h) => h.at);
 
 test('1222.1 the hit list of ONE bar at 1, 2 and 4 beats (1223: the backbeat): kick on the even beats (1 and 3), snare on the odd beats (2 and 4), hat on every half beat; nothing past the bar\'s end; in time order, kick before snare before hat at the same time', () => {
-  assert.deepEqual(g.csDrumHits(1), [{ at: 0, voice: 'kick' }, { at: 0, voice: 'hat' }, { at: 0.5, voice: 'hat' }]);
-  assert.deepEqual(g.csDrumHits(2), [{ at: 0, voice: 'kick' }, { at: 0, voice: 'hat' }, { at: 0.5, voice: 'hat' }, { at: 1, voice: 'snare' }, { at: 1, voice: 'hat' }, { at: 1.5, voice: 'hat' }]);
-  const four = g.csDrumHits(4);
-  assert.deepEqual(at(four, 'kick'), [0, 2]); assert.deepEqual(at(four, 'snare'), [1, 3]); assert.deepEqual(at(four, 'hat'), [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]); assert.equal(four.length, 12);
+  assert.deepEqual(g.csBarHits(1), [{ at: 0, voice: 'kick' }, { at: 0, voice: 'hihat' }, { at: 0.5, voice: 'hihat' }]);
+  assert.deepEqual(g.csBarHits(2), [{ at: 0, voice: 'kick' }, { at: 0, voice: 'hihat' }, { at: 0.5, voice: 'hihat' }, { at: 1, voice: 'snare' }, { at: 1, voice: 'hihat' }, { at: 1.5, voice: 'hihat' }]);
+  const four = g.csBarHits(4);
+  assert.deepEqual(at(four, 'kick'), [0, 2]); assert.deepEqual(at(four, 'snare'), [1, 3]); assert.deepEqual(at(four, 'hihat'), [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]); assert.equal(four.length, 12);
   for (let i = 1; i < four.length; i++) assert.ok(four[i].at >= four[i - 1].at, 'time order');
-  for (const n of [1, 2, 4]) for (const h of g.csDrumHits(n)) assert.ok(h.at >= 0 && h.at < n, `${n} beats: a hit at ${h.at} is inside the bar`);
+  for (const n of [1, 2, 4]) for (const h of g.csBarHits(n)) assert.ok(h.at >= 0 && h.at < n, `${n} beats: a hit at ${h.at} is inside the bar`);
   // the kick and the snare are on the beats (whole numbers), the kick never on the same beat as the snare
-  for (const n of [1, 2, 4]) { const hits = g.csDrumHits(n), k = at(hits, 'kick'), s = at(hits, 'snare'); assert.ok(k.concat(s).every(Number.isInteger), `${n}: on the beats`); assert.deepEqual(k.filter((x: number) => s.includes(x)), [], `${n}: kick and snare never together`); }
+  for (const n of [1, 2, 4]) { const hits = g.csBarHits(n), k = at(hits, 'kick'), s = at(hits, 'snare'); assert.ok(k.concat(s).every(Number.isInteger), `${n}: on the beats`); assert.deepEqual(k.filter((x: number) => s.includes(x)), [], `${n}: kick and snare never together`); }
   // the hat is the arpeggio's pace (the picture's hat: every second sixteenth)
-  for (const n of [1, 2, 4]) assert.deepEqual(at(g.csDrumHits(n), 'hat'), g.csHits('arpeggio', n).map((h: any) => h.at), `hat = arpeggio steps at ${n}`);
+  for (const n of [1, 2, 4]) assert.deepEqual(at(g.csBarHits(n), 'hihat'), g.csHits('arpeggio', n).map((h: any) => h.at), `hat = arpeggio steps at ${n}`);
 });
 
 test('1222.2 the plan of a known 4-bar progression (C F G C) at 1, 2 and 4 beats a bar: the hit list table (kicks, snares, hats, the beat of each kick) and the whole list in time order', () => {
   const table: Record<number, { kicks: number[]; snares: number[]; hats: number }> = { 1: { kicks: [0, 1, 2, 3], snares: [], hats: 8 }, 2: { kicks: [0, 2, 4, 6], snares: [1, 3, 5, 7], hats: 16 }, 4: { kicks: [0, 2, 4, 6, 8, 10, 12, 14], snares: [1, 3, 5, 7, 9, 11, 13, 15], hats: 32 } };   // 1223: the backbeat (1222 had kicks 4 and snares 4 / 4 / 8)
   for (const n of [1, 2, 4]) {
     const plan = g.csDrumPlan(CFGC.map((b) => ({ ...b, beats: n })));
-    assert.deepEqual(at(plan, 'kick'), table[n].kicks, `${n} beats: kicks`); assert.deepEqual(at(plan, 'snare'), table[n].snares, `${n} beats: snares`); assert.equal(at(plan, 'hat').length, table[n].hats, `${n} beats: hats`);
+    assert.deepEqual(at(plan, 'kick'), table[n].kicks, `${n} beats: kicks`); assert.deepEqual(at(plan, 'snare'), table[n].snares, `${n} beats: snares`); assert.equal(at(plan, 'hihat').length, table[n].hats, `${n} beats: hats`);
     assert.equal(plan.length, table[n].kicks.length + table[n].snares.length + table[n].hats, `${n} beats: all hits`);
     for (let i = 1; i < plan.length; i++) assert.ok(plan[i].at >= plan[i - 1].at, `${n} beats: time order`);
     assert.ok(plan.every((h: any) => h.bar >= 0 && h.bar < 4), 'each hit names its bar');
@@ -59,9 +60,9 @@ test('1222.3 the lane follows a bar: changing ONE bar\'s length changes that bar
   assert.deepEqual(at(moved, 'kick'), [0, 1, 3]);
   assert.deepEqual(at(g.csDrumPlan(g.csRemove(CFGC, 3)), 'kick'), [0, 2, 4, 6, 8, 10]);
   // the columns of a bar: one per beat, each with its kick / snare / hat counts (the lane draws these)
-  assert.deepEqual(g.csDrumColumns(4), [{ kick: 1, snare: 0, hat: 2 }, { kick: 0, snare: 1, hat: 2 }, { kick: 1, snare: 0, hat: 2 }, { kick: 0, snare: 1, hat: 2 }]);
-  assert.deepEqual(g.csDrumColumns(1), [{ kick: 1, snare: 0, hat: 2 }]); assert.deepEqual(g.csDrumColumns(2), [{ kick: 1, snare: 0, hat: 2 }, { kick: 0, snare: 1, hat: 2 }]); assert.equal(g.csDrumColumns(2).length, 2);
-  for (const n of [1, 2, 4]) { const cols = g.csDrumColumns(n), sum = (k: string) => cols.reduce((s: number, c: any) => s + c[k], 0), hits = g.csDrumHits(n); assert.equal(cols.length, n, 'columns = beats'); assert.equal(sum('kick'), at(hits, 'kick').length); assert.equal(sum('snare'), at(hits, 'snare').length); assert.equal(sum('hat'), at(hits, 'hat').length); }
+  assert.deepEqual(g.csDrumColumns(4), [{ kick: 1, snare: 0, hihat: 2 }, { kick: 0, snare: 1, hihat: 2 }, { kick: 1, snare: 0, hihat: 2 }, { kick: 0, snare: 1, hihat: 2 }]);
+  assert.deepEqual(g.csDrumColumns(1), [{ kick: 1, snare: 0, hihat: 2 }]); assert.deepEqual(g.csDrumColumns(2), [{ kick: 1, snare: 0, hihat: 2 }, { kick: 0, snare: 1, hihat: 2 }]); assert.equal(g.csDrumColumns(2).length, 2);
+  for (const n of [1, 2, 4]) { const cols = g.csDrumColumns(n), sum = (k: string) => cols.reduce((s: number, c: any) => s + c[k], 0), hits = g.csBarHits(n); assert.equal(cols.length, n, 'columns = beats'); assert.equal(sum('kick'), at(hits, 'kick').length); assert.equal(sum('snare'), at(hits, 'snare').length); assert.equal(sum('hihat'), at(hits, 'hihat').length); }
 });
 
 test('1222.4 the words of a bar\'s drums (for the bar\'s accessible name): where the kick, the snare and the hat are, and the bar name carries them only when the lane is on', () => {
@@ -94,25 +95,25 @@ const play = (voice: string, when = 2.5) => { const f = fakeCtx(); raw.csDrumVoi
 const peakOf = (n: any): number => Math.max(...n.values);
 
 test('1222.5 the three voices are the widget\'s own synth (oscillators and generated noise: no sample, no network), each starts exactly when asked and reaches the destination; the kick is one falling sine, the snare a tone with noise, the hat only high noise', () => {
-  const kick = play('kick'), snare = play('snare'), hat = play('hat');
+  const kick = play('kick'), snare = play('snare'), hat = play('hihat');
   assert.equal(kick.of('osc').length, 1); assert.equal(kick.of('noise').length, 0); assert.equal(kick.of('osc')[0].type, 'sine'); assert.equal(kick.of('osc')[0].startAt, 2.5);
   const kf = kick.of('osc')[0].frequency.calls; assert.ok(kf.some((c: any) => c[0] === 'exp' && c[1] < kick.of('osc')[0].startHz), 'the kick falls: its frequency ramps below where it starts'); assert.ok(kick.of('osc')[0].startHz >= 100 && kick.of('osc')[0].startHz <= 200, 'the kick starts at about 150 Hz');
   assert.equal(snare.of('osc').length, 1); assert.equal(snare.of('noise').length, 1); assert.equal(snare.of('osc')[0].startAt, 2.5); assert.equal(snare.of('noise')[0].startAt, 2.5); assert.ok(snare.of('biquad').some((b: any) => b.type === 'highpass'), 'the snare noise is high-passed');
   assert.equal(hat.of('osc').length, 0); assert.equal(hat.of('noise').length, 1); assert.equal(hat.of('noise')[0].startAt, 2.5); const hp = hat.of('biquad').find((b: any) => b.type === 'highpass'); assert.ok(hp && hp.frequency.value >= 5000, 'the hat is noise above 5 kHz');
   for (const f of [kick, snare, hat]) for (const n of [...f.of('osc'), ...f.of('noise')]) { assert.ok(f.reaches(n, f.dest), `${n.kind} reaches the destination`); assert.ok(n.stopAt > n.startAt, `${n.kind} stops after it starts`); }
   // a voice is short: it ends within a third of a second (so a 1-beat bar at 180 bpm, 0.33 s, is not smeared into the next)
-  for (const [name, f] of [['kick', kick], ['snare', snare], ['hat', hat]] as const) for (const n of [...f.of('osc'), ...f.of('noise')]) assert.ok(n.stopAt - 2.5 <= 0.35, `${name} ends within 0.35 s (${n.stopAt - 2.5})`);
+  for (const [name, f] of [['kick', kick], ['snare', snare], ['hihat', hat]] as const) for (const n of [...f.of('osc'), ...f.of('noise')]) assert.ok(n.stopAt - 2.5 <= 0.35, `${name} ends within 0.35 s (${n.stopAt - 2.5})`);
   assert.throws(() => raw.csDrumVoice(fakeCtx().ctx, {}, 'cowbell', 0), /voice/);
 });
 
 test('1222.6 the LEVELS, by arithmetic: one constant (DRUM_LEVEL) times a share per voice (the shares add to 1), so the whole kit at its loudest instant is DRUM_LEVEL; each voice\'s output gain peaks at exactly its own level; the kit plus the piano chord stays under the limiter\'s budget', () => {
   const share = g.CS_DRUM_SHARE, level = g.DRUM_LEVEL;
   // 2026-12-21-1226a (driver: "the drums are a bit too weak"): DRUM_LEVEL went 0.3 to 0.5 and the shares stay 0.5 / 0.3 / 0.2, so the kit's voices peak at 0.25 / 0.15 / 0.10 (they were 0.15 / 0.09 / 0.06)
-  assert.equal(level, 0.5, 'DRUM_LEVEL'); assert.deepEqual([share.kick, share.snare, share.hat], [0.5, 0.3, 0.2], 'the shares'); assert.deepEqual(['kick', 'snare', 'hat'].map((v) => Math.round(g.csDrumPeak(v) * 1e6) / 1e6), [0.25, 0.15, 0.1], 'the voices\' peaks');
-  assert.equal(typeof level, 'number'); assert.ok(level > 0 && level <= 0.5); assert.ok(Math.abs(share.kick + share.snare + share.hat - 1) < 1e-9, 'the shares add to 1'); assert.ok(share.kick > share.snare && share.snare > share.hat, 'kick loudest, hat quietest');
-  for (const v of ['kick', 'snare', 'hat']) assert.ok(Math.abs(g.csDrumPeak(v) - level * share[v]) < 1e-12, `${v} peak = level x share`);
-  const sum = g.csDrumPeak('kick') + g.csDrumPeak('snare') + g.csDrumPeak('hat'); assert.ok(Math.abs(sum - level) < 1e-12, 'the kit at its loudest instant = DRUM_LEVEL');
-  for (const v of ['kick', 'snare', 'hat']) {
+  assert.equal(level, 0.5, 'DRUM_LEVEL'); assert.deepEqual([share.kick, share.snare, share.hihat], [0.5, 0.3, 0.2], 'the shares'); assert.deepEqual(['kick', 'snare', 'hihat'].map((v) => Math.round(g.csDrumPeak(v) * 1e6) / 1e6), [0.25, 0.15, 0.1], 'the voices\' peaks');
+  assert.equal(typeof level, 'number'); assert.ok(level > 0 && level <= 0.5); assert.ok(Math.abs(share.kick + share.snare + share.hihat - 1) < 1e-9, 'the shares add to 1'); assert.ok(share.kick > share.snare && share.snare > share.hihat, 'kick loudest, hat quietest');
+  for (const v of ['kick', 'snare', 'hihat']) assert.ok(Math.abs(g.csDrumPeak(v) - level * share[v]) < 1e-12, `${v} peak = level x share`);
+  const sum = g.csDrumPeak('kick') + g.csDrumPeak('snare') + g.csDrumPeak('hihat'); assert.ok(Math.abs(sum - level) < 1e-12, 'the kit at its loudest instant = DRUM_LEVEL');
+  for (const v of ['kick', 'snare', 'hihat']) {
     const f = play(v), direct = f.of('gain').filter((n: any) => n.to.includes(f.dest));
     assert.equal(direct.length, 1, `${v}: one output gain feeds the destination`); assert.ok(Math.abs(peakOf(direct[0]) - g.csDrumPeak(v)) < 1e-9, `${v}: the output gain peaks at ${g.csDrumPeak(v)} (got ${peakOf(direct[0])})`);
     for (const n of f.of('gain')) if (n !== direct[0]) assert.ok(peakOf(n) <= 1 + 1e-9, `${v}: an inner mix gain is a share of 1`);

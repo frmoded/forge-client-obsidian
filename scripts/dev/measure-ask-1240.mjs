@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
+import { undoTo } from '../../src/test-support/page-undo-registry.ts';
 import { finishMeasure, readingChecker, trackProbe } from './probe-errors-core.mjs';
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return path.resolve((i > 0 ? process.argv[i + 1] : dflt).replace(/^~/, os.homedir())); };
@@ -46,15 +47,17 @@ async function mount(vault, width, scheme, tag, line) {
 }
 // everything a reader or a hand meets: the markup, each element's box, the stops, the height
 const ALL = `(function () { var r1 = function (x) { return Math.round(x * 10) / 10; }; return JSON.stringify([document.getElementById('app').innerHTML, [].map.call(document.querySelectorAll('#app *'), function (e) { var b = e.getBoundingClientRect(); return [r1(b.left), r1(b.top), r1(b.width), r1(b.height)].join(); }), [].filter.call(document.querySelectorAll('button, select, input, [tabindex]'), function (e) { return e.tabIndex >= 0 && !e.disabled; }).map(function (e) { return e.id || e.className; }), Math.ceil(document.body.getBoundingClientRect().height)]); })()`;
-const TOPS = `JSON.stringify([].filter.call(document.querySelectorAll('.fields button, .fields select, .fields input, .wheelbox'), function (e) { return e.id !== 'cs-ask' && e.getBoundingClientRect().height > 0; }).map(function (e) { var b = e.getBoundingClientRect(); return [e.id || e.className + e.textContent, Math.round(b.left), Math.round(b.top)]; }))`;
-const STOPS = `JSON.stringify([].filter.call(document.querySelectorAll('button, select, input, [tabindex]'), function (e) { return e.tabIndex >= 0 && !e.disabled && e.getBoundingClientRect().height > 0; }).map(function (e) { return e.id || (e.getAttribute('aria-label') || e.textContent).slice(0, 40); }))`;
+const TOPS = `JSON.stringify([].filter.call(document.querySelectorAll('.fields button, .fields select, .fields input, .wheelbox'), function (e) { return e.id !== 'cs-ask' && e.id !== 'cs-copy' && e.getBoundingClientRect().height > 0; }).map(function (e) { var b = e.getBoundingClientRect(); return [e.id || e.className + e.textContent, Math.round(b.left), Math.round(b.top)]; }))`;
+const STOPS = `JSON.stringify([].filter.call(document.querySelectorAll('button, select, input, [tabindex]'), function (e) { return e.tabIndex >= 0 && !e.disabled && e.id !== 'cs-copy' && e.getBoundingClientRect().height > 0; }).map(function (e) { return e.id || (e.getAttribute('aria-label') || e.textContent).slice(0, 40); }))`;
 const SAYS = `JSON.stringify({ q: document.getElementById('cs-q').textContent, r: document.getElementById('cs-result').textContent, k: document.getElementById('cs-result').className, num: [].map.call(document.querySelectorAll('.num'), function (e) { return e.textContent; }).join(' '), names: [].map.call(document.querySelectorAll('button.bar'), function (e) { return e.getAttribute('aria-label'); }).join('|'), heads: document.querySelectorAll('.sco .head').length, wheel: Math.round(document.querySelector('.wheelbox').getBoundingClientRect().top * 10) / 10, over: ['cs-q', 'cs-result'].map(function (id) { var e = document.getElementById(id); return Math.max(e.scrollWidth - e.clientWidth, 0); }).join(), tall: [].map.call([document.getElementById('cs-q'), document.getElementById('cs-result')], function (e) { return Math.round(e.getBoundingClientRect().height); }) })`;
+// 2026-12-23-1250 (deliberate): the page has moved on (a drum line, Copy as note). "Without the ask the page is the page before" is a sentence about 1240's own step, so it is asked of the page as 1240 left it (the undo registry); the ask itself, the texts and the heights are asked of the shipped page. The Copy button is left out of the two lists of controls.
+const AS_1240 = path.join(OUT, 'as-1240-left-it'); fs.mkdirSync(path.dirname(path.join(AS_1240, FILE)), { recursive: true }); fs.writeFileSync(path.join(AS_1240, FILE), undoTo(fs.readFileSync(path.join(AFTER, FILE), 'utf8'), '1240'));
 const CFGC = (n) => [['major', 0, n], ['major', 11, n], ['major', 1, n], ['major', 0, n]], WHEEL8 = [['major', 2, 4], ['minor', 11, 4], ['major', 3, 4], ['minor', 4, 4], ['major', 8, 4], ['minor', 9, 4], ['major', 6, 4], ['minor', 1, 4]];
 const TALLEST = [1, 4, 4, 4, 1, 4, 4, 4].map((n) => ['minor', 11, n]);                                              // the tallest board (1238): four rows and a line of its own for the clef
 const EMBED = +/circle_to_score\.html\n(\d+)/.exec(fs.readFileSync(path.join(AFTER, 'chord_progressions/drawing a progression on the wheel.md'), 'utf8'))[1];   // the height the note gives the page
 const shoot = async (m, name) => { const s = await m.page.send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(OUT, `${name}.png`), Buffer.from(s.result.data, 'base64')); };
 for (const width of [360, 700]) for (const scheme of ['light', 'dark']) {
-  const t = `${width}${scheme[0]}`, [b, off, a] = await Promise.all([mount(BEFORE, width, scheme, t + ' before'), mount(AFTER, width, scheme, t + ' ask off', PLAIN), mount(AFTER, width, scheme, t)]);
+  const t = `${width}${scheme[0]}`, [b, off, a] = await Promise.all([mount(BEFORE, width, scheme, t + ' before'), mount(AS_1240, width, scheme, t + ' ask off', PLAIN), mount(AFTER, width, scheme, t)]);
   try {
     // (1) without the ask: the page before
     const differs = []; let elements = 0; const h = {};

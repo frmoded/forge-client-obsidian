@@ -3,6 +3,7 @@
 // output gain is set to 0 at `when - 0.001`, before its own ramp. Here the voice is built on a fake audio context that keeps the automation of every gain and can say what a gain is at an instant (the Web Audio rules for set / linear / exponential events and the default 1),
 // and the level of a voice's first samples is the product of the gains on its path to the destination at the instant just before `when` (float error is a nanosecond, not a millisecond): it must be inaudible, below 0.001 (-60 dBFS, a thousandth of the full scale,
 // next to a kit that peaks at 0.25). The real render in Chrome (first 10 ms of a hat and a snare at a frame-exact start, before and after): scripts/dev/measure-drum-click-1229.mjs.
+// 2026-12-23-1250 (deliberate): the hat's name is the engine's now, hihat (it was hat); the voice is the same.
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -58,14 +59,14 @@ const levelAt = (f: ReturnType<typeof fakeCtx>, t: number): number => Math.max(.
 const FRAME = 1 / 44100, THRESHOLD = 0.001;
 
 test('1229.1 at the instant just before a start that lands on a whole frame (float error: a nanosecond early) every voice is inaudible: the product of the gains on every path is below 0.001, and a millisecond early too', () => {
-  for (const name of ['kick', 'snare', 'hat']) for (const when of [0.5, 2.5, 3, 12345 * FRAME, 2.5000123]) {
+  for (const name of ['kick', 'snare', 'hihat']) for (const when of [0.5, 2.5, 3, 12345 * FRAME, 2.5000123]) {
     const f = voice(name, when);
     for (const early of [1e-9, 1e-7, FRAME / 2, 0.0005]) assert.ok(levelAt(f, when - early) < THRESHOLD, `${name} at ${when}: ${levelAt(f, when - early)} at ${early} s before the start`);
   }
 });
 
 test('1229.2 the fix is ONE line and nothing else moved: the output gain starts with a 0 at (when - 0.001), and its own events (0.0001 at when, the peak 2 ms later, the fall to 0.0001 at the end of the voice) are exactly what they were; the level of the voice after its start is what it was', () => {
-  for (const [name, len] of [['kick', 0.28], ['snare', 0.16], ['hat', 0.05]] as const) {
+  for (const [name, len] of [['kick', 0.28], ['snare', 0.16], ['hihat', 0.05]] as const) {
     const f = voice(name, 2.5), direct = f.nodes.filter((n) => n.kind === 'gain' && n.to.includes(f.dest)); assert.equal(direct.length, 1, `${name}: one output gain`);
     const ev: Ev[] = direct[0].gain.events;
     assert.equal(ev.length, 4, `${name}: four events on the output gain (one more than before)`);
@@ -76,11 +77,11 @@ test('1229.2 the fix is ONE line and nothing else moved: the output gain starts 
 });
 
 test('1229.3 a voice at the very start of the clock does not throw (the early 0 is never at a negative time)', () => {
-  for (const name of ['kick', 'snare', 'hat']) for (const when of [0, 0.0004, 0.001]) { const f = voice(name, when); const direct = f.nodes.find((n) => n.kind === 'gain' && n.to.includes(f.dest)); assert.ok(Math.min(...direct.gain.events.map((e: Ev) => e[2])) >= 0, `${name} at ${when}`); }
+  for (const name of ['kick', 'snare', 'hihat']) for (const when of [0, 0.0004, 0.001]) { const f = voice(name, when); const direct = f.nodes.find((n) => n.kind === 'gain' && n.to.includes(f.dest)); assert.ok(Math.min(...direct.gain.events.map((e: Ev) => e[2])) >= 0, `${name} at ${when}`); }
 });
 
 test('1229.4 the check can fail: the same voice WITHOUT the early 0 (the first event removed) is loud at the instant before its start (the gain is its default 1 there: about 1 for the hat, the snare and the kick)', () => {
-  for (const name of ['kick', 'snare', 'hat']) {
+  for (const name of ['kick', 'snare', 'hihat']) {
     const f = voice(name, 2.5), direct = f.nodes.find((n) => n.kind === 'gain' && n.to.includes(f.dest));
     direct.gain.events = direct.gain.events.filter((e: Ev) => !(e[0] === 'set' && e[1] === 0));
     assert.ok(levelAt(f, 2.5 - 1e-9) > 0.5, `${name}: ${levelAt(f, 2.5 - 1e-9)} without the fix`);

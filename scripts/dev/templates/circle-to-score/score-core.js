@@ -90,40 +90,42 @@
   }
   // ---- THE DRUM LANE (2026-12-20-1222) ----------------------------------------------------------------------------------------------------------------
   // Three voices, one beat a column. The rule (2026-12-20-1223: the backbeat the driver's picture shows, prototype 2, idea 3: kick on 1 and 3, snare on 2 and 4, hat on the eighths): the KICK on the even beats of a bar (beats 1 and 3), the SNARE on
-  // the odd beats (2 and 4), the HAT on every half beat (the picture's hat is every second sixteenth, which is the eighth note and also the arpeggio's pace, so it is read from the arpeggio's steps). A bar never hits past its end: 2 beats = kick on 1, snare
+  // the odd beats (2 and 4), the HAT on every half beat (the picture's hat is every second sixteenth, which is the eighth note and also the arpeggio's pace; 1250: read from the drum bar below). A bar never hits past its end: 2 beats = kick on 1, snare
   // on 2; 1 beat = kick on 1 and no snare. The lane is a bar wide and has one column a beat, so it follows a length change or a new order because it is built from the bar list. (1222 had the kick on the first beat only and the snare on the Block's beats.)
   // THE LEVELS, by arithmetic: DRUM_LEVEL is the whole kit at its loudest instant (all three at once, the first beat of a bar); each voice's output gain peaks at DRUM_LEVEL times its SHARE (the shares add to 1). The piano's loudest instant
   // is a Block chord, CS_CHORD_VOICES voices of peak 0.1 + 0.2 x CS_VELOCITY = 0.26, 1.04 in all; the kit is at most half of that (0.5 of 1.04 = 0.48), and both go through the piano's soft limiter (threshold -10 dB, ratio 12), which turns the
   // sum 1.54 into 0.316 + (1.54 - 0.316) / 12 = 0.42: no clipping, and the kit moves the limited peak by 0.042. One constant to change if the driver wants the kit louder or quieter.
   // 2026-12-21-1226a (driver, listening in the real app: "the drums are a bit too weak"): 0.3 to 0.5. At 0.3 the sum was 1.34, the limited peak 0.40 and the kit moved it by only 0.025, which is why it sounded weak.
   // Measured in an offline render in a real Chrome (C F G C, 100 bpm, Block; scripts/dev/measure-drum-level-1226a.mjs): Chrome's compressor adds make-up gain, so the rendered peaks are higher than the sums above, but the kit's share is what they say: piano alone 0.73, kit plus piano 0.77 at 0.3 and 0.79 at 0.5 (the kit alone, raw: peak 0.18 and 0.30), under 0.9.
-  var CS_DRUM_VOICES = ["kick", "snare", "hat"], DRUM_LEVEL = 0.5, CS_DRUM_SHARE = { kick: 0.5, snare: 0.3, hat: 0.2 };
+  var CS_DRUM_VOICES = ["kick", "snare", "hihat"], DRUM_LEVEL = 0.5, CS_DRUM_SHARE = { kick: 0.5, snare: 0.3, hihat: 0.2 };   // 1250: the engine's names (the hat was "hat")
+  // 2026-12-23-1250: THE DRUM BAR, in the data shape of a rhythm note of the playground (bars/): 16 steps, four to a beat, true where a voice hits. It is the ONE statement of the beat: the lane, the sound, the drum line on the score and the copied note all read it.
+  function csSteps(s) { return s.split("").map(function (c) { return c === "x"; }); }
+  var CS_DRUM_BAR = { time_signature: "4/4", steps: 16, group_size: 4, swing_pct: 0, tempo_bpm: 100, channels: { kick: csSteps("x.......x......."), snare: csSteps("....x.......x..."), hihat: csSteps("x.x.x.x.x.x.x.x.") } };
   var CS_KICK_HZ = 150, CS_SNARE_HZ = 185;                                                                              // where the kick's fall starts, the snare's tone
   function csDrumPeak(voice) { return DRUM_LEVEL * CS_DRUM_SHARE[voice]; }
-  // The hits of one bar of `beats` beats: { at (beats from the bar's start), voice }, in time order (kick, then snare, then hat at the same time).
-  function csDrumHits(beats) {
-    var out = [], b;
-    for (b = 0; b < beats; b++) out.push({ at: b, voice: b % 2 === 0 ? "kick" : "snare" });
-    csHits("arpeggio", beats).forEach(function (h) { out.push({ at: h.at, voice: "hat" }); });
-    return out.map(function (h, i) { return { h: h, i: i }; }).sort(function (a, b) { return a.h.at - b.h.at || CS_DRUM_VOICES.indexOf(a.h.voice) - CS_DRUM_VOICES.indexOf(b.h.voice) || a.i - b.i; }).map(function (x) { return x.h; });
+  // The hits of one bar of `beats` beats, the first beats of the drum bar: { at (beats from the bar's start), voice }, in time order (kick, then snare, then hat at the same time).
+  function csBarHits(beats) {
+    var d = CS_DRUM_BAR, out = [], i;
+    for (i = 0; i < Math.min(d.steps, beats * d.group_size); i++) CS_DRUM_VOICES.forEach(function (v) { if (d.channels[v][i]) out.push({ at: i / d.group_size, voice: v }); });
+    return out;
   }
   // The hits of the whole progression: { at (beats from the start of play), voice, bar }, in time order.
   function csDrumPlan(bars) {
     var s = csStarts(bars), out = [];
-    bars.forEach(function (b, i) { csDrumHits(b.beats).forEach(function (h) { out.push({ at: s.starts[i] + h.at, voice: h.voice, bar: i }); }); });
+    bars.forEach(function (b, i) { csBarHits(b.beats).forEach(function (h) { out.push({ at: s.starts[i] + h.at, voice: h.voice, bar: i }); }); });
     return out.map(function (h, i) { return { h: h, i: i }; }).sort(function (a, b) { return a.h.at - b.h.at || CS_DRUM_VOICES.indexOf(a.h.voice) - CS_DRUM_VOICES.indexOf(b.h.voice) || a.i - b.i; }).map(function (x) { return x.h; });
   }
-  // The lane's columns for a bar of `beats` beats: one per beat, { kick, snare, hat } = how many of each fall in that beat.
+  // The lane's columns for a bar of `beats` beats: one per beat, { kick, snare, hihat } = how many of each fall in that beat.
   function csDrumColumns(beats) {
     var cols = [], k;
-    for (k = 0; k < beats; k++) cols.push({ kick: 0, snare: 0, hat: 0 });
-    csDrumHits(beats).forEach(function (h) { cols[Math.min(beats - 1, Math.floor(h.at))][h.voice]++; });
+    for (k = 0; k < beats; k++) cols.push({ kick: 0, snare: 0, hihat: 0 });
+    csBarHits(beats).forEach(function (h) { cols[Math.min(beats - 1, Math.floor(h.at))][h.voice]++; });
     return cols;
   }
   // What the lane says in words, for the bar's name: "kick on beats 1 and 3, snare on beats 2 and 4, hat on every half beat" (a 1-beat bar has no snare).
   function csDrumWords(beats) {
     function on(voice) {
-      var b = csDrumHits(beats).filter(function (h) { return h.voice === voice; }).map(function (h) { return String(h.at + 1); });
+      var b = csBarHits(beats).filter(function (h) { return h.voice === voice; }).map(function (h) { return String(h.at + 1); });
       return b.length ? voice + " on beat" + (b.length > 1 ? "s " + b.slice(0, -1).join(", ") + " and " + b[b.length - 1] : " " + b[0]) + ", " : "";
     }
     return on("kick") + on("snare") + "hat on every half beat";
@@ -226,5 +228,30 @@
     if (i < 0 || i >= out.length || to < 0 || to >= out.length) return { bars: out, index: i };
     t = out[i]; out[i] = out[to]; out[to] = t;
     return { bars: out, index: to };
+  }
+  // 2026-12-23-1250: COPY AS NOTE. The board as plain data (what a note needs, nothing of the page), a spelled note as the engine writes it ("F#4", "B--4"), and the text of ONE whole note: a Description and a Recipe. The Recipe calls the engine's own functions; it cannot hold the drum bar itself, so it holds its hits.
+  // The note is in 4/4: bars of the board are laid end to end (a chord may cross a bar line), and the drums start again at every bar of the board, as they sound.
+  function csPitch(n) { return "CDEFGAB".charAt(n.l) + (n.a > 0 ? "##".slice(0, n.a) : "--".slice(0, -n.a)) + (4 + Math.floor((n.pos + 2) / 7)); }
+  function csBoardData(bars, key, tempo, drums) {
+    var d = CS_DRUM_BAR;
+    return {
+      key: key.name, tempo_bpm: tempo, bars: bars.map(function (b) { var c = csChord(b.seat, key); return { chord: c.symbol, numeral: c.numeral, notes: csTriad(b.seat, key).map(csPitch), beats: b.beats }; }),
+      drum_bar: drums ? { time_signature: d.time_signature, steps: d.steps, group_size: d.group_size, swing_pct: d.swing_pct, tempo_bpm: tempo, channels: d.channels } : null
+    };
+  }
+  var CS_NOTE_VOICES = { kick: ["kicks", "kick"], snare: ["snares", "snare"], hihat: ["hats", "closed_hihat"] };       // a voice's name in the Recipe, and the engine's instrument
+  function csNoteText(data) {
+    var at = 0, hits = { kick: [], snare: [], hihat: [] }, parts = ["chords"], lines = [], count;
+    data.bars.forEach(function (b) { if (data.drum_bar) csBarHits(b.beats).forEach(function (h) { hits[h.voice].push(at + h.at); }); at += b.beats; });
+    count = Math.ceil(at / 4);
+    function byBar(xs) { var out = [], i; for (i = 0; i < count; i++) out.push("[" + xs.filter(function (x) { return Math.floor(x / 4) === i; }).map(function (x) { return x - 4 * i; }).join(", ") + "]"); return "[" + out.join(", ") + "]"; }
+    lines.push("Let chords = Call [[chord_stream]] with chords=[" + data.bars.map(function (b) { return "[" + b.notes.map(function (n) { return JSON.stringify(n); }).join(", ") + "]"; }).join(", ") + "], tempo=" + data.tempo_bpm + ", durations=[" + data.bars.map(function (b) { return b.beats; }).join(", ") + "].");
+    CS_DRUM_VOICES.forEach(function (v) {
+      if (!hits[v].length) return;
+      parts.push(CS_NOTE_VOICES[v][0]);
+      lines.push("Let " + CS_NOTE_VOICES[v][0] + " = Call [[play_at_offsets]] with instrument=[[" + CS_NOTE_VOICES[v][1] + "]], offsets=" + byBar(hits[v]) + ", duration=0.5, bars=" + count + ", tempo_bpm=" + data.tempo_bpm + ".");
+    });
+    lines.push("Return Call [[voices_list]] with sections=[" + parts.join(", ") + "].");
+    return "---\ntype: action\n---\n\n# Description\n\nA progression in " + data.key + ": " + data.bars.map(function (b) { return b.chord + " for " + b.beats + (b.beats === 1 ? " beat" : " beats"); }).join(", ") + ".\n\n# Recipe\n\n" + lines.join("\n") + "\n";
   }
   // ==== score board core END ==========================================================================================================================

@@ -110,6 +110,18 @@
   .barline { stroke: var(--axis); stroke-width: 1.5; }
   .stem { stroke: var(--ink); stroke-width: 1.4; }
   .head.full { fill: var(--ink); }
+  /* 2026-12-23-1250: the drum line under each row of measures, on the same columns; and the note's text */
+  .drow { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0 6px; }
+  .dsc { display: flex; min-width: 0; }
+  .dsc svg { overflow: visible; flex: none; }
+  .dsc svg.meas { flex: 1 1 0; width: 0; min-width: 0; }
+  .dsc .staffline { vector-effect: non-scaling-stroke; }
+  .xh { stroke: var(--ink); stroke-width: 1.4; fill: none; }
+  .beam { fill: var(--ink); }
+  @media (max-width: 350px) { .tight .hit g { transform: scaleX(0.6); } .tight .beam { x: 1.7px; } }   /* a narrow frame, four beats beside four signs or more: a beat is 14 to 18 px, so the heads and the stems stand closer (measured) */
+  .dsc.ghost { opacity: 0.6; }
+  #cs-copied { margin: 6px 0 3px; font-size: 13px; line-height: 17px; color: var(--ink); }
+  #cs-note { display: block; width: 100%; height: 58px; box-sizing: border-box; margin: 0; padding: 4px 6px; resize: none; font: 12px/16px ui-monospace, Menlo, Consolas, monospace; color: var(--ink); background: var(--chip); border: 1px solid var(--axis); border-radius: 6px; }
   .lead path { fill: var(--ink); }
   .sco.now .head, .sco.now .stem { stroke: var(--accent); }
   .sco.now .head.full, .sco.now .acc:not(.sig) { fill: var(--accent); }
@@ -143,6 +155,7 @@
   // The clef, the signature and the heads are the score block's (scale view, unchanged); the bar lines, the stems and the accidentals (only where a note differs from the signature) are drawn here.
   // 2026-12-23-1240: THE ASK (config ask, default OFF; this page turns it ON): the Ask me button asks for the chords on the first six steps of the key in the picker, in order, on an empty strip. Check says one sentence; Show answer fills ghost bars; Next key asks another key.
   // While the question is open the Roman numerals are question marks (the lane would answer it). Ask me again ends the ask, and the board that was there comes back.
+  // 2026-12-23-1250: THE DRUMS ON THE SCORE (no switch of its own: Score and Drums both on): under each chord staff one percussion line, a measure a bar on the bar's own columns: the hat an x above the line and the snare a head on it (stems up), the kick a head under it (stem down). COPY AS NOTE: the board as the text of one whole note, copied, and shown selected.
   // ---- pure functions (no DOM; the node harness exports them) ------------------------------------------------------------------------------------------
     var BASE = 60, LOW = 60, HIGH = 84, A4_HZ = 440, STEP_SECONDS = 0.45, NOTE_LEN = 0.7;                 // the strip is C4..C6; a scale sits on the tonic's pitch class in the octave from C4 (so the staff and the strip agree)
   function midiToHz(m) { return A4_HZ * Math.pow(2, (m - 69) / 12); }
@@ -554,40 +567,42 @@
   }
   // ---- THE DRUM LANE (2026-12-20-1222) ----------------------------------------------------------------------------------------------------------------
   // Three voices, one beat a column. The rule (2026-12-20-1223: the backbeat the driver's picture shows, prototype 2, idea 3: kick on 1 and 3, snare on 2 and 4, hat on the eighths): the KICK on the even beats of a bar (beats 1 and 3), the SNARE on
-  // the odd beats (2 and 4), the HAT on every half beat (the picture's hat is every second sixteenth, which is the eighth note and also the arpeggio's pace, so it is read from the arpeggio's steps). A bar never hits past its end: 2 beats = kick on 1, snare
+  // the odd beats (2 and 4), the HAT on every half beat (the picture's hat is every second sixteenth, which is the eighth note and also the arpeggio's pace; 1250: read from the drum bar below). A bar never hits past its end: 2 beats = kick on 1, snare
   // on 2; 1 beat = kick on 1 and no snare. The lane is a bar wide and has one column a beat, so it follows a length change or a new order because it is built from the bar list. (1222 had the kick on the first beat only and the snare on the Block's beats.)
   // THE LEVELS, by arithmetic: DRUM_LEVEL is the whole kit at its loudest instant (all three at once, the first beat of a bar); each voice's output gain peaks at DRUM_LEVEL times its SHARE (the shares add to 1). The piano's loudest instant
   // is a Block chord, CS_CHORD_VOICES voices of peak 0.1 + 0.2 x CS_VELOCITY = 0.26, 1.04 in all; the kit is at most half of that (0.5 of 1.04 = 0.48), and both go through the piano's soft limiter (threshold -10 dB, ratio 12), which turns the
   // sum 1.54 into 0.316 + (1.54 - 0.316) / 12 = 0.42: no clipping, and the kit moves the limited peak by 0.042. One constant to change if the driver wants the kit louder or quieter.
   // 2026-12-21-1226a (driver, listening in the real app: "the drums are a bit too weak"): 0.3 to 0.5. At 0.3 the sum was 1.34, the limited peak 0.40 and the kit moved it by only 0.025, which is why it sounded weak.
   // Measured in an offline render in a real Chrome (C F G C, 100 bpm, Block; scripts/dev/measure-drum-level-1226a.mjs): Chrome's compressor adds make-up gain, so the rendered peaks are higher than the sums above, but the kit's share is what they say: piano alone 0.73, kit plus piano 0.77 at 0.3 and 0.79 at 0.5 (the kit alone, raw: peak 0.18 and 0.30), under 0.9.
-  var CS_DRUM_VOICES = ["kick", "snare", "hat"], DRUM_LEVEL = 0.5, CS_DRUM_SHARE = { kick: 0.5, snare: 0.3, hat: 0.2 };
+  var CS_DRUM_VOICES = ["kick", "snare", "hihat"], DRUM_LEVEL = 0.5, CS_DRUM_SHARE = { kick: 0.5, snare: 0.3, hihat: 0.2 };   // 1250: the engine's names (the hat was "hat")
+  // 2026-12-23-1250: THE DRUM BAR, in the data shape of a rhythm note of the playground (bars/): 16 steps, four to a beat, true where a voice hits. It is the ONE statement of the beat: the lane, the sound, the drum line on the score and the copied note all read it.
+  function csSteps(s) { return s.split("").map(function (c) { return c === "x"; }); }
+  var CS_DRUM_BAR = { time_signature: "4/4", steps: 16, group_size: 4, swing_pct: 0, tempo_bpm: 100, channels: { kick: csSteps("x.......x......."), snare: csSteps("....x.......x..."), hihat: csSteps("x.x.x.x.x.x.x.x.") } };
   var CS_KICK_HZ = 150, CS_SNARE_HZ = 185;                                                                              // where the kick's fall starts, the snare's tone
   function csDrumPeak(voice) { return DRUM_LEVEL * CS_DRUM_SHARE[voice]; }
-  // The hits of one bar of `beats` beats: { at (beats from the bar's start), voice }, in time order (kick, then snare, then hat at the same time).
-  function csDrumHits(beats) {
-    var out = [], b;
-    for (b = 0; b < beats; b++) out.push({ at: b, voice: b % 2 === 0 ? "kick" : "snare" });
-    csHits("arpeggio", beats).forEach(function (h) { out.push({ at: h.at, voice: "hat" }); });
-    return out.map(function (h, i) { return { h: h, i: i }; }).sort(function (a, b) { return a.h.at - b.h.at || CS_DRUM_VOICES.indexOf(a.h.voice) - CS_DRUM_VOICES.indexOf(b.h.voice) || a.i - b.i; }).map(function (x) { return x.h; });
+  // The hits of one bar of `beats` beats, the first beats of the drum bar: { at (beats from the bar's start), voice }, in time order (kick, then snare, then hat at the same time).
+  function csBarHits(beats) {
+    var d = CS_DRUM_BAR, out = [], i;
+    for (i = 0; i < Math.min(d.steps, beats * d.group_size); i++) CS_DRUM_VOICES.forEach(function (v) { if (d.channels[v][i]) out.push({ at: i / d.group_size, voice: v }); });
+    return out;
   }
   // The hits of the whole progression: { at (beats from the start of play), voice, bar }, in time order.
   function csDrumPlan(bars) {
     var s = csStarts(bars), out = [];
-    bars.forEach(function (b, i) { csDrumHits(b.beats).forEach(function (h) { out.push({ at: s.starts[i] + h.at, voice: h.voice, bar: i }); }); });
+    bars.forEach(function (b, i) { csBarHits(b.beats).forEach(function (h) { out.push({ at: s.starts[i] + h.at, voice: h.voice, bar: i }); }); });
     return out.map(function (h, i) { return { h: h, i: i }; }).sort(function (a, b) { return a.h.at - b.h.at || CS_DRUM_VOICES.indexOf(a.h.voice) - CS_DRUM_VOICES.indexOf(b.h.voice) || a.i - b.i; }).map(function (x) { return x.h; });
   }
-  // The lane's columns for a bar of `beats` beats: one per beat, { kick, snare, hat } = how many of each fall in that beat.
+  // The lane's columns for a bar of `beats` beats: one per beat, { kick, snare, hihat } = how many of each fall in that beat.
   function csDrumColumns(beats) {
     var cols = [], k;
-    for (k = 0; k < beats; k++) cols.push({ kick: 0, snare: 0, hat: 0 });
-    csDrumHits(beats).forEach(function (h) { cols[Math.min(beats - 1, Math.floor(h.at))][h.voice]++; });
+    for (k = 0; k < beats; k++) cols.push({ kick: 0, snare: 0, hihat: 0 });
+    csBarHits(beats).forEach(function (h) { cols[Math.min(beats - 1, Math.floor(h.at))][h.voice]++; });
     return cols;
   }
   // What the lane says in words, for the bar's name: "kick on beats 1 and 3, snare on beats 2 and 4, hat on every half beat" (a 1-beat bar has no snare).
   function csDrumWords(beats) {
     function on(voice) {
-      var b = csDrumHits(beats).filter(function (h) { return h.voice === voice; }).map(function (h) { return String(h.at + 1); });
+      var b = csBarHits(beats).filter(function (h) { return h.voice === voice; }).map(function (h) { return String(h.at + 1); });
       return b.length ? voice + " on beat" + (b.length > 1 ? "s " + b.slice(0, -1).join(", ") + " and " + b[b.length - 1] : " " + b[0]) + ", " : "";
     }
     return on("kick") + on("snare") + "hat on every half beat";
@@ -691,13 +706,38 @@
     t = out[i]; out[i] = out[to]; out[to] = t;
     return { bars: out, index: to };
   }
+  // 2026-12-23-1250: COPY AS NOTE. The board as plain data (what a note needs, nothing of the page), a spelled note as the engine writes it ("F#4", "B--4"), and the text of ONE whole note: a Description and a Recipe. The Recipe calls the engine's own functions; it cannot hold the drum bar itself, so it holds its hits.
+  // The note is in 4/4: bars of the board are laid end to end (a chord may cross a bar line), and the drums start again at every bar of the board, as they sound.
+  function csPitch(n) { return "CDEFGAB".charAt(n.l) + (n.a > 0 ? "##".slice(0, n.a) : "--".slice(0, -n.a)) + (4 + Math.floor((n.pos + 2) / 7)); }
+  function csBoardData(bars, key, tempo, drums) {
+    var d = CS_DRUM_BAR;
+    return {
+      key: key.name, tempo_bpm: tempo, bars: bars.map(function (b) { var c = csChord(b.seat, key); return { chord: c.symbol, numeral: c.numeral, notes: csTriad(b.seat, key).map(csPitch), beats: b.beats }; }),
+      drum_bar: drums ? { time_signature: d.time_signature, steps: d.steps, group_size: d.group_size, swing_pct: d.swing_pct, tempo_bpm: tempo, channels: d.channels } : null
+    };
+  }
+  var CS_NOTE_VOICES = { kick: ["kicks", "kick"], snare: ["snares", "snare"], hihat: ["hats", "closed_hihat"] };       // a voice's name in the Recipe, and the engine's instrument
+  function csNoteText(data) {
+    var at = 0, hits = { kick: [], snare: [], hihat: [] }, parts = ["chords"], lines = [], count;
+    data.bars.forEach(function (b) { if (data.drum_bar) csBarHits(b.beats).forEach(function (h) { hits[h.voice].push(at + h.at); }); at += b.beats; });
+    count = Math.ceil(at / 4);
+    function byBar(xs) { var out = [], i; for (i = 0; i < count; i++) out.push("[" + xs.filter(function (x) { return Math.floor(x / 4) === i; }).map(function (x) { return x - 4 * i; }).join(", ") + "]"); return "[" + out.join(", ") + "]"; }
+    lines.push("Let chords = Call [[chord_stream]] with chords=[" + data.bars.map(function (b) { return "[" + b.notes.map(function (n) { return JSON.stringify(n); }).join(", ") + "]"; }).join(", ") + "], tempo=" + data.tempo_bpm + ", durations=[" + data.bars.map(function (b) { return b.beats; }).join(", ") + "].");
+    CS_DRUM_VOICES.forEach(function (v) {
+      if (!hits[v].length) return;
+      parts.push(CS_NOTE_VOICES[v][0]);
+      lines.push("Let " + CS_NOTE_VOICES[v][0] + " = Call [[play_at_offsets]] with instrument=[[" + CS_NOTE_VOICES[v][1] + "]], offsets=" + byBar(hits[v]) + ", duration=0.5, bars=" + count + ", tempo_bpm=" + data.tempo_bpm + ".");
+    });
+    lines.push("Return Call [[voices_list]] with sections=[" + parts.join(", ") + "].");
+    return "---\ntype: action\n---\n\n# Description\n\nA progression in " + data.key + ": " + data.bars.map(function (b) { return b.chord + " for " + b.beats + (b.beats === 1 ? " beat" : " beats"); }).join(", ") + ".\n\n# Recipe\n\n" + lines.join("\n") + "\n";
+  }
   // ==== score board core END ==========================================================================================================================
   if (typeof document === "undefined") {           // node test harness
     module.exports = {
       CS_LENGTHS: CS_LENGTHS, CS_MAX_BARS: CS_MAX_BARS, CS_ROW_BEATS: CS_ROW_BEATS, CS_TEMPO_MIN: CS_TEMPO_MIN, CS_TEMPO_MAX: CS_TEMPO_MAX, CS_TEMPO: CS_TEMPO, CS_COMPING: CS_COMPING, CS_COMPING_LABEL: CS_COMPING_LABEL, CS_CHORD_VOICES: CS_CHORD_VOICES, CS_VELOCITY: CS_VELOCITY,
       csKeys: csKeys, csKey: csKey, csSeatPc: csSeatPc, csValidBar: csValidBar, csChord: csChord, csBarWords: csBarWords, csStarts: csStarts, csRows: csRows, csPlayhead: csPlayhead, csVoicing: csVoicing, csHits: csHits, csPlan: csPlan, csStatus: csStatus,
       csTouch: csTouch, csRemove: csRemove, csSetLength: csSetLength, csMove: csMove,
-      CS_DRUM_VOICES: CS_DRUM_VOICES, DRUM_LEVEL: DRUM_LEVEL, CS_DRUM_SHARE: CS_DRUM_SHARE, CS_KICK_HZ: CS_KICK_HZ, CS_SNARE_HZ: CS_SNARE_HZ, csDrumPeak: csDrumPeak, csDrumHits: csDrumHits, csDrumPlan: csDrumPlan, csDrumColumns: csDrumColumns, csDrumWords: csDrumWords, csDrumVoice: csDrumVoice,
+      CS_DRUM_VOICES: CS_DRUM_VOICES, DRUM_LEVEL: DRUM_LEVEL, CS_DRUM_SHARE: CS_DRUM_SHARE, CS_KICK_HZ: CS_KICK_HZ, CS_SNARE_HZ: CS_SNARE_HZ, csDrumPeak: csDrumPeak, CS_DRUM_BAR: CS_DRUM_BAR, csBarHits: csBarHits, csBoardData: csBoardData, csNoteText: csNoteText, csDrumPlan: csDrumPlan, csDrumColumns: csDrumColumns, csDrumWords: csDrumWords, csDrumVoice: csDrumVoice,
       CS_STAFF_TOP: CS_STAFF_TOP, CS_STAFF_BOTTOM: CS_STAFF_BOTTOM, csTriad: csTriad, csMark: csMark, csNoteValue: csNoteValue, csStem: csStem, csLean: csLean, csLeadUnits: csLeadUnits, csLeadFits: csLeadFits, csScoreWords: csScoreWords, csAskSeats: csAskSeats, csAskBars: csAskBars, csAskWords: csAskWords, csAskAnswer: csAskAnswer, csAskCheck: csAskCheck, ciSignature: ciSignature, ciName: ciName, ciPc: ciPc, noteName: noteName, midiToHz: midiToHz
     };
     return;
@@ -883,6 +923,30 @@
     heads(notes, notes.map(function (n) { return n.midi; }), x, g, "head" + (value.open ? "" : " full"), false);
     marks.forEach(function (t, i) { if (t) el("text", { "class": "acc", x: x - ST.headRx - 3 - csSignColumn(marks, i), y: yOf(notes[i].pos) + 4.5, "text-anchor": "end" }, g).textContent = t; });
   }
+  // 2026-12-23-1250: the drum line. Its clef is two strokes, in a lead as wide as the clef and the signature above it (so the beats and the bar lines match), or, where those stand on a line of their own, in the page's margin before the first measure.
+  var DRUM_H = 46, DRUM_Y = { hihat: 14, snare: 26, kick: 34 };
+  function drumClef(svg, x, apart, w) { var g = el("g", { "class": "clef" }, svg); [x, x + apart].forEach(function (at) { el("rect", { "class": "beam", x: at, y: DRUM_Y.snare - 7, width: w, height: 14 }, g); }); }
+  function drumLead(parent, signs) {
+    var w = csLeadUnits(signs) * CS_STAFF_SCALE, svg = el("svg", { "class": "lead", style: "width:" + w + "px;height:" + DRUM_H + "px" }, parent);
+    el("line", { "class": "staffline", x1: 0, y1: DRUM_Y.snare, x2: w, y2: DRUM_Y.snare }, svg); drumClef(svg, 6, 5, 3);
+  }
+  function drumTight(beats, signs) { return (beats * 28 + (beats - 1) * 6 - csLeadUnits(signs) * CS_STAFF_SCALE) / beats < 19; }   // a first measure at the narrowest frame (28 px a column, 6 between them): under 19 px a beat beside the clef and the signature
+  function drumMeasure(parent, bar, joined, clef, tight) {
+    var svg = el("svg", { "class": "meas drumline" + (tight ? " tight" : ""), style: "height:" + DRUM_H + "px" }, parent), hits = csBarHits(bar.beats), place = function (at) { return (at + 0.25) / bar.beats * 100 + "%"; }, b, s;
+    el("line", { "class": "staffline", x1: joined ? -6 : 0, y1: DRUM_Y.snare, x2: "100%", y2: DRUM_Y.snare }, svg);
+    el("line", { "class": "barline", x1: "100%", y1: 8, x2: "100%", y2: 44 }, svg);
+    if (clef) drumClef(svg, -5, 3, 2);
+    hits.forEach(function (h) {
+      var g = el("g", {}, el("svg", { x: place(h.at), "class": "hit " + h.voice }, svg)), y = DRUM_Y[h.voice], up = h.voice !== "kick";
+      if (h.voice === "hihat") el("path", { "class": "xh", d: "M-3,-3L3,3M-3,3L3,-3", transform: "translate(0," + y + ")" }, g);
+      else el("ellipse", { "class": "head full", cx: 0, cy: y, rx: 4, ry: 3, transform: "rotate(-20 0 " + y + ")" }, g);
+      el("line", { "class": "stem", x1: up ? 3.6 : -3.6, y1: y, x2: up ? 3.6 : -3.6, y2: up ? 3 : 45 }, g);
+    });
+    for (b = 0; b < bar.beats; b++) {                                                                              // the two hats of a beat share a beam
+      if (hits.filter(function (h) { return h.voice === "hihat" && Math.floor(h.at) === b; }).length < 2) continue;
+      s = el("svg", { x: place(b) }, svg); el("rect", { "class": "beam", x: 3, y: 2, width: 0.5 / bar.beats * 100 + "%", height: 3 }, s);
+    }
+  }
   // 2026-12-23-1248: a one-beat chord with signs is wrapped in g.fit: in the middle while there is room, else moved left so that its heads stop before the bar line (50% is half the measure).
   var MARK_R = 7;
   function seatWords(ring, k) {                                                                                   // what a seat says: the explorer's words, both spellings on the sixth sector, and the count of a middle-ring key
@@ -912,12 +976,13 @@
       '<div class="fields"><span class="fld" role="group" aria-labelledby="cs-len-lab"><span class="lab" id="cs-len-lab">Length</span>' + lengths.map(function (n) { return '<button type="button" class="opt len" data-n="' + n + '" aria-pressed="false">' + n + '</button>'; }).join("") + '<span class="lab">beats</span></span><span class="fld"><button type="button" class="opt" id="cs-score" aria-pressed="true">Score</button></span>' +
       '<span class="fld" role="group" aria-labelledby="cs-cmp-lab"><span class="lab" id="cs-cmp-lab">Comping</span>' + CS_COMPING.map(function (k) { return '<button type="button" class="opt cmp" data-k="' + k + '" aria-pressed="false">' + CS_COMPING_LABEL[k] + '</button>'; }).join("") + '</span></div>' +
       '<div class="fields">' + '<span class="fld"><button type="button" class="opt" id="cs-drums" aria-pressed="true">Drums</button></span>' + (hasPlay ? '<span class="fld"><button type="button" id="cs-play">Play</button><button type="button" id="cs-stop" disabled>Stop</button></span>' : "") +
-      '<span class="fld"><button type="button" id="cs-del" disabled>Remove selected</button><button type="button" id="cs-undo" disabled>Undo</button><button type="button" id="cs-clear" disabled>Clear</button></span></div>' +
+      '<span class="fld"><button type="button" id="cs-copy" disabled>Copy as note</button></span><span class="fld"><button type="button" id="cs-del" disabled>Remove selected</button><button type="button" id="cs-undo" disabled>Undo</button><button type="button" id="cs-clear" disabled>Clear</button></span></div>' +
+      '<div id="cs-notebox" hidden><p id="cs-copied"></p><textarea id="cs-note" readonly spellcheck="false" aria-labelledby="cs-copied"></textarea></div>' +
       (asks ? '<div id="cs-panel" class="panel" hidden><p id="cs-q" role="status" aria-live="polite"></p><div class="fields"><button type="button" id="cs-check">Check</button><button type="button" id="cs-show" aria-pressed="false">Show answer</button><button type="button" id="cs-next">Next key</button></div><p id="cs-result" role="status" aria-live="polite"></p></div>' : "") +
       '<div class="wheelbox"><svg id="cs-wheel" role="group" aria-label="The circle of fifths as a chord palette: the major chords on the middle ring, their relative minors on the inner ring. Touch a seat to add its chord as a bar, or draw across several seats."></svg></div>' +
       '<div id="cs-strip" class="strip" role="group" aria-label="The bars, in order"></div><span id="cs-score-name" class="sr"></span>' +
       '<p id="readout"></p>' +
-      '<p class="hint">Select a bar to replace it with the next seat you touch, to change its length, or to remove it. Keys: Tab to a bar, Enter selects, Delete removes, the arrow keys move between bars, Alt and an arrow key moves the bar. Under the bars the drum lane has three rows, kick (a circle), snare (a square) and hat (two ticks), one column a beat; the Drums button turns the lane and its sound off.</p>' +
+      '<p class="hint">Select a bar to replace it with the next seat you touch, to change its length, or to remove it. Keys: Tab to a bar, Enter selects, Delete removes, the arrow keys move between bars, Alt and an arrow key moves the bar. Under the bars the drum lane has three rows, kick (a circle), snare (a square) and hat (two ticks), one column a beat; the Drums button turns the drums off.</p>' +
       '<span id="cs-sr" class="sr" role="status" aria-live="polite"></span>';
     var wheel = $("cs-wheel"), strip = $("cs-strip"), keySel = $("cs-key"), tempoIn = $("cs-tempo"), tempoOut = $("cs-tempo-out"), playBtn = $("cs-play"), stopBtn = $("cs-stop"), delBtn = $("cs-del"), undoBtn = $("cs-undo"), clearBtn = $("cs-clear"), drumsBtn = $("cs-drums"), scoreBtn = $("cs-score");
     csKeys().forEach(function (k) { html("option", { value: k.id }, keySel, k.name); });
@@ -983,7 +1048,7 @@
           if (lanes.drums) {                                                                                       // the drum lane: three rows (kick, snare, hat), one column a beat, as wide as the bar
             var drm = html("div", { "class": "drm", "aria-hidden": "true" }, cell), cd = csDrumColumns(b.beats);
             drm.style.gridTemplateColumns = "repeat(" + b.beats + ", minmax(0, 1fr))";
-            CS_DRUM_VOICES.forEach(function (v) { cd.forEach(function (c, k) { var d = html("i", { "class": "d " + v.charAt(0) + (c[v] ? " on" : ""), "data-beat": k }, drm); if (v === "hat" && c.hat) { html("b", {}, d); html("b", {}, d); } }); });
+            CS_DRUM_VOICES.forEach(function (v) { cd.forEach(function (c, k) { var d = html("i", { "class": "d " + v.charAt(0) + (c[v] ? " on" : ""), "data-beat": k }, drm); if (v === "hihat" && c.hihat) { html("b", {}, d); html("b", {}, d); } }); });
           }
         });
         if (!lanes.score) return;                                                                                // the score of this row: the bar's columns again; the clef and the signature in the first measure, or on a line of their own when that bar is too short for them (2026-12-23-1248: on every row; it was the first row only)
@@ -995,6 +1060,13 @@
           if (n === 0 && fits) scoreLead(m, sig);
           scoreMeasure(m, bars[i], key, sig, n > 0);
         });
+        if (!lanes.drums) return;                                                                                // 2026-12-23-1250: the drum line of this row, on the same columns
+        sr = html("div", { "class": "drow", "aria-hidden": "true" }, strip);
+        row.forEach(function (i, n) {
+          var m = html("div", { "class": ghost ? "dsc ghost" : "dsc" }, sr); m.style.gridColumn = "span " + bars[i].beats;
+          if (n === 0 && fits) drumLead(m, sig.length);
+          drumMeasure(m, bars[i], n > 0, n === 0 && !fits, n === 0 && fits && drumTight(bars[i].beats, sig.length));
+        });
       });
       if (hadFocus && focusIdx >= 0 && cells[focusIdx]) cells[focusIdx].focus();
     }
@@ -1003,12 +1075,13 @@
       Array.prototype.forEach.call(document.querySelectorAll(".len"), function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-n") === len)); });
       Array.prototype.forEach.call(document.querySelectorAll(".cmp"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-k") === comping)); });
       drumsBtn.setAttribute("aria-pressed", String(lanes.drums)); scoreBtn.setAttribute("aria-pressed", String(lanes.score)); $("cs-score-name").textContent = lanes.score ? csScoreWords(shown(), key) : "";
-      delBtn.disabled = sel < 0; undoBtn.disabled = history.length === 0; clearBtn.disabled = bars.length === 0;
+      delBtn.disabled = sel < 0; undoBtn.disabled = history.length === 0; clearBtn.disabled = bars.length === 0; $("cs-copy").disabled = !bars.length || !!ask;
       if (playBtn) { playBtn.disabled = shown().length === 0 || !!playing; stopBtn.disabled = !playing; }
       $("readout").textContent = csStatus(shown(), key) + (lanes.score && shown().length ? ". The staff shows each bar's chord as a stack; Comping changes only the sound." : "");
       if (asks) { $("cs-ask").setAttribute("aria-pressed", String(!!ask)); $("cs-panel").hidden = !ask; $("cs-check").disabled = !bars.length || !!ghost; $("cs-show").setAttribute("aria-pressed", String(!!ghost)); }
     }
-    function drawAll() { drawStrip(); drawWheel(); drawControls(); if (playing) paintNow(lastBar, 0); }
+    function putNoteAway() { $("cs-notebox").hidden = true; $("cs-copied").textContent = ""; $("cs-note").value = ""; }       // 2026-12-23-1250: the text is of the board as it was
+    function drawAll() { putNoteAway(); drawStrip(); drawWheel(); drawControls(); if (playing) paintNow(lastBar, 0); }
     function paintNow(bar, progress) {
       cells.forEach(function (b, i) { var on = i === bar; b.classList.toggle("now", on); if (on) b.style.setProperty("--p", String(progress)); else b.style.removeProperty("--p"); });
       measures.forEach(function (m, i) { m.classList.toggle("now", i === bar); });
@@ -1062,7 +1135,7 @@
     wheel.addEventListener("pointerup", endDrag); wheel.addEventListener("pointercancel", endDrag);
     // ---- the controls -----------------------------------------------------------------------------------------------------------------------------
     keySel.addEventListener("change", function () { if (ask) { question(keySel.value); return; } key = csKey(keySel.value); stopSound(); drawAll(); say("Key of " + key.words + "."); });
-    tempoIn.addEventListener("input", function () { tempo = csClamp(+tempoIn.value || CS_TEMPO, CS_TEMPO_MIN, CS_TEMPO_MAX); tempoOut.textContent = String(tempo); });
+    tempoIn.addEventListener("input", function () { tempo = csClamp(+tempoIn.value || CS_TEMPO, CS_TEMPO_MIN, CS_TEMPO_MAX); tempoOut.textContent = String(tempo); putNoteAway(); });
     Array.prototype.forEach.call(document.querySelectorAll(".len"), function (b) { b.addEventListener("click", function () {
       var n = +b.getAttribute("data-n");
       if (sel >= 0) { commit(csSetLength(bars, sel, n), sel, "Bar " + (sel + 1) + " is " + n + (n === 1 ? " beat." : " beats.")); } else { defLen = n; drawControls(); say("New bars are " + n + (n === 1 ? " beat." : " beats.")); }
@@ -1071,6 +1144,13 @@
     delBtn.addEventListener("click", function () { removeAt(sel); });
     undoBtn.addEventListener("click", undo);
     clearBtn.addEventListener("click", function () { if (bars.length) { focusIdx = -1; commit([], -1, "All bars removed."); } });
+    // ---- the board as a note (2026-12-23-1250): the text is shown and selected before it is copied, so that it can be copied by hand when the page may not
+    $("cs-copy").addEventListener("click", function () {
+      var t = $("cs-note"), ok = false; t.value = csNoteText(csBoardData(bars, key, tempo, lanes.drums)); $("cs-notebox").hidden = false; t.focus(); t.select();
+      try { ok = document.execCommand("copy") === true; } catch (_) {}
+      t.scrollTop = 0;
+      $("cs-copied").textContent = ok ? "Copied. Paste it into a new note." : "The text is selected: press Cmd+C or Ctrl+C to copy it."; say($("cs-copied").textContent);
+    });
     // ---- the ask (2026-12-23-1240) ----------------------------------------------------------------------------------------------------------------
     function result(text, kind) { $("cs-result").textContent = text; $("cs-result").className = kind; }
     function reopen() { ghost = null; if (ask) { ask.solved = false; result("", ""); } }                           // an edit takes the sentence, the numerals and the answer away

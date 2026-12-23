@@ -7,7 +7,7 @@ A chord's job is its **harmonic function**: what it does in a [[what a progressi
 
 The **tonic** is home and rest. In C major that's I, C major, with vi, A minor, as its stand-in: the two share two of their three notes. ^def-tonic-chord
 
-The **subdominant** is the leaving: IV and ii. It walks you out the door and heads for the pull. ^def-subdominant
+The **subdominant** is the leaving: IV and ii. It walks you out the door and heads for the dominant. ^def-subdominant
 
 The **dominant** is tension that wants home: V and vii°. Both hold the note one step under the tonic (B in C major), and that note itches to climb up to C. So they trade places easily. ^def-dominant
 

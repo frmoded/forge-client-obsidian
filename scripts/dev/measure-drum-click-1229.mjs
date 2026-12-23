@@ -31,7 +31,7 @@ async function render(file) {
       var module = { exports: {} }; new Function('module', 'document', 'window', ${code})(module, undefined, window); var g = module.exports, out = [];
       var cases = [].concat(${JSON.stringify(FRAME_EXACT)}.map(function (w) { return { w: w, exact: true }; }), ${JSON.stringify(OFF_FRAME)}.map(function (w) { return { w: w, exact: false }; }));
       for (var v of ['hat', 'snare', 'kick']) for (var c of cases) {
-        var ctx = new OfflineAudioContext(1, Math.ceil((c.w + 0.4) * ${SR}), ${SR}); g.csDrumVoice(ctx, ctx.destination, v, c.w);
+        var ctx = new OfflineAudioContext(1, Math.ceil((c.w + 0.4) * ${SR}), ${SR}); g.csDrumVoice(ctx, ctx.destination, v === 'hat' && g.CS_DRUM_VOICES.indexOf('hat') < 0 ? 'hihat' : v, c.w);
         var d = (await ctx.startRendering()).getChannelData(0), n0 = Math.round(c.w * ${SR}), pk = 0, i;
         for (i = n0; i < n0 + ${TEN_MS}; i++) if (Math.abs(d[i]) > pk) pk = Math.abs(d[i]);
         out.push({ voice: v, when: c.w, frame: c.exact ? n0 : null, exact: c.exact, first: Math.abs(d[n0]), before: Math.abs(d[n0 - 1]), peak10: pk });
