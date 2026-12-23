@@ -101,6 +101,18 @@
   .d.k.on::before, .d.s.on::before { content: ""; width: 7px; height: 7px; background: var(--ink); opacity: 0.85; }
   .d.k.on::before { border-radius: 50%; }
   .d.h.on b { width: 2px; height: 7px; margin: 0 2px; background: var(--ink); opacity: 0.7; }
+  /* 2026-12-23-1238: the score: a row of measures under each row of bars, on the same eight columns */
+  .scrow { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0 6px; margin: 3px 0 0; }
+  .sco { display: flex; min-width: 0; }
+  .sco svg, .kline svg { overflow: visible; flex: none; }
+  .sco svg.meas { flex: 1 1 0; width: 0; min-width: 0; }
+  .sco .staffline, .sco .ledger, .kline .staffline { vector-effect: non-scaling-stroke; }
+  .barline { stroke: var(--axis); stroke-width: 1.5; }
+  .stem { stroke: var(--ink); stroke-width: 1.4; }
+  .head.full { fill: var(--ink); }
+  .lead path { fill: var(--ink); }
+  .sco.now .head, .sco.now .stem { stroke: var(--accent); }
+  .sco.now .head.full, .sco.now .acc:not(.sig) { fill: var(--accent); }
   .bar::after { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: var(--accent); }
   .bar.now::after { width: calc(var(--p, 0) * 100%); }
   #readout { min-height: 34px; margin: 6px 0 0; font-size: 13px; line-height: 17px; color: var(--ink); }
@@ -110,14 +122,17 @@
 </head>
 <body>
 <div class="wrap"><div id="app"></div></div>
+<div id="cs-block" hidden><svg id="strip"></svg><svg id="staff"></svg></div>
 <script>
 (function () {
   "use strict";
   // 2026-12-20-1221: THE TIME BOARD, the first build of the circle-to-score widget (design: circle-to-score-design-2026-12-19; behaviour spec: the second circle-to-score prototype, its Time tab).
   // Draw a path on the wheel: every seat you touch becomes a BAR of the strip (1, 2 or 4 beats). Above each bar of the strip is the LEAD-SHEET LANE: the chord symbol and the Roman numeral for the chosen key, spelled by the spelling rule, as wide as the bar. Select a bar to replace it,
   // change its length or remove it; Undo takes the last edit back. Play sounds the chords with the piano voice in the comping pattern (Block, Arpeggio, Clave-like) at the tempo (60 to 180), and the playhead follows the same clock. Nothing is stored: the page forgets on reload.
-  // ONE widget, many uses: CircleScore.mount(root, { key, bars: [{ seat: { ring, sector }, beats }], lengths, tempo, comping, lanes: { symbols, numerals, drums }, play }) returns { bars(), setBars(list), onChange(fn) }; this page mounts it with the defaults. One mount to a page (the wheel's seat names are ids).
+  // ONE widget, many uses: CircleScore.mount(root, { key, bars: [{ seat: { ring, sector }, beats }], lengths, tempo, comping, lanes: { symbols, numerals, drums, score }, play }) returns { bars(), setBars(list), onChange(fn) }; this page mounts it with the defaults. One mount to a page (the wheel's seat names are ids).
   // 2026-12-20-1222: THE DRUM LANE (config lanes.drums, default ON; the Drums button): under each bar three rows, one column a beat: the backbeat (1223): the kick on beats 1 and 3, the snare on beats 2 and 4, the hat on the half beats; Play sounds them with the piano, on the same clock.
+  // 2026-12-23-1238: THE SCORE (config lanes.score, default ON; the Score button): under each row of bars a treble staff, one measure a bar on the bar's own columns: the clef and the key signature, then each bar's chord as a stacked triad with the bar's note value (a quarter, a half, a whole). It shows the harmony: Comping changes only the sound.
+  // The clef, the signature and the heads are the score block's (scale view, unchanged); the bar lines, the stems and the accidentals (only where a note differs from the signature) are drawn here.
   // ---- pure functions (no DOM; the node harness exports them) ------------------------------------------------------------------------------------------
     var BASE = 60, LOW = 60, HIGH = 84, A4_HZ = 440, STEP_SECONDS = 0.45, NOTE_LEN = 0.7;                 // the strip is C4..C6; a scale sits on the tonic's pitch class in the octave from C4 (so the staff and the strip agree)
   function midiToHz(m) { return A4_HZ * Math.pow(2, (m - 69) / 12); }
@@ -603,6 +618,32 @@
     if (!bars.length) return "No bars yet: touch a seat of the wheel.";
     return bars.length + (bars.length === 1 ? " bar" : " bars") + ", " + csStarts(bars).total + " beats, in " + key.words + ": " + bars.map(function (b) { return csChord(b.seat, key).symbol; }).join(" – ");
   }
+  // 2026-12-23-1238: THE SCORE under the bars: the harmony on a treble staff. A bar's TRIAD in root position, the root in octave 4: [{ l, a, pc, pos, midi }], pos the staff position (E4 = 0, the bottom line; middle C = -2) its NAME needs.
+  var CS_STAFF_TOP = 11, CS_STAFF_BOTTOM = -4, CS_STAFF_SCALE = 0.8;                                                  // the box of the staff in positions (the G-sharp of a signature, the foot of the clef), and the score block's units to pixels
+  var CS_COUNT = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"];
+  function csTriad(seat, key) {
+    var c = csChord(seat, key);
+    return spChord(c.root, c.minor ? [3, 4] : [4, 3]).map(function (n, i) { var pos = c.root.l - 2 + 2 * i; return { l: n.l, a: n.a, pc: n.pc, pos: pos, midi: spPosToMidi(pos, n) }; });
+  }
+  // The accidental beside a head under the key signature `sig`: "" when the signature already says it, a natural when the note takes the signature back.
+  function csMark(n, sig) { var said = 0; sig.forEach(function (s) { if (s.l === n.l) said = s.a; }); return n.a === said ? "" : n.a === 0 ? "♮" : spAccGlyph(n.a); }
+  function csNoteValue(beats) { return { name: beats === 1 ? "quarter" : beats === 2 ? "half" : "whole", open: beats > 1, stem: beats < 4 }; }
+  // The stem of a stack of positions (low to high): up from the lowest head when the chord sits below the middle line (4), else down from the highest; it ends five positions past the far head.
+  function csStem(pos) { var lo = pos[0], hi = pos[pos.length - 1], up = lo + hi < 8; return { up: up, from: up ? lo : hi, to: up ? hi + 5 : lo - 5 }; }
+  // How far right (block units) a chord moves in its measure: in a one-beat bar (38 px) half the width of its signs, so that heads and signs together stand in the middle; else 0, under its symbol. A third sign between two others stands one column (13) further out.
+  function csSignColumn(marks, i) { return i === 1 && (marks[0] || marks[2]) ? 13 : 0; }
+  function csLean(beats, marks) {
+    var w = 0; if (beats > 1) return 0;
+    marks.forEach(function (t, i) { if (t) w = Math.max(w, 3 + csSignColumn(marks, i) + (t.length > 1 ? 13 : 8)); });
+    return w / 2;
+  }
+  // The clef and the signature of n signs: how wide (block units), and does a row's first bar have room for them beside its chord (a beat is 38 px at a 360 px column)?
+  function csLeadUnits(n) { return n ? 40 + 11 * (n - 1) : 28; }
+  function csLeadFits(beats, n) { return beats === 4 || (beats === 2 && n <= 1); }
+  function csScoreWords(bars, key) {
+    if (!bars.length) return "";
+    return "Score: " + key.words + ", " + CS_COUNT[bars.length] + (bars.length === 1 ? " bar: " : " bars: ") + bars.map(function (b) { return csChord(b.seat, key).words + " " + csNoteValue(b.beats).name + " note"; }).join(", ") + ".";
+  }
   // THE EDITS, each from a list to a new list (never in place). A touch of a seat: the first touch of a gesture on a SELECTED bar replaces its seat; else the bar goes in after the selected bar (and is selected), or at the end. { bars, sel, did: "replaced" | "added" | "full", index }.
   function csTouch(bars, sel, seat, beats, first, max) {
     var out = csCopy(bars), at = sel;
@@ -627,7 +668,8 @@
       CS_LENGTHS: CS_LENGTHS, CS_MAX_BARS: CS_MAX_BARS, CS_ROW_BEATS: CS_ROW_BEATS, CS_TEMPO_MIN: CS_TEMPO_MIN, CS_TEMPO_MAX: CS_TEMPO_MAX, CS_TEMPO: CS_TEMPO, CS_COMPING: CS_COMPING, CS_COMPING_LABEL: CS_COMPING_LABEL, CS_CHORD_VOICES: CS_CHORD_VOICES, CS_VELOCITY: CS_VELOCITY,
       csKeys: csKeys, csKey: csKey, csSeatPc: csSeatPc, csValidBar: csValidBar, csChord: csChord, csBarWords: csBarWords, csStarts: csStarts, csRows: csRows, csPlayhead: csPlayhead, csVoicing: csVoicing, csHits: csHits, csPlan: csPlan, csStatus: csStatus,
       csTouch: csTouch, csRemove: csRemove, csSetLength: csSetLength, csMove: csMove,
-      CS_DRUM_VOICES: CS_DRUM_VOICES, DRUM_LEVEL: DRUM_LEVEL, CS_DRUM_SHARE: CS_DRUM_SHARE, CS_KICK_HZ: CS_KICK_HZ, CS_SNARE_HZ: CS_SNARE_HZ, csDrumPeak: csDrumPeak, csDrumHits: csDrumHits, csDrumPlan: csDrumPlan, csDrumColumns: csDrumColumns, csDrumWords: csDrumWords, csDrumVoice: csDrumVoice, ciName: ciName, ciPc: ciPc, noteName: noteName, midiToHz: midiToHz
+      CS_DRUM_VOICES: CS_DRUM_VOICES, DRUM_LEVEL: DRUM_LEVEL, CS_DRUM_SHARE: CS_DRUM_SHARE, CS_KICK_HZ: CS_KICK_HZ, CS_SNARE_HZ: CS_SNARE_HZ, csDrumPeak: csDrumPeak, csDrumHits: csDrumHits, csDrumPlan: csDrumPlan, csDrumColumns: csDrumColumns, csDrumWords: csDrumWords, csDrumVoice: csDrumVoice,
+      CS_STAFF_TOP: CS_STAFF_TOP, CS_STAFF_BOTTOM: CS_STAFF_BOTTOM, csTriad: csTriad, csMark: csMark, csNoteValue: csNoteValue, csStem: csStem, csLean: csLean, csLeadUnits: csLeadUnits, csLeadFits: csLeadFits, csScoreWords: csScoreWords, ciSignature: ciSignature, ciName: ciName, ciPc: ciPc, noteName: noteName, midiToHz: midiToHz
     };
     return;
   }
@@ -730,6 +772,88 @@
     };
   }
   // ==== circle wheel END ===========================================================================================================================
+  // ==== scale view BEGIN (2026-11-17-2003) =========================================================================================================
+  // The SAME block is in scale_player.html and in the five scale exercise widgets (scale_build_major / _natural_minor / _modes_and_minor / _other_scales and scale_ear_build_the_scale; a test pins them identical): the piano strip (C4..C6) and the treble staff. A note given to drawStaff may be `hidden` (not drawn: the exercise has not found it yet) or `ghost` (drawn dashed: the exercise shows what was missed); the player never sets either.
+  // base() (1216): the empty treble staff in `staff`: clears it, draws the five lines and the clef (geometry: ST, yOf); returns nothing. drawStaff and signature() start from it.
+  // heads(notes, midis, x, parent, cls, slots) (1217): one chord's heads at x, in `parent` (a falsy note is skipped): each one's ledger lines, then the head (class cls); slots true adds data-slot and the accidental beside it (offset by slot). The triad builder's and triads of a key's loops are this.
+  // signature(sig, label) (1228): the key signature on the treble staff: base(), then each mark of sig ({ l, a, pos }: letter, accidental, staff position; the circle core's ciSignature gives it) after the clef, left to right, a sharp when a is 1 and a flat otherwise; label is the staff's text for a screen reader (the caller says it: an exercise must not name the key). sigWords(sig): the marks in words, "F sharp, C sharp". The explorer, the signature-to-key exercise and triads of a key call it.
+  var NS = "http://www.w3.org/2000/svg";
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var a in attrs) n.setAttribute(a, attrs[a]); if (parent) parent.appendChild(n); return n; }
+  var soundingIndex = -1;
+  // The strip: C4..C6, 15 white keys, black keys on top.
+  var WW = 22, WH = 56, BW = 13, BH = 34, PAD = 1, keys = {}, whites = [], blacks = [], wi = 0, m;
+  for (m = LOW; m <= HIGH; m++) { if (isBlack(m)) blacks.push({ m: m, x: PAD + wi * WW - BW / 2 }); else { whites.push({ m: m, x: PAD + wi * WW }); wi++; } }
+  var strip = $("strip"); strip.setAttribute("viewBox", "0 0 " + (wi * WW + 2 * PAD) + " " + (WH + 2 * PAD));
+  function makeKey(k, black) {
+    var g = el("g", { "class": "key " + (black ? "black" : "white"), "data-midi": k.m }, strip);
+    el("rect", { x: k.x, y: PAD, width: black ? BW : WW, height: black ? BH : WH, rx: black ? 2 : 3 }, g);
+    keys[k.m] = g;
+  }
+  whites.forEach(function (k) { makeKey(k, false); }); blacks.forEach(function (k) { makeKey(k, true); });
+  // The staff: a treble clef, notes as open heads left to right with their accidentals before them, ledger lines. A fixed height for every scale.
+  var ST = { half: 4.4, top: 14, bottom: -5, left: 44, right: 12, width: 460, headRx: 5.6, headRy: 3.9, ledgerHalf: 9 };
+  ST.height = (ST.top - ST.bottom + 1) * ST.half;
+  function yOf(pos) { return (ST.top - pos + 0.5) * ST.half; }
+  var staff = $("staff"); staff.setAttribute("viewBox", "0 0 " + ST.width + " " + ST.height);
+  var CLEF_D = "M376 415l25 -145c3 -18 3 -18 29 -18c147 0 241 -113 241 -241c0 -113 -67 -198 -168 -238c-14 -6 -15 -5 -13 -17c11 -62 29 -157 29 -214c0 -170 -130 -200 -197 -200c-151 0 -190 98 -190 163c0 62 40 115 107 115c61 0 96 -47 96 -102c0 -58 -36 -85 -67 -94 c-23 -7 -32 -10 -32 -17c0 -13 26 -29 80 -29c59 0 159 18 159 166c0 47 -15 134 -27 201c-2 12 -4 11 -15 9c-20 -4 -46 -6 -69 -6c-245 0 -364 165 -364 339c0 202 153 345 297 464c12 10 11 12 9 24c-7 41 -14 106 -14 164c0 104 24 229 98 311c20 22 51 48 65 48 c11 0 37 -28 52 -50c41 -60 65 -146 65 -233c0 -153 -82 -280 -190 -381c-6 -6 -8 -7 -6 -19zM470 943c-61 0 -133 -96 -133 -252c0 -32 2 -66 6 -92c2 -13 6 -14 13 -8c79 69 174 159 174 270c0 55 -27 82 -60 82zM361 262l-21 128c-2 11 -4 12 -14 4 c-47 -38 -93 -75 -153 -142c-83 -94 -93 -173 -93 -232c0 -139 113 -236 288 -236c20 0 40 2 56 5c15 3 16 3 14 14l-50 298c-2 11 -4 12 -20 8c-61 -17 -100 -60 -100 -117c0 -46 30 -89 72 -107c7 -3 15 -6 15 -13c0 -6 -4 -11 -12 -11c-7 0 -19 3 -27 6 c-68 23 -115 87 -115 177c0 85 57 164 145 194c18 6 18 5 15 24zM430 103l49 -285c2 -12 4 -12 16 -6c56 28 94 79 94 142c0 88 -67 156 -148 163c-12 1 -13 -2 -11 -14z";
+  var CLEF_SCALE = (2 * ST.half) / 250;
+  var LETTER_STEP = [0, 1, 2, 3, 4, 5, 6];
+  function staffPos(midi, n) { var oct = Math.floor((midi - n.a) / 12) - 1; return oct * 7 + n.l - 30; }          // E4 (octave 4, letter E = 2): 28 + 2 - 30 = 0, the bottom line; middle C = -2
+  function ledgersOf(pos) { var out = [], p; for (p = -2; p >= pos; p -= 2) out.push(p); for (p = 10; p <= pos; p += 2) out.push(p); return out; }
+  function base() {
+    while (staff.firstChild) staff.removeChild(staff.firstChild);
+    for (var p = 0; p <= 8; p += 2) el("line", { "class": "staffline", x1: 0, y1: yOf(p), x2: ST.width, y2: yOf(p) }, staff);
+    el("path", { fill: "#2B2B2B", stroke: "none", "pointer-events": "none", transform: "translate(5 " + yOf(2) + ") scale(" + CLEF_SCALE + " " + (-CLEF_SCALE) + ")", d: CLEF_D }, staff);
+  }
+  function heads(notes, midis, x, parent, cls, slots) {
+    notes.forEach(function (n, i) {
+      if (!n) return;
+      var pos = staffPos(midis[i], n), y = yOf(pos);
+      ledgersOf(pos).forEach(function (lp) { el("line", { "class": "ledger", x1: x - ST.ledgerHalf, y1: yOf(lp), x2: x + ST.ledgerHalf, y2: yOf(lp) }, parent); });
+      var a = { "class": cls }; if (slots) a["data-slot"] = i;
+      a.cx = x; a.cy = y; a.rx = ST.headRx; a.ry = ST.headRy; a.transform = "rotate(-20 " + x + " " + y + ")";
+      el("ellipse", a, parent);
+      if (slots && n.a !== 0) { var t = el("text", { "class": "acc", x: x - ST.headRx - 9 - (i % 2) * 10, y: y + 4.5, "text-anchor": "middle" }, parent); t.textContent = n.a === 1 ? "♯" : n.a === -1 ? "♭" : n.a === 2 ? "×" : "♭♭"; }
+    });
+  }
+  function signature(sig, label) {
+    base();
+    sig.forEach(function (s, k) { var t = el("text", { "class": "acc sig", x: ST.left - 6 + k * 11, y: yOf(s.pos) + 4.5, "text-anchor": "middle" }, staff); t.textContent = s.a === 1 ? "♯" : "♭"; });
+    staff.setAttribute("aria-label", label);
+  }
+  function sigWords(sig) { return sig.map(function (s) { return noteWords({ l: s.l, a: s.a }); }).join(", "); }
+  function drawStaff(notes, midis) {
+    base();
+    var count = notes.length, room = ST.width - ST.left - ST.right, gap = room / count;
+    notes.forEach(function (n, i) {
+      if (n.hidden) return;
+      var x = ST.left + gap * i + gap / 2 + 6, pos = staffPos(midis[i], n), y = yOf(pos);
+      ledgersOf(pos).forEach(function (lp) { el("line", { "class": "ledger", x1: x - ST.ledgerHalf, y1: yOf(lp), x2: x + ST.ledgerHalf, y2: yOf(lp) }, staff); });
+      el("ellipse", { "class": "head" + (i === 0 || i === count - 1 ? " tonic" : "") + (i === soundingIndex ? " sounding" : "") + (n.ghost ? " ghost" : ""), "data-index": i, cx: x, cy: y, rx: ST.headRx, ry: ST.headRy, transform: "rotate(-20 " + x + " " + y + ")" }, staff);
+      if (n.a !== 0) { var t = el("text", { "class": "acc" + (n.ghost ? " ghost" : ""), x: x - ST.headRx - 9, y: y + 4.5, "text-anchor": "middle" }, staff); t.textContent = n.a === 1 ? "♯" : n.a === -1 ? "♭" : n.a === 2 ? "×" : "♭♭"; }
+    });
+    staff.setAttribute("aria-label", "Treble staff: " + notes.filter(function (n) { return !n.hidden; }).map(noteWords).join(", "));
+  }
+  // ==== scale view END ============================================================================================================================
+  // 2026-12-23-1238: the block draws into its variable `staff`: here a group of the score, one after another. Its own strip and staff were only there for it to start with.
+  $("cs-block").parentNode.removeChild($("cs-block"));
+  ST.top = CS_STAFF_TOP; ST.bottom = CS_STAFF_BOTTOM; ST.left = 38;
+  var SCORE_H = (ST.top - ST.bottom + 1) * ST.half * CS_STAFF_SCALE, SCALED = "scale(" + CS_STAFF_SCALE + ")";
+  function scoreLead(parent, sig) {                                                                                // the clef and the signature, as wide as they need
+    var svg = el("svg", { "class": "lead", style: "width:" + csLeadUnits(sig.length) * CS_STAFF_SCALE + "px;height:" + SCORE_H + "px" }, parent);
+    staff = el("g", { transform: SCALED }, svg); ST.width = csLeadUnits(sig.length); signature(sig, ""); staff.removeAttribute("aria-label");
+  }
+  function scoreMeasure(parent, bar, key, sig, joined) {                                                           // one bar's measure: five lines (from the bar before it when `joined`), the bar line at its right edge, the chord in its middle
+    var svg = el("svg", { "class": "meas", style: "height:" + SCORE_H + "px" }, parent), y = function (p) { return yOf(p) * CS_STAFF_SCALE; }, p;
+    for (p = 0; p <= 8; p += 2) el("line", { "class": "staffline", x1: joined ? -6 : 0, y1: y(p), x2: "100%", y2: y(p) }, svg);
+    el("line", { "class": "barline", x1: "100%", y1: y(8), x2: "100%", y2: y(0) }, svg);
+    var value = csNoteValue(bar.beats), notes = csTriad(bar.seat, key), marks = notes.map(function (n) { return csMark(n, sig); }), stem = csStem(notes.map(function (n) { return n.pos; }));
+    var g = el("g", { "class": "chord", transform: SCALED }, el("svg", { x: "50%" }, svg)), x = csLean(bar.beats, marks), side = x + (ST.headRx - 0.5) * (stem.up ? 1 : -1);
+    if (value.stem) el("line", { "class": "stem", x1: side, y1: yOf(stem.from), x2: side, y2: yOf(stem.to) }, g);
+    heads(notes, notes.map(function (n) { return n.midi; }), x, g, "head" + (value.open ? "" : " full"), false);
+    marks.forEach(function (t, i) { if (t) el("text", { "class": "acc", x: x - ST.headRx - 3 - csSignColumn(marks, i), y: yOf(notes[i].pos) + 4.5, "text-anchor": "end" }, g).textContent = t; });
+  }
   var MARK_R = 7;
   function seatWords(ring, k) {                                                                                   // what a seat says: the explorer's words, both spellings on the sixth sector, and the count of a middle-ring key
     if (ring === "major") return (k === 6 ? ciKeyWords(6, false) + " or " + ciKeyWords(6, true) : ciKeyWords(k, false)) + ", " + (k === 6 ? "6 sharps or 6 flats" : ciCountWords(k, false));
@@ -744,26 +868,26 @@
   }
   function mount(root, opts) {
     opts = opts || {};
-    var cfgLanes = opts.lanes || {}, lanes = { symbols: cfgLanes.symbols !== false, numerals: cfgLanes.numerals !== false, drums: cfgLanes.drums !== false };
+    var cfgLanes = opts.lanes || {}, lanes = { symbols: cfgLanes.symbols !== false, numerals: cfgLanes.numerals !== false, drums: cfgLanes.drums !== false, score: cfgLanes.score !== false };
     var lengths = (Array.isArray(opts.lengths) ? opts.lengths : CS_LENGTHS).filter(function (n) { return CS_LENGTHS.indexOf(n) >= 0; });
     if (!lengths.length) lengths = CS_LENGTHS.slice();
     var key = csKey(opts.key), tempo = csClamp(Math.round(Number(opts.tempo)) || CS_TEMPO, CS_TEMPO_MIN, CS_TEMPO_MAX), comping = CS_COMPING.indexOf(opts.comping) >= 0 ? opts.comping : "block", hasPlay = opts.play !== false;
     var defLen = lengths.indexOf(4) >= 0 ? 4 : lengths[lengths.length - 1];
     var bars = (Array.isArray(opts.bars) ? opts.bars : []).filter(function (b) { return csValidBar(b, lengths); }).slice(0, CS_MAX_BARS).map(function (b) { return { seat: { ring: b.seat.ring, sector: b.seat.sector }, beats: b.beats }; });
-    var sel = -1, history = [], listeners = [], playing = null, ctx = null, drag = null, suppressClick = false, focusIdx = -1, lastBar = -1, cells = [];
+    var sel = -1, history = [], listeners = [], playing = null, ctx = null, drag = null, suppressClick = false, focusIdx = -1, lastBar = -1, cells = [], measures = [];
     root.innerHTML =
       '<div class="fields"><span class="fld"><label for="cs-key">Key</label><select id="cs-key"></select></span>' +
       '<span class="fld"><label for="cs-tempo">Tempo</label><input type="range" id="cs-tempo" min="' + CS_TEMPO_MIN + '" max="' + CS_TEMPO_MAX + '" step="1"><output id="cs-tempo-out" for="cs-tempo"></output><span class="lab">bpm</span></span></div>' +
-      '<div class="fields"><span class="fld" role="group" aria-labelledby="cs-len-lab"><span class="lab" id="cs-len-lab">Length</span>' + lengths.map(function (n) { return '<button type="button" class="opt len" data-n="' + n + '" aria-pressed="false">' + n + '</button>'; }).join("") + '<span class="lab">beats</span></span>' +
+      '<div class="fields"><span class="fld" role="group" aria-labelledby="cs-len-lab"><span class="lab" id="cs-len-lab">Length</span>' + lengths.map(function (n) { return '<button type="button" class="opt len" data-n="' + n + '" aria-pressed="false">' + n + '</button>'; }).join("") + '<span class="lab">beats</span></span><span class="fld"><button type="button" class="opt" id="cs-score" aria-pressed="true">Score</button></span>' +
       '<span class="fld" role="group" aria-labelledby="cs-cmp-lab"><span class="lab" id="cs-cmp-lab">Comping</span>' + CS_COMPING.map(function (k) { return '<button type="button" class="opt cmp" data-k="' + k + '" aria-pressed="false">' + CS_COMPING_LABEL[k] + '</button>'; }).join("") + '</span></div>' +
       '<div class="fields">' + '<span class="fld"><button type="button" class="opt" id="cs-drums" aria-pressed="true">Drums</button></span>' + (hasPlay ? '<span class="fld"><button type="button" id="cs-play">Play</button><button type="button" id="cs-stop" disabled>Stop</button></span>' : "") +
       '<span class="fld"><button type="button" id="cs-del" disabled>Remove selected</button><button type="button" id="cs-undo" disabled>Undo</button><button type="button" id="cs-clear" disabled>Clear</button></span></div>' +
       '<div class="wheelbox"><svg id="cs-wheel" role="group" aria-label="The circle of fifths as a chord palette: the major chords on the middle ring, their relative minors on the inner ring. Touch a seat to add its chord as a bar, or draw across several seats."></svg></div>' +
-      '<div id="cs-strip" class="strip" role="group" aria-label="The bars, in order"></div>' +
+      '<div id="cs-strip" class="strip" role="group" aria-label="The bars, in order"></div><span id="cs-score-name" class="sr"></span>' +
       '<p id="readout"></p>' +
       '<p class="hint">Select a bar to replace it with the next seat you touch, to change its length, or to remove it. Keys: Tab to a bar, Enter selects, Delete removes, the arrow keys move between bars, Alt and an arrow key moves the bar. Under the bars the drum lane has three rows, kick (a circle), snare (a square) and hat (two ticks), one column a beat; the Drums button turns the lane and its sound off.</p>' +
       '<span id="cs-sr" class="sr" role="status" aria-live="polite"></span>';
-    var wheel = $("cs-wheel"), strip = $("cs-strip"), keySel = $("cs-key"), tempoIn = $("cs-tempo"), tempoOut = $("cs-tempo-out"), playBtn = $("cs-play"), stopBtn = $("cs-stop"), delBtn = $("cs-del"), undoBtn = $("cs-undo"), clearBtn = $("cs-clear"), drumsBtn = $("cs-drums");
+    var wheel = $("cs-wheel"), strip = $("cs-strip"), keySel = $("cs-key"), tempoIn = $("cs-tempo"), tempoOut = $("cs-tempo-out"), playBtn = $("cs-play"), stopBtn = $("cs-stop"), delBtn = $("cs-del"), undoBtn = $("cs-undo"), clearBtn = $("cs-clear"), drumsBtn = $("cs-drums"), scoreBtn = $("cs-score");
     csKeys().forEach(function (k) { html("option", { value: k.id }, keySel, k.name); });
     keySel.value = key.id; tempoIn.value = String(tempo); tempoOut.textContent = String(tempo);
     var seatNames = wheelSeatNames(wheel);                                                                       // a seat's name is a hidden span it points at (aria-labelledby), never an aria-label
@@ -804,9 +928,10 @@
     }
     function drawStrip() {
       var rows = csRows(bars, CS_ROW_BEATS), hadFocus = strip.contains(document.activeElement);
-      while (strip.firstChild) strip.removeChild(strip.firstChild); cells = [];
+      while (strip.firstChild) strip.removeChild(strip.firstChild); cells = []; measures = [];
       if (!bars.length) { html("div", { "class": "empty" }, strip, "Draw on the wheel: every seat you touch becomes a bar here."); return; }
-      rows.forEach(function (row) {
+      var sig = ciSignature(key.sector, key.alt);
+      rows.forEach(function (row, at) {
         var r = html("div", { "class": "srow" }, strip);
         row.forEach(function (i) {
           var b = bars[i], c = csChord(b.seat, key), cell = html("div", { "class": "cell" }, r);
@@ -827,6 +952,15 @@
             CS_DRUM_VOICES.forEach(function (v) { cd.forEach(function (c, k) { var d = html("i", { "class": "d " + v.charAt(0) + (c[v] ? " on" : ""), "data-beat": k }, drm); if (v === "hat" && c.hat) { html("b", {}, d); html("b", {}, d); } }); });
           }
         });
+        if (!lanes.score) return;                                                                                // the score of this row: the bar's columns again; the clef and the signature in the first measure, or (the first row only) on a line of their own when that bar is too short for them
+        var fits = csLeadFits(bars[row[0]].beats, sig.length), sr;
+        if (!fits && at === 0) scoreLead(html("div", { "class": "kline", "aria-hidden": "true" }, strip), sig);
+        sr = html("div", { "class": "scrow", "aria-hidden": "true" }, strip);
+        row.forEach(function (i, n) {
+          var m = html("div", { "class": "sco" }, sr); m.style.gridColumn = "span " + bars[i].beats; measures.push(m);
+          if (n === 0 && fits) scoreLead(m, sig);
+          scoreMeasure(m, bars[i], key, sig, n > 0);
+        });
       });
       if (hadFocus && focusIdx >= 0 && cells[focusIdx]) cells[focusIdx].focus();
     }
@@ -834,14 +968,15 @@
       var len = sel >= 0 && bars[sel] ? bars[sel].beats : defLen;
       Array.prototype.forEach.call(document.querySelectorAll(".len"), function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-n") === len)); });
       Array.prototype.forEach.call(document.querySelectorAll(".cmp"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-k") === comping)); });
-      drumsBtn.setAttribute("aria-pressed", String(lanes.drums));
+      drumsBtn.setAttribute("aria-pressed", String(lanes.drums)); scoreBtn.setAttribute("aria-pressed", String(lanes.score)); $("cs-score-name").textContent = lanes.score ? csScoreWords(bars, key) : "";
       delBtn.disabled = sel < 0; undoBtn.disabled = history.length === 0; clearBtn.disabled = bars.length === 0;
       if (playBtn) { playBtn.disabled = bars.length === 0 || !!playing; stopBtn.disabled = !playing; }
-      $("readout").textContent = csStatus(bars, key);
+      $("readout").textContent = csStatus(bars, key) + (lanes.score && bars.length ? ". The staff shows each bar's chord as a stack; Comping changes only the sound." : "");
     }
     function drawAll() { drawStrip(); drawWheel(); drawControls(); if (playing) paintNow(lastBar, 0); }
     function paintNow(bar, progress) {
       cells.forEach(function (b, i) { var on = i === bar; b.classList.toggle("now", on); if (on) b.style.setProperty("--p", String(progress)); else b.style.removeProperty("--p"); });
+      measures.forEach(function (m, i) { m.classList.toggle("now", i === bar); });
       Array.prototype.forEach.call(markLayer.querySelectorAll(".mark"), function (g, i) { g.setAttribute("class", "mark" + (i === sel ? " sel" : "") + (i === bar ? " now" : "")); });
       paintSeats(bar);
     }
@@ -924,6 +1059,7 @@
       })();
     }
     drumsBtn.addEventListener("click", function () { lanes.drums = !lanes.drums; stopSound(); drawAll(); say(lanes.drums ? "Drums on." : "Drums off."); });
+    scoreBtn.addEventListener("click", function () { lanes.score = !lanes.score; drawAll(); say(lanes.score ? "Score on." : "Score off."); });   // a picture only: the sound goes on
     if (playBtn) { playBtn.addEventListener("click", play); stopBtn.addEventListener("click", function () { stopSound(); say("Stopped."); }); }
     drawAll();
     return {

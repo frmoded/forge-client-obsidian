@@ -25,7 +25,8 @@ export function buildCircleToScore(vaultRoot) {
     .replace('@@CIRCLE_CORE@@', () => rd(CIRCLE, 'circle-core.js'))
     .replace('@@PIANO_VOICE@@', () => block('piano voice'))
     .replace('@@SCORE_CORE@@', () => rd(T, 'score-core.js'))
-    .replace('@@CIRCLE_WHEEL@@', () => rd(CIRCLE, 'circle-wheel-view.js')) + '\n';
+    .replace('@@CIRCLE_WHEEL@@', () => rd(CIRCLE, 'circle-wheel-view.js'))
+    .replace('@@SCORE_VIEW@@', () => block('scale view')) + '\n';   // 2026-12-23-1238: the score block (the staff under the bars calls it)
   const out = withDarkTheme(withSpelling(filled), darkTheme(rd(CIRCLE, 'dark.css'), () => false, rd(T, 'dark-extra.css')));   // the spelling block right after the scale core (1218); the dark theme is the last style
   if (/@@\w+@@/.test(out)) throw new Error(`${CIRCLE_TO_SCORE_FILE}: a placeholder is left`);
   return withGeneratedHeader(out, SCRIPT, TEMPLATE);

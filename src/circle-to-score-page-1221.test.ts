@@ -22,8 +22,8 @@ function open(cfg?: unknown, html: string = HTML): Page {
   win.AudioContext = class extends stub.Ctx { constructor() { super(); ctxs.push(this); (this as any).closed = false; } close() { (this as any).closed = true; } };
   win.__schedule = (fn: () => void) => { ticks.push(fn); return ticks.length; }; win.__unschedule = () => {};
   const m = /<script>([\s\S]*?)<\/script>/.exec(html)!; let code = m[1];
-  // 2026-12-20-1222: the 1221 tests are about the board WITHOUT the drum lane (the bar names, the piano voice counts); the lane and its sound are src/circle-to-score-drums-1222.test.ts, so the default mount here turns the lane off.
-  if (cfg === undefined && code.includes(MOUNT)) { assert.equal(code.split(MOUNT).length, 2, 'the page mounts with the defaults on one line'); code = code.replace(MOUNT, '  mount($("app"), { lanes: { drums: false } });'); }
+  // 2026-12-20-1222: the 1221 tests are about the board WITHOUT the drum lane (the bar names, the piano voice counts); the lane and its sound are src/circle-to-score-drums-1222.test.ts, so the default mount here turns the lane off. 2026-12-23-1238 (deliberate): and the score lane (its sentence in the readout), which is src/circle-to-score-score-1238.test.ts's.
+  if (cfg === undefined && code.includes(MOUNT)) { assert.equal(code.split(MOUNT).length, 2, 'the page mounts with the defaults on one line'); code = code.replace(MOUNT, '  mount($("app"), { lanes: { drums: false, score: false } });'); }
   if (cfg !== undefined) { assert.equal(code.split(MOUNT).length, 2, 'the page mounts with the defaults on one line'); win.__cfg = cfg; code = code.replace(MOUNT, '  mount($("app"), window.__cfg);'); }
   win.document.write(html.replace(m[0], '')); win.eval(code);
   return { win, doc: win.document, errors, stub, ticks, ctxs };

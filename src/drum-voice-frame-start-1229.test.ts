@@ -90,7 +90,7 @@ test('1229.4 the check can fail: the same voice WITHOUT the early 0 (the first e
 test('1229.5 NOTHING ELSE moved: with 1229 taken back the page is the page as music-theory 0.11.224 shipped it, byte for byte (   93477 B, SHA-256 fe9eec26015e0c8f); today\'s page is two lines longer and is exactly what the template builds', () => {
   const page = fs.readFileSync(path.join(BUNDLE, 'circle_of_fifths/resources/html/circle_to_score.html'), 'utf8');
   assert.equal(page, HTML, 'the bundle copy is what the generator writes (node scripts/dev/make-circle-to-score.mjs --also assets/vaults/music-theory)');
-  const was = undoThrough(page, '1229');
+  const was = undoThrough(page, '1229'), then = undoThrough(page, '1238');   // 2026-12-23-1238 (deliberate): 1229's own two lines are counted on the page before the score lane
   assert.equal(Buffer.byteLength(was),    93477); assert.equal(crypto.createHash('sha256').update(was).digest('hex'), 'fe9eec26015e0c8fe0d552beff9a84706c3dd034eadfd7d94da0442aac1c7315');
-  assert.equal(Buffer.byteLength(page) - Buffer.byteLength(was), 392, 'the byte difference: the comment and the one line'); assert.equal(page.split('\n').length - was.split('\n').length, 2, 'two lines');
+  assert.equal(Buffer.byteLength(then) - Buffer.byteLength(was), 392, 'the byte difference: the comment and the one line'); assert.equal(then.split('\n').length - was.split('\n').length, 2, 'two lines');
 });

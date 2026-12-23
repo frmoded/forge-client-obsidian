@@ -164,6 +164,32 @@
     if (!bars.length) return "No bars yet: touch a seat of the wheel.";
     return bars.length + (bars.length === 1 ? " bar" : " bars") + ", " + csStarts(bars).total + " beats, in " + key.words + ": " + bars.map(function (b) { return csChord(b.seat, key).symbol; }).join(" – ");
   }
+  // 2026-12-23-1238: THE SCORE under the bars: the harmony on a treble staff. A bar's TRIAD in root position, the root in octave 4: [{ l, a, pc, pos, midi }], pos the staff position (E4 = 0, the bottom line; middle C = -2) its NAME needs.
+  var CS_STAFF_TOP = 11, CS_STAFF_BOTTOM = -4, CS_STAFF_SCALE = 0.8;                                                  // the box of the staff in positions (the G-sharp of a signature, the foot of the clef), and the score block's units to pixels
+  var CS_COUNT = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"];
+  function csTriad(seat, key) {
+    var c = csChord(seat, key);
+    return spChord(c.root, c.minor ? [3, 4] : [4, 3]).map(function (n, i) { var pos = c.root.l - 2 + 2 * i; return { l: n.l, a: n.a, pc: n.pc, pos: pos, midi: spPosToMidi(pos, n) }; });
+  }
+  // The accidental beside a head under the key signature `sig`: "" when the signature already says it, a natural when the note takes the signature back.
+  function csMark(n, sig) { var said = 0; sig.forEach(function (s) { if (s.l === n.l) said = s.a; }); return n.a === said ? "" : n.a === 0 ? "♮" : spAccGlyph(n.a); }
+  function csNoteValue(beats) { return { name: beats === 1 ? "quarter" : beats === 2 ? "half" : "whole", open: beats > 1, stem: beats < 4 }; }
+  // The stem of a stack of positions (low to high): up from the lowest head when the chord sits below the middle line (4), else down from the highest; it ends five positions past the far head.
+  function csStem(pos) { var lo = pos[0], hi = pos[pos.length - 1], up = lo + hi < 8; return { up: up, from: up ? lo : hi, to: up ? hi + 5 : lo - 5 }; }
+  // How far right (block units) a chord moves in its measure: in a one-beat bar (38 px) half the width of its signs, so that heads and signs together stand in the middle; else 0, under its symbol. A third sign between two others stands one column (13) further out.
+  function csSignColumn(marks, i) { return i === 1 && (marks[0] || marks[2]) ? 13 : 0; }
+  function csLean(beats, marks) {
+    var w = 0; if (beats > 1) return 0;
+    marks.forEach(function (t, i) { if (t) w = Math.max(w, 3 + csSignColumn(marks, i) + (t.length > 1 ? 13 : 8)); });
+    return w / 2;
+  }
+  // The clef and the signature of n signs: how wide (block units), and does a row's first bar have room for them beside its chord (a beat is 38 px at a 360 px column)?
+  function csLeadUnits(n) { return n ? 40 + 11 * (n - 1) : 28; }
+  function csLeadFits(beats, n) { return beats === 4 || (beats === 2 && n <= 1); }
+  function csScoreWords(bars, key) {
+    if (!bars.length) return "";
+    return "Score: " + key.words + ", " + CS_COUNT[bars.length] + (bars.length === 1 ? " bar: " : " bars: ") + bars.map(function (b) { return csChord(b.seat, key).words + " " + csNoteValue(b.beats).name + " note"; }).join(", ") + ".";
+  }
   // THE EDITS, each from a list to a new list (never in place). A touch of a seat: the first touch of a gesture on a SELECTED bar replaces its seat; else the bar goes in after the selected bar (and is selected), or at the end. { bars, sel, did: "replaced" | "added" | "full", index }.
   function csTouch(bars, sel, seat, beats, first, max) {
     var out = csCopy(bars), at = sel;
