@@ -5,7 +5,7 @@ Seven chords in a [[building a triad#^def-key|key]], and only three jobs to go a
 
 A chord's job is its **harmonic function**: what it does in a [[what a progression is#^def-chord-progression|chord progression]], not which notes it has. ^def-harmonic-function
 
-The **tonic** is home and rest. In C major that's I, C major, with vi, A minor, as its stand-in: the two share two of their three notes. ^def-tonic
+The **tonic** is home and rest. In C major that's I, C major, with vi, A minor, as its stand-in: the two share two of their three notes. ^def-tonic-chord
 
 The **subdominant** is the leaving: IV and ii. It walks you out the door and sets up the pull. ^def-subdominant
 

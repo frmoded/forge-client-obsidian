@@ -5,7 +5,7 @@ Every sentence needs punctuation. So does every [[what a progression is#^def-cho
 
 A **cadence** is how a progression punctuates: the last chords, where your ear decides whether the thing is over. ^def-cadence
 
-An **authentic cadence** goes from V to I. [[the three jobs of a chord#^def-dominant|Dominant]] to [[the three jobs of a chord#^def-tonic|tonic]]: full stop. ^def-authentic-cadence
+An **authentic cadence** goes from V to I. [[the three jobs of a chord#^def-dominant|Dominant]] to [[the three jobs of a chord#^def-tonic-chord|tonic]]: full stop. ^def-authentic-cadence
 
 A **plagal cadence** goes from IV to I, [[the three jobs of a chord#^def-subdominant|subdominant]] to tonic. Softer, churchier: it's the "amen" at the end of a hymn. ^def-plagal-cadence
 

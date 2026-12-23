@@ -51,7 +51,10 @@ test('1182 A5: every `[[note#^def-id|...]]` link in any note names a note that e
     if (!read(target).split('\n').some((l) => l.endsWith(` ^${m[2]}`))) bad.push(`${n}: [[${m[1]}#^${m[2]}]] the id is not in ${target}`);
   }
   assert.deepEqual(bad, []);
-  const g = read('glossary/Glossary.md'); for (const id of IDS) assert.ok(g.includes(`[[naming triads#^def-${id}|`), `the Glossary links ${id} to naming triads`);
+  // 2026-12-23-1237 (deliberate; wizard iterations 445, 446 and 447): the Glossary is an index of five chapter glossaries, so the triad terms are read in the Triads one; and no definition id stands in two notes (the chord's tonic is now ^def-tonic-chord)
+  const g = read('glossary/Triads glossary.md'); for (const id of IDS) assert.ok(g.includes(`[[naming triads#^def-${id}|`), `the Triads glossary links ${id} to naming triads`);
+  assert.deepEqual([...read('glossary/Glossary.md').matchAll(/^- \[\[([^\]]+)\]\]/gm)].map((m) => m[1]), ['Intervals', 'Scales', 'Circle of fifths', 'Triads', 'Chord progressions'].map((c) => `${c} glossary`));
+  const ids = NOTES.flatMap((n) => [...read(n).matchAll(/ \^(def-[a-z0-9-]+)$/gm)].map((m) => m[1])); assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), [], 'each definition id stands once');
 });
 test('1182 A6: the two triad gadgets are embedded in `naming triads` and in no other note, each at ONE height (467 and 426)', () => {
   const where = new Map<string, string[]>();

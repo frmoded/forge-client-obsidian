@@ -15,7 +15,7 @@ Five notes, one idea each. Play every one: the order is the whole point, and you
 
 - [[what a progression is#^def-chord-progression|chord progression]] — chords in an order, played through
 - [[the three jobs of a chord#^def-harmonic-function|harmonic function]] — a chord's job in its key
-- [[the three jobs of a chord#^def-tonic|tonic]] — home and rest: I, or vi
+- [[the three jobs of a chord#^def-tonic-chord|tonic]] — home and rest: I, or vi
 - [[the three jobs of a chord#^def-subdominant|subdominant]] — the leaving chord: IV or ii
 - [[the three jobs of a chord#^def-dominant|dominant]] — tension that wants home: V, vii°
 - [[how a progression ends#^def-cadence|cadence]] — how a progression punctuates its end
