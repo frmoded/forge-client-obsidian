@@ -1,4 +1,8 @@
 {
+  "chord_progressions/resources/html/chords_of_a_key.html": {
+    "title": "The seven chords of a key",
+    "line": "Try it: switch the tonic and watch the seven chords change; the three jobs stay put"
+  },
   "chord_progressions/resources/html/progression_cadences_on_the_wheel.html": {
     "title": "Four ways to end a progression",
     "line": "Pick an ending to see the last move drawn heavy, drag a mark to change it, and press Play to hear how it closes"
@@ -206,6 +210,18 @@
   "triads/resources/html/triad_ear_name_the_triad.html": {
     "title": "Play and name the triad",
     "line": "You hear a triad; name its kind: major, minor, diminished or augmented"
+  },
+  "triads/resources/html/triad_from_a_scale.html": {
+    "title": "A triad from a scale",
+    "line": "Try it: pick a note, pick a kind of scale, pick an instrument"
+  },
+  "triads/resources/html/triad_from_a_scale_by_degree.html": {
+    "title": "Same key, a different start",
+    "line": "Try it: pick a note, a scale, an instrument and a scale degree to start on"
+  },
+  "triads/resources/html/triad_kinds.html": {
+    "title": "The four kinds of triad",
+    "line": "Try it: flip between major and minor on the same root, then try the other two"
   },
   "tuning/resources/html/piano_keyboard_equal.html": {
     "title": "C to C in equal temperament",

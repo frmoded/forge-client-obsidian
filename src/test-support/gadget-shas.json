@@ -1,6 +1,10 @@
 {
   "doc": "SHA-256 of every generated gadget of the circle family and of the seven staff pages that carry no generator header (1209). whole = the file as committed; minusHeader = the file without the generator header line. Move it with: node scripts/dev/update-gadget-shas.mjs (one command per step; commit this file). Read it with src/test-support/gadget-shas.ts.",
   "files": {
+    "chord_progressions/resources/html/chords_of_a_key.html": {
+      "whole": "88d0b8c305c704cd9df31c572b5c9a3be1608ee29e86acfbceae8adfd1604100",
+      "minusHeader": "23695ba0fa2dc947bcefeb194012ad10c1dc2d40ceb35b36b1373e61929c92cf"
+    },
     "chord_progressions/resources/html/progression_cadences_on_the_wheel.html": {
       "whole": "3794e76c2d4b11d2d3a5989c7b96ce75b114ca1976b21551fe51b61e3ddcb56a",
       "minusHeader": "634014479f65eb18fa933cb844308849081049e8850885829e1492fcad6fdbca"
@@ -112,6 +116,18 @@
     "triads/resources/html/triad_ear_name_the_triad.html": {
       "whole": "0037897fb2ab1a2c770a186eef841430bb2cc3ac831f58391a3031a5ad4eaa78",
       "minusHeader": "8e24eaca0e53e82902c45325e36400122970465b3da75c3205e36f43d03def46"
+    },
+    "triads/resources/html/triad_from_a_scale.html": {
+      "whole": "ecfc94e1558237382f0c37a0de5b408bff7667eca6ad0fc2447735ebe741b6d4",
+      "minusHeader": "23e325359d7e1009955e6ddb329eab852ac3dea87a0b6c282ddbc2c490ddab3c"
+    },
+    "triads/resources/html/triad_from_a_scale_by_degree.html": {
+      "whole": "07e803b594ae1566b306cfba843f837808a031071bc96b88911ba4551c0869cd",
+      "minusHeader": "e52dd26f92faed71caf57f7a4413aad45602f472454929bdf72180826bd89cf9"
+    },
+    "triads/resources/html/triad_kinds.html": {
+      "whole": "1b5d57aacd85e4a53d13f65bbc7c959569eb78cb7aca68c437ad67c91ca24d87",
+      "minusHeader": "68e71d5e26df27c86c0ed3e54169aa04bddaf4a4b6eaf731891d4fd89d255068"
     }
   }
 }
