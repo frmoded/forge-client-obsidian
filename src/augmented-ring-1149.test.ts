@@ -83,9 +83,10 @@ const wheelSha = (f: string, stripAug: boolean): { sha: string; viewBox: string;
   const aug = w.querySelectorAll('.seg.aug').length; if (stripAug) w.querySelectorAll('.seg.aug').forEach((g: any) => g.remove());
   return { sha: sha16(w.innerHTML), viewBox: w.getAttribute('viewBox'), aug };
 };
-test('1149 B: outerRing "off" (the default: the explorer and the two other wheel exercises) draws exactly what it drew before: same viewBox, same markup, no augmented seat', () => {
+test('1149 B: outerRing "off" (the default: the two other wheel exercises) draws exactly what it drew before: same viewBox, same markup, no augmented seat', () => {
   // 2026-12-14-1154 (deliberate): the counts page left this list: it draws the grey outer ring now (the driver's R3), like the middle-ring and inner-ring exercises; its wheel without that ring is still the pre-1149 wheel (below).
-  for (const f of [EXPLORER, EX2, EX3]) {
+  // 2026-12-23-1234 (deliberate): the explorer left this list: it draws the grey outer ring now (the driver, 2026-12-22, "[5] add it"), like the progression pages after 1226; src/outer-ring-grey-1234.test.ts pins it (its wheel without the ring is the pre-1234 page, by the registry's undo).
+  for (const f of [EX2, EX3]) {
     const r = wheelSha(f, false); assert.equal(r.viewBox, '0 0 300 300', f); assert.equal(r.aug, 0, f); assert.equal(r.sha, OFF_WHEEL[f], `${f}: the wheel's markup is the pre-1149 markup, byte for byte`);
     const p = open(f); assert.equal(p.doc.getElementById('wheel').parentNode.getAttribute('style'), null, `${f}: the wheel's box is not restyled`);
   }

@@ -75,6 +75,8 @@
   .ndot { fill: var(--highlight); stroke: var(--ink); stroke-width: 1; }
   .ndot.tonic { stroke: var(--accent); stroke-width: 2.4; }
   .ndot.sounding { fill: #9DD9B5; }
+  .seg.aug path { fill: #F1ECF7; stroke: #CFC5DD; }   /* 2026-12-23-1234: the grey third ring (the augmented chords) is only a picture (this page only: the diminished page has its own outer ring) */
+  .seg.aug.grey { pointer-events: none; cursor: default; }
 </style>
 </head>
 <body>
@@ -626,7 +628,7 @@
   }
   // ==== circle neck view END =======================================================================================================================
   var seatNames = wheelSeatNames($("wheel"));                                                                          // 2026-12-17-1179: a seat's name is a hidden span it points at (aria-labelledby), never an aria-label
-  var segs = buildWheel($("wheel"), { counts: true, labelOf: seatNames.labelOf, onPick: function (ring, k) { choose(k, k === 6 && k === cur ? !curAlt : false); } });
+  var segs = buildWheel($("wheel"), { counts: true, labelOf: seatNames.labelOf, outerRing: "grey", onPick: function (ring, k) { choose(k, k === 6 && k === cur ? !curAlt : false); } }); delete segs.aug;   // 2026-12-23-1234: the grey ring is a picture: the page's seats are the two rings
   Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, k) { seatNames.say(g, r === "major" ? ciKeyWords(k, false) + (k === 6 ? " or " + ciKeyWords(6, true) : "") + ", " + ciCountWords(k, false) + (k === 6 ? " or " + ciCountWords(6, true) : "") : ciMinorKeyWords(k, false) + (k === 6 ? " or " + ciMinorKeyWords(6, true) : "") + ", the relative minor of " + ciKeyWords(k, false)); }); });
   function midisOf() { return scaleMidis(ciPc(cur), "major", "up", BASE); }
   var instBtns = [].slice.call(document.querySelectorAll("#inst button"));
@@ -721,6 +723,7 @@
   .node[aria-expanded="true"] .ring { background: #F8C54B; }
   body .fig-cap .t { color: var(--ink); }
   body .fig-cap .l { color: var(--muted); }
+  .seg.aug path { fill: #2D2638; stroke: #5B5070; }   /* 2026-12-23-1234: the grey ring */
 }
 </style>
 </body>

@@ -78,7 +78,9 @@ test('the explorer lights no key before a choice, as its words say; a choice lig
   const m = /<script>([\s\S]*?)<\/script>/.exec(h)!; win.document.write(h.replace(m[0], '')); win.eval(m[1]);
   const doc = win.document; const n = (s: string): number => doc.querySelectorAll(s).length; const words = (id: string): string => doc.getElementById(id).textContent;
   assert.deepEqual(errors, []);
-  assert.deepEqual([n('.seg'), n('.seg.lit'), n('.seg.nb'), n('.seg.opp'), n('.key.lit'), n('.key.tonic')], [24, 0, 0, 0, 0, 0]);
+  // 2026-12-23-1234 (deliberate): the explorer draws twelve grey seats outside the two rings now (a picture, `.seg.aug`); the seats of the wheel are the 24 that are not that ring.
+  assert.equal(n('.seg.aug'), 12);
+  assert.deepEqual([n('.seg') - n('.seg.aug'), n('.seg.lit'), n('.seg.nb'), n('.seg.opp'), n('.key.lit'), n('.key.tonic')], [24, 0, 0, 0, 0, 0]);
   assert.deepEqual([words('change'), words('title'), words('detail'), doc.getElementById('play').disabled], ['Choose a key on the wheel.', '', '', true]);
   assert.equal(n('#staff .staffline'), 5, 'the bare staff'); assert.equal(n('#staff text'), 0);
   doc.querySelector('.seg.major[data-sector="1"]').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));

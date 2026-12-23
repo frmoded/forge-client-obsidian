@@ -81,3 +81,4 @@ register('1226a', 1226, (await import('./undo-1226a.ts')).undo1226a);          /
 register('1228', 1228, (await import('./undo-1228.ts')).undo1228);             // the circle staff view is the score block's signature()
 register('1229', 1229, (await import('./undo-1229.ts')).undo1229);             // the early 0 on a drum voice's gain (no click at a whole-frame start)
 register('1232', 1232, (await import('./undo-1232.ts')).undo1232);             // the triads-of-a-key staff is one step taller (TK_STAFF_TOP 15): B and B-flat major are not cut
+register('1234', 1234, (await import('./undo-1234.ts')).undo1234);             // the grey outer ring on the circle explorer wheel (circle_of_fifths.html)

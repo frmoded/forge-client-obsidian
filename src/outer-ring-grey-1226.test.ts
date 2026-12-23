@@ -80,6 +80,7 @@ test('1226.5 the circle-to-score widget: a draw across the seats puts the chords
   assert.deepEqual(syms(), ['C', 'F', 'Dm']);
 });
 
+// 2026-12-23-1234 (deliberate): `walking the circle of fifths` carries two pages; its explorer embed went 746 to 794 (the explorer's own grey ring, +48), so the pinned list reads [794, 828] (outer-ring-1226-embeds.json).
 test('1226.6 the frame heights the notes carry: every `html-embed` of the five notes holds the number it held before plus the 48 px the box of the wheel grew (measured in real Chrome: every tallest state grew by exactly 48), and 1178 of the Time board is its tallest 1174 + 4', () => {
   const EMBED: Record<string, number[]> = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'test-support/outer-ring-1226-embeds.json'), 'utf8'));
   for (const [note, heights] of Object.entries(EMBED)) {

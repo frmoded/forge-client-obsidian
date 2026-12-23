@@ -16,7 +16,7 @@ const rd = (f) => fs.readFileSync(path.join(T, f), 'utf8').replace(/\n$/, '');
 export const CIRCLE_SCRIPT = 'scripts/dev/make-circle-gadgets.mjs';
 /** The circle gadgets: the file (in circle_of_fifths/resources/html/), its template (in scripts/dev/templates/circle/) and its title. */
 export const CIRCLE_FILES = [
-  { file: 'circle_of_fifths.html', template: 'explorer.template.html', title: 'The circle of fifths' },
+  { file: 'circle_of_fifths.html', template: 'explorer.template.html', title: 'The circle of fifths', grey: true },   // 2026-12-23-1234: the grey outer ring (the explorer only)
   { file: 'circle_of_fifths_with_diminished.html', template: 'explorer.template.html', title: 'The circle of fifths with the diminished chords', dim: true },   // 2026-12-10-1140: the explorer's template with its `dim` blocks kept
   { file: 'circle_exercise_key_to_signature.html', template: 'circle-exercise.template.html', ask: 'key-to-signature', frame: 'notes', title: 'Exercise: key to signature' },   // 2026-12-16-1168 (circle-family step 4): built from the one exercise template too (ex1.template.html is gone); the `notes` frame is the levels frame without the wheel; its bytes are what they were, apart from the header line
   { file: 'circle_exercise_signature_to_key.html', template: 'circle-exercise.template.html', ask: 'signature-to-key', frame: 'levels', title: 'Exercise: signature to key' }, // 2026-12-14-1154 (circle-family step 3): built from the one exercise template too (ex2.template.html is gone); the `levels` frame keeps the levels/score core and the staff, drops the ring pick, strip, bank and the twelve-sector render loop; its bytes are what they were, apart from the header line,
@@ -90,6 +90,7 @@ const fill = (t, f, p) => t                                                     
 // 2026-12-10-1140: a template's `dim` blocks are kept for a record with `dim: true` and dropped whole (marker lines and all) for every other, so the explorer is byte for byte what it was.
 const blocks = (t, f) => {
   let out = t.includes('<!-- dim BEGIN -->') ? optional(t, 'dim', f.dim === true) : t;
+  if (out.includes('<!-- grey BEGIN -->')) out = optional(out, 'grey', f.grey === true);   // 2026-12-23-1234: the grey outer ring is for the record that says `grey: true` (the explorer); the diminished page (dim: true) keeps its own outer ring and its bytes
   if (f.ask) {   // 2026-12-14-1154: the exercise template's parts the record's frame keeps (the others are dropped whole, marker lines and all)
     const frame = EXERCISE_FRAMES[f.frame ?? 'ring'];
     if (!frame) throw new Error(`${f.file}: unknown frame ${f.frame}`);
@@ -100,12 +101,13 @@ const blocks = (t, f) => {
 // 2026-11-30-1078: the dark theme is the last style of every page, after the caption's own (which the caption step puts into the body): it goes in just before </body>.
 // A line of dark.css marked /*ring*/ is only for the pages with ring.css (their keyboard place is blue, not red); /*strip*/ only for the pages with the note strip. 1140: /*dim*/ only for the page whose template, with its blocks applied, keeps the diminished ring (one dark block per file, widget-theme-1081).
 const PART_OF = { '/*ring*/': '@@RING_CSS@@', '/*strip*/': '@@STRIP_CSS@@', '/*neck*/': '@@NECK_VIEW@@', '/*dim*/': '@@CIRCLE_DIM_VIEW@@' };
-const withDark = (html, template) => withDarkTheme(html, darkTheme(rd('dark.css'), (mark) => template.includes(PART_OF[mark])));
+// 2026-12-23-1234: the record that says `grey: true` takes dark-extra.css (the grey ring's dark look) into its dark block; any other page is as it was.
+const withDark = (html, template, f) => withDarkTheme(html, darkTheme(rd('dark.css'), (mark) => template.includes(PART_OF[mark]), f.grey === true ? rd('dark-extra.css') : ''));
 /** 2026-12-10-1141: one circle gadget's text from its template: the shared blocks in, the caption of captions.json inside the figure, the dark theme last, the header line after the doctype. Pure apart from reading its inputs. */
 export function buildCircleGadget(vaultRoot, f) {
   const p = playerBlocks(fs.readFileSync(path.join(vaultRoot, 'scales/resources/html/scale_player.html'), 'utf8'));
   const t = blocks(templateOf(f), f);
-  const out = withDark(withCaption(vaultRoot, `circle_of_fifths/resources/html/${f.file}`, withSpelling(fill(t, f, p) + '\n'), readCaptions(vaultRoot)), t);   // the caption inside the figure (2026-11-19-0940)
+  const out = withDark(withCaption(vaultRoot, `circle_of_fifths/resources/html/${f.file}`, withSpelling(fill(t, f, p) + '\n'), readCaptions(vaultRoot)), t, f);   // the caption inside the figure (2026-11-19-0940)
   if (/@@\w+@@/.test(out)) throw new Error(`${f.file}: a placeholder is left`);
   return withGeneratedHeader(out, CIRCLE_SCRIPT, `scripts/dev/templates/circle/${f.template}`);
 }
