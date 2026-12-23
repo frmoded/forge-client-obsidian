@@ -22,7 +22,7 @@
   .signs button { min-width: 38px; font-size: 16px; padding: 2px 6px; }
   #prompt { min-height: 18px; color: var(--ink); margin: 4px 0 2px; font-size: 13px; }
   .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-  /* 2026-12-23-1236: the bridge inside the page: the piano strip (lit = a placed note, green = the sounding one) and the held line. */
+  /* 2026-12-23-1236: the bridge inside the page: the piano strip (lit = a placed note, green = the sounding one). 2026-12-23-1240a: the held line is not shown any more. */
   #strip { margin: 6px 0 0; }
   .key { cursor: pointer; }
   .key.white rect { fill: #FFFFFF; stroke: var(--axis); stroke-width: 1; }
@@ -32,8 +32,6 @@
   .key.sounding.white rect, .key.sounding.black rect, .head.sounding { fill: #9DD9B5; }
   .key:focus-visible { outline: none; }
   .key:focus-visible rect { stroke: var(--accent); stroke-width: 3; }
-  #held { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: var(--ink); }
-  .heldline { margin: 4px 0 0; min-height: 18px; font-size: 12px; }
   .staffline, .ledger { stroke: var(--line); stroke-width: 1; }
   .slotcol { fill: transparent; pointer-events: none; }
   .slotcol.sel { fill: rgba(248, 197, 75, 0.16); }
@@ -78,7 +76,6 @@
 <svg id="strip" role="group" aria-labelledby="strip-name"></svg>
 <span id="strip-name" class="sr">Piano, C 4 to C 6: the notes you placed light up; press a key to place its note</span>
 <div id="key-names" class="sr" aria-hidden="true"></div>
-<div class="heldline">Held on the piano: <span id="held"></span></div>
 <div id="msg" role="status" aria-live="polite"></div>
 </div>
 <script>
@@ -506,7 +503,7 @@
   function drawStrip() {
     var h = held(), now = S.sounding >= 0 && S.slots[S.sounding] ? wsPlaced(S.slots[S.sounding]).midi : -1;
     Object.keys(keys).forEach(function (k) { keys[k].classList.toggle("lit", h.held.indexOf(+k) >= 0); keys[k].classList.toggle("sounding", +k === now); });
-    $("held").textContent = JSON.stringify(h);
+    $("strip").setAttribute("data-held", JSON.stringify(h));                                                       // 2026-12-23-1240a: not shown to a learner; a relay between widgets could read it here
   }
   // ---- 2026-12-23-1236: Play, the piano voice at the Scales player's level, step and length; the audio context starts on Play and is closed by Stop (as on the Time board) ----
   var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); }, ctx = null, timers = [];

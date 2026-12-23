@@ -7,7 +7,7 @@ The piano strip under the staff lights up whatever you wrote, right or wrong. Pr
 
 ```html-embed
 scales/resources/html/scale_write_the_scale.html
-493
+471
 ```
 
 You are done when you can spell a major scale on the staff with no help from the page.

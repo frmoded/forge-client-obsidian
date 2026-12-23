@@ -63,9 +63,10 @@ function pageOf(audio = true) {
   const fire = (e: any, ev: any): void => e.dispatchEvent(ev), click = (id: string): void => fire(d.getElementById(id), new pg.win.MouseEvent('click', { bubbles: true })), keyEl = (m: number): any => d.querySelector(`#strip .key[data-midi="${m}"]`);
   const slots = (): number[][] => [...d.querySelectorAll('#staff g.slot:not(.ghost)')].map((g: any) => ['slot', 'pos', 'acc'].map((a) => +g.getAttribute('data-' + a)));
   return { ...pg, d, staff, tap, click, stub, jobs, closed: () => closed, slots, keyEl, press: (m: number): void => fire(keyEl(m), new pg.win.MouseEvent('click', { bubbles: true })), type: (e: any, key: string): void => fire(e, new pg.win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })),
-    lit: (cls = 'lit'): number[] => [...d.querySelectorAll('#strip .key.' + cls)].map((g: any) => +g.getAttribute('data-midi')).sort((a, b) => a - b), line: (): string => d.getElementById('held').textContent, msg: (): string => d.getElementById('msg').textContent, off: (id: string): boolean => d.getElementById(id).disabled };
+    lit: (cls = 'lit'): number[] => [...d.querySelectorAll('#strip .key.' + cls)].map((g: any) => +g.getAttribute('data-midi')).sort((a, b) => a - b), line: (): string => d.getElementById('strip').getAttribute('data-held'), msg: (): string => d.getElementById('msg').textContent, off: (id: string): boolean => d.getElementById(id).disabled };
 }
 
+// 2026-12-23-1240a (deliberate): the held line is an attribute of the strip (data-held), not a readout under it (src/write-the-scale-held-1240a.test.ts)
 test('1236.6 the strip and the staff stay in step: a tap lights a key, a sign, a nudge, an arrow key, Delete and Clear move or put out the light, and the held line says the same', () => {
   const p = pageOf(), at = (want: number[], why: string): void => { assert.deepEqual(p.lit(), want, why); assert.equal(p.line(), JSON.stringify({ held: want }), why); };
   at([], 'first render'); assert.equal(p.d.querySelectorAll('#strip .key').length, 25); p.tap(0, -1); at([62], 'D4'); p.click('up'); at([64], 'E4 after the nudge'); p.click('sign1'); at([63], 'E flat 4 after the sign'); p.tap(1, 1); at([63, 65], 'F4');
