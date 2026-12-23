@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 2026-12-23-1243 - build the TRIAD AND CHORD PLAYER: four pages from ONE template (scripts/dev/templates/triads/triad-player.template.html) and one settings line each, as make-progression-gadget.mjs builds the progression wheels. An `html-embed` carries a path and a height but no
-// settings, so each starting state is a file of its own. The Scales player's prelude, piano voice and scale view and the spelling block go in byte for byte (src/triad-player-1243.test.ts pins them). Writes into the vault and every `--also` root.
+// settings, so each starting state is a file of its own. The Scales player's prelude, piano voice and scale view and the spelling block go in byte for byte (src/triad-player-1243.test.ts pins them), and the instrument pages' plucked voice into the two with an Instrument dropdown (src/triad-voices-1249.test.ts). Writes into the vault and every `--also` root.
 //   node scripts/dev/make-triad-player.mjs [--vault ~/projects/music-theory] [--also <another vault root, e.g. assets/vaults/music-theory>]...
 import fs from 'node:fs';
 import os from 'node:os';
@@ -25,6 +25,7 @@ const PIECES = ['scale', 'instrument', 'degree', 'plays', 'kinds', 'chords', 'ne
 export function buildTriadPlayer(vaultRoot, file) {
   const page = TRIAD_PLAYER_PAGES[file]; if (!page) throw new Error(`${file} is not a triad player page`);
   const { block, prelude } = playerBlocks(fs.readFileSync(path.join(vaultRoot, 'scales/resources/html/scale_player.html'), 'utf8'));
+  const plucked = () => playerBlocks(fs.readFileSync(path.join(vaultRoot, 'music_instruments/resources/html/guitar_fretboard.html'), 'utf8')).block('plucked voice');   // 2026-12-23-1249: only a page with the Instrument dropdown has it
   let t = fs.readFileSync(path.join(ROOT, TEMPLATE), 'utf8');
   for (const p of PIECES) t = optional(t, p, page.has.includes(p));
   const out = t
@@ -33,6 +34,7 @@ export function buildTriadPlayer(vaultRoot, file) {
     .replace('@@PRELUDE@@', () => prelude())
     .replace('@@SPELLING@@', () => spellingTemplate())
     .replace('@@PIANO_VOICE@@', () => block('piano voice'))
+    .replace('@@PLUCKED_VOICE@@', () => plucked())
     .replace('@@SCALE_VIEW@@', () => block('scale view'));
   if (/@@\w+@@/.test(out)) throw new Error(`${file}: a placeholder is left`);
   return withGeneratedHeader(out, SCRIPT, TEMPLATE);

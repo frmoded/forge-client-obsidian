@@ -7,6 +7,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
+import { undoThrough } from './test-support/page-undo-registry.ts';
 import { open } from './test-support/wheel-names-1179.ts';
 import { spellingTemplate } from '../scripts/dev/gadget-template-core.mjs';
 import { TRIAD_PLAYER_FILES, TRIAD_PLAYER_PAGES, buildTriadPlayer } from '../scripts/dev/make-triad-player.mjs';
@@ -91,9 +92,9 @@ test('1243.7 the three necks: every place of the three notes on 15 frets and the
   for (const inst of Object.keys(OPEN)) for (const pcs of [[0, 4, 7], [2, 5, 9], [6, 10, 1], [11, 2, 5]]) { const want: string[] = []; OPEN[inst].forEach((o, s) => { for (let f = 0; f <= 15; f++) if (pcs.includes((o + f) % 12)) want.push(`${s}:${f}:${o + f}:${pcs.indexOf((o + f) % 12)}`); }); assert.deepEqual(plain(g.tpNeck(pcs, g.TP_TUNINGS[inst])).map((d: any) => `${d.string}:${d.fret}:${d.midi}:${d.role}`), want, `${inst} ${pcs}`); }
 });
 
-test('1243.8 the bundle is exactly what the generator writes; the shared blocks are byte for byte the shipped ones; the four scripts differ in their settings line only', () => {
+test('1243.8 the bundle is exactly what the generator writes; the shared blocks are byte for byte the shipped ones; the four scripts differ in their settings line only (2026-12-23-1249, deliberate: and in the plucked voice of the two with an Instrument dropdown, taken back here)', () => {
   const player = read('scales/resources/html/scale_player.html');
-  const bare = FILES.map((f) => { const h = read(f); assert.equal(h, buildTriadPlayer(BUNDLE, f), `${f}: regenerate with node scripts/dev/make-triad-player.mjs --also assets/vaults/music-theory`); for (const b of ['piano voice', 'scale view']) assert.equal(blockOf(h, b), blockOf(player, b), `${f} ${b}`); assert.equal(blockOf(h, 'spelling'), spellingTemplate(), f); const s = scriptOf(h).split('\n'), cfg = s.filter((l) => l.startsWith('  var CFG = ')); assert.equal(cfg.length, 1, f); return s.filter((l) => l !== cfg[0]).join('\n'); });
+  const bare = FILES.map((f) => { const h = read(f); assert.equal(h, buildTriadPlayer(BUNDLE, f), `${f}: regenerate with node scripts/dev/make-triad-player.mjs --also assets/vaults/music-theory`); for (const b of ['piano voice', 'scale view']) assert.equal(blockOf(h, b), blockOf(player, b), `${f} ${b}`); assert.equal(blockOf(h, 'spelling'), spellingTemplate(), f); const s = scriptOf(undoThrough(h, '1249')).split('\n'), cfg = s.filter((l) => l.startsWith('  var CFG = ')); assert.equal(cfg.length, 1, f); return s.filter((l) => l !== cfg[0]).join('\n'); });
   for (const b of bare) assert.equal(b, bare[0]);
   assert.throws(() => buildTriadPlayer(BUNDLE, 'triads/resources/html/no_such.html'), /not a triad player page/);
 });

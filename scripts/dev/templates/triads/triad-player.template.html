@@ -106,6 +106,9 @@
   function tpJob(scaleId, d) { return scaleId === "major" ? TP_JOBS[d] : ""; }
   // ==== triad player core END =======================================================================================================================
 @@PIANO_VOICE@@
+<!-- instrument BEGIN -->
+@@PLUCKED_VOICE@@
+<!-- instrument END -->
   if (typeof document === "undefined") {           // node test harness
     module.exports = { TP_SCALES: TP_SCALES, TP_ROOTS: TP_ROOTS, TP_TUNINGS: TP_TUNINGS, tpSteps: tpSteps, tpTonics: tpTonics, tpTriad: tpTriad, tpChord: tpChord, tpSymbol: tpSymbol, tpNumeral: tpNumeral, tpJob: tpJob, tpNeck: tpNeck, spScale: spScale, spTonic: spTonic, spNameText: spNameText };
     return;
@@ -127,6 +130,10 @@
     var t0 = ctx ? ctx.currentTime + 0.05 : 0;
     midis.forEach(function (m, i) {
       var at = together ? 0 : i * STEP_SECONDS;
+<!-- instrument BEGIN -->
+      // 2026-12-23-1249: the guitar, the mandolin and the lute are plucked, each with its own kind of string; notes plucked together are softer, 1 over the root of their number, as on the instrument pages
+      if (ctx && S.instrument !== "piano") pluckedVoice(ctx, pluckedBus(ctx), midiToHz(m), t0 + at, together ? TOGETHER_LEN : NOTE_LEN, 0.8, S.instrument, together ? 1 / Math.sqrt(midis.length) : 1); else
+<!-- instrument END -->
       if (ctx) pianoVoice(ctx, pianoBus(ctx), midiToHz(m), t0 + at, together ? TOGETHER_LEN : NOTE_LEN, 0.8, 1);
       if (!together) timers.push(schedule(function () { sounding = [m]; marks(); }, Math.round(at * 1000)));
     });
