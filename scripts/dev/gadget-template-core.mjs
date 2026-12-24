@@ -116,3 +116,8 @@ export function withDarkTheme(html, css) {
   if (html.split('</body>').length !== 2) throw new Error('expected one </body>');
   return html.replace('</body>', () => `<style>\n${css}\n</style>\n</body>`);
 }
+
+/** 2026-12-24-1282: the shared head's rule for the lines of a staff. */
+export const STAFF_LINE_RULE = '  .staffline, .ledger { stroke: #A69B91; stroke-width: 1; }\n';
+/** A page that names a staff line nowhere but in that rule draws no staff: the rule goes. Any other page comes back as it is. */
+export const withoutDeadStaffRule = (html) => (html.includes(STAFF_LINE_RULE) && !/staffline|ledger/.test(html.replace(STAFF_LINE_RULE, '')) ? html.replace(STAFF_LINE_RULE, '') : html);

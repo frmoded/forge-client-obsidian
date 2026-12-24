@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { readCaptions, withCaption } from './apply-captions.mjs';
-import { darkTheme, generatedHeader, optional, playerBlocks, withDarkTheme, withGeneratedHeader, withSpelling } from './gadget-template-core.mjs';   // 2026-12-10-1141: the one generator core (blocks, header, player blocks, dark theme)
+import { darkTheme, generatedHeader, optional, playerBlocks, withDarkTheme, withGeneratedHeader, withoutDeadStaffRule, withSpelling } from './gadget-template-core.mjs';   // 2026-12-10-1141: the one generator core (blocks, header, player blocks, dark theme)
 import { isMain } from './is-main.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
@@ -66,7 +66,7 @@ export function buildProgressionGadget(vaultRoot, file = PROGRESSION_FILE, cfgOv
   // the dark theme is the last style of the page (after the caption's own): the circle pages' dark.css with every marked line left out (no progression page has a ring, a strip, a neck or the diminished ring), this page's own lines before the closing brace
   const out = withDarkTheme(withCap, darkTheme(rd(CIRCLE, 'dark.css'), () => false, rd(T, 'dark-extra.css')));
   if (/@@\w+@@/.test(out)) throw new Error(`${file}: a placeholder is left`);
-  return withGeneratedHeader(out, SCRIPT, TEMPLATE);
+  return withGeneratedHeader(withoutDeadStaffRule(out), SCRIPT, TEMPLATE);
 }
 if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);
