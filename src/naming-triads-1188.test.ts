@@ -56,9 +56,9 @@ test('1182 A5: every `[[note#^def-id|...]]` link in any note names a note that e
   assert.deepEqual([...read('glossary/Glossary.md').matchAll(/^- \[\[([^\]]+)\]\]/gm)].map((m) => m[1]), ['Intervals', 'Scales', 'Circle of fifths', 'Triads', 'Chord progressions'].map((c) => `${c} glossary`));
   const ids = NOTES.flatMap((n) => [...read(n).matchAll(/ \^(def-[a-z0-9-]+)$/gm)].map((m) => m[1])); assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), [], 'each definition id stands once');
 });
-test('1182 A6: the two triad gadgets are embedded in `naming triads` and in no other note, each at ONE height (467 and 426)', () => {
+test('1182 A6: the two triad gadgets are embedded in `naming triads` and in no other note, each at ONE height (467 and 426)', () => {          // 2026-12-24-1274 (deliberate): no other TEACHING note; the partition widgets/ shows every page
   const where = new Map<string, string[]>();
-  for (const n of NOTES) for (const e of embeds(read(n))) if (/triad_build_/.test(e.file)) where.set(e.file, [...(where.get(e.file) ?? []), `${n}@${e.height}`]);
+  for (const n of NOTES.filter((f) => !f.startsWith('widgets/'))) for (const e of embeds(read(n))) if (/triad_build_/.test(e.file)) where.set(e.file, [...(where.get(e.file) ?? []), `${n}@${e.height}`]);
   assert.deepEqual([...where.entries()].sort(), [['triads/resources/html/triad_build_a_triad.html', [`${NEW}@467`]], ['triads/resources/html/triad_build_the_triads_of_a_key.html', [`${NEW}@426`]]]);
 });
 test('1188 A7: the table of the four kinds in `naming triads`: its lead-in, six table lines (the header and the separator, then major, minor, diminished, augmented), each row with seven cells, after the Roman numeral paragraph and before the primary chords paragraph, and the note at most 80 lines', () => {

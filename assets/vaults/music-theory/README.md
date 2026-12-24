@@ -52,6 +52,7 @@ music-theory/
 ├── chord_progressions/  # chapter: what a progression is, jobs, endings, the wheel
 ├── tuning/              # concept: tuning systems and temperaments
 ├── music_instruments/   # the instruments behind the notes
+├── widgets/             # every widget of the vault in one place, by area (written by a script)
 ├── melody/             # concept: non-chord tones, motives, phrases
 ├── chord/              # legacy: chords (construction, notation, function), replaced chapter by chapter
 ├── voice_leading/       # concept: voice motion, figured bass
