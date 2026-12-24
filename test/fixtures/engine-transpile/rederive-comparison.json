@@ -1,5 +1,5 @@
 {
- "engine_sha": "838727a217c2d020548e3c7d122d7b81525e8214",
+ "engine_sha": "c33229b726b71e5ca2fd5eac2caafd1856fa4777",
  "notes": {
   "music-theory/percussion/loom": {
    "new": {
@@ -137,7 +137,7 @@
  "vault_shas": {
   "forge-moda": "933f41bfb723123f70546359c6913df96b6a2f2a",
   "forge-tutorial": "872fe1396aed3dac0df61aace870815f3751eab4",
-  "music-core": "80d816a2eafe19128b56ace7551e5fbb3bbc5970",
+  "music-core": "b8f329e322266116c58f32250fbfbb919813ed53",
   "music-theory": "baf108d7104e04f1fab639070902ff05d75898e3"
  }
 }
