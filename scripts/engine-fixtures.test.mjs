@@ -104,6 +104,7 @@ test('rerecord: a stale recording re-records BOTH fixtures (the recorder, then t
     const r = await rerecord({ client: w.client, forge: w.forge, runPython: stubPython(w, { calls }) });
     assert.equal(r.ok, true, JSON.stringify(r));
     assert.deepEqual(calls.map((c) => c.script), ['record-engine-transpile.py', 'compare-rederived-output.py']);
+    assert.match(calls[0].args.join(' '), /--rev music-theory=[0-9a-f]{40}( |$)/, '2026-12-23-1253: the retired music-theory notes are recorded at the last commit that had them, or the tests that examine them lose them');
     assert.ok(calls[1].args.join(' ').includes('--rev music-theory=baf108d'), 'the comparison is run at the commit BEFORE the notes were re-derived');
     assert.ok(calls.every((c) => c.args.includes('--forge') && c.args[c.args.indexOf('--forge') + 1] === w.forge));
     assert.equal(read(w.client, 'shipped-notes.json').engine_sha, 'cccc');

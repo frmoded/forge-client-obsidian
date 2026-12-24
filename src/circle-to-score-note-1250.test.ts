@@ -12,7 +12,7 @@ import { Window } from 'happy-dom';
 
 import { buildCircleToScore } from '../scripts/dev/make-circle-to-score.mjs';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
-import { undoThrough } from './test-support/page-undo-registry.ts';
+import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { boardNotes } from './test-support/board-notes-1250.ts';
 
@@ -89,6 +89,7 @@ test('1250.6 the line shows when Score and Drums are both on, and no new switch;
 });
 
 test('1250.7 the note: a Description and a Recipe; the chords as the staff shows them, spelled for the key, with their lengths and the tempo; the hits bar by bar of 4/4; without the drums only the chords', () => {
+  const g: any = wrap(pureOf(scriptOf(undoTo(HTML, '1250'))));                                                             // 2026-12-23-1253: the text as 1250 wrote it; the stamps that came later: src/ccqa-fixes-1253.test.ts
   const text = (bars: any[], key: string, drums: boolean, tempo = 100): string => g.csNoteText(g.csBoardData(bars, g.csKey(key), tempo, drums));
   assert.equal(text([bar('major', 0, 2), bar('minor', 0, 1), bar('major', 1, 4)], '0', true, 132), [
     '---', 'type: action', '---', '', '# Description', '', 'A progression in C major: C for 2 beats, Am for 1 beat, G for 4 beats.', '', '# Recipe', '',

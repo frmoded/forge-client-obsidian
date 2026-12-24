@@ -10,6 +10,9 @@ import { engineBundleDigest } from './engine-recording.mjs';
 export const RERECORD_COMMAND = 'npm run rerecord-engine-fixtures';
 export const FIXTURE_DIR = 'test/fixtures/engine-transpile';
 export const COMPARISON_REV = 'music-theory=baf108d';
+// 2026-12-23-1253: music-theory ships no action note since the Forge removal (1198), but src/rederive-comparison.test.ts, scripts/open-time-readonly-complete.test.mjs and scripts/check-open-time-writes-recorded.test.mjs still examine the retired ones:
+// they are recorded at the last commit that had them. At HEAD the first engine change after the removal dropped 24 of them. When music-theory ships an action note again, move this commit.
+export const RECORDING_REV = 'music-theory=8236fe7d778dd21d99dfc123d9a310d60d82aa7d';
 const SHIPPED = 'shipped-notes.json', COMPARISON = 'rederive-comparison.json';
 
 /** Why a fixture cannot be trusted right now: [{ fixture, why }]; empty = both are fresh. `bundledDigest`: the digest of assets/engine/forge. */
@@ -61,7 +64,7 @@ export async function rerecord({ client, forge, runPython, force = false }) {
     const r = await runPython(script, [...args, '--out', out]);
     return r.status === 0 && fs.existsSync(out) ? null : `${script} failed (exit ${r.status}): ${String(r.stderr ?? '').trim().split('\n').slice(-6).join('\n')}`;
   };
-  let failed = await run('record-engine-transpile.py', ['--forge', forge], newShipped);
+  let failed = await run('record-engine-transpile.py', ['--forge', forge, '--rev', RECORDING_REV], newShipped);
   if (!failed) failed = await run('compare-rederived-output.py', ['--forge', forge, '--rev', COMPARISON_REV], newComparison);
   if (failed) { fs.rmSync(scratch, { recursive: true, force: true }); return { ok: false, changed: false, message: failed }; }
 

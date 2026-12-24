@@ -1,12 +1,26 @@
 # 2026-12-23-1250: the notes the Time board copies, on the REAL Recipe parser and the REAL music engine. argv: the engine's folder, a json list of { key, text, midi, beats, plan } (the board's own triads, lengths and drum plan). For every note: its Recipe is parsed, transpiled and run,
 # and the Score must hold the board's chords (start, length, pitches) and exactly the board's drum hits (which voice, which beat). Prints one line of json: { notes, equal, different: [the first three] }. Used by src/circle-to-score-note-1250.test.ts (a sample) and scripts/dev/prove-board-notes-1250.mjs (every key, every seat).
-import json, sys, warnings
+# 2026-12-23-1253: and the MIDI the engine exports (multi_staff_midi_base64, what the player sounds) must play the same: the drums on channel 10 on the keys 35, 38 and 42 at the plan's beats, the chords on another channel with their starts and lengths: midi_equal, drum_keys (only with a third argument, `midi`).
+import base64, json, sys, warnings
 warnings.filterwarnings('ignore'); sys.path.insert(0, sys.argv[1])
 from forge.recipe import parser, transpiler
 import forge.music.lib as lib
-from music21 import percussion
+from forge.core.serialization import serialize_result
+from music21 import midi as m21midi, percussion
 names = {k: getattr(lib, k) for k in dir(lib)}
-notes, equal, different = json.load(open(sys.argv[2])), 0, []
+MIDI, KEY = sys.argv[3:] == ['midi'], {'kick': 35, 'snare': 38, 'hihat': 42}
+def sounding(b64):
+    f = m21midi.MidiFile(); f.readstr(base64.b64decode(b64)); drums, rest, first = [], [], None
+    for track in f.tracks:
+        now, on = 0, {}
+        for e in track.events:
+            if e.isDeltaTime(): now += e.time
+            elif e.isNoteOn(): on[(e.channel, e.pitch)] = now
+            elif e.isNoteOff():
+                a = on.pop((e.channel, e.pitch)); first = a if first is None else min(first, a); (drums if e.channel == 10 else rest).append([a, now, e.pitch])
+    q = lambda t: (t - first) / f.ticksPerQuarterNote
+    return sorted([q(a), p] for a, _, p in drums), sorted([q(a), q(b), p] for a, b, p in rest)
+notes, equal, different, midi_equal, drum_keys = json.load(open(sys.argv[2])), 0, [], 0, set()
 for n in notes:
     scope = dict(names)
     try:
@@ -26,4 +40,8 @@ for n in notes:
     plan = [[float(h['at']), h['voice']] for h in n['plan']]
     if chords == want and sorted(hits) == sorted(plan): equal += 1
     else: different.append([n['key'], chords, want, sorted(hits), sorted(plan)])
-print(json.dumps({'notes': len(notes), 'equal': equal, 'different': different[:3]}))
+    sound = serialize_result(score).get('multi_staff_midi_base64') if MIDI else None
+    if sound is None: continue
+    drums, rest = sounding(sound); drum_keys |= {p for _, p in drums}
+    if drums == sorted([a, KEY[v]] for a, v in plan) and rest == sorted([a, a + d, p] for a, d, ps in want for p in ps): midi_equal += 1
+print(json.dumps({'notes': len(notes), 'equal': equal, 'different': different[:3], **({'midi_equal': midi_equal, 'drum_keys': sorted(drum_keys)} if MIDI else {})}))

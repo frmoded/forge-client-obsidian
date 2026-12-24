@@ -44,8 +44,9 @@ const a = await load(PAGE), b = await load(BEFORE);
             got.forEach((h, q) => { hits++; high('beat', Math.abs((h[1][0] + h[1][1]) / 2 - (c.box[0] + (want[q].at + 0.25) / n * width)), where); low('hitToBar', c.bar[0] - Math.max(h[1][1], h[2][1]), where); if (v === 'hihat') hats.push(h[1]); if (v === 'kick' && first && q === 0) low('clefToKick', Math.min(h[1][0], h[2][0]) - row.clef[0][1], where); }); }
           first = false; });
         hats.sort((x, y) => x[0] - y[0]); for (let q = 1; q < hats.length; q++) low('hats', hats[q][0] - hats[q - 1][1], where); }
+      // (2026-12-23-1253: a long name's mark for narrow frames is not a difference)
       // what stood there before: the bars, the lanes, the clef lines and the chord staff, the same text and the same place in their row
-      const PIECES = `(function () { return JSON.stringify([].map.call(document.querySelectorAll('.srow, .kline, .scrow'), function (e) { var r = e.getBoundingClientRect(); return [e.outerHTML, r.left, r.width, r.height]; })); })()`; if ((await a.ev(PIECES)) !== (await b.ev(PIECES))) changed.push(`${where}: a piece moved`);
+      const PIECES = `(function () { return JSON.stringify([].map.call(document.querySelectorAll('.srow, .kline, .scrow'), function (e) { var r = e.getBoundingClientRect(); return [e.outerHTML.split('"sym long"').join('"sym"'), r.left, r.width, r.height]; })); })()`; if ((await a.ev(PIECES)) !== (await b.ev(PIECES))) changed.push(`${where}: a piece moved`);
     } }
   const R2 = (x) => Math.round(x * 100) / 100, n = (k) => [R2(worst[k]), at[k] ?? 'everywhere'];
   say('the bar lines of the two staves stand on each other (0 px)', lines > 0 && worst.barLine <= 0.02, { lines, worst: n('barLine') });

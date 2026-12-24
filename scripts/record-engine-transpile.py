@@ -24,6 +24,8 @@ def main():
     ap.add_argument('--forge', default=os.path.join(repo, '..', 'forge'))
     ap.add_argument('--vault', action='append', default=[], metavar='NAME=PATH',
                     help='read vault NAME from this checkout instead of the sibling repo (repeatable); its committed HEAD is what is recorded')
+    ap.add_argument('--rev', action='append', default=[], metavar='NAME=SHA',
+                    help='record vault NAME at this commit instead of its HEAD (repeatable): 2026-12-23-1253, for a vault whose action notes are retired but still examined by tests')
     ap.add_argument('--out', default=os.path.join(repo, 'test', 'fixtures', 'engine-transpile', 'shipped-notes.json'))
     args = ap.parse_args()
     forge = os.path.abspath(args.forge)
@@ -31,6 +33,9 @@ def main():
     for spec in args.vault:
         name, _, path = spec.partition('=')
         where[name] = os.path.abspath(os.path.expanduser(path))
+    rev = dict(spec.split('=', 1) for spec in args.rev)
+    if set(rev) - set(VAULTS):
+        ap.error(f'--rev: unknown vault {sorted(set(rev) - set(VAULTS))}')
     sys.path.insert(0, forge)
     from forge.core.snippet_registry import SnippetRegistry
     from forge.core.graph_resolver import GraphResolver
@@ -43,9 +48,9 @@ def main():
         for v in VAULTS:
             src = where[v]
             os.makedirs(os.path.join(root, v))
-            arc = subprocess.run(['git', '-C', src, 'archive', 'HEAD'], capture_output=True, check=True).stdout
+            arc = subprocess.run(['git', '-C', src, 'archive', rev.get(v, 'HEAD')], capture_output=True, check=True).stdout
             subprocess.run(['tar', '-x', '-C', os.path.join(root, v)], input=arc, check=True)
-            shas[v] = subprocess.run(['git', '-C', src, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
+            shas[v] = subprocess.run(['git', '-C', src, 'rev-parse', rev.get(v, 'HEAD')], capture_output=True, text=True).stdout.strip()
         reg = SnippetRegistry()
         reg.scan(root)
         resolver = GraphResolver(reg)

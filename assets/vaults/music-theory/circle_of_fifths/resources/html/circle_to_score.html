@@ -125,6 +125,8 @@
   .lead path { fill: var(--ink); }
   .sco.now .head, .sco.now .stem { stroke: var(--accent); }
   .sco.now .head.full, .sco.now .acc:not(.sig) { fill: var(--accent); }
+  .dsc.now .head, .dsc.now .stem, .dsc.now .xh { stroke: var(--accent); }   /* 2026-12-23-1253: the drum measure is lit with its bar */
+  .dsc.now .head, .dsc.now .hit ~ svg .beam { fill: var(--accent); }
   /* 2026-12-23-1240: the ask */
   .panel p { margin: 4px 0 0; font-size: 13px; line-height: 17px; color: var(--ink); }
   #cs-q { font-weight: 700; }
@@ -138,6 +140,7 @@
   #readout { min-height: 34px; margin: 6px 0 0; font-size: 13px; line-height: 17px; color: var(--ink); }
   .hint { min-height: 34px; margin: 2px 0 0; font-size: 12px; line-height: 17px; color: var(--muted); }
   @media (max-width: 420px) { #readout { min-height: 51px; } .hint { min-height: 51px; } .sym { font-size: 14px; } #cs-q { min-height: 34px; } #cs-result { min-height: 68px; } }                 /* a beat is 38 px wide at 360: E-double-flat minor (the longest symbol) must fit it (measured) */
+  @media (max-width: 350px) { .sym { margin: 0 -2px; } .sym.long { font-size: 12px; } }   /* 2026-12-23-1253: a narrow frame, a beat is 28 to 38 px wide: a name may use 2 px of the gap on each side, and one of four signs or more over one beat is smaller (measured: nothing cut, names 2 px apart) */
 </style>
 </head>
 <body>
@@ -717,6 +720,27 @@
     };
   }
   var CS_NOTE_VOICES = { kick: ["kicks", "kick"], snare: ["snares", "snare"], hihat: ["hats", "closed_hihat"] };       // a voice's name in the Recipe, and the engine's instrument
+  // 2026-12-23-1253: the stamps of a note whose Recipe comes from its Description, as the plugin writes them (SHA-256 of each part; the app that runs the note adds the Python's own): without them a pasted note is called "out of date". In place, not crypto.subtle: that one answers later, and a copy must happen inside the click.
+  function csSha(text) {
+    var s = unescape(encodeURIComponent(text)), K = [], H = [], W = [], w, a, i, j, p, t, u, v;
+    function frac(x) { return (x - Math.floor(x)) * 4294967296 | 0; }
+    function rot(x, n) { return x >>> n | x << (32 - n); }
+    for (p = 2; K.length < 64; p++) { for (i = 2; i * i <= p && p % i; i++) {} if (i * i > p) { if (H.length < 8) H.push(frac(Math.sqrt(p))); K.push(frac(Math.pow(p, 1 / 3))); } }
+    for (i = 0; i < (s.length + 72 >> 6) * 16; i++) W.push(0);
+    for (i = 0; i < s.length; i++) W[i >> 2] |= s.charCodeAt(i) << (24 - i % 4 * 8);
+    W[i >> 2] |= 128 << (24 - i % 4 * 8); W[W.length - 1] = i * 8;
+    for (j = 0; j < W.length; j += 16) {
+      w = W.slice(j, j + 16); a = H.slice();
+      for (i = 0; i < 64; i++) {
+        if (i > 15) { t = w[i - 15]; u = w[i - 2]; w[i] = w[i - 16] + w[i - 7] + (rot(t, 7) ^ rot(t, 18) ^ t >>> 3) + (rot(u, 17) ^ rot(u, 19) ^ u >>> 10) | 0; }
+        u = a[7] + (rot(a[4], 6) ^ rot(a[4], 11) ^ rot(a[4], 25)) + (a[4] & a[5] ^ ~a[4] & a[6]) + K[i] + w[i];
+        v = (rot(a[0], 2) ^ rot(a[0], 13) ^ rot(a[0], 22)) + (a[0] & a[1] ^ a[0] & a[2] ^ a[1] & a[2]);
+        a = [u + v | 0, a[0], a[1], a[2], a[3] + u | 0, a[4], a[5], a[6]];
+      }
+      H = H.map(function (x, n) { return x + a[n] | 0; });
+    }
+    return H.map(function (x) { return ("0000000" + (x >>> 0).toString(16)).slice(-8); }).join("");
+  }
   function csNoteText(data) {
     var at = 0, hits = { kick: [], snare: [], hihat: [] }, parts = ["chords"], lines = [], count;
     data.bars.forEach(function (b) { if (data.drum_bar) csBarHits(b.beats).forEach(function (h) { hits[h.voice].push(at + h.at); }); at += b.beats; });
@@ -729,7 +753,8 @@
       lines.push("Let " + CS_NOTE_VOICES[v][0] + " = Call [[play_at_offsets]] with instrument=[[" + CS_NOTE_VOICES[v][1] + "]], offsets=" + byBar(hits[v]) + ", duration=0.5, bars=" + count + ", tempo_bpm=" + data.tempo_bpm + ".");
     });
     lines.push("Return Call [[voices_list]] with sections=[" + parts.join(", ") + "].");
-    return "---\ntype: action\n---\n\n# Description\n\nA progression in " + data.key + ": " + data.bars.map(function (b) { return b.chord + " for " + b.beats + (b.beats === 1 ? " beat" : " beats"); }).join(", ") + ".\n\n# Recipe\n\n" + lines.join("\n") + "\n";
+    var words = "A progression in " + data.key + ": " + data.bars.map(function (b) { return b.chord + " for " + b.beats + (b.beats === 1 ? " beat" : " beats"); }).join(", ") + ".", recipe = lines.join("\n"), stamp = csSha(words);
+    return "---\ntype: action\nsource_facet: description\ndescription_hash: " + stamp + "\nrecipe_hash: " + csSha(recipe) + "\nrecipe_derived_from_description_hash: " + stamp + "\n---\n\n# Description\n\n" + words + "\n\n# Recipe\n\n" + recipe + "\n";
   }
   // ==== score board core END ==========================================================================================================================
   if (typeof document === "undefined") {           // node test harness
@@ -737,7 +762,7 @@
       CS_LENGTHS: CS_LENGTHS, CS_MAX_BARS: CS_MAX_BARS, CS_ROW_BEATS: CS_ROW_BEATS, CS_TEMPO_MIN: CS_TEMPO_MIN, CS_TEMPO_MAX: CS_TEMPO_MAX, CS_TEMPO: CS_TEMPO, CS_COMPING: CS_COMPING, CS_COMPING_LABEL: CS_COMPING_LABEL, CS_CHORD_VOICES: CS_CHORD_VOICES, CS_VELOCITY: CS_VELOCITY,
       csKeys: csKeys, csKey: csKey, csSeatPc: csSeatPc, csValidBar: csValidBar, csChord: csChord, csBarWords: csBarWords, csStarts: csStarts, csRows: csRows, csPlayhead: csPlayhead, csVoicing: csVoicing, csHits: csHits, csPlan: csPlan, csStatus: csStatus,
       csTouch: csTouch, csRemove: csRemove, csSetLength: csSetLength, csMove: csMove,
-      CS_DRUM_VOICES: CS_DRUM_VOICES, DRUM_LEVEL: DRUM_LEVEL, CS_DRUM_SHARE: CS_DRUM_SHARE, CS_KICK_HZ: CS_KICK_HZ, CS_SNARE_HZ: CS_SNARE_HZ, csDrumPeak: csDrumPeak, CS_DRUM_BAR: CS_DRUM_BAR, csBarHits: csBarHits, csBoardData: csBoardData, csNoteText: csNoteText, csDrumPlan: csDrumPlan, csDrumColumns: csDrumColumns, csDrumWords: csDrumWords, csDrumVoice: csDrumVoice,
+      CS_DRUM_VOICES: CS_DRUM_VOICES, DRUM_LEVEL: DRUM_LEVEL, CS_DRUM_SHARE: CS_DRUM_SHARE, CS_KICK_HZ: CS_KICK_HZ, CS_SNARE_HZ: CS_SNARE_HZ, csDrumPeak: csDrumPeak, CS_DRUM_BAR: CS_DRUM_BAR, csBarHits: csBarHits, csBoardData: csBoardData, csSha: csSha, csNoteText: csNoteText, csDrumPlan: csDrumPlan, csDrumColumns: csDrumColumns, csDrumWords: csDrumWords, csDrumVoice: csDrumVoice,
       CS_STAFF_TOP: CS_STAFF_TOP, CS_STAFF_BOTTOM: CS_STAFF_BOTTOM, csTriad: csTriad, csMark: csMark, csNoteValue: csNoteValue, csStem: csStem, csLean: csLean, csLeadUnits: csLeadUnits, csLeadFits: csLeadFits, csScoreWords: csScoreWords, csAskSeats: csAskSeats, csAskBars: csAskBars, csAskWords: csAskWords, csAskAnswer: csAskAnswer, csAskCheck: csAskCheck, ciSignature: ciSignature, ciName: ciName, ciPc: ciPc, noteName: noteName, midiToHz: midiToHz
     };
     return;
@@ -975,7 +1000,7 @@
     var key = csKey(opts.key), tempo = csClamp(Math.round(Number(opts.tempo)) || CS_TEMPO, CS_TEMPO_MIN, CS_TEMPO_MAX), comping = CS_COMPING.indexOf(opts.comping) >= 0 ? opts.comping : "block", hasPlay = opts.play !== false;
     var defLen = lengths.indexOf(4) >= 0 ? 4 : lengths[lengths.length - 1];
     var bars = (Array.isArray(opts.bars) ? opts.bars : []).filter(function (b) { return csValidBar(b, lengths); }).slice(0, CS_MAX_BARS).map(function (b) { return { seat: { ring: b.seat.ring, sector: b.seat.sector }, beats: b.beats }; });
-    var sel = -1, history = [], listeners = [], playing = null, ctx = null, drag = null, suppressClick = false, focusIdx = -1, lastBar = -1, cells = [], measures = [];
+    var sel = -1, history = [], listeners = [], playing = null, ctx = null, drag = null, suppressClick = false, focusIdx = -1, lastBar = -1, cells = [], measures = [], drumMeasures = [];
     var asks = opts.ask === true, ask = null, ghost = null;                                                        // ask: null, or the question that is open { saved: the board before it, solved }; ghost: the answer's bars while they are shown
     root.innerHTML =
       '<div class="fields"><span class="fld"><label for="cs-key">Key</label><select id="cs-key"></select></span>' + (asks ? '<span class="fld"><button type="button" class="opt" id="cs-ask" aria-pressed="false">Ask me</button></span>' : "") +
@@ -1034,7 +1059,7 @@
     }
     function drawStrip() {
       var bars = shown(), hide = secret(), rows = csRows(bars, CS_ROW_BEATS), hadFocus = strip.contains(document.activeElement);
-      while (strip.firstChild) strip.removeChild(strip.firstChild); cells = []; measures = [];
+      while (strip.firstChild) strip.removeChild(strip.firstChild); cells = []; measures = []; drumMeasures = [];
       if (!bars.length) { html("div", { "class": "empty" }, strip, "Draw on the wheel: every seat you touch becomes a bar here."); return; }
       var sig = ciSignature(key.sector, key.alt);
       rows.forEach(function (row) {
@@ -1042,7 +1067,7 @@
         row.forEach(function (i) {
           var b = bars[i], c = csChord(b.seat, key), cell = html("div", { "class": ghost ? "cell ghost" : "cell" }, r);
           cell.style.gridColumn = "span " + b.beats;
-          if (lanes.symbols) html("div", { "class": "sym", "aria-hidden": "true" }, cell, c.symbol);
+          if (lanes.symbols) html("div", { "class": b.beats === 1 && c.symbol.length > 3 ? "sym long" : "sym", "aria-hidden": "true" }, cell, c.symbol);
           if (lanes.numerals) html("div", { "class": "num", "aria-hidden": "true" }, cell, hide ? "?" : c.numeral);
           var btn = html("button", { type: "button", "class": "bar", "data-i": i, "aria-pressed": String(i === sel), "aria-label": csBarWords(i, b, key, i === sel, lanes.drums, hide) }, cell); btn.disabled = !!ghost;
           html("span", { "class": "n", "aria-hidden": "true" }, btn, String(i + 1));
@@ -1070,7 +1095,7 @@
         if (!lanes.drums) return;                                                                                // 2026-12-23-1250: the drum line of this row, on the same columns
         sr = html("div", { "class": "drow", "aria-hidden": "true" }, strip);
         row.forEach(function (i, n) {
-          var m = html("div", { "class": ghost ? "dsc ghost" : "dsc" }, sr); m.style.gridColumn = "span " + bars[i].beats;
+          var m = html("div", { "class": ghost ? "dsc ghost" : "dsc" }, sr); m.style.gridColumn = "span " + bars[i].beats; drumMeasures.push(m);
           if (n === 0 && fits) drumLead(m, sig.length);
           drumMeasure(m, bars[i], n > 0, n === 0 && !fits, n === 0 && fits && drumTight(bars[i].beats, sig.length));
         });
@@ -1091,7 +1116,7 @@
     function drawAll() { putNoteAway(); drawStrip(); drawWheel(); drawControls(); if (playing) paintNow(lastBar, 0); }
     function paintNow(bar, progress) {
       cells.forEach(function (b, i) { var on = i === bar; b.classList.toggle("now", on); if (on) b.style.setProperty("--p", String(progress)); else b.style.removeProperty("--p"); });
-      measures.forEach(function (m, i) { m.classList.toggle("now", i === bar); });
+      [measures, drumMeasures].forEach(function (list) { list.forEach(function (m, i) { m.classList.toggle("now", i === bar); }); });
       Array.prototype.forEach.call(markLayer.querySelectorAll(".mark"), function (g, i) { g.setAttribute("class", "mark" + (i === sel ? " sel" : "") + (i === bar ? " now" : "")); });
       paintSeats(bar);
     }
@@ -1153,9 +1178,11 @@
     clearBtn.addEventListener("click", function () { if (bars.length) { focusIdx = -1; commit([], -1, "All bars removed."); } });
     // ---- the board as a note (2026-12-23-1250): the text is shown and selected before it is copied, so that it can be copied by hand when the page may not
     $("cs-copy").addEventListener("click", function () {
-      var t = $("cs-note"), ok = false; t.value = csNoteText(csBoardData(bars, key, tempo, lanes.drums)); $("cs-notebox").hidden = false; t.focus(); t.select();
+      var t = $("cs-note"), ok = false, text = csNoteText(csBoardData(bars, key, tempo, lanes.drums)), top; $("cs-notebox").hidden = false;
+      t.value = text.slice(0, text.indexOf("# Description")); top = t.scrollHeight - 24;                          // 2026-12-23-1253: how far down the Description's line is (its own 16 px and the box's 8 of padding taken off): the stamps above it wrap, so it is measured
+      t.value = text; t.focus(); t.select();
       try { ok = document.execCommand("copy") === true; } catch (_) {}
-      t.scrollTop = 0;
+      t.scrollTop = top;
       $("cs-copied").textContent = ok ? "Copied. Paste it into a new note." : "The text is selected: press Cmd+C or Ctrl+C to copy it."; say($("cs-copied").textContent);
     });
     // ---- the ask (2026-12-23-1240) ----------------------------------------------------------------------------------------------------------------

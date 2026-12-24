@@ -90,3 +90,4 @@ register('1248', 1248, (await import('./undo-1248.ts')).undo1248);             /
 register('1249', 1249, (await import('./undo-1249.ts')).undo1249);             // the two triad pages with an Instrument dropdown: the guitar, the mandolin and the lute are plucked
 register('1250', 1250, (await import('./undo-1250.ts')).undo1250);             // the Time board (circle_to_score.html): one drum bar as data, the drum line on the score, Copy as note
 register('1251', 1251, (await import('./undo-1251.ts')).undo1251);             // the 19 pages with the score block: the name of the staff, and of what you press on it, is a hidden text and not an aria-label
+register('1253', 1253, (await import('./undo-1253.ts')).undo1253);             // the Time board (circle_to_score.html), CCQA's findings: the drum measure is lit, the long names of one-beat chords fit, the note carries its stamps, the copy box opens at the Description
