@@ -192,6 +192,7 @@ import {
 import { renderMcqCard } from './mcq-widget-core.ts';
 import type { McqDocument, McqElement } from './mcq-widget-core.ts';
 import { syncFileToMemfsAfterWrite } from './post-write-memfs-sync-core.ts';
+import { planLaneScore } from './lane-sentence-core.ts';
 import { PyodideHost, setPyodideHostSingleton, getPyodideHost } from './pyodide-host.ts';
 import { readLibraryManifest, recordLibraryManifestFromBundle, runFirstRunCheck } from './welcome.ts';
 import {
@@ -2557,6 +2558,53 @@ export default class ForgePlugin extends Plugin {
     return out;
   }
 
+  /** Writes a Recipe that was made from the note's Description, with the stamps that say so, and gives the engine the new text. (2026-12-24-1281: taken out of forgeSnippet, which writes the model's Recipe with it, unchanged.) */
+  private async writeRecipeFromDescription(file: TFile, recipe: string): Promise<void> {
+    const currentBody = await this.app.vault.read(file);
+    const currentDesc = extractDescription(currentBody) ?? '';
+    const currentDescHash = await computeFacetHash(currentDesc);
+    const newRecipeHash = await computeFacetHash(recipe);
+    const stamps = computeDescriptionDerivedRecipeStamps(
+      currentDescHash,
+      newRecipeHash,
+    );
+    await this.withProgrammaticWrite(file.path, () =>
+      this.app.vault.process(file, (content) => {
+        let next = replaceRecipeSection(content, recipe);
+        next = setFmFieldV2(next, 'description_hash', stamps.description_hash);
+        next = setFmFieldV2(next, 'recipe_hash', stamps.recipe_hash);
+        next = setFmFieldV2(
+          next,
+          'recipe_derived_from_description_hash',
+          stamps.recipe_derived_from_description_hash,
+        );
+        next = setFmFieldV2(
+          next,
+          'recipe_derived_from_source_hash',
+          stamps.recipe_derived_from_source_hash,
+        );
+        // Drain 2026-08-10-1030 — record the source explicitly.
+        // This branch IS the Description-sourced derivation;
+        // pre-drain the field was left to the CW-2230 rescue's
+        // routing-time inference (same verdict, absent from
+        // frontmatter).
+        next = setFmFieldV2(next, 'source_facet', stamps.source_facet);
+        return next;
+      }),
+    );
+    // MEMFS sync so the transpile step sees the fresh Recipe.
+    try {
+      const readBack = await this.app.vault.read(file);
+      const pyodideHost = getPyodideHost();
+      if (pyodideHost) {
+        const host = await pyodideHost.getInstance();
+        await host.syncUserVaultFile(file.path, readBack);
+      }
+    } catch (e) {
+      console.error('CW-2000: MEMFS sync after Recipe write failed', e);
+    }
+  }
+
   private async landAfterForge(file: TFile, outcome: ForgeOutcome): Promise<void> {
     const landing = decideForgeLanding(outcome);
     try {
@@ -2784,6 +2832,19 @@ export default class ForgePlugin extends Plugin {
         await this.landAfterForge(file, 'no-op');
         return;
       }
+      // 2026-12-24-1281: in a music vault one sentence ("Make a score of [[lane]] with [[bar]] as the drums, N times.") is the Recipe's source by code: no model, no service.
+      const bySentence = gesture === 'generate' && messageDelivery.isScoreFirst()
+        ? planLaneScore(stripPlaceholderLines(extractDescription(v2Body) ?? ''), (link) => this.app.metadataCache.getFirstLinkpathDest(link, file.path)?.basename ?? null)
+        : null;
+      if (bySentence !== null) {
+        if (bySentence.ok === false) { await this.forgeOutput(`${NOTICE_PREFIX}${file.basename}: ${bySentence.message}`, 'error'); await this.landAfterForge(file, 'rejected'); return; }          // the panel opens: the sentence stands there
+        console.log(`${NOTICE_PREFIX}${file.basename}: the Recipe is made from the sentence, no model call`);
+        await this.writeRecipeFromDescription(file, bySentence.recipe);
+        try { await this.writeSourcePythonBack(file); } catch (e) { console.error('forgeSnippet (lane sentence): writeSourcePythonBack failed', e); }          // Run makes the Python from the Recipe again
+        this.notice(`${NOTICE_PREFIX}${file.basename}: the score is ready to play. Press Run in the Forge panel.`);
+        await this.landAfterForge(file, 'synced');
+        return;
+      }
       if (gesture === 'generate') {
         // v0.2.277 CW-2000 Option A — TWO-HOP auto-forge on Description-
         // canonical: LLM Description → Recipe (dialect='recipe'), then
@@ -2963,51 +3024,8 @@ export default class ForgePlugin extends Plugin {
                 gatePasses: closure.ok === true && hasValidStmt },
             );
             if (closure.ok === true && hasValidStmt && declaresItsInputs && noCycles && shapeOk) {
-              const currentBody = await this.app.vault.read(file);
-              const currentDesc = extractDescription(currentBody) ?? '';
-              const currentDescHash = await computeFacetHash(currentDesc);
-              const newRecipeHash = await computeFacetHash(sanitized!);
-              const stamps = computeDescriptionDerivedRecipeStamps(
-                currentDescHash,
-                newRecipeHash,
-              );
-              await this.withProgrammaticWrite(file.path, () =>
-                this.app.vault.process(file, (content) => {
-                  // v0.2.280 CW-2200: write the SANITIZED recipe body,
-                  // not the raw LLM output.
-                  let next = replaceRecipeSection(content, sanitized!);
-                  next = setFmFieldV2(next, 'description_hash', stamps.description_hash);
-                  next = setFmFieldV2(next, 'recipe_hash', stamps.recipe_hash);
-                  next = setFmFieldV2(
-                    next,
-                    'recipe_derived_from_description_hash',
-                    stamps.recipe_derived_from_description_hash,
-                  );
-                  next = setFmFieldV2(
-                    next,
-                    'recipe_derived_from_source_hash',
-                    stamps.recipe_derived_from_source_hash,
-                  );
-                  // Drain 2026-08-10-1030 — record the source explicitly.
-                  // This branch IS the Description-sourced derivation;
-                  // pre-drain the field was left to the CW-2230 rescue's
-                  // routing-time inference (same verdict, absent from
-                  // frontmatter).
-                  next = setFmFieldV2(next, 'source_facet', stamps.source_facet);
-                  return next;
-                }),
-              );
-              // MEMFS sync so the transpile step sees the fresh Recipe.
-              try {
-                const readBack = await this.app.vault.read(file);
-                const pyodideHost = getPyodideHost();
-                if (pyodideHost) {
-                  const host = await pyodideHost.getInstance();
-                  await host.syncUserVaultFile(file.path, readBack);
-                }
-              } catch (e) {
-                console.error('CW-2000: MEMFS sync after Recipe write failed', e);
-              }
+              // v0.2.280 CW-2200: the SANITIZED recipe body, not the raw LLM output.
+              await this.writeRecipeFromDescription(file, sanitized!);
             } else if (hasValidStmt && declaresItsInputs && noCycles && !shapeOk) {
               // Drain 2026-08-26-1020 (§2) — the shape gate's rejection.
               // This REPLACES drain 2360's flat "it called itself"

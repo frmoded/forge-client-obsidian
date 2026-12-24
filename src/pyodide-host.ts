@@ -2050,7 +2050,8 @@ export interface PyodideHostInstance {
   getTypedLetsInputNames(recipeBody: string): Promise<string[]>;
 }
 
-class PyodideHostInstanceImpl implements PyodideHostInstance {
+/** Exported for the tests that put the real plugin over the real engine (2026-12-24-1281): the calls the app makes, not copies of them. */
+export class PyodideHostInstanceImpl implements PyodideHostInstance {
   private pyodide: PyodideInstance;
 
   constructor(pyodide: PyodideInstance) {
