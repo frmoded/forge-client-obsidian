@@ -17,6 +17,7 @@ import { pureOf, seeded } from './test-support/interval-ear-core-checks.ts';
 import { withoutGeneratedHeader } from '../scripts/dev/gadget-template-core.mjs';
 import { gadgetSha } from './test-support/gadget-shas.ts';
 import { accessibleName } from './test-support/accessible-name.ts';   // 2026-12-17-1179: a seat's name is the hidden span it points at: the tests that read a seat's label read its NAME
+import { staffName } from './test-support/staff-names-1251.ts';   // 2026-12-23-1251 (deliberate): the staff's name is a hidden text it points at, no longer an aria-label; the words are the same
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const VAULT = path.join(ROOT, 'assets/vaults/music-theory');
@@ -208,7 +209,7 @@ test('the explorer: twelve sectors on each ring (the count printed on the outer 
   p.click(p.seg('major', 3)); assert.match(p.text('title'), /^A major, relative minor F♯ minor: 3 sharps\.$/); assert.equal(p.count('.acc.sig'), 3); assert.equal(p.count('.seg.lit'), 2, 'the sector lights on both rings'); assert.equal(p.count('.seg.nb'), 4); assert.equal(p.count('.seg.opp'), 2);
   assert.equal(p.count('.key.lit'), 8, 'the scale of A major up to its octave note'); assert.equal(p.count('.key.tonic'), 2);
   p.click(p.seg('minor', 8)); assert.match(p.text('title'), /^A♭ major, relative minor F minor: 4 flats\.$/, 'the inner ring chooses the same sector'); assert.equal(p.count('.acc.sig'), 4);
-  assert.match(p.doc.getElementById('staff').getAttribute('aria-label'), /^Treble staff: the key signature of A flat major, 4 flats: B flat, E flat, A flat, D flat$/);
+  assert.match(staffName(p.doc), /^Treble staff: the key signature of A flat major, 4 flats: B flat, E flat, A flat, D flat$/);
   assert.match(p.text('detail'), /^Neighbours: D♭ major and E♭ major share 6 of their 7 notes with A♭ major\. Opposite: D major shares 2\.$/);
 });
 
@@ -263,7 +264,7 @@ test('key to signature in a page: the count buttons, then the notes on the staff
 
 test('signature to key in a page: the staff shows the signature without the key, the wheel is tapped on the outer ring (major) and the inner ring (relative minor)', () => {
   const p = open(EX2); same(p.errors, []); const rnd = (i: number, alt = 0.75) => { const seq = i === 6 ? [6.5 / 12, alt] : [(i + 0.5) / 12]; p.win.__earRandom = () => seq.length ? seq.shift()! : 0.5; p.click(p.doc.getElementById('again')); };
-  p.click(p.doc.getElementById('level-easy')); rnd(9); assert.equal(p.count('.acc.sig'), 3); assert.equal(p.count('.seg .count'), 0, 'the wheel gives no counts'); assert.doesNotMatch(p.doc.getElementById('staff').getAttribute('aria-label')!, /E flat|C minor/);
+  p.click(p.doc.getElementById('level-easy')); rnd(9); assert.equal(p.count('.acc.sig'), 3); assert.equal(p.count('.seg .count'), 0, 'the wheel gives no counts'); assert.doesNotMatch(staffName(p.doc), /E flat|C minor/);
   p.click(p.seg('major', 2)); assert.equal(p.count('.seg.wrong'), 1); p.click(p.seg('major', 9)); assert.equal(p.count('.seg.found'), 1); assert.match(p.text('prompt'), /\(major found\)/);
   p.click(p.seg('minor', 9)); assert.match(p.text('prompt'), /^Exercise done\. This signature has 3 flats \(B♭, E♭, A♭\): it is E♭ major, and its relative minor is C minor\.$/); assert.match(p.text('board'), /Easy 1\/1/);
   rnd(6, 0.25); assert.equal(p.doc.querySelector('.acc.sig')!.textContent, '♭'); p.click(p.seg('minor', 6)); p.click(p.seg('major', 6)); assert.match(p.text('prompt'), /G♭ major \(or F♯ major\)/);

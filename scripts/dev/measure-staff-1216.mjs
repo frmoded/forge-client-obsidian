@@ -4,6 +4,7 @@
 // It is a RECORDER: run it on two vaults and compare the two numbers.json files (`--against <numbers.json>` adds one verdict per page, width, scheme and state: the staff marks are the same numbers). 1216 uses it for "before = the commit before, named, against after".
 //   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what staff-1216 -- node scripts/dev/measure-staff-1216.mjs [--vault ~/projects/music-theory] [--out <dir>] [--against <numbers.json>] [--widths 360,700] [--pages a,b] [--report]
 //   --report: print every number and verdict and exit 0.
+// 2026-12-23-1251 (deliberate): the staff's name is a hidden text the staff points at (an aria-label until then); both are read, so an older vault still compares.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -62,7 +63,7 @@ const STAFF = `(function () {
     staffBox: [r2(sb.left), r2(sb.top), r2(sb.width), r2(sb.height)].join(' '), viewBox: s.getAttribute('viewBox'), count: marks.length, ledgers: marks.filter(function (m) { return /^line ledger/.test(m); }).length, heads: marks.filter(function (m) { return /^ellipse/.test(m); }).length,
     signature: marks.filter(function (m) { return /^text acc sig/.test(m); }).length, marks: marks,
     // 2026-12-22-1228: the tab stops and the accessible names too (the staff's own label, every aria-label of the page, every element with a tabindex of 0 or more)
-    staffLabel: s.getAttribute('aria-label'), labels: Array.prototype.map.call(document.querySelectorAll('[aria-label]'), function (n) { return n.tagName.toLowerCase() + ':' + n.getAttribute('aria-label'); }), tabs: Array.prototype.filter.call(document.querySelectorAll('[tabindex]'), function (n) { return +n.getAttribute('tabindex') >= 0; }).map(function (n) { return n.tagName.toLowerCase() + '#' + (n.id || '') + '.' + (n.getAttribute('class') || '') + '[' + (n.getAttribute('data-sector') || '') + ']'; }) };
+    staffLabel: s.getAttribute('aria-labelledby') ? document.getElementById(s.getAttribute('aria-labelledby')).textContent : s.getAttribute('aria-label'), labels: Array.prototype.map.call(document.querySelectorAll('[aria-label]'), function (n) { return n.tagName.toLowerCase() + ':' + n.getAttribute('aria-label'); }), tabs: Array.prototype.filter.call(document.querySelectorAll('[tabindex]'), function (n) { return +n.getAttribute('tabindex') >= 0; }).map(function (n) { return n.tagName.toLowerCase() + '#' + (n.id || '') + '.' + (n.getAttribute('class') || '') + '[' + (n.getAttribute('data-sector') || '') + ']'; }) };
 })()`;
 const verdict = {}, numbers = {};
 const before = AGAINST ? JSON.parse(fs.readFileSync(AGAINST.replace(/^~/, os.homedir()), 'utf8')).numbers : null;

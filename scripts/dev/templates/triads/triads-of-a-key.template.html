@@ -69,7 +69,7 @@
 <div class="wrap">
 <div class="row switch" id="levels" role="group" aria-label="Choose a level"></div>
 <div id="prompt" aria-live="off"></div>
-<svg id="staff" role="group" aria-label="Treble staff"></svg>
+<svg id="staff" role="group"></svg>
 <svg id="marks" aria-hidden="true"></svg>
 <svg id="strip" role="img" aria-label="Piano keys, C4 to C6"></svg>
 <div class="row" id="answers" role="group" aria-label="The kind of the chosen triad"></div>
@@ -156,12 +156,13 @@
   function chordX(d, sigCount) { var left = ST.left + Math.max(sigCount, 2) * 11 + 6, room = ST.width - left - ST.right, gap = room / 7; return left + gap * d + gap / 2; }
   function drawChords() {
     var sigCount = state.key ? ciSignature(state.key.sector, state.key.alt).length : 0;
+    if (!$("staff-name")) nameIt(staff, "staff-name", "Treble staff");
     if (state.key) signature(ciSignature(state.key.sector, state.key.alt), "Treble staff: the seven triads of " + ciKeyWords(state.key.sector, state.key.alt) + ", under its key signature"); else base();
     while (marks.firstChild) marks.removeChild(marks.firstChild);
     state.triads.forEach(function (t, d) {
       var x = chordX(d, sigCount);
       var cls = "chord" + (d === state.selected && state.phase === "asked" ? " sel" : "") + (state.done[d] ? " right" : state.phase === "answered" ? " shown" : "");
-      var g = el("g", { "class": cls, "data-degree": d + 1, tabindex: "0", role: "button", "aria-label": "Triad on degree " + (d + 1) + (state.done[d] ? ": " + t.words : "") }, staff);
+      var g = el("g", { "class": cls, "data-degree": d + 1, tabindex: "0", role: "button" }, staff); nameIt(g, "chord-name-" + (d + 1), "Triad on degree " + (d + 1) + (state.done[d] ? ": " + t.words : ""));
       el("rect", { "class": "hit", x: x - 15, y: 2, width: 30, height: ST.height - 4, rx: 4 }, g);
       heads(t.notes, t.midis, x, g, "head", false);
       g.addEventListener("click", function () { tap(d); });

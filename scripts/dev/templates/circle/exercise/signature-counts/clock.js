@@ -2,7 +2,7 @@
   function c3DrawScale(c, alt) {
     var p = c3StaffNotes(c, alt); drawStaff(p.notes, p.midis);
     staff.querySelector('.head[data-index="6"]').setAttribute("class", "head");
-    staff.setAttribute("aria-label", c3StaffLabel(c, alt));
+    nameIt(staff, "staff-name", c3StaffLabel(c, alt));
   }
   var countBtns = {};
   C3_COUNTS.forEach(function (n) {

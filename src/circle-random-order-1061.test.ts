@@ -16,6 +16,7 @@ import { Window } from 'happy-dom';
 import { gadgetCaptionOf } from '../scripts/dev/caption-core.mjs';
 import { accessibleName } from './test-support/accessible-name.ts';   // 2026-12-17-1179: a seat's name is the hidden span it points at, so these tests read the NAME, not an aria-label
 import { pureOf, seeded } from './test-support/interval-ear-core-checks.ts';
+import { staffName } from './test-support/staff-names-1251.ts';   // 2026-12-23-1251 (deliberate): the staff's name is a hidden text it points at, no longer an aria-label; the words are the same
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const VAULT = path.join(ROOT, 'assets/vaults/music-theory');
@@ -316,7 +317,7 @@ function checkStaff(p: any, k: number, alt: boolean, what: string): void {
   assert.equal(p.count('#staff .acc.sig'), 0, `${what}: no key signature`); assert.equal(p.count('#staff .staffline'), 5);
   assert.equal(p.count('#staff .head.tonic'), 1, `${what}: only the key note is ringed`); assert.match(p.doc.querySelector('#staff .head[data-index="0"]').getAttribute('class'), /\btonic\b/);
   assert.equal(p.count('#staff .ledger'), d.pos.filter((v) => v <= -2 || v >= 10).length, `${what}: the ledger lines`);
-  assert.equal(p.doc.getElementById('staff').getAttribute('aria-label'), `Treble staff: the ${spoken(want[0])} major scale, going up: ${want.map(spoken).join(', ')}`);
+  assert.equal(staffName(p.doc), `Treble staff: the ${spoken(want[0])} major scale, going up: ${want.map(spoken).join(', ')}`);
 }
 
 test('1061 staff (page): a tap on any key draws that key\'s scale, all twelve and both spellings of six o\'clock', () => {
@@ -329,7 +330,7 @@ test('1061 staff (page): a tap on any key draws that key\'s scale, all twelve an
 test('1061 staff (page): it redraws on every new question: after a right answer, a wrong one keeps it, a counted key shows its own (2026-11-30-1066), six o\'clock switches, opened again it shows C, the end empties it', () => {
   let p = open(COUNTS);
   for (let k = 0; k < 12; k++) { checkStaff(p, k, false, 'the default order'); p.click(p.btn(k === 0 ? 1 : 0)); checkStaff(p, k, false, 'after a wrong count'); if (k === 6) { p.click(p.seg('major', 6)); checkStaff(p, 6, true, 'switched'); p.click(p.seg('minor', 6)); checkStaff(p, 6, false, 'switched back'); p.click(p.seg('major', 6)); } if (k > 0) { p.click(p.seg('major', 0)); checkStaff(p, 0, false, 'a tap on a counted key shows its scale'); p.click(p.seg('major', k)); checkStaff(p, k, k === 6, 'back on the asked key, in the spelling it had'); } p.click(p.btn(SIGNED(k))); }
-  assert.match(p.text('prompt'), /^Exercise done\./); assert.equal(p.count('#staff .head'), 0); assert.equal(p.count('#staff .acc'), 0); assert.equal(p.count('#staff .staffline'), 5); assert.equal(p.doc.getElementById('staff').getAttribute('aria-label'), 'Treble staff, empty');
+  assert.match(p.text('prompt'), /^Exercise done\./); assert.equal(p.count('#staff .head'), 0); assert.equal(p.count('#staff .acc'), 0); assert.equal(p.count('#staff .staffline'), 5); assert.equal(staffName(p.doc), 'Treble staff, empty');
   p.click(p.seg('major', 3)); checkStaff(p, 3, false, 'after the end a tap on a key shows its scale');
   p = open(COUNTS); checkStaff(p, 0, false, 'opened again'); same(p.errors, []);
 });

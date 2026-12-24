@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 import { test } from 'node:test';
 
 import { names, open } from './test-support/wheel-names-1179.ts';
-import { undoThrough } from './test-support/page-undo-registry.ts';
+import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';
 
 const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const CF = 'circle_of_fifths/resources/html/circle_of_fifths.html', DIM = 'circle_of_fifths/resources/html/circle_of_fifths_with_diminished.html';
@@ -44,7 +44,7 @@ test('1234.3 the page carries the grey ring\'s look in both themes and it takes 
 });
 
 test('1234.4 the diminished page, built from the same template, is untouched: no grey ring, its own box, none of the new lines, the same bytes (SHA-256 recorded from music-theory 8139d4a)', () => {
-  const h = read(DIM), pg = open(h);
+  const h = undoTo(read(DIM), '1234'), pg = open(h);   // 2026-12-23-1251: the page as 1234 left it
   assert.equal(pg.doc.querySelectorAll('#wheel g.seg.aug').length, 0); assert.equal(pg.doc.getElementById('wheel').getAttribute('viewBox'), '-32 -32 364 364', 'its own margin (the diminished ring), not the grey ring\'s -24');   // (first written as "0 0 300 300": a wrong guess of mine, found red on the first run after the change)
   assert.equal(crypto.createHash('sha256').update(h).digest('hex').slice(0, 16), '1cff2645fb7fe4b3'); assert.equal(Buffer.byteLength(h), 79543);
   assert.doesNotMatch(h, /outerRing: "grey"|\.seg\.aug\.grey|\.seg\.aug path \{ fill: #F1ECF7/); assert.equal(undoThrough(h, '1234'), h, 'the undo leaves the diminished page as it is');

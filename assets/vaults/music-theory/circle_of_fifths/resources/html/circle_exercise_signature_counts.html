@@ -93,7 +93,7 @@
 <div id="prompt" class="sr" aria-live="off"></div>
 <div class="row" id="counts" role="group" aria-label="How many sharps or flats?"></div>
 <svg id="strip" role="img" aria-label="Piano keys" aria-hidden="true" style="display:none"></svg>
-<svg id="staff" role="img" aria-label="Treble staff"></svg>
+<svg id="staff" role="img"></svg>
 <div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: major keys on the middle ring, their relative minors on the inner ring, and an empty count in each sector. Tap a key with an empty count to count it next, or a counted key to see its scale again"></svg></div>
 <div id="feedback" aria-hidden="true"></div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
@@ -477,6 +477,13 @@
   var LETTER_STEP = [0, 1, 2, 3, 4, 5, 6];
   function staffPos(midi, n) { var oct = Math.floor((midi - n.a) / 12) - 1; return oct * 7 + n.l - 30; }          // E4 (octave 4, letter E = 2): 28 + 2 - 30 = 0, the bottom line; middle C = -2
   function ledgersOf(pos) { var out = [], p; for (p = -2; p >= pos; p -= 2) out.push(p); for (p = 10; p <= pos; p += 2) out.push(p); return out; }
+  // nameIt(node, id, words) (step 5): the name of the staff, or of a thing on it, for a screen reader: a hidden span (class sr) with this id, made once beside the svg, that the node points at (aria-labelledby); never an aria-label. No words: no name.
+  function nameIt(node, id, words) {
+    if (!words) return;
+    var s = $(id), h = node.ownerSVGElement || node;
+    if (!s) { s = document.createElement("span"); s.id = id; s.className = "sr"; h.parentNode.insertBefore(s, h.nextSibling); }
+    s.textContent = words; node.setAttribute("aria-labelledby", id);
+  }
   function base() {
     while (staff.firstChild) staff.removeChild(staff.firstChild);
     for (var p = 0; p <= 8; p += 2) el("line", { "class": "staffline", x1: 0, y1: yOf(p), x2: ST.width, y2: yOf(p) }, staff);
@@ -496,7 +503,7 @@
   function signature(sig, label) {
     base();
     sig.forEach(function (s, k) { var t = el("text", { "class": "acc sig", x: ST.left - 6 + k * 11, y: yOf(s.pos) + 4.5, "text-anchor": "middle" }, staff); t.textContent = s.a === 1 ? "♯" : "♭"; });
-    staff.setAttribute("aria-label", label);
+    nameIt(staff, "staff-name", label);
   }
   function sigWords(sig) { return sig.map(function (s) { return noteWords({ l: s.l, a: s.a }); }).join(", "); }
   function drawStaff(notes, midis) {
@@ -509,7 +516,7 @@
       el("ellipse", { "class": "head" + (i === 0 || i === count - 1 ? " tonic" : "") + (i === soundingIndex ? " sounding" : "") + (n.ghost ? " ghost" : ""), "data-index": i, cx: x, cy: y, rx: ST.headRx, ry: ST.headRy, transform: "rotate(-20 " + x + " " + y + ")" }, staff);
       if (n.a !== 0) { var t = el("text", { "class": "acc" + (n.ghost ? " ghost" : ""), x: x - ST.headRx - 9, y: y + 4.5, "text-anchor": "middle" }, staff); t.textContent = n.a === 1 ? "♯" : n.a === -1 ? "♭" : n.a === 2 ? "×" : "♭♭"; }
     });
-    staff.setAttribute("aria-label", "Treble staff: " + notes.filter(function (n) { return !n.hidden; }).map(noteWords).join(", "));
+    nameIt(staff, "staff-name", "Treble staff: " + notes.filter(function (n) { return !n.hidden; }).map(noteWords).join(", "));
   }
   // ==== scale view END ============================================================================================================================
   // ==== circle wheel BEGIN (2026-11-19-0900) =========================================================================================================
@@ -634,7 +641,7 @@
   function c3DrawScale(c, alt) {
     var p = c3StaffNotes(c, alt); drawStaff(p.notes, p.midis);
     staff.querySelector('.head[data-index="6"]').setAttribute("class", "head");
-    staff.setAttribute("aria-label", c3StaffLabel(c, alt));
+    nameIt(staff, "staff-name", c3StaffLabel(c, alt));
   }
   var countBtns = {};
   C3_COUNTS.forEach(function (n) {
@@ -650,7 +657,7 @@
       segs.major[k].setAttribute("class", "seg major" + cls); segs.minor[k].setAttribute("class", "seg minor" + cls);
       seatNames.say(segs.major[k], exSeatWords("major", k) + (state.counts[k] !== null ? ", " + exSeatCountWords(k) : ", empty count" + (!done && k === next ? ", lit" : ""))); seatNames.say(segs.minor[k], exSeatWords("minor", k));
     }
-    if (state.look !== null) c3DrawScale(state.look, state.lookFlat); else if (done || next < 0) { base(); staff.setAttribute("aria-label", "Treble staff, empty"); } else c3DrawScale(next, state.flat6);
+    if (state.look !== null) c3DrawScale(state.look, state.lookFlat); else if (done || next < 0) { base(); nameIt(staff, "staff-name", "Treble staff, empty"); } else c3DrawScale(next, state.flat6);
     rgTabStop(segs.major, next);
     C3_COUNTS.forEach(function (n) { var b = countBtns[n]; b.disabled = done; b.setAttribute("class", state.wrong.indexOf(n) >= 0 ? "wrongbtn" : ""); });
     $("prompt").textContent = c3Prompt(state);

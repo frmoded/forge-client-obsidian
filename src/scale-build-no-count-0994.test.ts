@@ -159,13 +159,15 @@ for (const [f] of SIMPLE) {
 // ---- 2. no step chips ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 for (const [f] of SIMPLE) {
   test(`${f}: NO W W H row: no #chips row in any state (fresh, started, built, a completed slot shown, Play), nothing of the steps in the page; the letters row stays directly under the staff and nothing with a reserved height sits between them; the row order is prompt, strip, staff, letters, Play, score, completed, shelf`, () => {
-    const p = open(read(f)); const order = (): string[] => [...p.doc.querySelector('.wrap')!.children].map((c: any) => c.id || c.tagName.toLowerCase());
+    const p = open(read(f)); const order = (): string[] => [...p.doc.querySelector('.wrap')!.children].filter((c: any) => c.id !== 'staff-name').map((c: any) => c.id || c.tagName.toLowerCase());
+    // 2026-12-23-1251 (deliberate): the staff's name for a screen reader is a hidden text (class sr, out of the flow) right after the staff; what is SEEN under the staff is still the letters
+    const under = (): any => { const n = p.doc.getElementById('staff')!.nextElementSibling!; assert.equal(n.id, 'staff-name'); assert.equal(n.className, 'sr'); return n.nextElementSibling; };
     const want = ['prompt', 'strip', 'staff', 'letters', 'div', 'div', 'completed', 'shelf-name', 'shelf', 'sr']; same(order(), want, 'fresh'); assert.ok(p.doc.getElementById('chips') === null);
     p.start(4); p.tap(p.wrongKeys()[0]); same(order(), want, 'started'); p.finish(); same(order(), want, 'built'); assert.equal(p.chipCount(), 0); assert.equal(p.doc.querySelectorAll('.chip').length, 0);
-    const letters = p.doc.getElementById('letters')!; assert.equal(letters.previousElementSibling!.id, 'staff', 'the letters are directly under the staff'); assert.equal(letters.children.length, 7);
+    const letters = p.doc.getElementById('letters')!; assert.equal(under(), letters, 'the letters are directly under the staff'); assert.equal(letters.children.length, 7);
     p.start(0); p.start(4); p.click(p.doc.getElementById('play')); assert.ok(p.doc.getElementById('chips') === null); noMatch(p.visible(), /whole step|half step|steps of the scale/i, 'nothing of the steps');
     const css = /<style>([\s\S]*?)<\/style>/.exec(read(f))![1]; assert.match(css, /\.letters \{[^}]*min-height: 28px/, 'the letters row reserves its own room: one height from the start');
-    assert.equal(p.doc.getElementById('staff')!.nextElementSibling!.id, 'letters'); p.start(11); assert.equal(p.doc.getElementById('staff')!.nextElementSibling!.id, 'letters');
+    assert.equal(under().id, 'letters'); p.start(11); assert.equal(under().id, 'letters');
   });
 }
 

@@ -16,6 +16,7 @@ import { Window } from 'happy-dom';
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { EXERCISE_DIR } from './test-support/scale-exercise-dir.ts';
 import { pureOf, seeded } from './test-support/interval-ear-core-checks.ts';
+import { staffName } from './test-support/staff-names-1251.ts';   // 2026-12-23-1251 (deliberate): the staff's name is a hidden text it points at, no longer an aria-label; the words are the same
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const DIR = EXERCISE_DIR;                                   // the bundled vault, or the vault source when SCALE_EXERCISE_VAULT is set (src/test-support/scale-exercise-dir.ts)
@@ -212,7 +213,7 @@ for (const [f, scales] of FULL) {
     assert.equal(p.doc.getElementById('scale').style.display === 'none', !multi, 'the scale choice shows only where the page has more than one scale');
     assert.equal(p.doc.getElementById('scale-label').style.display === 'none', !multi);
     assert.equal(p.text('counter'), 'Medium: score 0 of 0 exercises');
-    const label = p.doc.getElementById('staff').getAttribute('aria-label')!; assert.equal(label.split(',').length, 1, 'the staff label names only the tonic');
+    const label = staffName(p.doc); assert.equal(label.split(',').length, 1, 'the staff label names only the tonic');
   });
 }
 
@@ -226,8 +227,8 @@ test('a right key lights, is marked, and puts its note on the staff with the sca
   assert.equal(p.heads(), 2, 'a wrong tap puts nothing on the staff'); assert.match(p.text('hint'), /5 to find, 2 wrong taps left/);
   for (const m of [62, 74, 61]) { const before = p.doc.body.innerHTML; p.tap(m); if (m === 62) continue; void before; }
   const after = p.text('hint'); p.tap(62); assert.equal(p.text('hint'), after, 'the tonic does nothing');
-  assert.equal(p.doc.getElementById('staff').getAttribute('aria-label')!.includes('C sharp'), false, 'the staff label does not name notes that are not found');
-  assert.match(p.doc.getElementById('staff').getAttribute('aria-label')!, /F sharp/);
+  assert.equal(staffName(p.doc).includes('C sharp'), false, 'the staff label does not name notes that are not found');
+  assert.match(staffName(p.doc), /F sharp/);
   assert.ok(p.stub.osc.length >= 1, 'a tapped key sounds, right or wrong, and never says which');
 });
 
@@ -291,5 +292,5 @@ test('P3: the Scales hub player still draws what it drew (the shared view block 
   win.AudioContext = audioStub().Ctx; win.Float32Array = Float32Array; win.document.write(player.replace(m[0], '')); win.eval(m[1]);
   const heads = () => win.document.querySelectorAll('#staff .head').length;
   assert.equal(heads(), 8, 'C major: seven notes and the octave');
-  assert.equal(win.document.querySelectorAll('#staff .head.ghost').length, 0); assert.match(win.document.getElementById('staff').getAttribute('aria-label'), /^Treble staff: C, D, E, F, G, A, B, C/);
+  assert.equal(win.document.querySelectorAll('#staff .head.ghost').length, 0); assert.match(staffName(win.document), /^Treble staff: C, D, E, F, G, A, B, C/);
 });

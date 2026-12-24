@@ -69,7 +69,7 @@
 <div class="row" id="slots" role="group" aria-label="The three notes: root, third, fifth"></div>
 <div class="row" id="letters" role="group" aria-label="Letter"></div>
 <div class="row" id="accs" role="group" aria-label="Sharp or flat"></div>
-<svg id="staff" role="img" aria-label="Treble staff"></svg>
+<svg id="staff" role="img"></svg>
 <svg id="strip" role="img" aria-label="Piano keys, C4 to C6"></svg>
 <div class="row"><button id="next" type="button">New triad</button><button id="check" type="button" disabled>Check</button><button id="play" type="button" disabled>Play</button><span id="hint"></span></div>
 <div class="score"><span id="counter"></span><button id="reset" class="linkbtn" type="button">Reset score</button></div>
@@ -134,7 +134,7 @@
     heads(notes, midis, x, staff, "head" + (state.phase === "answered" ? (shown ? " shown" : " right") : ""), true);
     var heard = midis.filter(function (m) { return m !== null; });
     for (var k in keys) keys[k].setAttribute("class", "key " + (isBlack(+k) ? "black" : "white") + (heard.indexOf(+k) >= 0 ? " lit" : ""));
-    staff.setAttribute("aria-label", "Treble staff: " + (notes.filter(function (n) { return !!n; }).map(noteWords).join(", ") || "no notes yet"));
+    nameIt(staff, "staff-name", "Treble staff: " + (notes.filter(function (n) { return !!n; }).map(noteWords).join(", ") || "no notes yet"));
   }
   function buttons(id, items) { var box = $(id); box.textContent = ""; return items.map(function (it) { var b = document.createElement("button"); b.type = "button"; b.textContent = it.text; b.setAttribute("aria-label", it.label); b.addEventListener("click", it.on); box.appendChild(b); return b; }); }
   var slotBtns = buttons("slots", BK_ROLES.map(function (r, i) { return { text: r, label: r, on: function () { state = bkSlot(state, i); render(r + "."); } }; }));

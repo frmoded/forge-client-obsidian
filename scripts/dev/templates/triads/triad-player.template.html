@@ -51,7 +51,7 @@
 <!-- kinds END -->
 </div>
 <div id="name" aria-live="polite"></div>
-<svg id="staff" role="img" aria-label="Treble staff"></svg>
+<svg id="staff" role="img"></svg>
 <!-- chords BEGIN -->
 <div id="chords" role="group" aria-label="The seven chords of the key"></div>
 <div id="keyline"></div>
@@ -160,14 +160,14 @@
         el("text", { "class": "role", x: h.getAttribute("cx"), y: ST.height + 7, "text-anchor": "middle" }, staff).textContent = String(2 * r + 1);
       });
       el("line", { "class": "bar", x1: 366, y1: yOf(8), x2: 366, y2: yOf(0) }, staff); chordAt(t, 418, " pick");
-      words = staff.getAttribute("aria-label") + ". The triad: " + t.notes.map(noteWords).join(", ");
+      words = $("staff-name").textContent + ". The triad: " + t.notes.map(noteWords).join(", ");
     } else if (CFG.mode === "chord") { base(); chordAt(t, 230, " pick"); words = "Treble staff: " + t.notes.map(noteWords).join(", "); }
     else {
       base(); var s7 = scaleNow(), gap = (ST.width - ST.left - 6) / 7;
       for (var d = 0; d < 7; d++) chordAt(tpTriad(s7, d), ST.left + gap * d + gap / 2 + 8, d === S.degree ? " pick" : "");
       words = "Treble staff: the seven chords of the key";
     }
-    staff.setAttribute("aria-label", words);
+    nameIt(staff, "staff-name", words);
   }
   function drawStrip(t) {
     var inKey = CFG.mode === "chord" ? [] : scaleNow().map(function (n) { return n.pc; });

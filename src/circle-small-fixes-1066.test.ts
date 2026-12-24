@@ -14,6 +14,7 @@ import { Window } from 'happy-dom';
 
 import { gadgetCaptionOf } from '../scripts/dev/caption-core.mjs';
 import { pureOf, seeded } from './test-support/interval-ear-core-checks.ts';
+import { staffName } from './test-support/staff-names-1251.ts';   // 2026-12-23-1251 (deliberate): the staff's name is a hidden text it points at, no longer an aria-label; the words are the same
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const VAULT = path.join(ROOT, 'assets/vaults/music-theory');
@@ -110,7 +111,7 @@ test('1066 (3) page: all twelve answered keys draw their major scale and say the
       p.click(p.seg(ring, k)); same(p.staffNotes(), SCALES[k].split(' '), `${NAME[k]} from the ${ring} ring`);
       assert.ok(p.text('prompt').startsWith(`Exercise: add the number of sharps or flats. ${SAID[k]}${AGAIN(k)} `), p.text('prompt')); assert.ok(p.text('prompt').endsWith(' is still lit.'), p.text('prompt'));
       assert.equal(p.text('sr'), `${NAME[k] === 'F♯' ? 'F♯/G♭' : NAME[k]} major already has its count. ${SAID[k]}${AGAIN(k)}`);
-      assert.match(p.doc.getElementById('staff').getAttribute('aria-label'), new RegExp(`the ${NAME[k].replace('♯', ' sharp').replace('♭', ' flat')} major scale`));
+      assert.match(staffName(p.doc), new RegExp(`the ${NAME[k].replace('♯', ' sharp').replace('♭', ' flat')} major scale`));
       same(p.counted(), before, 'no answer is reopened'); same(p.lit('major'), [open1], 'the question stays');
     }
     if (k === 6) {

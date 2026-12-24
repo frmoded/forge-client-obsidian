@@ -20,6 +20,7 @@ import { audioStub } from './test-support/web-audio-stub.ts';
 import { EXERCISE_DIR, rulesOn } from './test-support/scale-exercise-dir.ts';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
 import { gadgetSha } from './test-support/gadget-shas.ts';
+import { staffName } from './test-support/staff-names-1251.ts';   // 2026-12-23-1251 (deliberate): the staff's name is a hidden text it points at, no longer an aria-label; the words are the same
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const DIR = EXERCISE_DIR;                                   // the bundled vault, or the vault source when SCALE_EXERCISE_VAULT is set
@@ -97,7 +98,7 @@ for (const [f] of SIMPLE) {
     assert.equal(p.text('prompt'), 'Pick a tonic (home note).'); assert.equal(p.text('hint'), ''); assert.equal(p.text('completed'), 'Completed 0 of 12');
     assert.equal(p.doc.querySelectorAll('.key').length, 25); assert.equal(p.doc.querySelectorAll('.key.tonic, .key.lit, .key.wrong, .key.reveal').length, 0, 'no tonic marked');
     assert.equal(p.doc.querySelectorAll('.key.idle').length, 25, 'every key is idle');
-    assert.equal(p.heads(), 0, 'no note on the staff'); assert.equal(p.doc.querySelectorAll('#staff .staffline').length, 5); assert.equal(p.doc.querySelectorAll('#staff path').length, 1, 'the treble clef is drawn'); assert.equal(p.doc.getElementById('staff').getAttribute('aria-label'), 'Treble staff');
+    assert.equal(p.heads(), 0, 'no note on the staff'); assert.equal(p.doc.querySelectorAll('#staff .staffline').length, 5); assert.equal(p.doc.querySelectorAll('#staff path').length, 1, 'the treble clef is drawn'); assert.equal(staffName(p.doc), 'Treble staff');
     assert.equal(p.doc.querySelectorAll('#letters .letter').length, 0); assert.equal(p.doc.querySelectorAll('#chips .chip').length, 0);
     assert.equal(p.playDisabled(), true); assert.equal(p.chips().length, 12); assert.equal(p.current(), -1, 'no slot is the current key'); same(p.done(), []);
     const before = p.doc.body.innerHTML;
@@ -171,7 +172,7 @@ test('a right key lights, is marked, and puts its note on the staff with the sca
   p.tap(63); assert.ok(p.key(63).classList.contains('wrong')); assert.equal(p.key(63).querySelector('text.mark')!.textContent, '×');
   assert.equal(p.heads(), 2, 'a wrong tap puts nothing on the staff'); assert.equal(p.text('hint'), '5 to find'); assert.equal(p.text('wrongs'), 'Wrong taps: 1 of 3');
   const before = p.doc.body.innerHTML; for (const m of [62, 74, 61, 75, 84]) p.tap(m); assert.equal(p.doc.body.innerHTML, before, 'the tonic, the octave note and keys outside the octave cost nothing');
-  assert.equal(p.doc.getElementById('staff').getAttribute('aria-label')!.includes('C sharp'), false, 'the staff label does not name notes that are not found'); assert.match(p.doc.getElementById('staff').getAttribute('aria-label')!, /F sharp/);
+  assert.equal(staffName(p.doc).includes('C sharp'), false, 'the staff label does not name notes that are not found'); assert.match(staffName(p.doc), /F sharp/);
   assert.ok(p.stub.osc.length >= 1, 'a tapped key sounds, right or wrong, and never says which');
 });
 

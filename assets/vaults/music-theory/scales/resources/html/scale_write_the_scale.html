@@ -434,6 +434,13 @@
   var LETTER_STEP = [0, 1, 2, 3, 4, 5, 6];
   function staffPos(midi, n) { var oct = Math.floor((midi - n.a) / 12) - 1; return oct * 7 + n.l - 30; }          // E4 (octave 4, letter E = 2): 28 + 2 - 30 = 0, the bottom line; middle C = -2
   function ledgersOf(pos) { var out = [], p; for (p = -2; p >= pos; p -= 2) out.push(p); for (p = 10; p <= pos; p += 2) out.push(p); return out; }
+  // nameIt(node, id, words) (step 5): the name of the staff, or of a thing on it, for a screen reader: a hidden span (class sr) with this id, made once beside the svg, that the node points at (aria-labelledby); never an aria-label. No words: no name.
+  function nameIt(node, id, words) {
+    if (!words) return;
+    var s = $(id), h = node.ownerSVGElement || node;
+    if (!s) { s = document.createElement("span"); s.id = id; s.className = "sr"; h.parentNode.insertBefore(s, h.nextSibling); }
+    s.textContent = words; node.setAttribute("aria-labelledby", id);
+  }
   function base() {
     while (staff.firstChild) staff.removeChild(staff.firstChild);
     for (var p = 0; p <= 8; p += 2) el("line", { "class": "staffline", x1: 0, y1: yOf(p), x2: ST.width, y2: yOf(p) }, staff);
@@ -453,7 +460,7 @@
   function signature(sig, label) {
     base();
     sig.forEach(function (s, k) { var t = el("text", { "class": "acc sig", x: ST.left - 6 + k * 11, y: yOf(s.pos) + 4.5, "text-anchor": "middle" }, staff); t.textContent = s.a === 1 ? "♯" : "♭"; });
-    staff.setAttribute("aria-label", label);
+    nameIt(staff, "staff-name", label);
   }
   function sigWords(sig) { return sig.map(function (s) { return noteWords({ l: s.l, a: s.a }); }).join(", "); }
   function drawStaff(notes, midis) {
@@ -466,7 +473,7 @@
       el("ellipse", { "class": "head" + (i === 0 || i === count - 1 ? " tonic" : "") + (i === soundingIndex ? " sounding" : "") + (n.ghost ? " ghost" : ""), "data-index": i, cx: x, cy: y, rx: ST.headRx, ry: ST.headRy, transform: "rotate(-20 " + x + " " + y + ")" }, staff);
       if (n.a !== 0) { var t = el("text", { "class": "acc" + (n.ghost ? " ghost" : ""), x: x - ST.headRx - 9, y: y + 4.5, "text-anchor": "middle" }, staff); t.textContent = n.a === 1 ? "♯" : n.a === -1 ? "♭" : n.a === 2 ? "×" : "♭♭"; }
     });
-    staff.setAttribute("aria-label", "Treble staff: " + notes.filter(function (n) { return !n.hidden; }).map(noteWords).join(", "));
+    nameIt(staff, "staff-name", "Treble staff: " + notes.filter(function (n) { return !n.hidden; }).map(noteWords).join(", "));
   }
   // ==== scale view END ============================================================================================================================
   // The staff of THIS page is taller than the score block's: a step of 8 units (about 6 px at 360 wide, the block's is 3.4), a bigger head, a wider ledger line; the block's own functions (base, heads) draw with whatever ST says. 1236: one step higher (13), so C 6, the strip's last key, stands on it.

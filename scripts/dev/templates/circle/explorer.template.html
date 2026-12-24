@@ -35,7 +35,7 @@
 <div class="row"><button type="button" id="play">Play</button></div>
 <div class="wheelbox"><svg id="wheel" role="group" aria-label="The circle of fifths: major keys on the middle ring, their relative minors on the inner ring"></svg></div>
 <div id="title" aria-live="off"></div>
-<svg id="staff" role="img" aria-label="Treble staff"></svg>
+<svg id="staff" role="img"></svg>
 <div class="row" id="inst" role="group" aria-label="Instrument"><button type="button" data-inst="piano" aria-pressed="true">Piano</button><button type="button" data-inst="guitar" aria-pressed="false">Guitar</button><button type="button" data-inst="mandolin" aria-pressed="false">Mandolin</button><button type="button" data-inst="lute" aria-pressed="false">Lute</button></div>
 <div class="instbox"><svg id="strip" role="img" aria-label="Piano keys, C4 to C6"></svg><svg id="neck" class="off" role="img"></svg></div>
 <div class="chg" id="change">Choose a key on the wheel.</div>
@@ -127,7 +127,7 @@
     if (!chosen) {                                                                      // the bare wheel, staff and keys, as the line under them says: choose a key
       for (r in segs) for (k = 0; k < 12; k++) segs[r][k].setAttribute("class", "seg " + r);
       for (k in keys) keys[k].setAttribute("class", "key " + (isBlack(+k) ? "black" : "white"));
-      base(); staff.setAttribute("aria-label", "Treble staff"); $("title").textContent = ""; $("detail").textContent = "";
+      base(); nameIt(staff, "staff-name", "Treble staff"); $("title").textContent = ""; $("detail").textContent = "";
       return;
     }
     for (r in segs) for (k = 0; k < 12; k++) { g = segs[r][k]; g.setAttribute("class", "seg " + r + (k === cur ? " lit" : "") + (k === nb[0] || k === nb[1] ? " nb" : "") + (k === op ? " opp" : "")); }

@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import { Window } from 'happy-dom';
 
 import { audioStub } from './test-support/web-audio-stub.ts';
+import { staffName } from './test-support/staff-names-1251.ts';   // 2026-12-23-1251 (deliberate): the staff's name is a hidden text it points at, no longer an aria-label; the words are the same
 
 const DIR = path.resolve(import.meta.dirname, '../assets/vaults/music-theory/scales/resources/html');
 const html = fs.readFileSync(path.join(DIR, 'scale_player.html'), 'utf8');
@@ -119,7 +120,7 @@ function pageFailures(h: string): string[] {
   p.set('scale', 'natural_minor'); p.set('tonic', '8');
   ok('G-sharp natural minor: the tonic select now says G-sharp for pitch class 8, the letters G\u266F A\u266F B C\u266F D\u266F E F\u266F, six accidental signs on the eight heads (the octave G-sharp too)', p.doc.getElementById('tonic').options[8].textContent === 'G\u266F' && p.letters().join(' ') === 'G\u266F A\u266F B C\u266F D\u266F E F\u266F' && p.accs().length === 6);
   p.set('scale', 'harmonic_minor');
-  ok('G-sharp harmonic minor: the F with TWO sharps is drawn (a double-sharp sign) and named "F♯♯"; the staff label says "F double sharp"', p.letters().includes('F♯♯') && p.accs().includes('×') && /F double sharp/.test(p.doc.getElementById('staff').getAttribute('aria-label')));
+  ok('G-sharp harmonic minor: the F with TWO sharps is drawn (a double-sharp sign) and named "F♯♯"; the staff label says "F double sharp"', p.letters().includes('F♯♯') && p.accs().includes('×') && /F double sharp/.test(staffName(p.doc)));
   ok('the recipe of the harmonic minor has the 3H chip', p.chips().join(',') === 'W,H,W,W,H,3H,H');
   p.set('tonic', '0'); p.set('scale', 'major_pentatonic');
   ok('a pentatonic scale: five chips (W W 3H W 3H), the five notes and the octave lit, "5 notes, 5 different letters"', p.chips().join(' ') === 'W W 3H W 3H' && p.lit().length === 6 && /5 notes, 5 different letters/.test(p.text('note')));

@@ -1,4 +1,4 @@
-    if (state.look !== null) c3DrawScale(state.look, state.lookFlat); else if (done || next < 0) { base(); staff.setAttribute("aria-label", "Treble staff, empty"); } else c3DrawScale(next, state.flat6);
+    if (state.look !== null) c3DrawScale(state.look, state.lookFlat); else if (done || next < 0) { base(); nameIt(staff, "staff-name", "Treble staff, empty"); } else c3DrawScale(next, state.flat6);
     rgTabStop(segs.major, next);
     C3_COUNTS.forEach(function (n) { var b = countBtns[n]; b.disabled = done; b.setAttribute("class", state.wrong.indexOf(n) >= 0 ? "wrongbtn" : ""); });
     $("prompt").textContent = c3Prompt(state);

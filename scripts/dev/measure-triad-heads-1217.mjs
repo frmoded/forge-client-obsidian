@@ -5,6 +5,7 @@
 //   triad_build_the_triads_of_a_key: New key (three keys), a click on the hit area of EACH of the seven chords (the selected chord is the one clicked) and the first answer button after each.
 // It is a RECORDER: run it on two vaults and compare the two numbers.json files (`--against <numbers.json>` adds one verdict per state: the same numbers as before). 1217 names its before: vault f2c28f3c (0.11.213), never HEAD.
 //   node scripts/dev/drain-run.mjs --retry-min 45 -- bash scripts/heavy-guard.sh --what triad-heads-1217 -- node scripts/dev/measure-triad-heads-1217.mjs [--vault ~/projects/music-theory] [--out <dir>] [--against <numbers.json>] [--widths 360,700] [--seed n] [--report]
+// 2026-12-23-1251 (deliberate): the staff's name is a hidden text the staff points at (an aria-label until then); both are read, so an older vault still compares.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -57,7 +58,7 @@ const STAFF = `(function () {
   var marks = Array.prototype.map.call(s.querySelectorAll('*'), function (n) { var b = n.getBoundingClientRect(); return [n.tagName.toLowerCase(), n.getAttribute('class') || '', n.getAttribute('data-slot') || n.getAttribute('data-degree') || '', r2(b.left), r2(b.top), r2(b.width), r2(b.height)].join(' '); });
   var chords = Array.prototype.map.call(s.querySelectorAll('g.chord'), function (g) { var h = g.querySelector('rect.hit').getBoundingClientRect(); return g.getAttribute('data-degree') + ':' + g.getAttribute('class') + ':' + r2(h.left) + ' ' + r2(h.top) + ' ' + r2(h.width) + ' ' + r2(h.height); });
   return { body: Math.ceil(document.body.getBoundingClientRect().height), scrollH: document.documentElement.scrollHeight, hOver: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    staffBox: [r2(sb.left), r2(sb.top), r2(sb.width), r2(sb.height)].join(' '), viewBox: s.getAttribute('viewBox'), aria: s.getAttribute('aria-label'), count: marks.length,
+    staffBox: [r2(sb.left), r2(sb.top), r2(sb.width), r2(sb.height)].join(' '), viewBox: s.getAttribute('viewBox'), aria: s.getAttribute('aria-labelledby') ? document.getElementById(s.getAttribute('aria-labelledby')).textContent : s.getAttribute('aria-label'), count: marks.length,
     ledgers: marks.filter(function (m) { return /^line ledger/.test(m); }).length, heads: marks.filter(function (m) { return /^ellipse head/.test(m); }).length, accs: marks.filter(function (m) { return /^text acc/.test(m); }).length, chords: chords, marks: marks };
 })()`;
 const verdict = {}, numbers = {};

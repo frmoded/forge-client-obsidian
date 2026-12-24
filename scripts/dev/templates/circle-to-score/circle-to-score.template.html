@@ -127,7 +127,7 @@
   var SCORE_H = (ST.top - ST.bottom + 1) * ST.half * CS_STAFF_SCALE, SCALED = "scale(" + CS_STAFF_SCALE + ")";
   function scoreLead(parent, sig) {                                                                                // the clef and the signature, as wide as they need
     var svg = el("svg", { "class": "lead", style: "width:" + csLeadUnits(sig.length) * CS_STAFF_SCALE + "px;height:" + SCORE_H + "px" }, parent);
-    staff = el("g", { transform: SCALED }, svg); ST.width = csLeadUnits(sig.length); signature(sig, ""); staff.removeAttribute("aria-label");
+    staff = el("g", { transform: SCALED }, svg); ST.width = csLeadUnits(sig.length); signature(sig, "");
   }
   function scoreMeasure(parent, bar, key, sig, joined) {                                                           // one bar's measure: five lines (from the bar before it when `joined`), the bar line at its right edge, the chord in its middle
     var svg = el("svg", { "class": "meas", style: "height:" + SCORE_H + "px" }, parent), y = function (p) { return yOf(p) * CS_STAFF_SCALE; }, p;

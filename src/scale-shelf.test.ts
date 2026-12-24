@@ -16,6 +16,7 @@ import { Window } from 'happy-dom';
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { EXERCISE_DIR, rulesOn } from './test-support/scale-exercise-dir.ts';
 import { pureOf, seeded } from './test-support/interval-ear-core-checks.ts';
+import { staffName } from './test-support/staff-names-1251.ts';   // 2026-12-23-1251 (deliberate): the staff's name is a hidden text it points at, no longer an aria-label; the words are the same
 
 const DIR = EXERCISE_DIR;                                   // the bundled vault, or the vault source when SCALE_EXERCISE_VAULT is set
 const CAPTIONS = path.join(DIR, '../../../captions.json');
@@ -262,7 +263,7 @@ test('the two single-scale files: the shelf fills one slot at a time, in any ord
 // Chosen for a tap while another build is under way (or a failed screen is up): the slot is a view of the completed scale, so the build under way is put down (it is not counted, not failed, and its tonic can be started again by tapping its slot).
 // (The tonic select, Random and New exercise of the many-scale files still start fresh builds, of any pair.) How the shown scale looks in real Chrome (one height, a real click, a shot): the `_completedTapShowsTheScale` verdicts of the two measure scripts.
 /** What the build area shows, as text: the keys' classes and marks, the staff, the letters, the steps, the prompt, the hint, the wrong taps, whether Play is on. */
-const mainArea = (p: Page): string => JSON.stringify({ keys: [...p.doc.querySelectorAll('#strip .key')].map((k: any) => `${k.getAttribute('data-midi')} ${k.getAttribute('class')} ${k.querySelector('text.mark')?.textContent ?? ''}`), staff: p.doc.getElementById('staff')!.innerHTML, label: p.doc.getElementById('staff')!.getAttribute('aria-label'),
+const mainArea = (p: Page): string => JSON.stringify({ keys: [...p.doc.querySelectorAll('#strip .key')].map((k: any) => `${k.getAttribute('data-midi')} ${k.getAttribute('class')} ${k.querySelector('text.mark')?.textContent ?? ''}`), staff: p.doc.getElementById('staff')!.innerHTML, label: staffName(p.doc),
   letters: p.doc.getElementById('letters')!.innerHTML, chips: p.doc.getElementById('chips')!.innerHTML, prompt: p.text('prompt'), hint: p.text('hint'), play: p.doc.getElementById('play')!.disabled, wrongs: p.doc.getElementById('wrongs')?.textContent ?? null });
 const lettersOf = (p: Page): string[] => [...p.doc.querySelectorAll('#letters .letter')].map((l: any) => l.textContent.trim());
 for (const f of FIVE) {

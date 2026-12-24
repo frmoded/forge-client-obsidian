@@ -65,7 +65,7 @@ test('1228.2 NOTHING ELSE moved: with 1228 taken back every one of the 13 pages 
   for (const n of Object.keys(PATHS)) { const was = undoThrough(rawOf(n), '1228'); assert.equal(sixteen(was), BEFORE[n].whole, `${n}: undo1228 does not give the pre-1228 page`); assert.equal(Buffer.byteLength(was), BEFORE[n].bytes, `${n}: bytes`); }
   // the regions are marked where they stood: the circle staff block is gone, so its marker line is put back before the comparison
   const withMarker = (h: string, n: string): string => CIRCLE_STAFF_PAGES.includes(n) ? h.replace('  // <scale view block removed>', '  // <scale view block removed>\n  // <circle staff block removed>') : h;
-  for (const n of Object.keys(PATHS)) if (!CALL_SITES[n]) assert.equal(sixteen(withMarker(regionsRemoved(rawOf(n)), n)), BEFORE[n].outside, `${n}: the page outside its shared blocks moved`);
+  for (const n of Object.keys(PATHS)) if (!CALL_SITES[n]) assert.equal(sixteen(withMarker(regionsRemoved(as1228(n)), n)), BEFORE[n].outside, `${n}: the page outside its shared blocks moved`);   // 2026-12-23-1251: read as 1228 left it (1251 changed the staff's line in the markup)
   for (const n of Object.keys(CALL_SITES)) assert.equal(sixteen(regionsRemoved(undoThrough(rawOf(n), '1228'))), BEFORE[n].outside, `${n}: with 1228 taken back the page outside its blocks is what it was`);
 });
 
@@ -89,7 +89,8 @@ const AFTER_BYTES: Record<string, number> = {
   scale_player: 46800,
 };
 test('1228.3 the byte table (the reason: the circle staff view is the block\'s signature()): the block grows by the same number of bytes in the seven pages that had no circle staff block; the six that had it lose it (and gain the block and a changed call)', () => {
-  const growth = Buffer.byteLength(scoreViewTemplate()) - 6696;
+  const player = as1228('scale_player'), a = player.indexOf('  // ==== scale view BEGIN'), block = player.slice(a, player.indexOf('\n', player.indexOf('  // ==== scale view END')));   // 2026-12-23-1251: the block as 1228 left it (the template has grown since)
+  const growth = Buffer.byteLength(block) - 6696; assert.equal(Buffer.byteLength(block), 7585);
   assert.ok(growth > 0, 'the block grows by signature() and sigWords()');
   for (const n of Object.keys(PATHS)) assert.equal(Buffer.byteLength(as1228(n)), AFTER_BYTES[n], `${n}: bytes`);
   for (const n of Object.keys(PATHS)) if (!CIRCLE_STAFF_PAGES.includes(n)) assert.equal(AFTER_BYTES[n] - BEFORE[n].bytes, growth, `${n}: grows by the block alone`);
