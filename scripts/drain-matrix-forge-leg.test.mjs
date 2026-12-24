@@ -177,6 +177,12 @@ test('a pytest run that passes nothing, or whose package is not the worktree\'s 
   } finally { wrong.done(); }
 });
 
+test('1266 the ceiling the matrix ships with is 0: one skipped test fails it with no variable set', { skip }, () => {          // 2026-12-24-1266: was 7. The music tests read their notes from the engine's own fixtures (1260, 1266), so none has a reason to skip
+  assert.equal(DEFAULT_CEILING, '0');
+  const p = projects({ testA: 'import pytest\n\ndef test_a():\n  assert True\n\ndef test_b():\n  pytest.skip("a note is missing")\n' });
+  try { const r = matrix(p, ['--forge-only']); assert.notEqual(r.status, 0, r.out + r.err); assert.match(r.err, /FAIL: forge: 1 test\(s\) SKIPPED, more than the ceiling of 0/); assert.match(r.err, /a note is missing/); } finally { p.done(); }
+});
+
 test('the skip ceiling: as many skips as the ceiling pass, one more fails and its reasons are printed (a skipped test is not a passing test)', { skip }, () => {
   const skipping = 'import pytest\n\ndef test_a():\n  assert True\n\n@pytest.mark.parametrize("n", [1, 2, 3])\ndef test_needs_something_absent(n):\n  pytest.skip("forge-music not checked out beside forge")\n';
   const p = projects({ testA: skipping });

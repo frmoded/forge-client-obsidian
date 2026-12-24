@@ -37,8 +37,8 @@
 # main checkout, so what runs is the committed tree). Why: the client legs never ran forge's own tests, so three red byte-exact tests were carried as "identical on a clean HEAD" through two drains.
 #   * auto (default): the leg runs when the COMMITTED, not-yet-pushed change in forge (`git diff --name-only origin/main...HEAD`, the local remote-tracking ref: no fetch) touches `forge/**/*.py` or `tests/**`;
 #     when forge has no origin/main to compare against it cannot tell, so it runs. --forge forces it, --no-forge skips it.
-#   * it FAILS the matrix (exit non-zero) on: a failed or errored test, a pytest exit code other than 0, no summary line, no test passed, or MORE skips than FORGE_PYTEST_SKIP_MAX (default 7, the skips tests/music
-#     has since drain 2026-10-27-0900 (was 40, then 10: the seven left are percussion-lab tests that need Python >= 3.10); a ratchet, so a NEW skip cannot hide behind a green line; lower it when skips are fixed). Skip reasons are printed when the ceiling is crossed.
+#   * it FAILS the matrix (exit non-zero) on: a failed or errored test, a pytest exit code other than 0, no summary line, no test passed, or MORE skips than FORGE_PYTEST_SKIP_MAX (default 0 since 2026-12-24-1266: tests/music
+#     reads its notes from forge's own fixtures and skips nothing; it was 40, 10, then 7); a ratchet, so a NEW skip cannot hide behind a green line. Skip reasons are printed when the ceiling is crossed.
 #   * the push of a drain that ran this leg stays conditional on the matrix's exit status.
 # The power guard (2026-11-18-1200; a matrix started on battery at 10 % slept twice, timed out nested tests and hung for hours): BEFORE it creates anything the matrix reads `pmset -g batt` (scripts/dev/power-check.mjs, rules in power-core.mjs) and
 #   REFUSES to start ONLY on battery power below 20 % charge (the driver's rule, 2026-11-18: exit 1, one sentence, FORGE_POWER_GUARD=off to run anyway); on AC power it never refuses, a battery at 20 % or more runs, and a Mac it cannot read (no pmset, a desktop) is not refused. It then holds the Mac awake for as long as it runs:
@@ -102,7 +102,7 @@ cleanup_worktrees() {
   [ "$bad" -eq 0 ]
 }
 if [ "$CLEANUP_ONLY" = "1" ]; then cleanup_worktrees; exit $?; fi
-FORGE_PYTEST_SKIP_MAX="${FORGE_PYTEST_SKIP_MAX:-7}"
+FORGE_PYTEST_SKIP_MAX="${FORGE_PYTEST_SKIP_MAX:-0}"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/drain-matrix.XXXXXX")"
 LOGDIR="${LOGDIR:-$WORK/logs}"
 mkdir -p "$LOGDIR"
