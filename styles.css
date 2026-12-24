@@ -389,6 +389,12 @@
   max-width: none;
 }
 
+/* 2026-12-24-1283: the same for every engraved score (the panel, the Score of a bar, a phrase, a composition, under the Beat Box: all of them stand in this wrapper). Verovio's inner svg says color="black", so the score was black on the dark panel. The lit note and the pinned or pointed-at notes and bars keep their colour: their rules are on the notes themselves. */
+.theme-dark .forge-output-score svg {
+  color: var(--text-normal);
+  fill: currentColor;
+}
+
 .forge-midi-player {
   display: block;
   margin-bottom: 6px;
