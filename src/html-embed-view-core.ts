@@ -36,6 +36,8 @@ export interface HtmlEmbedParsed {
   /** Vault-relative path to the target .html file, or null if the
    *  code block's first non-blank line was missing/empty. */
   path: string | null;
+  /** 2026-12-24-1268: the settings after the page (`page.html#locked&key=C`), with the `#`: the page reads them in `location.hash`. Absent when the line has none. */
+  hash?: string;
   /** Resolved iframe height in px — either the explicit value parsed
    *  from line 2, or DEFAULT_HEIGHT_PX when omitted/unparseable. */
   heightPx: number;
@@ -60,6 +62,9 @@ const CAPTION_LINE_RE = /^caption:\s*(.*)$/i;
  *  fallback is not currently load-bearing for any of them. */
 export const DEFAULT_HEIGHT_PX = 720;
 
+/** 2026-12-24-1268: split only at a `#` right after `.html`, so a folder or file name may hold one. */
+const PAGE_AND_HASH_RE = /^(.*?\.html)#(.*)$/i;
+
 const HEIGHT_LINE_RE = /^(\d+)(px)?$/i;
 
 /** The height rule of an `html-embed` block's second line, exported so the `forge-rhythm` embed (Phase 8) uses the SAME rule rather
@@ -75,7 +80,9 @@ export function parseHtmlEmbedSource(source: string): HtmlEmbedParsed {
     .map((line) => line.trim())
     .filter(Boolean);
 
-  const path = lines[0] ?? null;
+  const split = PAGE_AND_HASH_RE.exec(lines[0] ?? '');
+  const path = split ? split[1] : lines[0] ?? null;
+  const hash = split && split[2] !== '' ? { hash: `#${split[2]}` } : {};
   const heightLine = lines[1] ?? '';
   const heightMatch = heightLine.match(HEIGHT_LINE_RE);
 
@@ -93,7 +100,7 @@ export function parseHtmlEmbedSource(source: string): HtmlEmbedParsed {
   }
 
   if (heightMatch) {
-    return { path, heightPx: Number(heightMatch[1]), heightWasExplicit: true, caption, captionError };
+    return { path, ...hash, heightPx: Number(heightMatch[1]), heightWasExplicit: true, caption, captionError };
   }
-  return { path, heightPx: DEFAULT_HEIGHT_PX, heightWasExplicit: false, caption, captionError };
+  return { path, ...hash, heightPx: DEFAULT_HEIGHT_PX, heightWasExplicit: false, caption, captionError };
 }

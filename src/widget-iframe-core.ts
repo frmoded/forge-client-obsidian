@@ -42,7 +42,7 @@ export function widgetFrameHtml(html: string, appDark: boolean | undefined, meas
 }
 
 /** The first 8 characters of a blob URL's uuid: what the console's "Not allowed to load local resource: blob:..." names. Never the whole URL, never the widget's content. */
-export function blobId(blobUrl: string): string { const m = /^blob:.*\/([0-9A-Za-z]{8})[0-9A-Za-z-]*$/.exec(blobUrl); return m ? m[1] : 'unknown'; }
+export function blobId(blobUrl: string): string { const m = /^blob:.*\/([0-9A-Za-z]{8})[0-9A-Za-z-]*$/.exec(blobUrl.split('#')[0]); return m ? m[1] : 'unknown'; }
 
 /**
  * The ONE place a vault-authored .html widget gets its iframe: a `blob:` URL of the file's content, sandboxed with `allow-scripts`
@@ -55,7 +55,7 @@ export function createSandboxedWidgetIframe(
   parent: HTMLElement,
   html: string,
   heightCss: string,
-  opts: { label?: string; trace?: WidgetTrace; appDark?: boolean; measure?: boolean } = {},
+  opts: { label?: string; trace?: WidgetTrace; appDark?: boolean; measure?: boolean; hash?: string } = {},
 ): { iframe: HTMLIFrameElement; blobUrl: string } {
   const trace = opts.trace ?? defaultTrace;
   const text = widgetFrameHtml(html, opts.appDark, opts.measure);          // 2026-12-02-1081: the app's theme, said in the widget's own text; 2026-12-09-1132: and, in the music edition, the script that says the content's box
@@ -77,7 +77,7 @@ export function createSandboxedWidgetIframe(
   iframe.setAttribute('loading', 'lazy');
   iframe.setAttribute('referrerpolicy', 'no-referrer');
   frameNumbers.set(iframe, n); iframe.setAttribute('data-forge-frame', String(n));
-  iframe.src = blobUrl;
+  iframe.src = blobUrl + (opts.hash ?? '');          // 2026-12-24-1268: the embed line's settings (`#…`), which the page reads in location.hash; the caller revokes `blobUrl`, which has none
   trace(`[forge-widget] frame#${n} set-src ${id} (first load; in the document: ${iframe.isConnected})`);
   // every load of this frame, for its whole life (a re-attach reloads it; a theme swap gives it a new src): WHICH blob its src names at that moment, and whether that blob was already revoked
   if (typeof iframe.addEventListener === 'function') iframe.addEventListener('load', () => { const named = blobId(String(iframe.getAttribute?.('src') ?? iframe.src ?? '')); const now = named === 'unknown' ? id : named; trace(`[forge-widget] iframe ${now} loaded (frame#${n}; its src names blob ${now}, ${blobState(now)})`); });
@@ -103,7 +103,7 @@ export function releaseWidgetBlob(blobUrl: string, why: string, opts: { trace?: 
  * 1083z: a frame out of the document is kept (Obsidian re-attaches it) and its blob stays alive; only a frame the runtime has collected is dropped. `dispose` revokes what is left (plugin unload). `refresh()` says how many frames it rebuilt.
  */
 export interface WidgetThemeFollower {
-  add(iframe: { isConnected: boolean; src: string }, html: string, blobUrl: string, label?: string, measure?: boolean): void;
+  add(iframe: { isConnected: boolean; src: string }, html: string, blobUrl: string, label?: string, measure?: boolean, hash?: string): void;
   refresh(): number;
   dispose(why: string): void;
   size(): number;
@@ -118,9 +118,9 @@ export function createWidgetThemeFollower(o: { isDark(): boolean; trace?: Widget
   const trace = o.trace ?? defaultTrace; const ref = o.ref ?? defaultRef;
   // 2026-12-02-1083z: a frame OUT of the document is NOT gone: Obsidian detaches the sections it is not showing and re-attaches the same elements, and a re-attached frame reloads its `src`. So a blob is revoked only when no frame
   // will load it again: the old one right after a frame's `src` is swapped, a collected frame's own, and every current one at unload (1081 revoked a detached frame's blob on any body-class change: CCQA's blank widgets).
-  const frames: Array<{ ref: { deref(): FrameLike | undefined }; html: string; blobUrl: string; label: string; dark: boolean; measure: boolean }> = [];
+  const frames: Array<{ ref: { deref(): FrameLike | undefined }; html: string; blobUrl: string; label: string; dark: boolean; measure: boolean; hash: string }> = [];
   return {
-    add: (iframe, html, blobUrl, label = 'widget', measure = false) => { frames.push({ ref: ref(iframe), html, blobUrl, label, dark: o.isDark(), measure }); },
+    add: (iframe, html, blobUrl, label = 'widget', measure = false, hash = '') => { frames.push({ ref: ref(iframe), html, blobUrl, label, dark: o.isDark(), measure, hash }); },
     refresh: () => {
       const dark = o.isDark(); let rebuilt = 0;
       for (let i = frames.length - 1; i >= 0; i--) {
@@ -128,7 +128,7 @@ export function createWidgetThemeFollower(o: { isDark(): boolean; trace?: Widget
         if (iframe === undefined) { releaseWidgetBlob(f.blobUrl, 'its frame is gone for good', { trace }); frames.splice(i, 1); continue; }
         if (f.dark === dark) continue;          // in the document or not: a detached frame keeps a live blob and comes back as it was
         const next = URL.createObjectURL(new Blob([widgetFrameHtml(f.html, dark, f.measure)], { type: 'text/html;charset=utf-8' }));
-        const old = f.blobUrl; iframe.src = next; f.blobUrl = next; f.dark = dark;
+        const old = f.blobUrl; iframe.src = next + f.hash; f.blobUrl = next; f.dark = dark;
         trace(`[forge-widget] frame#${frameNumberOf(iframe)} set-src ${blobId(next)} replaces ${blobId(old)} (the app theme is now ${dark ? 'dark' : 'light'}; in the document: ${iframe.isConnected})`);
         releaseWidgetBlob(old, `the app theme changed${iframe.isConnected ? '' : ' (its frame is out of the document: it comes back in the new theme)'}`, { trace }); rebuilt++;
       }

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A scale or a chord on the staff</title>
+<style>
+  :root { color-scheme: light; --paper: #FDFCFA; --ink: #2B2B2B; --axis: #666666; --accent: #D72027; --line: #A69B91; --btn: #FFFFFF; --head: #FFFFFF; --pick: #F8C54B; --sounding: #9DD9B5; }
+  * { box-sizing: border-box; } html, body { margin: 0; padding: 0; background: var(--paper); }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); font-size: 13px; line-height: 18px; -webkit-text-size-adjust: 100%; }
+  .wrap { position: relative; max-width: 468px; margin: 0 auto; padding: 4px; }          /* the staff is 460 px at most, as on the other pages */
+  svg { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; -webkit-user-select: none; }
+  button { display: block; margin: 6px auto 0; font: inherit; color: var(--ink); background: var(--btn); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 12px; height: 30px; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .staffline, .ledger { stroke: var(--line); stroke-width: 1; } #staff path { fill: var(--ink); }
+  .head { fill: var(--head); stroke: var(--ink); stroke-width: 1.4; } .head.tonic, .head.root { stroke: var(--accent); stroke-width: 2; } .head.pick { fill: var(--pick); } .head.sounding { fill: var(--sounding); }
+  .acc { fill: var(--ink); font-size: 14px; }
+  .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --axis: #8F8F8F; --accent: #FF6B6F; --line: #6B655D; --btn: #2C2C2C; --head: #1E1E1E; --pick: #75560A; --sounding: #3F8F62; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap"><svg id="staff" role="img"></svg></div>
+<script>
+(function () {
+  "use strict";
+  // 2026-12-24-1268 (goal c, stage c1): THE LOCKED SCORE: one scale or one chord on the staff, as a picture. What it shows stands after the `#` of the embed line:
+  //   score_show.html#locked&key=C&scale=major            a scale going up: a key and one of the seventeen scales of the Scales player (names as there, `minor` = natural minor)
+  //   score_show.html#locked&chord=F#m                    a chord by its symbol: a letter with # or b, then nothing, m, dim (or °) or aug (or +)
+  //   score_show.html#locked&key=G&scale=major&chord=V    a chord by its number in a key and one of the seven-note scales
+  //   ...&play                                            with a Play button; without it there is nothing to press
+@@PRELUDE@@
+@@SCALE_CORE@@
+@@SPELLING@@
+  // ==== settings BEGIN (2026-12-24-1268) ========================================================================================================
+  // Pure. seSplit(hash): { name: text } of `#locked&key=C&play` (a name alone is true). seWhat(settings): { notes, midis, chord, words } to draw, or { error: one plain sentence }.
+  function seSplit(hash) {
+    var out = {};
+    String(hash || "").replace(/^#/, "").split("&").forEach(function (p) {
+      if (!p) return; var i = p.indexOf("="), v = i < 0 ? true : p.slice(i + 1);
+      if (v !== true) { try { v = decodeURIComponent(v); } catch (e) { /* a lone % stands for itself */ } v = v.trim(); }
+      out[(i < 0 ? p : p.slice(0, i)).toLowerCase()] = v;
+    });
+    return out;
+  }
+  var SE_KINDS = { "": [4, 3], "m": [3, 4], "dim": [3, 3], "°": [3, 3], "aug": [4, 4], "+": [4, 4] }, SE_ROMAN = ["i", "ii", "iii", "iv", "v", "vi", "vii"];
+  function seNote(letter, acc) { return spTonic("CDEFGAB".indexOf(letter.toUpperCase()), acc === "#" || acc === "♯" ? 1 : acc ? -1 : 0); }
+  function seKey(text) { var m = /^([A-Ga-g])([#♯b♭]?)$/.exec(text); return m ? seNote(m[1], m[2]) : null; }
+  function seUp(notes) { var m = BASE + notes[0].pc; return notes.map(function (n, i) { if (i) m += spMod(n.pc - notes[i - 1].pc, 12); return m; }); }
+  // The scale from the key AS IT IS NAMED (G flat major is not F sharp major): seven letters in order; the pentatonic and blues scales are cut from their seven-note scale; the symmetric ones go by sharps, as the Scales player writes them going up.
+  function seScale(key, id) {
+    var s = scScale(id);
+    if (s.symmetric) { var up = spellScale(key.pc, id, "up"); up[0] = key; return up; }
+    if (!s.from) return spScale(key, s.steps);
+    var seven = spScale(key, scScale(s.from.scale).steps);
+    return s.from.degrees.map(function (d, i) { var f = s.from.flatten === i ? 1 : 0; return { l: seven[d].l, a: seven[d].a - f, pc: spMod(seven[d].pc - f, 12) }; });
+  }
+  function seText(v) { return typeof v === "string" && v !== ""; }
+  function seWhat(o) {
+    var key = null, id = null, notes, m, d;
+    if (!o.locked) return { error: "Nothing to show yet: the line needs #locked after the page, for example score_show.html#locked&key=C&scale=major" };
+    if (!seText(o.chord) && !(seText(o.key) && seText(o.scale))) return { error: "Nothing to show yet: name a key and a scale (key=C&scale=major) or a chord (chord=Am)." };
+    if (o.key !== undefined) { key = seText(o.key) ? seKey(o.key) : null; if (!key) return { error: "There is no key \"" + (o.key === true ? "" : o.key) + "\": write a letter from A to G, with # or b after it." }; }
+    if (o.scale !== undefined) {
+      id = String(o.scale === true ? "" : o.scale).toLowerCase().replace(/[\s-]+/g, "_"); if (id === "minor") id = "natural_minor";
+      if (!SC_SCALES.some(function (s) { return s.id === id; })) return { error: "There is no scale \"" + (o.scale === true ? "" : o.scale) + "\". The scales are: " + SC_SCALES.map(function (s) { return s.id; }).join(", ") + "." };
+    }
+    if (o.chord === undefined) { notes = withEighth(seScale(key, id)); if (!seFits(notes)) return { error: "The key \"" + o.key + "\" needs a sharp or flat past the double one in this scale: choose its other name." }; return { notes: notes, midis: seUp(notes), chord: false, words: spWords(key) + " " + scScale(id).name }; }
+    d = SE_ROMAN.indexOf(String(o.chord).toLowerCase().replace(/[°+]$/, ""));
+    if (d >= 0) {
+      if (!key || !id) return { error: "The chord \"" + o.chord + "\" is a number: name its key and scale too (key=C&scale=major&chord=V)." };
+      if (scScale(id).steps.length !== 7) return { error: "A chord by its number needs a scale of seven notes." };
+      var seven = spScale(key, scScale(id).steps); notes = [seven[d], seven[(d + 2) % 7], seven[(d + 4) % 7]];
+    } else {
+      m = /^([A-G])([#♯b♭]?)(m|dim|°|aug|\+|)$/.exec(String(o.chord));
+      if (!m) return { error: "There is no chord \"" + (o.chord === true ? "" : o.chord) + "\": write a letter with # or b, then nothing, m, dim or aug (C, Am, F#dim), or a number from I to VII with a key and a scale." };
+      notes = spChord(seNote(m[1], m[2]), SE_KINDS[m[3]]);
+    }
+    if (!seFits(notes)) return { error: "The chord \"" + o.chord + "\" needs a sharp or flat past the double one: choose its other name." };
+    return { notes: notes, midis: seUp(notes), chord: true, words: notes.map(spWords).join(", ") };
+  }
+  function withEighth(s) { return s.concat([s[0]]); }
+  function seFits(notes) { return notes.every(function (n) { return Math.abs(n.a) <= 2; }); }
+  // ==== settings END ============================================================================================================================
+@@PIANO_VOICE@@
+  if (typeof document === "undefined") { module.exports = { seSplit: seSplit, seWhat: seWhat, seScale: seScale, seKey: seKey, spellScale: spellScale, scTonicSpelling: scTonicSpelling, SC_SCALES: SC_SCALES }; return; }          // node test harness
+  // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
+  var LOCKED = true, TOGETHER_LEN = 1.8;
+@@SCALE_VIEW@@
+  var settings = seSplit(location.hash), shown = seWhat(settings), ctx = null, timers = [];
+  var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); };
+  function draw() {
+    if (!shown.chord) { drawStaff(shown.notes, shown.midis); return; }
+    base(); var g = el("g", { "class": "chord" }, staff); heads(shown.notes, shown.midis, ST.width / 2, g, "head chordhead pick", true); g.querySelector(".head").classList.add("root");
+    nameIt(staff, "staff-name", "Treble staff: " + shown.words);
+    if (soundingIndex >= 0) Array.prototype.forEach.call(g.querySelectorAll(".head"), function (h) { h.classList.add("sounding"); });
+  }
+  function play() {
+    timers.forEach(clearTimeout); timers = []; if (ctx) { ctx.close(); ctx = null; }
+    var AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC();
+    var t0 = ctx ? ctx.currentTime + 0.05 : 0, n = shown.midis.length, len = shown.chord ? TOGETHER_LEN : NOTE_LEN;
+    shown.midis.forEach(function (m, i) {
+      var at = shown.chord ? 0 : i * STEP_SECONDS; if (ctx) pianoVoice(ctx, pianoBus(ctx), midiToHz(m), t0 + at, len, 0.8, 1);
+      if (!shown.chord || i === 0) timers.push(schedule(function () { soundingIndex = i; draw(); }, Math.round(at * 1000)));
+    });
+    timers.push(schedule(function () { soundingIndex = -1; draw(); }, Math.round(((shown.chord ? 0 : (n - 1) * STEP_SECONDS) + len) * 1000)));
+  }
+  if (shown.error) { staff.parentNode.removeChild(staff); $("wrap").textContent = shown.error; return; }
+  draw();
+  if (settings.play) { var b = document.createElement("button"); b.type = "button"; b.id = "play"; b.textContent = "▶ Play"; b.addEventListener("click", play); $("wrap").appendChild(b); }
+})();
+</script>
+</body>
+</html>

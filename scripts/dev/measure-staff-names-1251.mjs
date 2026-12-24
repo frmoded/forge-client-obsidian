@@ -13,7 +13,8 @@ const arg = (name) => { const i = process.argv.indexOf(name); if (i < 0) { conso
 const BEFORE = arg('--before'), AFTER = arg('--after'), OUT = arg('--out'); fs.mkdirSync(OUT, { recursive: true });
 const pagesOf = (vault) => fs.readdirSync(vault, { withFileTypes: true }).filter((d) => d.isDirectory() && fs.existsSync(path.join(vault, d.name, 'resources/html'))).flatMap((d) => fs.readdirSync(path.join(vault, d.name, 'resources/html')).filter((f) => f.endsWith('.html')).map((f) => path.join(vault, d.name, 'resources/html', f)))
   .map((f) => [path.basename(f, '.html'), fs.readFileSync(f, 'utf8')]).filter(([, t]) => t.includes('// ==== scale view BEGIN')).sort((a, b) => a[0].localeCompare(b[0]));
-const PAGES = pagesOf(AFTER), OLD = new Map(pagesOf(BEFORE)), bytes = (t) => Buffer.byteLength(t), sizes = PAGES.map(([n, t]) => ({ page: n, before: bytes(OLD.get(n)), after: bytes(t), delta: bytes(t) - bytes(OLD.get(n)) }));
+// 2026-12-24-1268 (deliberate): a page that has no before (score_show.html, which has nothing to press) is not walked here; its name is asked for in measure-score-show-1268.mjs.
+const OLD = new Map(pagesOf(BEFORE)), PAGES = pagesOf(AFTER).filter(([n]) => OLD.has(n)), bytes = (t) => Buffer.byteLength(t), sizes = PAGES.map(([n, t]) => ({ page: n, before: bytes(OLD.get(n)), after: bytes(t), delta: bytes(t) - bytes(OLD.get(n)) }));
 for (const s of sizes) console.log(`${s.page} ${s.before} ${s.after} +${s.delta}`);
 console.log(`${sizes.length} pages, +${sizes.reduce((a, s) => a + s.delta, 0)} bytes in all`);
 

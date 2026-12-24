@@ -173,14 +173,14 @@ async function renderHtmlEmbed(
   // inline-styles convention (see styles.css's own comment at that rule).
   let host: HTMLElement = el;
   if (music) { host = el.ownerDocument.createElement('div'); host.className = 'forge-embed-figure'; el.appendChild(host); }
-  const { iframe, blobUrl } = createSandboxedWidgetIframe(host, html, `${parsed.heightPx}px`, { label: parsed.path, appDark: appIsDark(), measure: music });
+  const { iframe, blobUrl } = createSandboxedWidgetIframe(host, html, `${parsed.heightPx}px`, { label: parsed.path, appDark: appIsDark(), measure: music, hash: parsed.hash });
 
   // Matches the third-party plugin's own cleanup: the blob URL is revoked
   // rather than leaked for the life of the Obsidian process. 2026-12-02-1081:
   // the follower owns it now (a theme change gives the frame a new blob):
   // it revokes the current one when the frame has left the document at the
   // next theme change, and every remaining one when the plugin unloads.
-  follower.add(iframe, html, blobUrl, parsed.path, music);
+  follower.add(iframe, html, blobUrl, parsed.path, music, parsed.hash);
   followWidgetState(iframe);          // 2026-12-15-1157: a widget that asks for its remembered state is answered; one that never asks is untouched
   if (music) {
     followFrameContent(iframe, host, el);

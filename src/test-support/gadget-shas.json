@@ -2,8 +2,8 @@
   "doc": "SHA-256 of every generated gadget of the circle family and of the seven staff pages that carry no generator header (1209). whole = the file as committed; minusHeader = the file without the generator header line. Move it with: node scripts/dev/update-gadget-shas.mjs (one command per step; commit this file). Read it with src/test-support/gadget-shas.ts.",
   "files": {
     "chord_progressions/resources/html/chords_of_a_key.html": {
-      "whole": "fbc01c6412034cb73ce9348290ac5d485d2a5bd38929da3785b59c59befd671e",
-      "minusHeader": "c56c473e7c4c9914f03e5186e21bb20d121d730db57e1df164248fcdc8336bf2"
+      "whole": "787054dd35ae927f4ecd6d12abb435cc510fb7ef04fd7d69bcac6fa4982899ac",
+      "minusHeader": "6d34448722e05f5c6656e40e5e98035abed31aea5d94a644025892ee48655acc"
     },
     "chord_progressions/resources/html/progression_cadences_on_the_wheel.html": {
       "whole": "3794e76c2d4b11d2d3a5989c7b96ce75b114ca1976b21551fe51b61e3ddcb56a",
@@ -38,8 +38,8 @@
       "minusHeader": "0b84af028ac03c79c9c1dab875ac75c904231938718122e9a1cc1ed712b7e9a8"
     },
     "circle_of_fifths/resources/html/circle_exercise_key_to_signature.html": {
-      "whole": "58127703c5f1554880887c9029aab3715f2ad18adb7d9ae1bb52463c4ccedcab",
-      "minusHeader": "94e7809801c48d7afa017600a76fb6dff47c0891d88b23cf78f0433715c6d311"
+      "whole": "ed5462f57ee6d108abf538b2c2584116229619ad67684fea3be20cf891030247",
+      "minusHeader": "050a4498462404993bb4fa75cf1716ac6d69785e9d45783851018388f6a37d83"
     },
     "circle_of_fifths/resources/html/circle_exercise_neighbours.html": {
       "whole": "4330a300e071b4f57901b684d48a755f3fc25e4f378deeb777b79a73afe38bcf",
@@ -50,84 +50,88 @@
       "minusHeader": "31b89a8ee803868852038a5ba91e516f95d60148003159fce0317b3aab0167b6"
     },
     "circle_of_fifths/resources/html/circle_exercise_signature_counts.html": {
-      "whole": "d3532617b652fc796cf28b519cf6d7fa066225a71d061c61fb5a1cff167cc388",
-      "minusHeader": "14b19d9ac0aab90f5ebd4f5d520dc32d8e5e2c151eb08f0dc54e921b0167788b"
+      "whole": "f46521bda90f19f67fe65fc300ee721a3bc8b8c02577c6ea6d5287a6f4efef28",
+      "minusHeader": "7bbacde6c06e294151328639282267846b0595b529291c0235df15c23c686932"
     },
     "circle_of_fifths/resources/html/circle_exercise_signature_to_key.html": {
-      "whole": "b51a5078faf7e0f34f003b55f7a32bd6daceb06af65ad535c8972ddaa6797192",
-      "minusHeader": "bba5598a5e17c48482f3078e1e5632aee6125a2190b17673c5cbb2c572f84352"
+      "whole": "17c550b519f41f9d628a4a8657924292c89aa54efde95cdb023eadff818e73b5",
+      "minusHeader": "27aa19ac714b9e31d7920bd1126f2bf7c0be791e9527992c0d9608c90106276a"
     },
     "circle_of_fifths/resources/html/circle_history_timeline.html": {
       "whole": "a8e5b6366e66cf121b91bef87e864d394a900fbaeb36876e0185bb0bf7482f07",
       "minusHeader": "23b4941b99109c91651a5da3e8be1095565f374b8ee7be162de96cf7c0fad81d"
     },
     "circle_of_fifths/resources/html/circle_of_fifths.html": {
-      "whole": "4cd3e978d3ce7788298f0f9efc777adcd0b6c6fd136778ee89bea512d77e2dde",
-      "minusHeader": "ecec0d1aa681bcbd7a8f6464384f4bbb7bd4663e3c9a77e33754f779dfab3942"
+      "whole": "d2202b18f0fd3e2555c2ca3d293357910f2d5e81f4e08d6acbdd8d908727b755",
+      "minusHeader": "cafad99de01b1807080ad943d83b071ac015e40c4c0e4c445c0baa1cc26adf31"
     },
     "circle_of_fifths/resources/html/circle_of_fifths_with_diminished.html": {
-      "whole": "6cb83f8cb4b8467fa73bda55456ddd876b9098670b9710bfbffd2ac966b862c2",
-      "minusHeader": "35920ddf3d74c301b19242062667e2580a92442041e9054bff38ed73f4d022c1"
+      "whole": "ab3888a6767e640ab3cd84085ca91a1107454ad4cb689c5276f2288f674855e9",
+      "minusHeader": "17439c30a4755fd2bf8ae9543046b111a7b97ff408f79593f4a6b1a7a6f3e340"
     },
     "circle_of_fifths/resources/html/circle_to_score.html": {
-      "whole": "fa03c7d56a8eb740acf07217e38809e8a40dfe63de81509a1296153675b23933",
-      "minusHeader": "ab1a23a3f978a5f40f426d3b32b7fde8af177862584212f7951d67da1cff9fb6"
+      "whole": "2cdd5281efd45b45c3978aecd1b604cfbc80ae3b711c7763a01ae3fcd62fe2b7",
+      "minusHeader": "88c35ad4a63c53665c9ef18f365c08bbf5fbe977cfe728eac87cfd1285f0c34c"
     },
     "music_instruments/resources/html/tune_shifter.html": {
       "whole": "0e943b1a45edc1eb66fdeea4ac590fc28194ab15d8f500072ce90425953f0104",
       "minusHeader": "0e943b1a45edc1eb66fdeea4ac590fc28194ab15d8f500072ce90425953f0104"
     },
     "scales/resources/html/scale_build_major.html": {
-      "whole": "27ee6449ad19f806b46b4a1bd3b11afb763ffecffb715d82782e8f40a1d5d265",
-      "minusHeader": "27ee6449ad19f806b46b4a1bd3b11afb763ffecffb715d82782e8f40a1d5d265"
+      "whole": "f0c3d294d5547fa0017ad9244150ea79d9f871b19bfc1d85f6489fec2c13193e",
+      "minusHeader": "f0c3d294d5547fa0017ad9244150ea79d9f871b19bfc1d85f6489fec2c13193e"
     },
     "scales/resources/html/scale_build_modes_and_minor.html": {
-      "whole": "282b8cf4704f5744f74ba4ce3479bf14175874c9959124f6db9a54718441d4eb",
-      "minusHeader": "282b8cf4704f5744f74ba4ce3479bf14175874c9959124f6db9a54718441d4eb"
+      "whole": "0b7e30724875268e93819ee064bcefd9267c694fcf380e214ae217058db7d5d8",
+      "minusHeader": "0b7e30724875268e93819ee064bcefd9267c694fcf380e214ae217058db7d5d8"
     },
     "scales/resources/html/scale_build_natural_minor.html": {
-      "whole": "abdd27e84cd31cc355f4a1acfdb4d7da3a3d45249568c9cab7968c2e76d0d88d",
-      "minusHeader": "abdd27e84cd31cc355f4a1acfdb4d7da3a3d45249568c9cab7968c2e76d0d88d"
+      "whole": "a7ddc0dbe744b37787e60b902b1fb28be81e9a8a6810ab0e61cee45847d2baaa",
+      "minusHeader": "a7ddc0dbe744b37787e60b902b1fb28be81e9a8a6810ab0e61cee45847d2baaa"
     },
     "scales/resources/html/scale_build_other_scales.html": {
-      "whole": "a8cf99bdfc9ad80b0c1d232ef0e3fcb3ddd90d4d4d3c03f2f518c0bf1fccaf96",
-      "minusHeader": "a8cf99bdfc9ad80b0c1d232ef0e3fcb3ddd90d4d4d3c03f2f518c0bf1fccaf96"
+      "whole": "607b3f00d5a2ad6995fe3f61276a6625884070a6f4ca111973ffec94cfab60ff",
+      "minusHeader": "607b3f00d5a2ad6995fe3f61276a6625884070a6f4ca111973ffec94cfab60ff"
     },
     "scales/resources/html/scale_ear_build_the_scale.html": {
-      "whole": "32bc13969c78d195e87b3037ef28b900ab61c691ca5ba3ab8aad09453a5b66ff",
-      "minusHeader": "32bc13969c78d195e87b3037ef28b900ab61c691ca5ba3ab8aad09453a5b66ff"
+      "whole": "3b53c448aa7231e3d12332a7abb47219aae2453893d3f67cec2356a313e8970f",
+      "minusHeader": "3b53c448aa7231e3d12332a7abb47219aae2453893d3f67cec2356a313e8970f"
     },
     "scales/resources/html/scale_player.html": {
-      "whole": "7420358c3c51c0e324f0542cd4cac5f0ebef561c5b01044b11cc45aab4015bb9",
-      "minusHeader": "7420358c3c51c0e324f0542cd4cac5f0ebef561c5b01044b11cc45aab4015bb9"
+      "whole": "aa0f18aac3e1bb90c0a56479786d5ca10c7caacfe42b460c6b616ba4f06aefd2",
+      "minusHeader": "aa0f18aac3e1bb90c0a56479786d5ca10c7caacfe42b460c6b616ba4f06aefd2"
     },
     "scales/resources/html/scale_write_the_scale.html": {
-      "whole": "cf4df5e142e7c2757e2b4e02b1dc2ccd056a18d9613e3d8628fd6843a5598932",
-      "minusHeader": "de9a9f4244c57cfd780b5c73cf481460ab5eb473d662508390e0d60dbdea0131"
+      "whole": "31b6aba59436ec903d1c126abb741221d6f346d8a83fb38efe7b40336021c787",
+      "minusHeader": "1ebe43cf55bd7a01e44ac7047c5179937f1c6abc5b37eed9f1a43b21cd42de45"
+    },
+    "scales/resources/html/score_show.html": {
+      "whole": "1ec822ead5c0ae0a8fabe68db08f3e1b3d72b7e26b6d136e8568678b38436c42",
+      "minusHeader": "73d6b90b271ec571b3f89f9e34d1bbbdf9283f02d22e06b6ec4e877cfe60b5d3"
     },
     "triads/resources/html/triad_build_a_triad.html": {
-      "whole": "5acdc3d7e4f85703721907db11396691222fa4d2d1a52463bcced509d8ae8d0a",
-      "minusHeader": "5a481a686a4329a6369d8887640ea17c6ff73094e193b27719164f02300bd308"
+      "whole": "bb65141255ee37f50ddb6f46201648c3dea6d6b9ebcc895c85f43c412a4398a5",
+      "minusHeader": "5e0b3af95da07c7df3b6eed3049dd06bab3fa0e576f537be4ddc1e9eeea02017"
     },
     "triads/resources/html/triad_build_the_triads_of_a_key.html": {
-      "whole": "e065bf3b3e3f033aaabacb34debbabf668987054c5da8024b135d645b00d0911",
-      "minusHeader": "026640f508473cc81879f6572315f1e247f7b7e90177fd5ed1804474beddae21"
+      "whole": "7b929487da2297cad99bde4dbb1ced6ee83cd05f393fba76151a2b022006a191",
+      "minusHeader": "fd724554912a9b27f39ba6761a8cf5d9dc60453b3916007d763131f5bc6e2e80"
     },
     "triads/resources/html/triad_ear_name_the_triad.html": {
       "whole": "0037897fb2ab1a2c770a186eef841430bb2cc3ac831f58391a3031a5ad4eaa78",
       "minusHeader": "8e24eaca0e53e82902c45325e36400122970465b3da75c3205e36f43d03def46"
     },
     "triads/resources/html/triad_from_a_scale.html": {
-      "whole": "09e67e0ed6e89c7ed599c6b41364efd61e111a9b5cf0bc7cb706f997aa2e6cda",
-      "minusHeader": "ec3415003f80caa8c094c7b2cb7b87463b0272b2891fb8a6e5fdce0379decaf9"
+      "whole": "d6a71991ddaf64aeb9f5697a0940869659b347bc2534f7445203ad23b3412b65",
+      "minusHeader": "4174d3a46c2ffe03d0c05e3a35db10e03d25fd94da86aea445954e7fd15ccf3b"
     },
     "triads/resources/html/triad_from_a_scale_by_degree.html": {
-      "whole": "d46fdc6ed9871fd61456c8a4d05eab98de1b4b420b238c08a55f9c7108273a69",
-      "minusHeader": "a8a892d351d06a847f97529b6e7e96d907b789139dda20cf3098f65dee1db068"
+      "whole": "db58647dd7d567050739af07f3a3c22070edee31058483174d80a60f3c2fd80c",
+      "minusHeader": "711f5590cbda8ab2d3763b99e2291351027a2a69f0f3e43ca5eed7d68dc11cc4"
     },
     "triads/resources/html/triad_kinds.html": {
-      "whole": "f263ccf517a036496d81933cd717bd59528d2469c28689caa75893f09bbe8a1c",
-      "minusHeader": "a4dc763d711402af628712fc277da1f504c8140e88fbbccc99a5c4f148650e4a"
+      "whole": "ef9e7180b9e5823f32e5d21e726a36dd7ea27d25bb27c34c775d0e1db3b530f5",
+      "minusHeader": "f9436064906d25d6377c9cda4d75f2dd12291fdfde9927dbce80bea4be440460"
     }
   }
 }
