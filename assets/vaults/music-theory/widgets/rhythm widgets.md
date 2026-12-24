@@ -24,4 +24,4 @@ music_instruments/resources/html/rhythm_show.html#meter=4/4&tempo=100&kick=x...|
 caption: The tresillo in one bar of 4/4: play it, move a hit, and Reset brings it back
 ```
 
-No note teaches this one yet.
+Taught in [[rhythm box]], [[bell_12_8]], [[clave]], [[hemiola]], [[tha_dhi_gi_na_thom]], [[tresillo]].

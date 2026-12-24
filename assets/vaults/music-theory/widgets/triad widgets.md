@@ -13,7 +13,7 @@ chord/resources/html/chord_explorer.html#free&key=C&scale=major&diatonic
 caption: Press keys and read the chord they make in C major, with the seven chords of the key
 ```
 
-No note teaches this one yet.
+Taught in [[Chord]], [[chord_quality]], [[inversion]], [[triad]], [[diatonic_chord]].
 
 ## Build a triad
 

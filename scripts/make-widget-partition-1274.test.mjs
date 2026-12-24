@@ -28,7 +28,7 @@ test('every page that is not a demo stands in exactly one note, and no demo in a
 });
 
 test('no note has more than six widgets, and each widget has one bare placeholder', () => {
-  for (const [note, text] of Object.entries(files)) {
+  for (const [note, text] of Object.entries(partition({ ...vault, written: {} }))) {          // 1280: a fresh build; in the vault the wizard has written the lines
     const widgets = text.match(/^## /gm)?.length ?? 0;
     assert.ok(widgets <= MOST, `${note}: ${widgets}`);
     assert.equal(text.split('\n').filter((l) => l === PURPOSE).length, widgets, note);
@@ -41,8 +41,8 @@ test('no note has more than six widgets, and each widget has one bare placeholde
 test('each height is the teaching note\'s', () => {
   let taught = 0;
   for (const e of all) {
-    const at = vault.shown[e.page];
-    if (!at) { assert.equal(e.height, OWN[nameOf(e.page)].height); continue; }
+    const own = OWN[nameOf(e.page)]?.hash, at = vault.shown[e.page]?.filter((a) => !own || a.hash === own);          // 1280: a page that takes a # line: the notes with this very line
+    if (!at?.length) { assert.equal(e.height, OWN[nameOf(e.page)].height); continue; }
     taught++; for (const a of at) assert.equal(e.height, a.height, `${e.page}: ${a.note}`);
   }
   assert.ok(taught >= 50);
@@ -95,6 +95,12 @@ test('it refuses what it would have to guess', () => {
   assert.equal(plan(small(seven.slice(1), { 'a.md': seven.map((x) => [x, 200]) }))[0].entries.length, 6);
 });
 
+test('a page that takes a # line has a height per line: the note with the same line gives it, the others only teach (2026-12-24-1280)', () => {
+  const p = 'chord/resources/html/chord_explorer.html', { hash, height } = OWN.chord_explorer, v = (...list) => ({ pages: [p], captions: {}, notes: [], shown: { [p]: list } }), pick = (x) => plan(x)[0].entries[0].picks[0];
+  assert.deepEqual([pick(v({ note: 'a.md', height: 352, hash: '#chord=major&key=C' }, { note: 'b.md', height: 260, hash: '#chord=minor&key=C' }, { note: 'b.md', height: 287, hash: '#free&key=C' }))].map((x) => [x.height, x.hash, x.taught]), [[height, hash, ['a.md', 'b.md']]]);
+  assert.equal(pick(v({ note: 'a.md', height: 352, hash: '#chord=major&key=C' }, { note: 'b.md', height: 380, hash })).height, 380); assert.throws(() => pick(v({ note: 'a.md', height: 371, hash }, { note: 'b.md', height: 380, hash })), /different heights/);
+});
+
 test('a link is written with its path when two notes share the name', () => {
   const p = T('kinds'), v = small([p], { 'x/chords.md': [[p, 200]], 'y/Chords.md': [] });
   assert.match(partition(v)[`${FOLDER}/triad widgets.md`], /Taught in \[\[x\/chords\|chords\]\]\./);
@@ -105,7 +111,7 @@ test('its own notes are not read as teaching notes', () => {
   try {
     for (const [f, s] of Object.entries({ [p]: '<p>', 'captions.json': JSON.stringify({ [p]: { title: 't', caption: 'c' } }), 'a.md': `\`\`\`html-embed\n${p}#x=1\n200\n\`\`\`\n`, [`${FOLDER}/old.md`]: `\`\`\`html-embed\n${p}\n999\n\`\`\`\n` })) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), s); }
     const v = readVault(dir);
-    assert.deepEqual(v.shown, { [p]: [{ note: 'a.md', height: 200 }] });
+    assert.deepEqual(v.shown, { [p]: [{ note: 'a.md', height: 200, hash: '#x=1' }] });
     assert.deepEqual(v.pages, [p]);
   } finally { fs.rmSync(dir, { recursive: true }); }
 });

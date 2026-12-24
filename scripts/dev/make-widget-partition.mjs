@@ -40,10 +40,10 @@ export const AREAS = [
 const nameOf = (page) => path.basename(page, '.html');
 const walk = (root, dir = '') => fs.readdirSync(path.join(root, dir), { withFileTypes: true }).filter((e) => !e.name.startsWith('.')).flatMap((e) => e.isDirectory() ? walk(root, path.posix.join(dir, e.name)) : [path.posix.join(dir, e.name)]).sort();
 
-/** The vault as the partition sees it: { pages, captions, shown: page -> [{ note, height }], notes, written }. Its own notes are no teaching notes: they are in `written`, for the words a person put there. */
+/** The vault as the partition sees it: { pages, captions, shown: page -> [{ note, height, hash }], notes, written }. Its own notes are no teaching notes: they are in `written`, for the words a person put there. */
 export function readVault(root) {
   const every = walk(root), files = every.filter((f) => !f.startsWith(`${FOLDER}/`)), shown = {};
-  for (const note of files.filter((f) => f.endsWith('.md'))) for (const m of fs.readFileSync(path.join(root, note), 'utf8').matchAll(/^```html-embed\n(\S+)\n(\d+)?/gm)) (shown[m[1].split('#')[0]] ??= []).push({ note, height: m[2] === undefined ? null : +m[2] });
+  for (const note of files.filter((f) => f.endsWith('.md'))) for (const m of fs.readFileSync(path.join(root, note), 'utf8').matchAll(/^```html-embed\n([^\s#]+)(#\S*)?\n(\d+)?/gm)) (shown[m[1]] ??= []).push({ note, height: m[3] === undefined ? null : +m[3], ...(m[2] ? { hash: m[2] } : {}) });
   return { pages: files.filter((f) => f.endsWith('.html')), captions: JSON.parse(fs.readFileSync(path.join(root, 'captions.json'), 'utf8')), shown, notes: files.filter((f) => f.endsWith('.md')),
     written: Object.fromEntries(every.filter((f) => f.startsWith(`${FOLDER}/`) && f.endsWith('.md')).map((f) => [f, fs.readFileSync(path.join(root, f), 'utf8')])) };
 }
@@ -56,12 +56,12 @@ export function plan({ pages, captions, shown }) {
     for (const page of pages) {
       const name = nameOf(page); if (LEFT_OUT.includes(name) || taken.has(page) || !takes.test(page)) continue;
       taken.add(page);
-      const own = OWN[name] ?? {}, at = shown[page] ?? [], heights = [...new Set(at.map((a) => a.height))];
+      const own = OWN[name] ?? {}, at = shown[page] ?? [], heights = [...new Set(at.filter((a) => !own.hash || a.hash === own.hash).map((a) => a.height))];          // 1280: a page that takes a # line has a height per line: only a note with the same line speaks for it
       if (heights.length > 1) throw new Error(`${page}: the notes give it different heights: ${at.map((a) => `${a.note} ${a.height}`).join(', ')}`);
       const height = heights[0] ?? own.height, title = captions[page]?.title ?? own.title;
       if (!height) throw new Error(`${page}: no note gives it a height; measure it and add it to OWN`);
       if (!title) throw new Error(`${page}: no title in captions.json; add one there or in OWN`);
-      const pick = { page, title, height, hash: own.hash ?? '', caption: captions[page] ? null : own.caption ?? null, taught: at.map((a) => a.note) };
+      const pick = { page, title, height, hash: own.hash ?? '', caption: captions[page] ? null : own.caption ?? null, taught: [...new Set(at.map((a) => a.note))] };
       const family = VARIANTS.find(([, test]) => test.test(name))?.[0], there = family && entries.find((e) => e.family === family);
       if (there) there.picks.push(pick); else entries.push({ family, title: family ?? title, picks: [pick] });
     }
