@@ -541,8 +541,7 @@
   function chordX(d, sigCount) { var left = ST.left + Math.max(sigCount, 2) * 11 + 6, room = ST.width - left - ST.right, gap = room / 7; return left + gap * d + gap / 2; }
   function drawChords() {
     var sigCount = state.key ? ciSignature(state.key.sector, state.key.alt).length : 0;
-    if (!$("staff-name")) nameIt(staff, "staff-name", "Treble staff");
-    if (state.key) signature(ciSignature(state.key.sector, state.key.alt), "Treble staff: the seven triads of " + ciKeyWords(state.key.sector, state.key.alt) + ", under its key signature"); else base();
+    if (state.key) signature(ciSignature(state.key.sector, state.key.alt), "Treble staff: the seven triads of " + ciKeyWords(state.key.sector, state.key.alt) + ", under its key signature"); else { base(); nameIt(staff, "staff-name", "Treble staff"); }      // 2026-12-24-1254: also when a new level empties the staff, not only on opening
     while (marks.firstChild) marks.removeChild(marks.firstChild);
     state.triads.forEach(function (t, d) {
       var x = chordX(d, sigCount);

@@ -128,6 +128,9 @@ async function run(width, scheme) {
       await size(w); const [h, over] = await json(`(function () { var m = 0, wrap = document.querySelector('.wrap'), s = document.getElementById('instrument'), c = document.querySelector('#chords [data-degree="6"]'); if (c) c.click(); (s ? ['piano', 'guitar', 'mandolin', 'lute'] : [0]).forEach(function (v) { if (s) { s.value = v; s.dispatchEvent(new Event('change')); } m = Math.max(m, wrap.getBoundingClientRect().height); }); return [m, document.documentElement.scrollWidth - document.documentElement.clientWidth]; })()`);
       if (h > worst) { worst = h; where = w; } side = Math.max(side, over);
     }
+    // 2026-12-24-1254: and every width from 280 to 319, where the four kinds of block 3 ran over the side until 1254
+    let narrow = 0; for (let w = 280; w < 320; w++) { await size(w); narrow = Math.max(narrow, await ev('document.documentElement.scrollWidth - document.documentElement.clientWidth')); }
+    numbers[`block${i + 1}_sidewaysOverflow280to319Px`] = narrow; verdict[`block${i + 1}_sidewaysOverflow280to319Px`] = narrow <= 0;
     numbers[`block${i + 1}_tallestAtWidthPx`] = where; numbers[`block${i + 1}_embedHeightPx`] = Math.ceil(worst) + 4; verdict[`block${i + 1}_embedHeightPx`] = Math.ceil(worst) + 4 <= EMBED[i]; numbers[`block${i + 1}_sidewaysOverflow320to900Px`] = side; verdict[`block${i + 1}_sidewaysOverflow320to900Px`] = side <= 0; await size(700);
     numbers[`block${i + 1}_rowsJustBelow`] = below; numbers[`block${i + 1}_rowsAt360`] = at360; numbers[`block${i + 1}_oneRowFromPx`] = from; verdict[`block${i + 1}_oneRowFromPx`] = from <= 700 && at700 === 1;
   }

@@ -20,6 +20,8 @@ export const TRIAD_PLAYER_PAGES = {
 export const TRIAD_PLAYER_FILES = Object.keys(TRIAD_PLAYER_PAGES);
 /** Below `wrap` px the controls stand in two rows (they fit in one from 483, 595 and 548 px, measured in real Chrome; 25 px of room for another font), so the drawings keep the size they have at 360 px: the page is then no taller at 500 px than at 360, and one embed height fits every width. */
 const wrapCss = (page) => (page.wrap ? `  @media (max-width: ${page.wrap - 1}px) { #name, #staff, #inst { max-width: 352px; } }` : '  /* the two dropdowns of this page stand in one row at every width */');
+/** 2026-12-24-1254 (CCQA: the page scrolled sideways in frames from 280 to 294 px): the four kind buttons take 295 px in one row and a 280 px frame has 272; from 303 px up they fit as they are. */
+const kindsCss = (page) => (page.has.includes('kinds') ? '  /* 2026-12-24-1254: the four kinds stand in one row that takes 295 px; under 303 px that is more than the frame has, so they stand closer */\n  @media (max-width: 303px) { #kinds { gap: 4px; } #kinds button { padding: 4px 5px; } }\n' : '');
 const PIECES = ['scale', 'instrument', 'degree', 'plays', 'kinds', 'chords', 'neck'];
 /** The page's text. Pure apart from reading the template and the Scales player. */
 export function buildTriadPlayer(vaultRoot, file) {
@@ -29,7 +31,7 @@ export function buildTriadPlayer(vaultRoot, file) {
   let t = fs.readFileSync(path.join(ROOT, TEMPLATE), 'utf8');
   for (const p of PIECES) t = optional(t, p, page.has.includes(p));
   const out = t
-    .replace('@@TITLE@@', () => page.title).replace('@@WRAP_CSS@@', () => wrapCss(page)).replace('@@TONIC_LABEL@@', () => page.tonic)
+    .replace('@@TITLE@@', () => page.title).replace('@@WRAP_CSS@@', () => kindsCss(page) + wrapCss(page)).replace('@@TONIC_LABEL@@', () => page.tonic)
     .replace('@@CONFIG@@', () => `  var CFG = ${JSON.stringify(page.cfg)};`)
     .replace('@@PRELUDE@@', () => prelude())
     .replace('@@SPELLING@@', () => spellingTemplate())

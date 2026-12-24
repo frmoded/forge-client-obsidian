@@ -28,6 +28,8 @@
   .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --highlight: #75560A; --accent: #FF6B6F; --line: #6B655D; --btn: #2C2C2C; --inkey: #EADFC0; --inkeyb: #5A4A1E; }
     .key.white rect { fill: #C4C4C4; stroke: #6E6E6E; } .key.black rect { fill: #111111; stroke: #6E6E6E; } .head.sounding { fill: #3F8F62; } }
+  /* 2026-12-24-1254: the four kinds stand in one row that takes 295 px; under 303 px that is more than the frame has, so they stand closer */
+  @media (max-width: 303px) { #kinds { gap: 4px; } #kinds button { padding: 4px 5px; } }
   @media (max-width: 572px) { #name, #staff, #inst { max-width: 352px; } }
 </style>
 </head>
