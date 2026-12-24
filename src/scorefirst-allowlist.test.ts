@@ -91,7 +91,7 @@ test('NON-VACUITY: the detector sees the real tree (a measure that sees nothing 
   assert.ok(count('reads-profile') >= 3, `reads-profile: ${count('reads-profile')}`);
   const list = loadAllowlist();
   assert.deepEqual(Object.keys(list.roles).sort(), ['asks the profile', 'engraves a Score and never sees the gate', 'pure core taking the gate\'s answer as input', 'reads the published flag', 'registers the gate', 'view glue given the gate as a port'].sort());
-  assert.deepEqual(list.entries.filter((e) => e.rights.includes('reads-profile')).map((e) => e.role), ['asks the profile', 'asks the profile', 'asks the profile', 'asks the profile'], 'only the asking role reads the profile');
+  assert.deepEqual(list.entries.filter((e) => e.rights.includes('reads-profile')).map((e) => e.role), Array(6).fill('asks the profile'), 'only the asking role reads the profile');
 });
 
 test('problems: the sentence for each right, both directions, is the one a person can act on (the line to add, the line to take out)', () => {

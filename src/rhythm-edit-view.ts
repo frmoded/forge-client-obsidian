@@ -39,6 +39,8 @@ import { MODE_ACTIONS, RHYTHM_SCORE_VIEW_TYPE, VIEW_TYPE_BY_MODE, headerActionsF
 import { headerActionShown } from './header-actions-core.ts';
 import { restoreNoteToLastCommit } from './restore-note-to-git.ts';
 import { isScoreFirstVault } from './vault-profile-core.ts';
+import { withBoxTheme } from './bench-frame-core.ts';
+import { boxThemeNow, followBoxTheme } from './bench-frame-host.ts';
 import { isKitPath } from './kit-core.ts';
 import { keepBarProvenance } from './bar-provenance-core.ts';
 import { barListHost } from './bar-list-bus.ts';
@@ -224,6 +226,7 @@ export class RhythmEditView extends EditableFileView {
     this.scoreArea = null;
   }
 
+  private stopTheme: () => void = () => {};
   private releaseIframe(): void {
     this.releaseScore();
     this.autoHeight?.dispose();
@@ -231,6 +234,7 @@ export class RhythmEditView extends EditableFileView {
     if (this.blobUrl) releaseWidgetBlob(this.blobUrl, 'rhythm edit released', { iframe: this.iframe });
     this.blobUrl = null;
     this.iframe = null;
+    this.stopTheme(); this.stopTheme = () => {};
   }
 
   /** The note exists but cannot be shown as a Beat Box (now, or any more): say why, and offer the way out — "Open as JSON". */
@@ -253,6 +257,9 @@ export class RhythmEditView extends EditableFileView {
     // copy. In a normal user vault the library is the `music-theory/` SUBFOLDER, so the old root-absolute lookup could never succeed.
     const widget = await resolveWidgetFile(this.app, RHYTHM_BOX_WIDGET_PATH);
     if (widget.ok === false) return this.showRefusal(`Edit rhythm: the Rhythm Box widget was ${widget.message}`);
+    // score_first_experiment M1: ONE question decides whether this tab differs from what it always was — is this a score-first vault? ('none' = no.)
+    const plan: ScorePanelPlan = scorePanelPlan({ scoreFirst: await isScoreFirstVault(this.app.vault), edition: musicEdition.id });
+    if (plan !== 'none') widget.html = withBoxTheme(widget.html, boxThemeNow(document));          // 2026-12-24-1275: the app's dark colours
     const html = widget.html;
 
     this.session = RhythmNoteSession.fromText(text);
@@ -262,11 +269,10 @@ export class RhythmEditView extends EditableFileView {
       write: (payload) => this.writeNote(file, payload),
       onStatus: (s) => { this.iframe?.contentWindow?.postMessage(buildStatusMessage(s), '*'); },
     });
-    // score_first_experiment M1: ONE question decides whether this tab differs from what it always was — is this a score-first vault? ('none' = no.)
-    const plan: ScorePanelPlan = scorePanelPlan({ scoreFirst: await isScoreFirstVault(this.app.vault), edition: musicEdition.id });
     this.releaseIframe();
     this.contentEl.empty();
     const { iframe, blobUrl } = createSandboxedWidgetIframe(this.contentEl, html, '100%', { label: 'rhythm box (edit view)' });
+    if (plan !== 'none') this.stopTheme = followBoxTheme(document, () => this.iframe);
     if (widgetFillsPane(plan)) iframe.style.minHeight = '100%';   // a short rhythm still fills the pane; a tall one grows the iframe and the PANE scrolls (styles.css)
     this.iframe = iframe;
     this.blobUrl = blobUrl;

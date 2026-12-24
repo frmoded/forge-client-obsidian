@@ -28,7 +28,6 @@ import {
   embedToolbarState,
   UPDATED_FROM_NOTE_LABEL,
   UPDATED_FROM_NOTE_MS,
-  createPlaybackCoordinator,
   createRhythmEmbedSession,
   noteNotFoundMessage,
   notRhythmMessage,
@@ -41,14 +40,15 @@ import {
 import { musicEdition } from './music-edition-selected.ts';
 import { scoreClickPlays } from './score-click-policy.ts';
 import { computeRhythmScoreViaEngine } from './rhythm-score-engine.ts';
+import { withBoxTheme } from './bench-frame-core.ts';
+import { boxThemeNow, followBoxTheme, playback as coordinator } from './bench-frame-host.ts';
+import { isScoreFirstVault } from './vault-profile-core.ts';
 
 export interface RhythmEmbedHooks {
   /** Open the data note in its own tab (the plugin's Beat Box opener: a tab already showing it is reused). */
   openNote(file: TFile): void;
 }
 
-/** One coordinator for the whole plugin: all embeds on a page (and across open panes) share it, so only one is ever sounding. */
-const coordinator = createPlaybackCoordinator();
 let embedCounter = 0;
 
 export function registerRhythmEmbed(plugin: Plugin, hooks: RhythmEmbedHooks): void {
@@ -81,6 +81,9 @@ class RhythmEmbed extends MarkdownRenderChild {
   private scoreHost: HTMLElement | null = null;
   private statusEl: HTMLElement | null = null;
   private unloaded = false;
+  /** 2026-12-24-1275: a score-first vault: the whole title, and the app's dark colours in the Beat Box. Every other vault: as it was. */
+  private bench = false;
+  private stopTheme: () => void = () => {};
   /** True while an inline error is shown in place of the widget (the session is gone): a later modify of the note re-renders. */
   private inErrorState = false;
   /** Drain 2026-10-18-1800 — sizes the iframe to the widget's content; null when the block gave an explicit `height:` (used as written). */
@@ -110,6 +113,7 @@ class RhythmEmbed extends MarkdownRenderChild {
     window.addEventListener('blur', this.onAttention);
     document.addEventListener('visibilitychange', this.onAttention);
     coordinator.register(this.id, () => this.session?.stop());
+    this.stopTheme = followBoxTheme(document, () => (this.bench ? this.iframe : null));
     // The data note changed on disk (the Beat Box tab autosaving, a hand edit, a sync): reload only if the playground has no local edits.
     this.registerEvent(this.app.vault.on('modify', (f) => {
       if (!this.file || f.path !== this.file.path) return;
@@ -128,6 +132,7 @@ class RhythmEmbed extends MarkdownRenderChild {
     window.removeEventListener('blur', this.onAttention);
     document.removeEventListener('visibilitychange', this.onAttention);
     coordinator.unregister(this.id);
+    this.stopTheme();
     this.session?.dispose();
     this.session = null;
     this.releaseIframe();
@@ -187,12 +192,15 @@ class RhythmEmbed extends MarkdownRenderChild {
         this.showError(widgetMissingMessage(widget.message), true);
         return;
       }
+      this.bench = await isScoreFirstVault(this.app.vault);
+      if (this.bench) widget.html = withBoxTheme(widget.html, boxThemeNow(document));
       if (this.unloaded) return;
 
       const title = options.title ?? this.file.basename;
       this.containerEl.empty();
       this.containerEl.addClass('forge-rhythm-embed');
       const bar = this.containerEl.createDiv({ cls: 'forge-rhythm-embed-toolbar' });
+      if (this.bench) bar.addClass('forge-rhythm-embed-bench');
       // Drain 2026-10-20-0900 — the title and the pill share ONE `lead` item (zero flex basis), so only the buttons decide whether the row wraps.
       const lead = bar.createDiv({ cls: 'forge-rhythm-embed-lead' });
       lead.createSpan({ cls: 'forge-rhythm-embed-title', text: title, attr: { title } });

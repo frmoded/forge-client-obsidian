@@ -2332,6 +2332,25 @@
   white-space: nowrap;
 }
 
+/* 2026-12-24-1275 — a score-first vault shows the whole title: when it and the buttons do not fit side by side, the title takes its own row. The "Updated from note" pill
+   counts for nothing in that choice (contain), so showing it still moves nothing. */
+.forge-rhythm-embed-bench .forge-rhythm-embed-lead {
+  flex-basis: auto;
+}
+
+.forge-rhythm-embed-bench .forge-rhythm-embed-title {
+  flex: 0 1 auto;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.forge-rhythm-embed-bench .forge-rhythm-embed-updated {
+  contain: inline-size;
+  flex: 1 1 0;
+  max-width: 150px;
+}
+
 /* Drain 2026-10-20-0900 §1 — the playground's "not saved" reminder, next to Reset in the same row: small and muted (its tooltip and accessible name carry the whole sentence). */
 .forge-rhythm-embed-hint {
   font-size: 11px;

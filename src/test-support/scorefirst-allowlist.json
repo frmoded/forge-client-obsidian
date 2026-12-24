@@ -12,6 +12,7 @@
     {"file": "vault-profile-core.ts", "role": "asks the profile", "rights": ["mentions", "reads-profile"]},
     {"file": "score-first.ts", "role": "asks the profile", "rights": ["imports", "mentions", "reads-profile"]},
     {"file": "rhythm-edit-view.ts", "role": "asks the profile", "rights": ["imports", "mentions", "renders", "reads-profile"]},
+    {"file": "html-embed-view.ts", "role": "asks the profile", "rights": ["imports", "mentions", "reads-profile"]},
     {"file": "source-vault-core.ts", "role": "asks the profile", "rights": ["imports", "mentions", "reads-profile"]},
     {"file": "main.ts", "role": "registers the gate", "rights": ["imports", "mentions"]},
     {"file": "score-first-core.ts", "role": "pure core taking the gate's answer as input", "rights": ["mentions"]},
@@ -36,7 +37,7 @@
     {"file": "forge-notice.ts", "role": "reads the published flag", "rights": ["mentions"]},
     {"file": "score-click-policy.ts", "role": "reads the published flag", "rights": ["mentions"]},
     {"file": "output-view.ts", "role": "reads the published flag", "rights": ["mentions", "renders"]},
-    {"file": "rhythm-embed-view.ts", "role": "engraves a Score and never sees the gate", "rights": ["renders"]},
+    {"file": "rhythm-embed-view.ts", "role": "asks the profile", "rights": ["imports", "mentions", "renders", "reads-profile"]},
     {"file": "rhythm-score-view.ts", "role": "reads the published flag", "rights": ["mentions", "renders"]}
   ]
 }

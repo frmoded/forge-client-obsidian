@@ -101,7 +101,8 @@ test('the Score view and the embed share ONE engine closure (the Score view call
 });
 
 test('one sound at a time: a module-level coordinator, every embed registers with a stop and unregisters on unload', () => {
-  assert.match(view, /const coordinator = createPlaybackCoordinator\(\)/);
+  assert.match(view, /playback as coordinator \} from '\.\/bench-frame-host\.ts'/);          // 2026-12-24-1275 (deliberate): it lives where the widget frames of a score-first vault reach it too
+  assert.match(read('src/bench-frame-host.ts'), /^export const playback = createPlaybackCoordinator\(\);/m);
   assert.match(view, /coordinator\.register\(this\.id, \(\) => this\.session\?\.stop\(\)\)/);
   assert.match(view, /onPlaying: \(playing\) => coordinator\.setPlaying\(this\.id, playing\)/);
   assert.match(view, /onunload\(\): void \{[\s\S]*?coordinator\.unregister\(this\.id\)/);

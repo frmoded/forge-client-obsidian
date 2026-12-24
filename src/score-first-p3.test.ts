@@ -81,8 +81,9 @@ test('MECHANISM PIN: the profile question is asked from exactly the files the al
   assert.deepEqual(problems(measured, loadAllowlist(), 'reads-profile'), []);
   const list = loadAllowlist();
   const readers = list.entries.filter((e) => e.rights.includes('reads-profile')).map((e) => e.file).sort();
-  assert.deepEqual(readers, ['rhythm-edit-view.ts', 'score-first.ts', 'source-vault-core.ts', 'vault-profile-core.ts'], 'the four that ask: the Beat Box tab, the registration, the extraction gate, the reader');
-  for (const f of ['output-view.ts', 'forge-action.ts', 'edges.ts', 'modal.ts', 'welcome.ts', 'chips.ts', 'rhythm-embed-view.ts', 'rhythm-score-view.ts']) {
+  assert.deepEqual(readers, ['html-embed-view.ts', 'rhythm-edit-view.ts', 'rhythm-embed-view.ts', 'score-first.ts', 'source-vault-core.ts', 'vault-profile-core.ts'], 'the six that ask: the Beat Box tab, the registration, the extraction gate, the reader, and since 2026-12-24-1275 (deliberate) the two kinds of widget frame in a note');
+  for (const f of ['output-view.ts', 'forge-action.ts', 'edges.ts', 'modal.ts', 'welcome.ts', 'chips.ts', 'rhythm-score-view.ts']) {
+    // 2026-12-24-1275, deliberate: rhythm-embed-view.ts left this list. The workbench wants the whole title and the app's dark colours in a score-first vault, and every other vault as it was; so the embed has to ask (bench-frame-1275.test.ts holds the other vaults still).
     // M4 (drain 2026-10-21-2010), deliberate: the panel may READ the published flag (`messageDelivery.isScoreFirst()` from score-first-messages-core.ts); it still never reads the profile.
     if (fs.existsSync(path.join(SRC, f))) assert.ok(!/vault-profile-core|score-first|isScoreFirstVault/.test(code(f).replace(/score-first-messages-core|messageDelivery\.isScoreFirst\(\)/g, '')), `${f} does not know about profiles`);
   }

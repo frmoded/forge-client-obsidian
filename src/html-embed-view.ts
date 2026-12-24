@@ -75,6 +75,9 @@ import { BUNDLED_VAULT_NAMES } from './bundled-vault-extraction-core.ts';
 import { resolveWidgetFile } from './bundled-widget-lookup.ts';
 import { appIsDark, createSandboxedWidgetIframe, releaseWidgetBlob, startWidgetThemeFollow, type WidgetThemeFollower } from './widget-iframe-core.ts';
 import { startSectionFolder } from './section-fold-core.ts';
+import { withFrameSound } from './bench-frame-core.ts';
+import { followFrameSound } from './bench-frame-host.ts';
+import { isScoreFirstVault, type ProfileAdapter } from './vault-profile-core.ts';
 
 /** Narrow structural slice of `Plugin` + `App` this file actually
  *  needs, per this repo's structural-adapter-type convention — keeps
@@ -98,6 +101,7 @@ export interface HtmlEmbedHostPlugin {
     /** 2026-12-02-1084: a widget that opens one section of its note reads the note's headings here. */
     metadataCache?: { getFileCache?(file: unknown): { headings?: Array<{ level: number; position: { start: { line: number } } }> } | null };
     vault: {
+      adapter?: ProfileAdapter;
       getAbstractFileByPath(path: string): unknown;
       read(file: unknown): Promise<string>;
     };
@@ -162,7 +166,9 @@ async function renderHtmlEmbed(
     renderEmbedError(el, 'html-embed: caption', parsed.captionError);
     return;
   }
-  const html = widget.html;
+  const adapter = plugin.app.vault.adapter;
+  const bench = music && adapter !== undefined && await isScoreFirstVault({ adapter });          // 2026-12-24-1275: only a score-first vault: starting one widget stops the others (bench-frame-core.ts)
+  const html = bench ? withFrameSound(widget.html) : widget.html;
 
   // No caption/chrome — this is the actual point of the drain (the
   // driver dislikes the third-party plugin's unremovable "HTML Embed
@@ -181,6 +187,7 @@ async function renderHtmlEmbed(
   // it revokes the current one when the frame has left the document at the
   // next theme change, and every remaining one when the plugin unloads.
   follower.add(iframe, html, blobUrl, parsed.path, music, parsed.hash);
+  if (bench) followFrameSound(iframe);
   followWidgetState(iframe);          // 2026-12-15-1157: a widget that asks for its remembered state is answered; one that never asks is untouched
   if (music) {
     followFrameContent(iframe, host, el);
