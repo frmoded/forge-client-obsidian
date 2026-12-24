@@ -130,7 +130,7 @@ test('1243.11 the page: a pick is silent and redraws; the lit keys, the heads 1 
 });
 
 test('1244 the wizard\'s swap: the three notes embed the four pages at the height their measure recorded, and no `forge-scale` block is left in them; the two pages the site publishes next have a caption', () => {
-  const EMBED: Record<string, [string, number][]> = { 'triads/building a triad.md': [[SCALE, 276], [DEGREE, 280]], 'triads/hearing triads.md': [[KINDS, 262]], 'chord_progressions/the three jobs of a chord.md': [[KEY, 340]] };
+  const EMBED: Record<string, [string, number][]> = { 'triads/building a triad.md': [[SCALE, 276], [DEGREE, 280]], 'triads/hearing triads.md': [[KINDS, 262]], 'chord_progressions/the three jobs of a chord.md': [[KEY, 355]] };
   const measured = /^const EMBED = \[([\d, ]+)\]/m.exec(fs.readFileSync(path.resolve(import.meta.dirname, '../scripts/dev/measure-triad-player-1243.mjs'), 'utf8'))![1].split(',').map(Number);
   assert.deepEqual(Object.values(EMBED).flat().map(([, h]) => h), measured);
   for (const [note, pages] of Object.entries(EMBED)) {

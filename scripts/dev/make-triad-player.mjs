@@ -15,7 +15,7 @@ export const TRIAD_PLAYER_PAGES = {
   'triads/resources/html/triad_from_a_scale.html': { title: 'A triad from a scale', tonic: 'Note', wrap: 508, has: ['scale', 'instrument', 'plays', 'neck'], cfg: { mode: 'triad', scale: 'major', degree: 0 } },                             // `building a triad`, the first block
   'triads/resources/html/triad_from_a_scale_by_degree.html': { title: 'Same key, a different start', tonic: 'Note', wrap: 620, has: ['scale', 'instrument', 'degree', 'plays', 'neck'], cfg: { mode: 'triad', scale: 'major', degree: 1 } },   // `building a triad`, the second block
   'triads/resources/html/triad_kinds.html': { title: 'The four kinds of triad', tonic: 'Note', wrap: 573, has: ['plays', 'kinds'], cfg: { mode: 'chord', kind: 'minor' } },                                                                    // `hearing triads`
-  'chord_progressions/resources/html/chords_of_a_key.html': { title: 'The seven chords of a key', tonic: 'Key', has: ['scale', 'chords'], cfg: { mode: 'key', scale: 'major' } },                                                  // `the three jobs of a chord`
+  'chord_progressions/resources/html/chords_of_a_key.html': { title: 'The seven chords of a key', tonic: 'Key', has: ['scale', 'chords'], cfg: { mode: 'key', scale: 'major', lane: 'numerals' } },                                                  // `the three jobs of a chord`
 };
 export const TRIAD_PLAYER_FILES = Object.keys(TRIAD_PLAYER_PAGES);
 /** Below `wrap` px the controls stand in two rows (they fit in one from 483, 595 and 548 px, measured in real Chrome; 25 px of room for another font), so the drawings keep the size they have at 360 px: the page is then no taller at 500 px than at 360, and one embed height fits every width. */

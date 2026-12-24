@@ -317,6 +317,16 @@
       if (slots && n.a !== 0) { var t = el("text", { "class": "acc", x: x - ST.headRx - 9 - (i % 2) * 10, y: y + 4.5, "text-anchor": "middle" }, parent); t.textContent = n.a === 1 ? "♯" : n.a === -1 ? "♭" : n.a === 2 ? "×" : "♭♭"; }
     });
   }
+  // lane(chords, show, words) (goal b): the chord lane under the staff, in the page's <div id="lane">: a row of names, a row of numerals, both or none (show: "symbols", "numerals", "both", "off"). chords: [{ x, symbol, numeral, role }]: x as given to heads(), role "" or a class of the page's. A label starts where its heads start. It is text of the page, not of the drawing, so a narrow frame does not shrink it. words: what a screen reader hears ("" for nothing).
+  function lane(chords, show, words) {
+    var box = $("lane"), rows = { symbols: ["symbol"], numerals: ["numeral"], both: ["symbol", "numeral"], off: [] }[show]; if (!rows) throw new Error("no lane " + show);
+    box.textContent = "";
+    rows.forEach(function (r) {
+      var row = document.createElement("div"); row.className = r; box.appendChild(row);
+      chords.forEach(function (c) { var s = document.createElement("span"); s.className = c.role; s.textContent = c[r]; s.style.left = (c.x - ST.headRx - 0.5) / ST.width * 100 + "%"; row.appendChild(s); });
+    });
+    box.setAttribute("role", "img"); box.setAttribute("aria-hidden", String(!words)); nameIt(box, "lane-name", words || " ");
+  }
   function signature(sig, label) {
     base();
     sig.forEach(function (s, k) { var t = el("text", { "class": "acc sig", x: ST.left - 6 + k * 11, y: yOf(s.pos) + 4.5, "text-anchor": "middle" }, staff); t.textContent = s.a === 1 ? "♯" : "♭"; });

@@ -85,16 +85,17 @@ test('the page in happy-dom: New key draws seven triads after the key signature;
   click(doc.querySelector('#answers button[data-kind="minor"]'));
   assert.match(doc.querySelector('#answers button[data-kind="minor"]').textContent, /×$/); assert.equal(doc.getElementById('hint').textContent, '1 attempt left');
   click(doc.querySelector('#answers button[data-kind="major"]'));
-  assert.ok(chords()[4].classList.contains('right')); assert.equal(doc.querySelectorAll('#marks text').length, 1);
+  // 2026-12-24-1263 (deliberate): the names stand in the chord lane, no longer in a drawing of their own (#marks)
+  assert.ok(chords()[4].classList.contains('right')); assert.equal(doc.querySelectorAll('#lane .symbol span').length, 1);
   const kinds = ['major', 'minor', 'minor', 'major', 'major', 'minor', 'diminished'];
   for (const d of [0, 1, 2, 3, 5, 6]) { click(chords()[d]); click(doc.querySelector(`#answers button[data-kind="${kinds[d]}"]`)); }
-  assert.equal(doc.querySelectorAll('#staff g.chord.right').length, 7); assert.equal(doc.querySelectorAll('#marks text').length, 7);
+  assert.equal(doc.querySelectorAll('#staff g.chord.right').length, 7); assert.equal(doc.querySelectorAll('#lane .symbol span').length, 7);
   assert.match(doc.getElementById('prompt').textContent, /^All seven triads of .+ major named\.$/);
   assert.equal(doc.getElementById('counter').textContent, 'Medium: score 1 of 1 asked');
   click(doc.getElementById('level-hard')); assert.equal(doc.getElementById('level-hard').getAttribute('aria-pressed'), 'true'); assert.equal(doc.getElementById('counter').textContent, 'Hard: score 0 of 0 asked');
   assert.equal(chords().length, 0, 'a level change clears the key');
   click(doc.getElementById('next')); click(chords()[6]); click(doc.querySelector('#answers button[data-kind="major"]'));
-  assert.match(doc.getElementById('prompt').textContent, /^The triads of .+ major: \S+( \S+){6}\.$/, 'the last attempt shows them all'); assert.equal(doc.querySelectorAll('#marks text.shown').length, 7);
+  assert.match(doc.getElementById('prompt').textContent, /^The triads of .+ major: \S+( \S+){6}\.$/, 'the last attempt shows them all'); assert.equal(doc.querySelectorAll('#lane .symbol .shown').length, 7);
   click(doc.getElementById('reset')); assert.match(doc.getElementById('board').textContent, /Medium 0\/0/);
   assert.deepEqual(errors, []);
 });

@@ -30,10 +30,10 @@ export const STAFF_PAGES = [...BLOCK_PAGES, 'music_instruments/resources/html/tu
 const read = (rel: string): string => fs.readFileSync(path.join(BUNDLE, rel), 'utf8');
 const regionOf = (h: string): string => { const a = h.indexOf('  // ==== scale view BEGIN'), e = h.indexOf('  // ==== scale view END'); assert.ok(a >= 0 && e > a); return h.slice(a, h.indexOf('\n', e)); };
 
-test('1209.1 the template is the block, byte for byte (8,142 B, sha1 b1bb89ff; 7,585 B and 2d6a7b90 until 1251 added nameIt(), 6,696 B and ef01ffff until 1228 added signature() and sigWords(), 5,603 B and e44ad431 until 1217 added heads(), 5,373 B and cbe364e1 until 1216 added base()), BEGIN line to END line, no trailing newline', () => {
+test('1209.1 the template is the block, byte for byte (9,310 B, sha1 d4eb4ad7; 8,142 B and b1bb89ff until 1263 added lane(), 7,585 B and 2d6a7b90 until 1251 added nameIt(), 6,696 B and ef01ffff until 1228 added signature() and sigWords(), 5,603 B and e44ad431 until 1217 added heads(), 5,373 B and cbe364e1 until 1216 added base()), BEGIN line to END line, no trailing newline', () => {
   assert.ok(fs.existsSync(TEMPLATE), 'scripts/dev/templates/score-view.js exists');
   const t = fs.readFileSync(TEMPLATE, 'utf8');
-  assert.equal(Buffer.byteLength(t), 8142); assert.equal(sha1(t).slice(0, 8), 'b1bb89ff');   // 1251: was 7585 / 2d6a7b90; 1228: was 6696 / ef01ffff; 1217: was 5603 / e44ad431; 1216: was 5373 / cbe364e1
+  assert.equal(Buffer.byteLength(t), 9310); assert.equal(sha1(t).slice(0, 8), 'd4eb4ad7');   // 1263: was 8142 / b1bb89ff; 1251: was 7585 / 2d6a7b90; 1228: was 6696 / ef01ffff; 1217: was 5603 / e44ad431; 1216: was 5373 / cbe364e1
   assert.ok(t.startsWith('  // ==== scale view BEGIN')); assert.ok(/  \/\/ ==== scale view END[^\n]*$/.test(t), 'ends on the END line'); assert.equal(t.split('scale view BEGIN').length, 2); assert.equal(t.split('scale view END').length, 2);
   assert.equal(scoreViewTemplate(), t);
 });

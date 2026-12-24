@@ -86,6 +86,7 @@ test('1226.5 the circle-to-score widget: a draw across the seats puts the chords
 // 2026-12-23-1250 (deliberate): the Time board's embed went 1585 to 1887: a drum line under each row of bars (46 px a row) and the text of Copy as note; its tallest state is 1883 at 280 (measure-drum-line-1250.mjs), + 4.
 // 2026-12-24-1258 (deliberate): the Time board's embed went 1887 to 1904: the readout says that the drums play your bar, one line more in a narrow frame; its tallest state is 1900 at 280 and 360 (measure-shared-bar-1258.mjs), + 4.
 // 2026-12-23-1244 (deliberate): `the three jobs of a chord` and `hearing triads` carry one more embed each (1243's `chords_of_a_key` 340 and `triad_kinds` 262, where a `forge-scale` block stood: the wizard's TASK cp); no height of 1226 moved.
+// 2026-12-24-1263 (deliberate): `chords_of_a_key` went 340 to 355: the chord lane's row; its tallest state is 351 at every frame from 484 (measure-chord-lane-1263.mjs), + 4.
 test('1226.6 the frame heights the notes carry: every `html-embed` of the five notes holds the number it held before plus the 48 px the box of the wheel grew (measured in real Chrome: every tallest state grew by exactly 48), and 1178 of the Time board is its tallest 1174 + 4', () => {
   const EMBED: Record<string, number[]> = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'test-support/outer-ring-1226-embeds.json'), 'utf8'));
   for (const [note, heights] of Object.entries(EMBED)) {
