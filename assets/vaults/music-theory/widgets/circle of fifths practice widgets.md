@@ -1,5 +1,5 @@
 ---
-description: "Every widget about circle of fifths: practice, and a wheel that writes a score, live on one page."
+description: "Every widget about circle of fifths: practice, a wheel that writes a score, and a wheel as a picture, live on one page."
 ---
 Back to [[all widgets]].
 
@@ -57,3 +57,15 @@ circle_of_fifths/resources/html/circle_to_score.html
 ```
 
 Taught in [[drawing a progression on the wheel]].
+
+## Locked wheel
+
+TODO(wizard)
+
+```html-embed
+circle_of_fifths/resources/html/wheel_show.html#locked&key=C
+356
+caption: C major on the circle of fifths as a picture: its relative minor, its neighbours and its opposite, nothing to press
+```
+
+No note teaches this one yet.

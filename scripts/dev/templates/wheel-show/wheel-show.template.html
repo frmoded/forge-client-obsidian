@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A key or some chords on the circle of fifths</title>
+<style>
+  /* the colours and the lines of the seats, marks and arrows are the interactive wheels' own (picked by the generator from head.html, dark.css and the progression pages) */
+@@LIGHT@@
+  * { box-sizing: border-box; } html, body { margin: 0; padding: 0; background: var(--paper); }
+  body { padding: 4px 10px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); font-size: 13px; line-height: 18px; -webkit-text-size-adjust: 100%; }
+  @media (max-width: 400px) { body { padding: 4px 6px; } }          /* as on the other wheels: the same frame gives the same wheel */
+  .wrap { position: relative; } .wheelbox { max-width: 348px; margin: 0 auto; }
+  svg { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; -webkit-user-select: none; }
+  button { display: block; margin: 6px auto 0; font: inherit; color: var(--ink); background: var(--btn); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 12px; height: 30px; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .legend { display: flex; justify-content: center; gap: 14px; margin: 6px 0 0; font-size: 12px; line-height: 17px; } .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  :root { color-scheme: light; --btn: #FFFFFF; }
+@media (prefers-color-scheme: dark) {
+  :root { --btn: #2C2C2C; }
+@@DARK@@
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap"><span class="sr" id="wheel-name"></span><div class="wheelbox"><svg id="wheel" role="img" aria-labelledby="wheel-name"></svg></div></div>
+<script>
+(function () {
+  "use strict";
+  // 2026-12-24-1277 (goal c, stage c4): THE LOCKED WHEEL: a key, or some chords, on the circle of fifths, as a picture. What it shows stands after the `#` of the embed line:
+  //   wheel_show.html#locked&key=C                          a key: it and its relative minor lit, its neighbours and its opposite in their colours (the circle of fifths page with that key chosen)
+  //   wheel_show.html#locked&key=C&chords=I,vi,IV,V         chords by their numbers in a key: numbered marks with arrows, the key outlined (the progression pages)
+  //   wheel_show.html#locked&chords=C,Am,F,G                chords by their names, major or minor, with no key
+  //   ...&fifths    a solid arrow only where a root falls a fifth, the others dashed         ...&jobs    the key's seats coloured by job (tonic, subdominant, dominant)
+  //   ...&ending    the last arrow heavy, for the ways to end                                ...&play    with a Play button; without it there is nothing to press
+  // A key is one of the 13 names on the wheel (F# and Gb are the same seat; the spoken name keeps the one asked for).
+@@PRELUDE@@
+@@SCALE_CORE@@
+@@CIRCLE_CORE@@
+  // the settings' reader is the locked score's (score-show.template.html), the reading and the chords are the progression pages' (progression-on-the-wheel.template.html): once with a key, once without
+@@SPLIT@@
+  var KEYED = (function () {
+@@KEYED@@
+    return { parse: pgParse, chords: pgChords, moves: pgMoves, seatAt: pgSeatAt, seats: PG_SEATS, jobs: PG_JOBS, plan: pgPlan, seconds: PG_CHORD_SECONDS, len: PG_CHORD_LEN };
+  })(), FREE = (function () {
+@@FREE@@
+    return { parse: pgParse, chords: pgChords, moves: pgMoves, plan: pgPlan };
+  })();
+  var WH_KEYS = [0, 1, 2, 3, 4, 5, 6, 6.5, 7, 8, 9, 10, 11].map(function (k) { return { sector: Math.floor(k), alt: k === 6.5 }; });
+  /** What to draw, { sector (-1: no key), alt, chords, moves, words, jobs, fifths, ending }, or { error: one plain sentence }. */
+  function whWhat(o) {
+    var key = null, model, read, text = o.chords === true ? "" : o.chords, out, scale;
+    function plain(s) { return String(s).replace("♯", "#").replace("♭", "b").toLowerCase(); }
+    if (!o.locked) return { error: "Nothing to show yet: the line needs #locked after the page, for example wheel_show.html#locked&key=C" };
+    if (o.key === undefined && o.chords === undefined) return { error: "Nothing to show yet: name a key (key=C) or chords (key=C&chords=I,vi,IV,V, or chords=C,Am,F,G)." };
+    if (o.key !== undefined) {
+      key = WH_KEYS.filter(function (k) { return o.key !== true && plain(o.key) === plain(ciName(k.sector, k.alt)); })[0];
+      if (!key) return { error: "There is no key \"" + (o.key === true ? "" : o.key) + "\" on the wheel. The keys are: " + WH_KEYS.map(function (k) { return ciName(k.sector, k.alt); }).join(", ") + "." };
+    }
+    if (o.chords === undefined) {
+      if (o.fifths || o.jobs || o.ending) return { error: "The settings fifths, jobs and ending say how chords are drawn: name the chords too (chords=I,vi,IV,V)." };
+      var rel = ciRelations(key.sector, key.alt).map(function (r) { return r.role === "opposite" && r.sector === 6 ? ciWords(6, false) + " or " + ciKeyWords(6, true) : ciKeyWords(r.sector, r.alt); });
+      return { sector: key.sector, alt: key.alt, chords: null, words: "The circle of fifths. " + ciKeyWords(key.sector, key.alt) + " is lit with its relative minor, " + ciMinorKeyWords(key.sector, key.alt) + ": " + ciCountWords(key.sector, key.alt) + ". Its neighbours are " + rel[0] + " and " + rel[1] + "; opposite is " + rel[2] + "." };
+    }
+    if (!key && o.jobs) return { error: "The setting jobs needs a key: a chord has its job in a key (key=C&chords=I,IV,V&jobs)." };
+    model = key ? KEYED : FREE; read = model.parse(String(text).replace(/,/g, " "));
+    if (!read.ok) return { error: !key && KEYED.parse(String(text).replace(/,/g, " ")).ok && text ? "The chord \"" + String(text).split(/[\s,]+/)[0] + "\" is a number: name the key too (key=C&chords=" + text + ")." : read.sentence.replace("spaces or dashes", "commas") };
+    out = { sector: key ? key.sector : -1, alt: !!key && key.alt, chords: model.chords(key ? key.sector : 0, read.numerals), jobs: !!o.jobs, fifths: !!o.fifths, ending: !!o.ending }; out.moves = model.moves(out.chords); scale = key ? ciScale(key.sector, key.alt) : null;
+    out.words = "The circle of fifths" + (key ? " in the key of " + ciKeyWords(key.sector, key.alt) : "") + ". The chords in order: " + out.chords.map(function (c, i) {
+      var name = scale ? noteWords(scale[c.deg]) + " " + c.quality : c.words, more = [].concat(out.jobs && c.job ? [c.job] : [], c.noSeat ? ["no seat on the wheel"] : []); return (i + 1) + " " + name + (more.length ? " (" + more.join(", ") + ")" : "");
+    }).join(", ") + ".";
+    return out;
+  }
+@@PIANO_VOICE@@
+  if (typeof document === "undefined") { module.exports = { seSplit: seSplit, whWhat: whWhat }; return; }          // node test harness
+  // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
+  var NS = "http://www.w3.org/2000/svg", $ = function (id) { return document.getElementById(id); }, wheel = $("wheel"), settings = seSplit(location.hash), shown = whWhat(settings), ctx = null, timers = [], marks = [];
+  var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); };
+  function el(tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var a in attrs) n.setAttribute(a, attrs[a]); if (parent) parent.appendChild(n); return n; }
+  if (shown.error) { $("wrap").textContent = shown.error; return; }
+@@CIRCLE_WHEEL@@
+  // LOCKED: the wheel is built as everywhere, then each seat is replaced by its bare copy: no listener, no role, no tab stop
+  var segs = buildWheel(wheel, { counts: true, outerRing: "grey", onPick: function () {} }); delete segs.aug;
+  Object.keys(segs).forEach(function (r) { segs[r] = segs[r].map(function (g) { var c = g.cloneNode(true); c.removeAttribute("role"); c.removeAttribute("tabindex"); wheel.replaceChild(c, g); return c; }); });
+  $("wheel-name").textContent = shown.words;
+  function lightKey() {          // the circle of fifths page's own classes for a chosen key
+    var nb = ciNeighbours(shown.sector), op = ciOpposite(shown.sector), r;
+    for (r in segs) segs[r].forEach(function (g, k) { g.setAttribute("class", "seg " + r + (k === shown.sector ? " lit" : "") + (k === nb[0] || k === nb[1] ? " nb" : "") + (k === op ? " opp" : "")); });
+  }
+  // ---- chords: where the marks rest, the arrows (the progression pages' own lines) -----------------------------------------------------------------------
+  var MARK_R = 7, MARK_RADIUS = { major: 136, minor: 65.5 }, CFG = { arrows: shown.fifths ? "fifths" : "plain", lastHeavy: shown.ending }, arrowLayer;
+@@PLACES@@
+@@ARROWS@@
+  function drawChords() {
+@@COUNTS@@
+    Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, k) {
+      var seat = shown.jobs ? KEYED.seatAt(shown.sector, r, k) : -1, job = seat >= 0 ? KEYED.jobs[KEYED.seats[seat].numeral] : "";
+      g.setAttribute("class", "seg " + r + (r === "major" && k === shown.sector ? " tonic" : "") + (job ? " job-" + { tonic: "tonic", dominant: "dom", subdominant: "sub" }[job] : ""));
+    }); });
+    var pos = positions(shown.chords, -1, null), overlay = el("g", {}, wheel), markLayer; arrowLayer = el("g", {}, overlay); markLayer = el("g", {}, wheel); drawArrows(shown.chords, shown.moves, pos);
+    marks = shown.chords.map(function (c, i) {
+      var g = el("g", { "class": "mark " + c.ring + (c.hollow ? " hollow" : "") }, markLayer); el("circle", { "class": "dot", cx: pos[i].x.toFixed(1), cy: pos[i].y.toFixed(1), r: MARK_R }, g);
+      el("text", { x: pos[i].x.toFixed(1), y: (pos[i].y + 3.6).toFixed(1) }, g).textContent = String(i + 1); return g;
+    });
+    if (shown.jobs) { var legend = document.createElement("div"); legend.className = "legend"; legend.id = "legend"; [["tonic", "tonic"], ["sub", "subdominant"], ["dom", "dominant"]].forEach(function (j) { var s = document.createElement("span"), i = document.createElement("i"); i.className = "sw job-" + j[0]; s.appendChild(i); s.appendChild(document.createTextNode(j[1])); legend.appendChild(s); }); $("wrap").appendChild(legend); }
+  }
+  function light(now) { marks.forEach(function (g, i) { g.setAttribute("class", g.getAttribute("class").replace(/ now/g, "") + (i === now ? " now" : "")); }); }
+  function play() {          // the chords as the progression pages play them; a key as the circle of fifths page does: its scale, going up
+    timers.forEach(clearTimeout); timers = []; light(-1); if (ctx) { ctx.close(); ctx = null; }
+    var AC = window.AudioContext || window.webkitAudioContext, n = shown.chords ? shown.chords.length : 0, t0; if (AC) ctx = new AC();
+    var plan = shown.chords ? KEYED.plan(shown.chords) : scaleMidis(ciPc(shown.sector), "major", "up", BASE).map(function (m, i) { return { midi: m, when: i * STEP_SECONDS }; });
+    if (ctx) { t0 = ctx.currentTime + 0.05; plan.forEach(function (p) { pianoVoice(ctx, pianoBus(ctx), midiToHz(p.midi), t0 + p.when, n ? KEYED.len : NOTE_LEN, 0.8, 1); }); }
+    marks.forEach(function (g, i) { timers.push(schedule(function () { light(i); }, Math.round(i * KEYED.seconds * 1000))); });
+    if (n) timers.push(schedule(function () { light(-1); }, Math.round(((n - 1) * KEYED.seconds + KEYED.len) * 1000)));
+  }
+  if (shown.chords) drawChords(); else lightKey();
+  if (settings.play) { var b = document.createElement("button"); b.type = "button"; b.id = "play"; b.textContent = "▶ Play"; b.addEventListener("click", play); $("wrap").appendChild(b); }
+})();
+</script>
+</body>
+</html>

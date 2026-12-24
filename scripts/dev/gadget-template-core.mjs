@@ -82,6 +82,14 @@ export function withRegion(html, name, text) {
   return html.slice(0, a) + text + (end < 0 ? '' : html.slice(end));
 }
 
+/** 2026-12-24-1277: the text from the line `from` up to the text `to` (left out): how a page takes some lines of another page's template instead of a copy. Refuses a start that is missing or stands twice, and an end that does not follow. */
+export function cut(text, from, to) {
+  const a = text.indexOf(from), e = text.indexOf(to, a + from.length);
+  if (a < 0 || e < 0) throw new Error(`nothing to cut between "${from.trim().slice(0, 60)}" and "${to.trim().slice(0, 60)}"`);
+  if (text.indexOf(from, a + 1) >= 0) throw new Error(`"${from.trim().slice(0, 60)}" stands twice`);
+  return text.slice(a, e);
+}
+
 /** The Scales player's shared blocks (scales/resources/html/scale_player.html), read by their markers: `block(name)` from its `  // ==== name BEGIN` line to the end of its END line (the `scale view` from the template, 1209); `prelude()` the lines from `var BASE = 60, LOW` to the `function isBlack` line. */
 export function playerBlocks(player) {
   const block = (name) => {
