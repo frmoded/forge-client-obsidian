@@ -32,7 +32,8 @@ const block = (h: string, name: string): string => { const a = h.indexOf(`  // =
 const codeOf = (h: string): string => h.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:"'])\/\/[^\n]*/g, '$1');
 const HOME = /home[\s-]*notes?/i;
 const playerCore = pureOf(scriptOf(read('scale_player.html')));
-const ST = (() => { const m = /var ST = \{ half: ([\d.]+), top: (\d+), bottom: (-?\d+), left: (\d+), right: (\d+), width: (\d+), headRx: ([\d.]+)/.exec(block(read('scale_player.html'), 'scale view'))!; return { half: +m[1], top: +m[2], headRx: +m[7] }; })();
+const ST = (() => { const b = block(read('scale_player.html'), 'scale view'), num = (re: RegExp): number => +re.exec(b)![1]!; return { half: num(/var STYLE = \{ half: ([\d.]+),/), top: num(/var ST = \{ half: STYLE\.half, top: (\d+),/), headRx: num(/ headRx: ([\d.]+),/) };          // 2026-12-24-1269 (deliberate): the sizes stand in STYLE
+  })();
 const ACC: Record<string, number> = { '♯': 1, '♭': -1, '×': 2, '♭♭': -2 };
 
 // ---- the pages: real DOM, real clicks (one driver for both groups of files) ---------------------------------------------------------------------------------------------------------

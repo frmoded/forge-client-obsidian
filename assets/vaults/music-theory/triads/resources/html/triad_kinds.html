@@ -286,7 +286,17 @@
   }
   if (strip) { whites.forEach(function (k) { makeKey(k, false); }); blacks.forEach(function (k) { makeKey(k, true); }); }
   // The staff: a treble clef, notes as open heads left to right with their accidentals before them, ledger lines. A fixed height for every scale.
-  var ST = { half: 4.4, top: 14, bottom: -5, left: 44, right: 12, width: 460, headRx: 5.6, headRy: 3.9, ledgerHalf: 9 };
+  // STYLE (goal d): how the staff looks, in one place: change a look here, not in the functions below. Lengths are units of the drawing (a space between two lines is 2 * half). null: the page's own CSS decides (a page's colours for right, wrong or playing are always its CSS).
+  // half: the staff's size. line, ledger, head, stem, bar: how thick each is drawn. lineInk: the lines' colour. headRx, headRy, headTilt: the note head. ledgerHalf: half a ledger line's length. clefX, clefInk: where the clef starts, its colour. signDx, signDy: a sign before its head; signSize: its size; keyDx: the step from one sign of a key signature to the next.
+  var STYLE = { half: 4.4, line: null, lineInk: null, ledger: null, head: null, headRx: 5.6, headRy: 3.9, headTilt: -20, ledgerHalf: 9, stem: null, bar: null, clefX: 5, clefInk: "#2B2B2B", signDx: 9, signDy: 4.5, signSize: null, keyDx: 11 };
+  function css(width, ink) { return (width === null ? "" : "stroke-width:" + width + ";") + (ink ? "stroke:" + ink + ";" : ""); }
+  // line(cls, x1, y1, x2, y2, parent): a line of the score with its class (staffline, ledger, stem, barline) and STYLE's thickness for it.
+  function line(cls, x1, y1, x2, y2, parent) {
+    var a = { "class": cls, x1: x1, y1: y1, x2: x2, y2: y2 }, s = css(STYLE[{ staffline: "line", barline: "bar" }[cls] || cls], cls === "staffline" || cls === "ledger" ? STYLE.lineInk : null);
+    if (s) a.style = s;
+    return el("line", a, parent);
+  }
+  var ST = { half: STYLE.half, top: 14, bottom: -5, left: 44, right: 12, width: 460, headRx: STYLE.headRx, headRy: STYLE.headRy, ledgerHalf: STYLE.ledgerHalf };
   ST.height = (ST.top - ST.bottom + 1) * ST.half;
   function yOf(pos) { return (ST.top - pos + 0.5) * ST.half; }
   var staff = $("staff"); staff.setAttribute("viewBox", "0 0 " + ST.width + " " + ST.height);
@@ -304,18 +314,27 @@
   }
   function base() {
     while (staff.firstChild) staff.removeChild(staff.firstChild);
-    for (var p = 0; p <= 8; p += 2) el("line", { "class": "staffline", x1: 0, y1: yOf(p), x2: ST.width, y2: yOf(p) }, staff);
-    el("path", { fill: "#2B2B2B", stroke: "none", "pointer-events": "none", transform: "translate(5 " + yOf(2) + ") scale(" + CLEF_SCALE + " " + (-CLEF_SCALE) + ")", d: CLEF_D }, staff);
+    for (var p = 0; p <= 8; p += 2) line("staffline", 0, yOf(p), ST.width, yOf(p), staff);
+    el("path", { fill: STYLE.clefInk, stroke: "none", "pointer-events": "none", transform: "translate(" + STYLE.clefX + " " + yOf(2) + ") scale(" + CLEF_SCALE + " " + (-CLEF_SCALE) + ")", d: CLEF_D }, staff);
+  }
+  // head(attrs, x, y, parent), sign(cls, a, x, y, parent): one note head, one accidental (a: 1, -1, 2, -2) in the look of STYLE; every head and sign of the block is one of these.
+  function head(a, x, y, parent) {
+    a.cx = x; a.cy = y; a.rx = ST.headRx; a.ry = ST.headRy; a.transform = "rotate(" + STYLE.headTilt + " " + x + " " + y + ")";
+    var s = css(STYLE.head, null); if (s) a.style = s;
+    return el("ellipse", a, parent);
+  }
+  function sign(cls, a, x, y, parent) {
+    var t = { "class": cls, x: x, y: y + STYLE.signDy, "text-anchor": "middle" }; if (STYLE.signSize !== null) t.style = "font-size:" + STYLE.signSize + "px";
+    t = el("text", t, parent); t.textContent = a === 1 ? "♯" : a === -1 ? "♭" : a === 2 ? "×" : "♭♭"; return t;
   }
   function heads(notes, midis, x, parent, cls, slots) {
     notes.forEach(function (n, i) {
       if (!n) return;
       var pos = staffPos(midis[i], n), y = yOf(pos);
-      ledgersOf(pos).forEach(function (lp) { el("line", { "class": "ledger", x1: x - ST.ledgerHalf, y1: yOf(lp), x2: x + ST.ledgerHalf, y2: yOf(lp) }, parent); });
+      ledgersOf(pos).forEach(function (lp) { line("ledger", x - ST.ledgerHalf, yOf(lp), x + ST.ledgerHalf, yOf(lp), parent); });
       var a = { "class": cls }; if (slots) a["data-slot"] = i;
-      a.cx = x; a.cy = y; a.rx = ST.headRx; a.ry = ST.headRy; a.transform = "rotate(-20 " + x + " " + y + ")";
-      el("ellipse", a, parent);
-      if (slots && n.a !== 0) { var t = el("text", { "class": "acc", x: x - ST.headRx - 9 - (i % 2) * 10, y: y + 4.5, "text-anchor": "middle" }, parent); t.textContent = n.a === 1 ? "♯" : n.a === -1 ? "♭" : n.a === 2 ? "×" : "♭♭"; }
+      head(a, x, y, parent);
+      if (slots && n.a !== 0) sign("acc", n.a, x - ST.headRx - STYLE.signDx - (i % 2) * 10, y, parent);
     });
   }
   // lane(chords, show, words) (goal b): the chord lane under the staff, in the page's <div id="lane">: a row of names, a row of numerals, both or none (show: "symbols", "numerals", "both", "off"). chords: [{ x, symbol, numeral, role }]: x as given to heads(), role "" or a class of the page's. A label starts where its heads start. It is text of the page, not of the drawing, so a narrow frame does not shrink it. words: what a screen reader hears ("" for nothing).
@@ -330,7 +349,7 @@
   }
   function signature(sig, label) {
     base();
-    sig.forEach(function (s, k) { var t = el("text", { "class": "acc sig", x: ST.left - 6 + k * 11, y: yOf(s.pos) + 4.5, "text-anchor": "middle" }, staff); t.textContent = s.a === 1 ? "♯" : "♭"; });
+    sig.forEach(function (s, k) { sign("acc sig", s.a === 1 ? 1 : -1, ST.left - 6 + k * STYLE.keyDx, yOf(s.pos), staff); });
     nameIt(staff, "staff-name", label);
   }
   function sigWords(sig) { return sig.map(function (s) { return noteWords({ l: s.l, a: s.a }); }).join(", "); }
@@ -340,9 +359,9 @@
     notes.forEach(function (n, i) {
       if (n.hidden) return;
       var x = ST.left + gap * i + gap / 2 + 6, pos = staffPos(midis[i], n), y = yOf(pos);
-      ledgersOf(pos).forEach(function (lp) { el("line", { "class": "ledger", x1: x - ST.ledgerHalf, y1: yOf(lp), x2: x + ST.ledgerHalf, y2: yOf(lp) }, staff); });
-      el("ellipse", { "class": "head" + (i === 0 || i === count - 1 ? " tonic" : "") + (i === soundingIndex ? " sounding" : "") + (n.ghost ? " ghost" : ""), "data-index": i, cx: x, cy: y, rx: ST.headRx, ry: ST.headRy, transform: "rotate(-20 " + x + " " + y + ")" }, staff);
-      if (n.a !== 0) { var t = el("text", { "class": "acc" + (n.ghost ? " ghost" : ""), x: x - ST.headRx - 9, y: y + 4.5, "text-anchor": "middle" }, staff); t.textContent = n.a === 1 ? "♯" : n.a === -1 ? "♭" : n.a === 2 ? "×" : "♭♭"; }
+      ledgersOf(pos).forEach(function (lp) { line("ledger", x - ST.ledgerHalf, yOf(lp), x + ST.ledgerHalf, yOf(lp), staff); });
+      head({ "class": "head" + (i === 0 || i === count - 1 ? " tonic" : "") + (i === soundingIndex ? " sounding" : "") + (n.ghost ? " ghost" : ""), "data-index": i }, x, y, staff);
+      if (n.a !== 0) sign("acc" + (n.ghost ? " ghost" : ""), n.a, x - ST.headRx - STYLE.signDx, y, staff);
     });
     nameIt(staff, "staff-name", "Treble staff: " + notes.filter(function (n) { return !n.hidden; }).map(noteWords).join(", "));
   }

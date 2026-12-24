@@ -10,7 +10,7 @@ import { Window } from 'happy-dom';
 import { scoreViewTemplate } from '../scripts/dev/gadget-template-core.mjs';
 import { buildScoreShow, SCORE_SHOW_FILE } from '../scripts/dev/make-score-show.mjs';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
-import { undoThrough } from './test-support/page-undo-registry.ts';
+import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';
 import { nameOf, openPage } from './test-support/staff-names-1251.ts';
 import { audioStub } from './test-support/web-audio-stub.ts';
 
@@ -129,5 +129,5 @@ test('1268.19 every key by any of its names (21) in every scale (17) can be draw
 
 test('1268.20 the 19 older pages: with 1268 taken back each is the page music-theory 0.11.247 shipped; outside the block not one byte moved; the locked page has no older self', () => {
   const block = (h: string): string => h.slice(h.indexOf('  // ==== scale view BEGIN'), h.indexOf('  // ==== scale view END')); assert.equal(Object.keys(BEFORE).length, 19);
-  for (const [f, sha] of Object.entries(BEFORE)) { const now = read(f), was = undoThrough(now, '1268'); assert.equal(crypto.createHash('sha256').update(was).digest('hex').slice(0, 16), sha, f); assert.equal(now.replace(block(now), ''), was.replace(block(was), ''), f); assert.doesNotMatch(now, /^\s*var LOCKED/m, f); }
+  for (const [f, sha] of Object.entries(BEFORE)) { const raw = read(f), now = undoTo(raw, '1268'), was = undoThrough(raw, '1268'); assert.equal(crypto.createHash('sha256').update(was).digest('hex').slice(0, 16), sha, f); assert.equal(now.replace(block(now), ''), was.replace(block(was), ''), f); assert.doesNotMatch(now, /^\s*var LOCKED/m, f); }
 });

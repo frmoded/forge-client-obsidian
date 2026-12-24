@@ -13,11 +13,12 @@ const arg = (name) => { const i = process.argv.indexOf(name); if (i < 0) { conso
 const BEFORE = arg('--before'), AFTER = arg('--after'), OUT = arg('--out'); fs.mkdirSync(OUT, { recursive: true });
 const pagesOf = (vault) => fs.readdirSync(vault, { withFileTypes: true }).filter((d) => d.isDirectory() && fs.existsSync(path.join(vault, d.name, 'resources/html'))).flatMap((d) => fs.readdirSync(path.join(vault, d.name, 'resources/html')).filter((f) => f.endsWith('.html')).map((f) => path.join(vault, d.name, 'resources/html', f)))
   .map((f) => [path.basename(f, '.html'), fs.readFileSync(f, 'utf8')]).filter(([, t]) => t.includes('// ==== scale view BEGIN')).sort((a, b) => a[0].localeCompare(b[0]));
-// 2026-12-24-1268 (deliberate): a page that has no before (score_show.html, which has nothing to press) is not walked here; its name is asked for in measure-score-show-1268.mjs.
-const OLD = new Map(pagesOf(BEFORE)), PAGES = pagesOf(AFTER).filter(([n]) => OLD.has(n)), bytes = (t) => Buffer.byteLength(t), sizes = PAGES.map(([n, t]) => ({ page: n, before: bytes(OLD.get(n)), after: bytes(t), delta: bytes(t) - bytes(OLD.get(n)) }));
+// 2026-12-24-1268, 1269 (deliberate): score_show.html has nothing to press, so it is not walked here; its name is asked for in measure-score-show-1268.mjs.
+const OLD = new Map(pagesOf(BEFORE)), PAGES = pagesOf(AFTER).filter(([n]) => OLD.has(n) && n !== 'score_show'), bytes = (t) => Buffer.byteLength(t), sizes = PAGES.map(([n, t]) => ({ page: n, before: bytes(OLD.get(n)), after: bytes(t), delta: bytes(t) - bytes(OLD.get(n)) }));
 for (const s of sizes) console.log(`${s.page} ${s.before} ${s.after} +${s.delta}`);
 console.log(`${sizes.length} pages, +${sizes.reduce((a, s) => a + s.delta, 0)} bytes in all`);
 
+const ALSO = process.argv.indexOf('--also') > 0 ? process.argv[process.argv.indexOf('--also') + 1].split(',').map((w) => [+w, 8]) : [];          // 1269: --also 484,900: more frames, 8 presses each (6 verdicts a page)
 const verdict = countVerdicts({}), numbers = {}, errors = [];
 const SEED = '<script>(function () { var a = 12345; Math.random = function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; window.__errs = []; window.addEventListener("error", function (e) { window.__errs.push(e.message); }); })();</script>';
 const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -45,7 +46,7 @@ async function walk(name, html, width, steps) {
 const diffs = (a, b, key) => { let n = Math.abs(a.length - b.length); for (let i = 0; i < Math.min(a.length, b.length); i++) if (JSON.stringify(a[i][key]) !== JSON.stringify(b[i][key])) n++; return n; };
 try {
   const only = process.argv.indexOf('--only') > 0 ? process.argv[process.argv.indexOf('--only') + 1] : null;
-  for (const [name, html] of PAGES.filter(([n]) => !only || n === only)) for (const [width, steps] of [[280, 8], [360, 30], [700, 8]]) {
+  for (const [name, html] of PAGES.filter(([n]) => !only || n === only)) for (const [width, steps] of [[280, 8], [360, 30], [700, 8], ...ALSO]) {
     const tag = `${name}_${width}`, before = await walk(name, OLD.get(name), width, steps), after = await walk(name, html, width, steps);
     const read = after.snaps.flatMap((s) => s.names).filter(Boolean), say = (k, n, ok) => { numbers[`${tag}_${k}`] = n; verdict[`${tag}_${k}`] = ok; };
     say('stepsRead', after.snaps.length, after.snaps.length === steps + 1 && before.snaps.length === steps + 1);

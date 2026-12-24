@@ -53,7 +53,7 @@ test('1232.3 THE SMALLEST CHANGE: TK_STAFF_TOP is exactly the highest head plus 
 test('1232.4 the page part applies it to THIS page\'s staff only: ST.top and ST.height are set from TK_STAFF_TOP and the viewBox with them; the block score-view.js still says ST.top 14', () => {
   const h = html();
   assert.match(h, /ST\.top = TK_STAFF_TOP; ST\.height = \(ST\.top - ST\.bottom \+ 1\) \* ST\.half; staff\.setAttribute\("viewBox", "0 0 " \+ ST\.width \+ " " \+ ST\.height\);/);
-  assert.match(h, /var ST = \{ half: 4\.4, top: 14, bottom: -5,/, 'the block\'s own constants are unchanged');
+  assert.match(h, /var ST = \{ half: STYLE\.half, top: 14, bottom: -5,/, 'the block\'s own constants are unchanged');
 });
 
 test('1232.5 NOTHING ELSE MOVED: with 1232 taken back (undo-1232) the bundle\'s page is the page as music-theory 0.11.225 shipped it, byte for byte (58,302 B, SHA-256 8a9a4279ab749c51); today\'s page is exactly what the template builds', () => {

@@ -134,11 +134,11 @@
   }
   function scoreMeasure(parent, bar, key, sig, joined) {                                                           // one bar's measure: five lines (from the bar before it when `joined`), the bar line at its right edge, the chord in its middle
     var svg = el("svg", { "class": "meas", style: "height:" + SCORE_H + "px" }, parent), y = function (p) { return yOf(p) * CS_STAFF_SCALE; }, p;
-    for (p = 0; p <= 8; p += 2) el("line", { "class": "staffline", x1: joined ? -6 : 0, y1: y(p), x2: "100%", y2: y(p) }, svg);
-    el("line", { "class": "barline", x1: "100%", y1: y(8), x2: "100%", y2: y(0) }, svg);
+    for (p = 0; p <= 8; p += 2) line("staffline", joined ? -6 : 0, y(p), "100%", y(p), svg);
+    line("barline", "100%", y(8), "100%", y(0), svg);
     var value = csNoteValue(bar.beats), notes = csTriad(bar.seat, key), marks = notes.map(function (n) { return csMark(n, sig); }), stem = csStem(notes.map(function (n) { return n.pos; }));
     var x = csLean(bar.beats, marks), box = el("svg", { x: "50%" }, svg), g = el("g", { "class": "chord", transform: SCALED }, x ? el("g", { "class": "fit", style: "transform-box: view-box; transform: translateX(min(0px, calc(50% - " + ((x + ST.headRx + 2.5) * CS_STAFF_SCALE).toFixed(1) + "px)))" }, box) : box), side = x + (ST.headRx - 0.5) * (stem.up ? 1 : -1);
-    if (value.stem) el("line", { "class": "stem", x1: side, y1: yOf(stem.from), x2: side, y2: yOf(stem.to) }, g);
+    if (value.stem) line("stem", side, yOf(stem.from), side, yOf(stem.to), g);
     heads(notes, notes.map(function (n) { return n.midi; }), x, g, "head" + (value.open ? "" : " full"), false);
     marks.forEach(function (t, i) { if (t) el("text", { "class": "acc", x: x - ST.headRx - 3 - csSignColumn(marks, i), y: yOf(notes[i].pos) + 4.5, "text-anchor": "end" }, g).textContent = t; });
   }
@@ -147,19 +147,19 @@
   function drumClef(svg, x, apart, w) { var g = el("g", { "class": "clef" }, svg); [x, x + apart].forEach(function (at) { el("rect", { "class": "beam", x: at, y: DRUM_Y.snare - 7, width: w, height: 14 }, g); }); }
   function drumLead(parent, signs) {
     var w = csLeadUnits(signs) * CS_STAFF_SCALE, svg = el("svg", { "class": "lead", style: "width:" + w + "px;height:" + DRUM_H + "px" }, parent);
-    el("line", { "class": "staffline", x1: 0, y1: DRUM_Y.snare, x2: w, y2: DRUM_Y.snare }, svg); drumClef(svg, 6, 5, 3);
+    line("staffline", 0, DRUM_Y.snare, w, DRUM_Y.snare, svg); drumClef(svg, 6, 5, 3);
   }
   function drumTight(beats, signs) { return (beats * 28 + (beats - 1) * 6 - csLeadUnits(signs) * CS_STAFF_SCALE) / beats < 19; }   // a first measure at the narrowest frame (28 px a column, 6 between them): under 19 px a beat beside the clef and the signature
   function drumMeasure(parent, bar, joined, clef, tight) {
     var svg = el("svg", { "class": "meas drumline" + (tight ? " tight" : ""), style: "height:" + DRUM_H + "px" }, parent), hits = csBarHits(bar.beats), place = function (at) { return (at + 0.25) / bar.beats * 100 + "%"; }, b, s;
-    el("line", { "class": "staffline", x1: joined ? -6 : 0, y1: DRUM_Y.snare, x2: "100%", y2: DRUM_Y.snare }, svg);
-    el("line", { "class": "barline", x1: "100%", y1: 8, x2: "100%", y2: 44 }, svg);
+    line("staffline", joined ? -6 : 0, DRUM_Y.snare, "100%", DRUM_Y.snare, svg);
+    line("barline", "100%", 8, "100%", 44, svg);
     if (clef) drumClef(svg, -5, 3, 2);
     hits.forEach(function (h) {
       var g = el("g", {}, el("svg", { x: place(h.at), "class": "hit " + h.voice }, svg)), y = DRUM_Y[h.voice], up = h.voice !== "kick";
       if (h.voice === "hihat") el("path", { "class": "xh", d: "M-3,-3L3,3M-3,3L3,-3", transform: "translate(0," + y + ")" }, g);
       else el("ellipse", { "class": "head full", cx: 0, cy: y, rx: 4, ry: 3, transform: "rotate(-20 0 " + y + ")" }, g);
-      el("line", { "class": "stem", x1: up ? 3.6 : -3.6, y1: y, x2: up ? 3.6 : -3.6, y2: up ? 3 : 45 }, g);
+      line("stem", up ? 3.6 : -3.6, y, up ? 3.6 : -3.6, up ? 3 : 45, g);
     });
     for (b = 0; b < bar.beats; b++) {                                                                              // the two hats of a beat share a beam
       if (hits.filter(function (h) { return h.voice === "hihat" && Math.floor(h.at) === b; }).length < 2) continue;

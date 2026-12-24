@@ -47,8 +47,8 @@ test('1216.1 the block defines base() ONCE and says what it is in its header; th
   const b = scoreViewTemplate();
   assert.equal(b.split('function base()').length, 2, 'base() is defined once');
   assert.match(b, /^  \/\/ base\(\) \(1216\): the empty treble staff/m, 'the header documents it');
-  assert.equal(b.split('"staffline"').length, 2, 'the staff lines are drawn in one place');
-  assert.equal(b.split('translate(5 ').length, 2, 'the clef is placed in one place');
+  assert.equal(b.split('line("staffline"').length, 2, 'the staff lines are drawn in one place');
+  assert.equal(b.split('"translate(" + STYLE.clefX').length, 2, 'the clef is placed in one place');
   const draw = b.slice(b.indexOf('function drawStaff'), b.indexOf('  // ==== scale view END'));
   assert.match(draw, /^function drawStaff\(notes, midis\) \{\n    base\(\);\n/, 'drawStaff starts from base()');
   assert.doesNotMatch(draw, /"staffline"|CLEF_D/, 'drawStaff no longer draws the lines or the clef itself');

@@ -95,3 +95,4 @@ register('1254', 1254, (await import('./undo-1254.ts')).undo1254);             /
 // 2026-12-24-1267: step 1258 (the Time board: Use a bar, Copy as bar) left the page again, whole, before the site ever published it; its line and its undo went with it (src/bar-sharing-retired-1267.test.ts).
 register('1263', 1263, (await import('./undo-1263.ts')).undo1263);             // the 19 pages with the score block: lane(); the chord lane on chords_of_a_key.html and triad_build_the_triads_of_a_key.html
 register('1268', 1268, (await import('./undo-1268.ts')).undo1268);             // the 19 pages with the score block: a page may say LOCKED (score_show.html does): no key strip
+register('1269', 1269, (await import('./undo-1269.ts')).undo1269);             // the 20 pages with the score block: the look of the staff is one object, STYLE
