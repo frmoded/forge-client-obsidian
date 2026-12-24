@@ -38,6 +38,9 @@ const earFile = path.join(dir(vault), 'scale_ear_name_the_scale.html');
 const earOnDisk = fs.existsSync(earFile) ? fs.readFileSync(earFile, 'utf8') : null;                                  // a vault without the page (the generator's own tests build small ones) has nothing to re-write
 const ear = earOnDisk === null ? null : withSpelling(withRegion(earOnDisk, 'scale core', block('scale core')));
 if (ear !== null && ear !== earOnDisk) fs.writeFileSync(earFile, ear);
+// 2026-12-24-1276: tune_shifter.html is a hand-owned page too; its `scale view` region is generated, as the player's is.
+const shifterFile = path.join(vault, 'music_instruments/resources/html/tune_shifter.html');
+if (fs.existsSync(shifterFile)) { const was = fs.readFileSync(shifterFile, 'utf8'), now = withScoreView(was); if (now !== was) fs.writeFileSync(shifterFile, now); }
 const prelude = (() => { const a = player.indexOf('  var BASE = 60, LOW'); const i = player.indexOf('  function isBlack', a); return player.slice(a, player.indexOf('\n', i)).replace(/^  /, '').replace('STEP_SECONDS = 0.45', 'STEP_SECONDS = 0.45'); })();
 
 const FILES = [

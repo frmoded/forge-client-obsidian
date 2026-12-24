@@ -38,11 +38,11 @@ test('1209.1 the template is the block, byte for byte (17,452 B, sha1 0e705730; 
   assert.equal(scoreViewTemplate(), t);
 });
 
-test('1209.2 every one of the 13 block pages carries the template as its block, exactly once (the player included); the 14th staff page, tune_shifter, does NOT (its own drawer, driver answer (e))', () => {
+test('1209.2 every one of the 13 block pages carries the template as its block, exactly once (the player included); the 14th staff page, tune_shifter, carries it too since 1276', () => {
   const t = scoreViewTemplate();
   assert.equal(BLOCK_PAGES.length, 13);
   for (const p of BLOCK_PAGES) { const h = read(p); assert.equal(regionOf(h), t, p); assert.equal(h.split(t).length, 2, `${p}: once`); }
-  assert.ok(!read('music_instruments/resources/html/tune_shifter.html').includes('scale view BEGIN'));
+  assert.equal(regionOf(read('music_instruments/resources/html/tune_shifter.html')), t);   // 2026-12-24-1276 (deliberate): it had its own drawer (the driver's answer (e) of 1201b); goal c, accepted 2026-12-24, wants one drawer
 });
 
 test('1209.3 playerBlocks takes the "scale view" from the template, whatever the player page says; its other blocks still come from the player', () => {

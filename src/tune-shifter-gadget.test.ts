@@ -114,6 +114,7 @@ function pathBBox(d: string): { minX: number; maxX: number; minY: number; maxY: 
 const transformOf = (t: string | null) => { const tr = /translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)\s*\)/.exec(t ?? ''), sc = /scale\(\s*(-?[\d.]+)(?:[ ,]+(-?[\d.]+))?\s*\)/.exec(t ?? ''); return { tx: tr ? +tr[1] : 0, ty: tr ? +tr[2] : 0, sx: sc ? +sc[1] : 1, sy: sc ? +(sc[2] ?? sc[1]) : 1 }; };
 
 // ---- the page -----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+const CLEFS = '#staff path[fill="#2B2B2B"]';          // 2026-12-24-1276: the score block's clef has no class
 function open(h: string = html) {
   const stub = audioStub(); const errors: string[] = [];
   const win: any = new Window({ url: 'http://localhost/' });
@@ -138,7 +139,7 @@ function pageFailures(h: string): string[] {
   ok('the start key is highlighted, the other tune notes lightly (G4 B4 A4 E4 D5), the rest plain', [67, 71, 69, 64, 74].every((m) => p.cls(m).includes('tunenote')) && !p.cls(60).includes('tunenote') && p.doc.querySelectorAll('.key.startkey').length === 1);
   ok('keys that would push a note off the strip are dimmed with a reason (Amazing Grace: 68..79, twelve keys) and the rest are not', [68, 70, 79].every((m) => p.cls(m).includes('dim') && /Too high/.test(p.key(m).getAttribute('aria-description'))) && [48, 60, 67].every((m) => !p.cls(m).includes('dim')) && p.doc.querySelectorAll('.key.dim').length === 12);
   ok('every key has an aria-label; a dimmed one is aria-disabled', [...p.doc.querySelectorAll('.key')].every((k: any) => k.getAttribute('aria-label')) && p.key(70).getAttribute('aria-disabled') === 'true');
-  ok('the staff: TWO systems (two clefs, ten staff lines), the time signature 3 over 4 once, sixteen heads at the start', p.doc.querySelectorAll('#staff .clef').length === 2 && p.doc.querySelectorAll('#staff .staffline').length === 10 && [...p.doc.querySelectorAll('#staff .timesig')].map((e: any) => e.textContent).join('') === '34' && p.heads().length === 16);
+  ok('the staff: TWO systems (two clefs, ten staff lines), the time signature 3 over 4 once, sixteen heads at the start', p.doc.querySelectorAll(CLEFS).length === 2 && p.doc.querySelectorAll('#staff .staffline').length === 10 && [...p.doc.querySelectorAll('#staff .timesig')].map((e: any) => e.textContent).join('') === '34' && p.heads().length === 16);
   ok('bar lines are drawn: six inside Amazing Grace plus the double final bar (two lines)', p.doc.querySelectorAll('#staff .barline').length === 8);
   ok('half notes are open heads (8 of the 16), the rest filled', p.doc.querySelectorAll('#staff .head.open').length === 7 && p.doc.querySelectorAll('#staff .head').length === 16);
   const before = p.heads().join(), viewBox = p.doc.getElementById('staff').getAttribute('viewBox');
@@ -171,7 +172,7 @@ test('the page in a DOM: two tunes, the strip C3..G5, a key moves the tune silen
 function clefFailures(h: string): string[] {
   const bad: string[] = []; const p = open(h), doc = p.doc;
   const lines = [...doc.querySelectorAll('#staff .staffline')].map((l: any) => +l.getAttribute('y1')).sort((a: number, b: number) => a - b);       // top to bottom: the two systems, five lines each
-  const clefs = [...doc.querySelectorAll('#staff .clef')];
+  const clefs = [...doc.querySelectorAll(CLEFS)];
   if (lines.length !== 10) bad.push(`ten staff lines (two systems), got ${lines.length}`);
   if (clefs.length !== 2) { bad.push(`one clef per system, got ${clefs.length}`); return bad; }
   const staffH = +/viewBox="0 0 [\d.]+ ([\d.]+)"/.exec(doc.getElementById('staff').outerHTML)![1];
@@ -211,7 +212,7 @@ test('CONTROL: a move that changes an interval, an allowed start that lets a not
   assert.ok(coreFailures(pure(scriptOf(damaged('level: beats < 0.5 ? 2 : beats < 1 ? 1 : 0', 'level: 0')))).length > 0, 'beams without a level');
   assert.ok(pageFailures(damaged('function press(m) { if (whyNot(tune, m, LOW, HIGH) !== null) return; start = m; render(); }', 'function press(m) { start = m; render(); }')).length > 0, 'a dimmed key moves the tune');
   assert.ok(pageFailures(damaged('function press(m) { if (whyNot(tune, m, LOW, HIGH) !== null) return; start = m; render(); }', 'function press(m) { if (whyNot(tune, m, LOW, HIGH) !== null) return; start = m; render(); $("play").click(); }')).length > 0, 'a key press plays');
-  assert.ok(clefFailures(damaged('yOf(2, s) + ") scale(" + CLEF_SCALE', 'yOf(0, s) + ") scale(" + CLEF_SCALE')).length > 0, 'the clef off the G line');
+  assert.ok(clefFailures(damaged('yOf(2) + ") scale(" + CLEF_SCALE', 'yOf(0) + ") scale(" + CLEF_SCALE')).length > 0, 'the clef off the G line');
 });
 
 
@@ -261,7 +262,7 @@ test('the page: Bach opens with F-sharp (a sharp sign, "F sharp" in the staff la
   assert.deepEqual([...p.doc.querySelectorAll('#staff .acc')].map((e: any) => e.textContent), [], 'Grace at its own position: no accidental');
   p.click(p.tuneButton('bwv1007'));
   assert.deepEqual([...p.doc.querySelectorAll('#staff .acc')].map((e: any) => e.textContent), ['♯', '♯'], 'Bach in G: two sharp signs');
-  assert.match(p.doc.getElementById('staff')!.getAttribute('aria-label')!, /F sharp 4/); assert.doesNotMatch(p.doc.getElementById('staff')!.getAttribute('aria-label')!, /G flat/);
+  assert.match(p.doc.getElementById('staff-name')!.textContent!, /F sharp 4/); assert.doesNotMatch(p.doc.getElementById('staff-name')!.textContent!, /G flat/);
   p.press(56);
   const acc = [...p.doc.querySelectorAll('#staff .acc')].map((e: any) => e.textContent); assert.ok(acc.length > 0 && acc.every((x: string) => x === '♭' || x === '♮'), `a move of +1: flats and naturals only (${acc.join('')})`);
   assert.match(p.doc.getElementById('start')!.textContent!, /A flat \(octave 3\)/);

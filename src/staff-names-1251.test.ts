@@ -40,7 +40,7 @@ const PRESSES = 60;
 
 test('1251.1 the 19 pages are all the pages with the score block; on none of them does the staff, or anything on it, carry an aria-label or a title, after any of 60 presses; the block and the pages set none', () => {
   const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
-  assert.deepEqual(walk(BUNDLE).filter((f) => f.endsWith('.html') && fs.readFileSync(f, 'utf8').includes('// ==== scale view BEGIN')).map((f) => path.relative(BUNDLE, f).replace('/resources/html/', '/')).filter((f) => f !== 'scales/score_show.html').sort(), Object.keys(BEFORE).sort());          // 2026-12-24-1268 (deliberate): and the locked score, which has nothing to press (its names: score-show-1268.test.ts)
+  assert.deepEqual(walk(BUNDLE).filter((f) => f.endsWith('.html') && undoThrough(fs.readFileSync(f, 'utf8'), '1276').includes('// ==== scale view BEGIN')).map((f) => path.relative(BUNDLE, f).replace('/resources/html/', '/')).filter((f) => f !== 'scales/score_show.html').sort(), Object.keys(BEFORE).sort());          // 2026-12-24-1268 (deliberate): and the locked score, which has nothing to press (its names: score-show-1268.test.ts); 2026-12-24-1276 (deliberate): and the Tune Shifter (its names: tune-shifter-block-1276.test.ts)
   const left: string[] = [];
   for (const p of Object.keys(BEFORE)) {
     const h = page(p), w = nameWalk(h, PRESSES); assert.deepEqual(w.errors, [], p); assert.ok(w.steps.length > 1, `${p}: something was pressed`);

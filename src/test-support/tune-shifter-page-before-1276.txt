@@ -1,0 +1,50 @@
+  var NS = "http://www.w3.org/2000/svg";
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var a in attrs) n.setAttribute(a, attrs[a]); if (parent) parent.appendChild(n); return n; }
+  var tune = TUNES[0], start = tune.notes[0];
+  // The strip: 32 keys C3..G5, black keys on top.
+  var WW = 29, WH = 60, BW = 17, BH = 36, PAD = 1, keys = {}, whites = [], blacks = [], wi = 0, m;
+  for (m = LOW; m <= HIGH; m++) { if (isBlack(m)) blacks.push({ m: m, x: PAD + wi * WW - BW / 2 }); else { whites.push({ m: m, x: PAD + wi * WW }); wi++; } }
+  var strip = $("strip");
+  strip.setAttribute("viewBox", "0 0 " + (wi * WW + 2 * PAD) + " " + (WH + 2 * PAD));
+  function nameOf(m) { return plainName(m).replace("-flat", " flat") + " " + octaveOf(m); }                        // the keys of the strip keep their flat names
+  function makeKey(k, black) {
+    var g = el("g", { "class": "key " + (black ? "black" : "white"), "data-midi": k.m, tabindex: "0", role: "button", "aria-label": nameOf(k.m) }, strip);
+    el("rect", { x: k.x, y: PAD, width: black ? BW : WW, height: black ? BH : WH, rx: black ? 2 : 3 }, g);
+    if (!black && k.m % 12 === 0) { var t = el("text", { x: k.x + WW / 2, y: WH - 5, "text-anchor": "middle" }, g); t.textContent = "C" + octaveOf(k.m); }
+    keys[k.m] = g;
+    g.addEventListener("click", function () { press(k.m); try { g.focus({ preventScroll: true }); } catch (_) {} });
+    g.addEventListener("keydown", function (e) { if (e.altKey || e.ctrlKey || e.metaKey) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); press(k.m); } });
+  }
+  whites.forEach(function (k) { makeKey(k, false); });
+  blacks.forEach(function (k) { makeKey(k, true); });
+  function press(m) { if (whyNot(tune, m, LOW, HIGH) !== null) return; start = m; render(); }           // a key moves the tune, silently; a dimmed key does nothing
+  // The staff.
+  var staff = $("staff");
+  staff.setAttribute("viewBox", "0 0 " + SC.width + " " + SC.height);
+  // The treble clef is the Bravura (SMuFL) glyph U+E050 gClef, as an OUTLINE path (no font, nothing loaded), copied from mandolin_fretboard.html (1199). Source: the Bravura font by Steinberg (steinbergmedia/bravura on GitHub),
+  // SIL Open Font License 1.1 (OFL); the outline is Bravura's own: bounding box and origin as in the font's SMuFL metadata (4.392 spaces up, 2.632 down, 2.684 wide), glyph units 1000 per em, an em = 4 staff spaces, the origin ON the G line, y up.
+  var CLEF_D = "M376 415l25 -145c3 -18 3 -18 29 -18c147 0 241 -113 241 -241c0 -113 -67 -198 -168 -238c-14 -6 -15 -5 -13 -17c11 -62 29 -157 29 -214c0 -170 -130 -200 -197 -200c-151 0 -190 98 -190 163c0 62 40 115 107 115c61 0 96 -47 96 -102c0 -58 -36 -85 -67 -94 c-23 -7 -32 -10 -32 -17c0 -13 26 -29 80 -29c59 0 159 18 159 166c0 47 -15 134 -27 201c-2 12 -4 11 -15 9c-20 -4 -46 -6 -69 -6c-245 0 -364 165 -364 339c0 202 153 345 297 464c12 10 11 12 9 24c-7 41 -14 106 -14 164c0 104 24 229 98 311c20 22 51 48 65 48 c11 0 37 -28 52 -50c41 -60 65 -146 65 -233c0 -153 -82 -280 -190 -381c-6 -6 -8 -7 -6 -19zM470 943c-61 0 -133 -96 -133 -252c0 -32 2 -66 6 -92c2 -13 6 -14 13 -8c79 69 174 159 174 270c0 55 -27 82 -60 82zM361 262l-21 128c-2 11 -4 12 -14 4 c-47 -38 -93 -75 -153 -142c-83 -94 -93 -173 -93 -232c0 -139 113 -236 288 -236c20 0 40 2 56 5c15 3 16 3 14 14l-50 298c-2 11 -4 12 -20 8c-61 -17 -100 -60 -100 -117c0 -46 30 -89 72 -107c7 -3 15 -6 15 -13c0 -6 -4 -11 -12 -11c-7 0 -19 3 -27 6 c-68 23 -115 87 -115 177c0 85 57 164 145 194c18 6 18 5 15 24zM430 103l49 -285c2 -12 4 -12 16 -6c56 28 94 79 94 142c0 88 -67 156 -148 163c-12 1 -13 -2 -11 -14z";
+  var CLEF_SCALE = (2 * SC.half) / 250;                             // a staff space is 2*half px = 250 glyph units
+  function drawStaff(placed) {
+    while (staff.firstChild) staff.removeChild(staff.firstChild);
+    var kr = tuneKeyRoot(tune, start), systems = staffLayout(tune, placed, kr);
+    systems.forEach(function (sys) {
+      var s = sys.index;
+      for (var p = 0; p <= 8; p += 2) el("line", { "class": "staffline", x1: 0, y1: yOf(p, s), x2: SC.width, y2: yOf(p, s) }, staff);
+      el("path", { "class": "clef", fill: "#2B2B2B", stroke: "none", "pointer-events": "none", transform: "translate(5 " + yOf(2, s) + ") scale(" + CLEF_SCALE + " " + (-CLEF_SCALE) + ")", d: CLEF_D }, staff);   // Bravura gClef, origin ON the G line
+      if (sys.showTime) { var t1 = el("text", { "class": "timesig", x: 30, y: yOf(6, s) + 5, "text-anchor": "middle" }, staff); t1.textContent = String(tune.meter[0]); var t2 = el("text", { "class": "timesig", x: 30, y: yOf(2, s) + 5, "text-anchor": "middle" }, staff); t2.textContent = String(tune.meter[1]); }
+      sys.bars.forEach(function (bx) { el("line", { "class": "barline", x1: bx, y1: yOf(8, s), x2: bx, y2: yOf(0, s) }, staff); });
+      if (sys.finalBar) { el("line", { "class": "barline", x1: sys.end + 2, y1: yOf(8, s), x2: sys.end + 2, y2: yOf(0, s) }, staff); el("line", { "class": "barline", x1: sys.end + 5, y1: yOf(8, s), x2: sys.end + 5, y2: yOf(0, s), "stroke-width": 2.6 }, staff); }
+      var byIndex = {}; sys.items.forEach(function (it) { byIndex[it.index] = it; });
+      sys.beams.forEach(function (b) { b.items.forEach(function (idx) { var it = byIndex[idx]; var sx = it.x + (b.stemUp ? SC.headRx : -SC.headRx); el("line", { "class": "stem", x1: sx, y1: it.y, x2: sx, y2: b.y }, staff); });
+        for (var l = 0; l <= b.level - 1; l++) el("line", { "class": "beam", x1: b.x1 - 0.6, y1: b.y + (b.stemUp ? 1 : -1) * l * 4.2, x2: b.x2 + 0.6, y2: b.y + (b.stemUp ? 1 : -1) * l * 4.2 }, staff); });
+      sys.items.forEach(function (it) {
+        it.ledger.forEach(function (lp) { el("line", { "class": "ledger", x1: it.x - SC.ledgerHalf, y1: yOf(lp, s), x2: it.x + SC.ledgerHalf, y2: yOf(lp, s) }, staff); });
+        el("ellipse", { "class": it.open ? "head open" : "head", cx: it.x, cy: it.y, rx: SC.headRx, ry: SC.headRy, transform: "rotate(-20 " + it.x + " " + it.y + ")" }, staff);
+        if (!it.beamed && it.beats < 4) { var sx = it.x + (it.stemUp ? SC.headRx : -SC.headRx), L = SC.stemPos * SC.half; el("line", { "class": "stem", x1: sx, y1: it.y, x2: sx, y2: it.y + (it.stemUp ? -L : L) }, staff); }
+        if (it.sign) { var t = el("text", { "class": "acc", x: it.x - SC.accDx - 3, y: it.y + 4, "text-anchor": "middle" }, staff); t.textContent = it.sign === "flat" ? "♭" : it.sign === "sharp" ? "♯" : "♮"; }
+      });
+    });
+    staff.setAttribute("aria-label", "Treble staff in " + tune.meter[0] + "/" + tune.meter[1] + " with bar lines, " + placed.map(function (m) { return spelledName(m, kr); }).join(", "));
+  }

@@ -9,7 +9,7 @@ import { openPage } from './test-support/staff-names-1251.ts';
 import { svgWalk } from './test-support/svg-walk-1269.ts';
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
-const PAGES = walk(BUNDLE).filter((f) => f.endsWith('.html') && fs.readFileSync(f, 'utf8').includes('// ==== scale view BEGIN')).map((f) => path.relative(BUNDLE, f)).sort();
+const PAGES = walk(BUNDLE).filter((f) => f.endsWith('.html') && undoTo(fs.readFileSync(f, 'utf8'), '1269').includes('// ==== scale view BEGIN')).map((f) => path.relative(BUNDLE, f)).sort();   // 2026-12-24-1276 (deliberate): asked of the page as this step left it; the Tune Shifter got the block later
 const now = (f: string): string => undoTo(fs.readFileSync(path.join(BUNDLE, f), 'utf8'), '1269'), was = (f: string): string => undoThrough(fs.readFileSync(path.join(BUNDLE, f), 'utf8'), '1269');
 const SHOW = 'scales/resources/html/score_show.html', PLAYER = 'scales/resources/html/scale_player.html', BOARD = 'circle_of_fifths/resources/html/circle_to_score.html', KEY = 'triads/resources/html/triad_build_the_triads_of_a_key.html';
 /** The 20 pages as music-theory 0.11.248 shipped them. */
