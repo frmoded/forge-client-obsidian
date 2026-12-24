@@ -43,9 +43,9 @@
     };
   }
   // "Bar 2: F major, IV, 4 beats" (", selected" when it is; without the numeral when `plain`: an open question of 1240).
-  function csBarWords(i, bar, key, selected, drums, plain) {
+  function csBarWords(i, bar, key, selected, drums, plain, d) {
     var c = csChord(bar.seat, key);
-    return "Bar " + (i + 1) + ": " + c.words + ", " + (plain ? "" : c.numeralWords + ", ") + bar.beats + (bar.beats === 1 ? " beat" : " beats") + (selected ? ", selected" : "") + (drums ? ", drums: " + csDrumWords(bar.beats) : "");
+    return "Bar " + (i + 1) + ": " + c.words + ", " + (plain ? "" : c.numeralWords + ", ") + bar.beats + (bar.beats === 1 ? " beat" : " beats") + (selected ? ", selected" : "") + (drums ? ", drums: " + csDrumWords(bar.beats, d) : "");
   }
   // Where each bar starts, in beats, and how long the whole thing is.
   function csStarts(bars) { var starts = [], t = 0; bars.forEach(function (b) { starts.push(t); t += b.beats; }); return { starts: starts, total: t }; }
@@ -103,32 +103,91 @@
   var CS_DRUM_BAR = { time_signature: "4/4", steps: 16, group_size: 4, swing_pct: 0, tempo_bpm: 100, channels: { kick: csSteps("x.......x......."), snare: csSteps("....x.......x..."), hihat: csSteps("x.x.x.x.x.x.x.x.") } };
   var CS_KICK_HZ = 150, CS_SNARE_HZ = 185;                                                                              // where the kick's fall starts, the snare's tone
   function csDrumPeak(voice) { return DRUM_LEVEL * CS_DRUM_SHARE[voice]; }
-  // The hits of one bar of `beats` beats, the first beats of the drum bar: { at (beats from the bar's start), voice }, in time order (kick, then snare, then hat at the same time).
-  function csBarHits(beats) {
-    var d = CS_DRUM_BAR, out = [], i;
-    for (i = 0; i < Math.min(d.steps, beats * d.group_size); i++) CS_DRUM_VOICES.forEach(function (v) { if (d.channels[v][i]) out.push({ at: i / d.group_size, voice: v }); });
+  // 2026-12-24-1258: THE BAR IN USE. "Use a bar" puts a rhythm note's bar in the place of the backbeat: every function below takes the drum bar `d` (none given: the backbeat).
+  // One beat of the board is one BEAT of the bar, by its time signature: a quarter, or three eighths in 6/8, 9/8, 12/8 ({ quarters, beats: how many the bar has }); a signature nobody can read: one group of steps.
+  function csBarBeat(d) {
+    var m = /^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(d.time_signature), q = m && +m[2] === 8 && +m[1] % 3 === 0 ? 1.5 : 1, n = m ? 4 * m[1] / m[2] / q : 0;
+    return n >= 0.25 && isFinite(n) ? { quarters: q, beats: n } : { quarters: 1, beats: d.steps / d.group_size };
+  }
+  function csRound(x) { return Math.round(x * 1e9) / 1e9; }
+  // The hits of one bar of `beats` beats: the first beats of the drum bar (a bar with fewer starts again): { at (beats from the bar's start), voice }, in time order (kick, then snare, then hat at the same time); and only where the bar says so:
+  // vel (1 to 127), accent (a level of 100 or more, as in the Beat Box), late (beats: the swing: every second step is late, half a step at 100, the Beat Box's rule). `at` is always the straight beat, which the picture and the note show.
+  function csBarHits(beats, d) {
+    d = d || CS_DRUM_BAR;
+    var out = [], step = csBarBeat(d).beats / d.steps, i, n;
+    for (i = 0; i * step < beats - 1e-9; i++) { n = i % d.steps; CS_DRUM_VOICES.forEach(function (v) {
+      var x = d.channels[v] && d.channels[v][n], h; if (!x) return;
+      h = { at: csRound(i * step), voice: v }; if (x !== true) h.vel = x; if (x >= 100) h.accent = true; if (n % 2 && d.swing_pct) h.late = csRound(d.swing_pct / 200 * step); out.push(h);
+    }); }
     return out;
   }
+  function csDrumGain(vel) { return vel === undefined ? 1 : vel / 90; }                                               // a plain hit is 90, as in the engine
   // The hits of the whole progression: { at (beats from the start of play), voice, bar }, in time order.
-  function csDrumPlan(bars) {
+  function csDrumPlan(bars, d) {
     var s = csStarts(bars), out = [];
-    bars.forEach(function (b, i) { csBarHits(b.beats).forEach(function (h) { out.push({ at: s.starts[i] + h.at, voice: h.voice, bar: i }); }); });
+    bars.forEach(function (b, i) { csBarHits(b.beats, d).forEach(function (h) { h.at += s.starts[i]; h.bar = i; out.push(h); }); });
     return out.map(function (h, i) { return { h: h, i: i }; }).sort(function (a, b) { return a.h.at - b.h.at || CS_DRUM_VOICES.indexOf(a.h.voice) - CS_DRUM_VOICES.indexOf(b.h.voice) || a.i - b.i; }).map(function (x) { return x.h; });
   }
   // The lane's columns for a bar of `beats` beats: one per beat, { kick, snare, hihat } = how many of each fall in that beat.
-  function csDrumColumns(beats) {
+  function csDrumColumns(beats, d) {
     var cols = [], k;
     for (k = 0; k < beats; k++) cols.push({ kick: 0, snare: 0, hihat: 0 });
-    csBarHits(beats).forEach(function (h) { cols[Math.min(beats - 1, Math.floor(h.at))][h.voice]++; });
+    csBarHits(beats, d).forEach(function (h) { cols[Math.min(beats - 1, Math.floor(h.at))][h.voice]++; });
     return cols;
   }
   // What the lane says in words, for the bar's name: "kick on beats 1 and 3, snare on beats 2 and 4, hat on every half beat" (a 1-beat bar has no snare).
-  function csDrumWords(beats) {
-    function on(voice) {
-      var b = csBarHits(beats).filter(function (h) { return h.voice === voice; }).map(function (h) { return String(h.at + 1); });
-      return b.length ? voice + " on beat" + (b.length > 1 ? "s " + b.slice(0, -1).join(", ") + " and " + b[b.length - 1] : " " + b[0]) + ", " : "";
+  function csDrumWords(beats, d) {
+    var hits = csBarHits(beats, d);
+    function on(voice, name) {
+      var at = hits.filter(function (h) { return h.voice === voice; }).map(function (h) { return h.at; }), n = at.length / beats, b = at.map(function (x) { return String(Math.round((x + 1) * 100) / 100); });
+      if (voice === "hihat" && n >= 1 && n <= 4 && at.every(function (x, i) { return Math.abs(x - i / n) < 1e-6; })) return name + " on every " + ["beat", "half beat", "third of a beat", "quarter of a beat"][n - 1];
+      return b.length ? name + " on beat" + (b.length > 1 ? "s " + b.slice(0, -1).join(", ") + " and " + b[b.length - 1] : " " + b[0]) : "";
     }
-    return on("kick") + on("snare") + "hat on every half beat";
+    return [on("kick", "kick"), on("snare", "snare"), on("hihat", "hat")].filter(Boolean).join(", ") || "none";
+  }
+  // ---- A BAR IN AND OUT (2026-12-24-1258) --------------------------------------------------------------------------------------------------------------
+  // The rules are the plugin's (validateRhythmData), one for one and in its order; a test compares the two on 200 generated bars. The sentences are the board's own.
+  var CS_MAX_STEPS = 64, CS_BAR_KEYS = ["time_signature", "steps", "group_size", "swing_pct", "tempo_bpm", "channels"], CS_CHANNELS = { kick: "kick", snare: "snare", hihat: "hat", bell: "bell", claves: "claves", conga_high: "high conga", conga_low: "low conga" };
+  function csReadBar(text) {
+    var fence = /```json[ \t]*\r?\n([\s\S]*?)\r?\n```/.exec(text), raw, bad = "", bar, names, k;
+    function no(why) { return { ok: false, message: why }; }
+    function whole(v) { return typeof v === "number" && isFinite(v) && Math.floor(v) === v; }
+    function real(v) { return typeof v === "number" && isFinite(v); }
+    function thing(v) { return typeof v === "object" && v !== null && !Array.isArray(v); }
+    function named(s) { return JSON.stringify(s.length > 24 ? s.slice(0, 24) + "…" : s); }
+    if (!String(text).trim()) return no("Paste the text of a bar first.");
+    try { raw = JSON.parse(fence ? fence[1] : text); } catch (_) { return no("This text is not a bar: copy all of it, from the first { to the last }."); }
+    if (!thing(raw)) return no("This text is not a bar: it must start with { and end with }.");
+    ["time_signature", "steps", "group_size", "tempo_bpm", "channels"].forEach(function (f, i) { if (!bad && !(f in raw)) bad = "This is not a drum bar: it does not say its " + ["time signature", "steps", "group size", "tempo", "instruments"][i] + "."; });
+    Object.keys(raw).forEach(function (f) { if (!bad && CS_BAR_KEYS.indexOf(f) < 0) bad = "The bar has a field that no drum bar has: " + named(f) + "."; });
+    if (bad) return no(bad);
+    if (typeof raw.time_signature !== "string" || !raw.time_signature.trim()) return no("The bar's time signature must be a text such as 4/4.");
+    if (!whole(raw.steps) || raw.steps <= 0) return no("The bar's number of steps must be a whole number, 1 or more.");
+    if (raw.steps > CS_MAX_STEPS) return no("The bar has " + raw.steps + " steps, and " + CS_MAX_STEPS + " is the most a bar can have.");
+    if (!whole(raw.group_size) || raw.group_size <= 0) return no("The bar's group size must be a whole number, 1 or more.");
+    if (raw.steps % raw.group_size) return no("Groups of " + raw.group_size + " do not divide the bar's " + raw.steps + " steps.");
+    if (raw.swing_pct !== undefined && (!real(raw.swing_pct) || raw.swing_pct < 0 || raw.swing_pct > 100)) return no("The bar's swing must be a number from 0 to 100.");
+    if (!real(raw.tempo_bpm) || raw.tempo_bpm <= 0) return no("The bar's tempo must be a number above 0.");
+    names = thing(raw.channels) ? Object.keys(raw.channels) : [];
+    if (!names.length) return no("The bar has no instruments in it.");
+    bar = { time_signature: raw.time_signature, steps: raw.steps, group_size: raw.group_size, swing_pct: raw.swing_pct === undefined ? 0 : raw.swing_pct, tempo_bpm: raw.tempo_bpm, channels: {} };
+    for (k = 0; k < names.length && !bad; k++) {
+      var row = raw.channels[names[k]], who = Object.prototype.hasOwnProperty.call(CS_CHANNELS, names[k]) && CS_CHANNELS[names[k]];
+      if (!who) bad = "The bar has an instrument that no drum bar has: " + named(names[k]) + ".";
+      else if (!Array.isArray(row) || row.length !== raw.steps) bad = "The " + who + " must have " + raw.steps + " steps, as the bar has.";
+      else { row.forEach(function (v, i) { if (!bad && v !== true && v !== false && !(whole(v) && v >= 0 && v <= 127)) bad = "Step " + (i + 1) + " of the " + who + " must be true, false or a level from 1 to 127."; }); bar.channels[names[k]] = row.slice(); }
+    }
+    return bad ? no(bad) : { ok: true, bar: bar };
+  }
+  // The bar as text, byte for byte as the plugin writes a rhythm note's block (formatRhythmJson).
+  function csBarJson(d) {
+    return "{\n" + CS_BAR_KEYS.slice(0, 5).map(function (k) { return '  "' + k + '": ' + JSON.stringify(d[k]) + ",\n"; }).join("") + '  "channels": {\n' + Object.keys(d.channels).map(function (c) { return "    " + JSON.stringify(c) + ": " + JSON.stringify(d.channels[c]).replace(/,/g, ", "); }).join(",\n") + "\n  }\n}";
+  }
+  // What the page says of a bar in use: how it lies under chords of 1, 2 and 4 beats when it is not four beats long, and which of its instruments the board does not have.
+  function csBarSay(d) {
+    var n = Math.round(csBarBeat(d).beats * 100) / 100, out = Object.keys(d.channels).filter(function (c) { return CS_DRUM_VOICES.indexOf(c) < 0 && d.channels[c].some(Boolean); }).map(function (c) { return CS_CHANNELS[c]; }), one = out.length === 1 && out[0] !== "claves";
+    return "The drums play your bar." + (n === 4 ? "" : " It has " + n + (n === 1 ? " beat" : " beats") + ": a chord takes the first beats" + (n < 4 ? ", and on a longer one the bar starts again." : ".")) +
+      (out.length ? " The " + (one ? out[0] : out.slice(0, -1).join(", ") + (out.length > 1 ? " and " : "") + out[out.length - 1]) + (one ? " is" : " are") + " not heard here, but " + (one ? "stays" : "stay") + " in your bar." : "");
   }
   // A fixed burst of noise (0.2 s, the same every time: generated, not a sample) for the snare and the hat.
   var csDrumNoiseCache = null;
@@ -141,13 +200,13 @@
     return csDrumNoiseCache.buffer;
   }
   // One drum voice at `when` (seconds on the audio clock) into `destination`: the widget's own synth. The KICK is one sine falling from 150 Hz to 45 Hz in 0.12 s; the SNARE a triangle tone at 185 Hz (0.4 of it) with high-passed noise (0.6);
-  // the HAT only noise above 7 kHz. One output gain a voice, which peaks at csDrumPeak(voice); the mix gains inside are shares of 1.
-  function csDrumVoice(ctx, destination, voice, when) {
+  // the HAT only noise above 7 kHz. One output gain a voice, which peaks at csDrumPeak(voice), times its level (1258); the mix gains inside are shares of 1.
+  function csDrumVoice(ctx, destination, voice, when, vel) {
     if (CS_DRUM_VOICES.indexOf(voice) < 0) throw new Error("csDrumVoice: unknown voice " + voice);
     var len = voice === "kick" ? 0.28 : voice === "snare" ? 0.16 : 0.05, out = ctx.createGain(), o, g, ns, hp, ng;
     // 2026-12-22-1229: a GainNode's gain is 1 until an event says otherwise, and a start within float error of a whole frame of the audio clock plays its first samples before the event at `when` takes hold (a one-frame click: the hat's noise at about 0.56, the snare's at about 0.88): the 0 a millisecond early is already in force.
     out.gain.setValueAtTime(0, Math.max(0, when - 0.001));
-    out.gain.setValueAtTime(0.0001, when); out.gain.linearRampToValueAtTime(csDrumPeak(voice), when + 0.002); out.gain.exponentialRampToValueAtTime(0.0001, when + len);
+    out.gain.setValueAtTime(0.0001, when); out.gain.linearRampToValueAtTime(csDrumPeak(voice) * csDrumGain(vel), when + 0.002); out.gain.exponentialRampToValueAtTime(0.0001, when + len);
     out.connect(destination);
     if (voice === "kick") {
       o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = CS_KICK_HZ; o.frequency.setValueAtTime(CS_KICK_HZ, when); o.frequency.exponentialRampToValueAtTime(45, when + 0.12);
@@ -232,8 +291,8 @@
   // 2026-12-23-1250: COPY AS NOTE. The board as plain data (what a note needs, nothing of the page), a spelled note as the engine writes it ("F#4", "B--4"), and the text of ONE whole note: a Description and a Recipe. The Recipe calls the engine's own functions; it cannot hold the drum bar itself, so it holds its hits.
   // The note is in 4/4: bars of the board are laid end to end (a chord may cross a bar line), and the drums start again at every bar of the board, as they sound.
   function csPitch(n) { return "CDEFGAB".charAt(n.l) + (n.a > 0 ? "##".slice(0, n.a) : "--".slice(0, -n.a)) + (4 + Math.floor((n.pos + 2) / 7)); }
-  function csBoardData(bars, key, tempo, drums) {
-    var d = CS_DRUM_BAR;
+  function csBoardData(bars, key, tempo, drums, d) {
+    d = d || CS_DRUM_BAR;
     return {
       key: key.name, tempo_bpm: tempo, bars: bars.map(function (b) { var c = csChord(b.seat, key); return { chord: c.symbol, numeral: c.numeral, notes: csTriad(b.seat, key).map(csPitch), beats: b.beats }; }),
       drum_bar: drums ? { time_signature: d.time_signature, steps: d.steps, group_size: d.group_size, swing_pct: d.swing_pct, tempo_bpm: tempo, channels: d.channels } : null
@@ -262,15 +321,17 @@
     return H.map(function (x) { return ("0000000" + (x >>> 0).toString(16)).slice(-8); }).join("");
   }
   function csNoteText(data) {
-    var at = 0, hits = { kick: [], snare: [], hihat: [] }, parts = ["chords"], lines = [], count;
-    data.bars.forEach(function (b) { if (data.drum_bar) csBarHits(b.beats).forEach(function (h) { hits[h.voice].push(at + h.at); }); at += b.beats; });
+    var at = 0, hits = { kick: [], snare: [], hihat: [] }, vels = { kick: [], snare: [], hihat: [] }, parts = ["chords"], lines = [], count;
+    data.bars.forEach(function (b) { if (data.drum_bar) csBarHits(b.beats, data.drum_bar).forEach(function (h) { hits[h.voice].push(at + h.at); vels[h.voice].push(h.vel); }); at += b.beats; });
     count = Math.ceil(at / 4);
-    function byBar(xs) { var out = [], i; for (i = 0; i < count; i++) out.push("[" + xs.filter(function (x) { return Math.floor(x / 4) === i; }).map(function (x) { return x - 4 * i; }).join(", ") + "]"); return "[" + out.join(", ") + "]"; }
+    function byBar(xs) { var out = [], i; for (i = 0; i < count; i++) out.push("[" + xs.filter(function (x) { return Math.floor(x / 4) === i; }).map(function (x) { return csRound(x - 4 * i); }).join(", ") + "]"); return "[" + out.join(", ") + "]"; }
+    // 2026-12-24-1258: a hit is a half beat long, or as long as the way to the next one or to the bar line: the engine lays the hits end to end. A length with no end (a third) is written a hair longer, so that no rest of nothing stands after it.
+    function lengthOf(xs) { var n = xs.reduce(function (m, x, i) { return Math.min(m, 4 * Math.floor(x / 4) + 4 - x, i + 1 < xs.length ? xs[i + 1] - x : m); }, 0.5); return n * 1024 % 1 ? csRound(n + 2e-9) : n; }
     lines.push("Let chords = Call [[chord_stream]] with chords=[" + data.bars.map(function (b) { return "[" + b.notes.map(function (n) { return JSON.stringify(n); }).join(", ") + "]"; }).join(", ") + "], tempo=" + data.tempo_bpm + ", durations=[" + data.bars.map(function (b) { return b.beats; }).join(", ") + "].");
     CS_DRUM_VOICES.forEach(function (v) {
       if (!hits[v].length) return;
       parts.push(CS_NOTE_VOICES[v][0]);
-      lines.push("Let " + CS_NOTE_VOICES[v][0] + " = Call [[play_at_offsets]] with instrument=[[" + CS_NOTE_VOICES[v][1] + "]], offsets=" + byBar(hits[v]) + ", duration=0.5, bars=" + count + ", tempo_bpm=" + data.tempo_bpm + ".");
+      lines.push("Let " + CS_NOTE_VOICES[v][0] + " = Call [[play_at_offsets]] with instrument=[[" + CS_NOTE_VOICES[v][1] + "]], offsets=" + byBar(hits[v]) + ", duration=" + lengthOf(hits[v]) + ", bars=" + count + ", tempo_bpm=" + data.tempo_bpm + (vels[v].some(function (x) { return x !== undefined; }) ? ", velocity=[" + vels[v].map(function (x) { return x === undefined ? 90 : x; }).join(", ") + "]" : "") + ".");
     });
     lines.push("Return Call [[voices_list]] with sections=[" + parts.join(", ") + "].");
     var words = "A progression in " + data.key + ": " + data.bars.map(function (b) { return b.chord + " for " + b.beats + (b.beats === 1 ? " beat" : " beats"); }).join(", ") + ".", recipe = lines.join("\n"), stamp = csSha(words);

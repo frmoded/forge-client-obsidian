@@ -115,16 +115,16 @@ export const RHYTHM_STARTER: RhythmData = {
 
 /** A starter rhythm data note. The json block is `formatRhythmJson` — the Beat Box's own writer — so the first autosave rewrites only the cell that changed. The description is
  *  a double-quoted scalar (a JSON string is a YAML one), so a name with a quote, a backslash or a `#` cannot break the frontmatter. */
-export function rhythmNoteTemplate(name: string): string {
+export function rhythmNoteTemplate(name: string, data: RhythmData = RHYTHM_STARTER, holds = 'kick on beats 1 and 3, snare on 2 and 4'): string {          // 2026-12-24-1258: `data` and `holds` (what the description says is in it): a bar from the clipboard
   return [
     '---',
     'type: data',
     'content_type: json',
-    `description: ${JSON.stringify(`${name} — a one-bar rhythm for the Beat Box: kick on beats 1 and 3, snare on 2 and 4.`)}`,
+    `description: ${JSON.stringify(`${name} — a one-bar rhythm for the Beat Box: ${holds}.`)}`,
     '---',
     '',
     '```json',
-    formatRhythmJson(RHYTHM_STARTER),
+    formatRhythmJson(data),
     '```',
     '',
   ].join('\n');
