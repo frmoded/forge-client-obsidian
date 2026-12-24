@@ -117,7 +117,7 @@ test('1268.17 the scale names: as in the Scales player, with spaces or hyphens t
 
 test('1268.18 one source: the bundled page is the built one and carries the block of the other 19 pages, letter for letter; only this page locks it', () => {
   assert.equal(read(SCORE_SHOW_FILE), PAGE); assert.ok(PAGE.includes(scoreViewTemplate())); const html = fs.readdirSync(VAULT, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.html'));
-  assert.equal(html.filter((f) => read(f).includes(scoreViewTemplate())).length, 21);   // 2026-12-24-1276 (deliberate): 20 until the Tune Shifter took the block
+  assert.equal(html.filter((f) => read(f).includes(scoreViewTemplate())).length, 22);   // 2026-12-24-1278 (deliberate): and the chord explorer; 2026-12-24-1276 (deliberate): 20 until the Tune Shifter took the block
   assert.deepEqual(html.filter((f) => /^  var LOCKED = true/m.test(read(f))), [SCORE_SHOW_FILE]);
 });
 

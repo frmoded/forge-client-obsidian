@@ -15,6 +15,7 @@ export const OWN = {
   guitar_fretboard: { height: 310 },
   score_show: { height: 100, hash: '#locked&key=C&scale=major', title: 'Locked score', caption: 'C major as a picture: the notes and their names, nothing to press' },
   wheel_show: { height: 356, hash: '#locked&key=C', title: 'Locked wheel', caption: 'C major on the circle of fifths as a picture: its relative minor, its neighbours and its opposite, nothing to press' },
+  chord_explorer: { height: 371, hash: '#free&key=C&scale=major&diatonic', title: 'Chord explorer', caption: 'Press keys and read the chord they make in C major, with the seven chords of the key' },
 };
 /** Pages that are one widget with different settings: one entry, a pick per page. */
 export const VARIANTS = [
@@ -28,7 +29,7 @@ export const AREAS = [
   ['interval widgets', 'Intervals', /\/(interval_\w+|tune_shifter|whole_half_steps)\.html$/],
   ['circle of fifths widgets', 'Circle of fifths: the wheel and how to build it', /\/circle_(of_fifths\w*|history_timeline|exercise_(outer_ring|inner_ring|augmented_ring|signature_counts))\.html$/],
   ['circle of fifths practice widgets', 'Circle of fifths: practice, a wheel that writes a score, and a wheel as a picture', /^circle_of_fifths\//],
-  ['triad widgets', 'Triads', /^triads\//],
+  ['triad widgets', 'Triads and chords', /^(triads|chord)\//],
   ['chord progression widgets', 'Chord progressions', /^chord_progressions\//],
   ['rhythm widgets', 'Rhythm', /\/rhythm_\w+\.html$/],
   ['tuning widgets', 'Tuning', /^tuning\//],

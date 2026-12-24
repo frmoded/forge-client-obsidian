@@ -9,7 +9,7 @@ import { nameOf, openPage } from './test-support/staff-names-1251.ts';
 import { svgWalk } from './test-support/svg-walk-1269.ts';
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
-const PAGES = walk(BUNDLE).filter((f) => f.endsWith('.html') && undoTo(fs.readFileSync(f, 'utf8'), '1270').includes('// ==== scale view BEGIN')).map((f) => path.relative(BUNDLE, f)).sort();   // 2026-12-24-1276 (deliberate): asked of the page as this step left it; the Tune Shifter got the block later
+const PAGES = walk(BUNDLE).filter((f) => f.endsWith('.html') && undoTo(fs.readFileSync(f, 'utf8'), '1270').includes('// ==== scale view BEGIN')).map((f) => path.relative(BUNDLE, f)).filter((f) => f !== 'chord/resources/html/chord_explorer.html').sort();   // 2026-12-24-1278 (deliberate): and the chord explorer, built with the block after this step.   // 2026-12-24-1276 (deliberate): asked of the page as this step left it; the Tune Shifter got the block later
 const raw = (f: string): string => fs.readFileSync(path.join(BUNDLE, f), 'utf8'), now = (f: string): string => undoTo(raw(f), '1270'), was = (f: string): string => undoThrough(raw(f), '1270');
 const SHOW = 'scales/resources/html/score_show.html', PLAYER = 'scales/resources/html/scale_player.html', BOARD = 'circle_of_fifths/resources/html/circle_to_score.html', KEYS = 'circle_of_fifths/resources/html/circle_exercise_key_to_signature.html';
 const LOOK = '#look=playground';

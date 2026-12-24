@@ -7,7 +7,7 @@ Every widget of this vault, live, area by area. No lessons here: each one links 
 - [[interval widgets]]: Intervals (3 widgets)
 - [[circle of fifths widgets]]: Circle of fifths: the wheel and how to build it (6 widgets)
 - [[circle of fifths practice widgets]]: Circle of fifths: practice, a wheel that writes a score, and a wheel as a picture (6 widgets)
-- [[triad widgets]]: Triads (5 widgets)
+- [[triad widgets]]: Triads and chords (6 widgets)
 - [[chord progression widgets]]: Chord progressions (2 widgets)
 - [[rhythm widgets]]: Rhythm (1 widget)
 - [[tuning widgets]]: Tuning (4 widgets)

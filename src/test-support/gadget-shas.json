@@ -1,6 +1,10 @@
 {
   "doc": "SHA-256 of every generated gadget of the circle family and of the seven staff pages that carry no generator header (1209). whole = the file as committed; minusHeader = the file without the generator header line. Move it with: node scripts/dev/update-gadget-shas.mjs (one command per step; commit this file). Read it with src/test-support/gadget-shas.ts.",
   "files": {
+    "chord/resources/html/chord_explorer.html": {
+      "whole": "4c352150e390469ae4a5ea96a8f4f577c6c9c0c2be4424e6cf795a5004d7903d",
+      "minusHeader": "bc4107c208f3dae7ddd7915c6fb5c03c4a16c625cab31782f4805c2c2c052b57"
+    },
     "chord_progressions/resources/html/chords_of_a_key.html": {
       "whole": "6854abf8599a8b3c11b785f3d17b7429aa6bc92fea58cfd94bc4bc113ae3ad4c",
       "minusHeader": "b668ba28f1c104d2480c9dc2f721a04b139a82756d9c444a718409c402c77bbf"

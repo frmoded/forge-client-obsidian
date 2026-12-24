@@ -1,7 +1,19 @@
 ---
-description: "Every widget about triads, live on one page."
+description: "Every widget about triads and chords, live on one page."
 ---
 Back to [[all widgets]].
+
+## Chord explorer
+
+TODO(wizard)
+
+```html-embed
+chord/resources/html/chord_explorer.html#free&key=C&scale=major&diatonic
+371
+caption: Press keys and read the chord they make in C major, with the seven chords of the key
+```
+
+No note teaches this one yet.
 
 ## Build a triad
 

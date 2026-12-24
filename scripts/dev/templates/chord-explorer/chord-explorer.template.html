@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chords on the keys and the staff</title>
+<style>
+@@TRIAD_CSS@@
+  /* this page's own lines: the three lines of words keep their room, so nothing moves when they change; the row of seven chords; the places on the scale's staff you can press */
+  #name, #also, #where { min-height: 22px; } #also, #where { max-width: 460px; margin: 0 auto; color: var(--ink); font-size: 12px; line-height: 16px; min-height: 16px; } #name.plain { font-size: 13px; font-weight: 400; line-height: 18px; }
+  button:disabled { opacity: 0.45; cursor: default; } .hit { fill: transparent; cursor: pointer; } #inst svg + svg { margin-top: 6px; }
+  @media (max-width: 420px) { .chip .sym { font-size: 11px; } #chords.wide { grid-template-columns: repeat(4, 1fr); } }          /* seventh chords have long names: two rows in a narrow frame */
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+<div class="row" id="controls"></div>
+<div id="name" aria-live="polite"></div>
+<div id="where"></div>
+<div id="also"></div>
+<svg id="staff" role="img"></svg>
+<div id="chords" role="group" aria-label="The seven chords of the key"></div>
+<div id="inst"><svg id="strip" role="group" aria-label="Piano keys, G3 to E6"></svg><svg id="neck" viewBox="0 0 332 78" role="group" aria-label="Neck"></svg></div>
+</div>
+<script>
+(function () {
+  "use strict";
+  // 2026-12-24-1278 (goal h, stage h1): THE CHORD EXPLORER: chords on the piano keys and the staff, three ways. What it opens with stands after the `#` of the embed line:
+  //   chord_explorer.html#free&key=C&scale=major&diatonic     press keys and read what they make; `diatonic` adds the row of the key's seven chords, with a 7ths switch
+  //   chord_explorer.html#chord=minor&key=C                   one chord of twelve kinds on a root; `&guitar` adds the neck
+  //   chord_explorer.html#triad&key=C&scale=major             the triad on a note of a scale: press a note on the staff, or a chord in the row
+  // With no settings it is a free keyboard in C major. The key and the names in the dropdowns can be changed by the reader in every one of them.
+@@PRELUDE@@
+  LOW = 55; HIGH = 88;          // this page's strip is wider than the others': G3 to E6, so that a chord of seven notes on C has all its keys
+@@SPELLING@@
+@@SPLIT@@
+@@TRIAD_CORE@@
+  // ==== chord explorer core BEGIN (2026-12-24-1278) =============================================================================================
+  // Pure: the twelve kinds of chord, the seven chords of a key with their sevenths, and the words for any set of keys. A note is { l, a, pc } (letter, sharps, pitch class), as in the spelling block.
+  var CX_STEP = [0, 2, 4, 5, 7, 9, 11], CX_TOP = 88;
+  // id, the dropdown's words, the symbol, the word a triad is titled by, the half steps above the root (each a letter's third above the last)
+  var CX_CHORDS = [["major", "Major", "", "major", [0, 4, 7]], ["minor", "Minor", "m", "minor", [0, 3, 7]], ["diminished", "Diminished", "dim", "diminished", [0, 3, 6]], ["augmented", "Augmented", "aug", "augmented", [0, 4, 8]],
+    ["maj7", "Major 7th (maj7)", "maj7", "", [0, 4, 7, 11]], ["dom7", "Dominant 7th (7)", "7", "", [0, 4, 7, 10]], ["min7", "Minor 7th (m7)", "m7", "", [0, 3, 7, 10]], ["half_dim7", "Half-diminished (m7♭5)", "m7♭5", "", [0, 3, 6, 10]], ["dim7", "Diminished 7th (dim7)", "dim7", "", [0, 3, 6, 9]],
+    ["dom9", "Dominant 9th (9)", "9", "", [0, 4, 7, 10, 14]], ["dom11", "Dominant 11th (11)", "11", "", [0, 4, 7, 10, 14, 17]], ["dom13", "Dominant 13th (13)", "13", "", [0, 4, 7, 10, 14, 17, 21]]];
+  // in a key: [after the numeral, after the root's name, small numeral, before an inversion's figures]; the last two are sevenths only the minor scales build
+  var CX_SIGNS = { major: ["", "", 0, ""], minor: ["", "m", 1, ""], diminished: ["°", "°", 1, "°"], augmented: ["+", "+", 0, "+"], maj7: ["maj7", "maj7", 0, "maj"], dom7: ["7", "7", 0, ""], min7: ["7", "m7", 1, ""], half_dim7: ["ø7", "ø7", 1, "ø"], dim7: ["°7", "°7", 1, "°"], dom9: ["9", "9", 0, ""], dom11: ["11", "11", 0, ""], dom13: ["13", "13", 0, ""], minmaj7: ["maj7", "m(maj7)", 1, ""], augmaj7: ["+maj7", "+maj7", 0, ""] };
+  var CX_MORE = [["minmaj7", [0, 3, 7, 11]], ["augmaj7", [0, 4, 8, 11]]], CX_FIGURES = { 3: ["", "6", "64"], 4: ["", "65", "43", "42"] };
+  var CX_INTERVALS = ["unison", "minor second", "major second", "minor third", "major third", "perfect fourth", "tritone", "perfect fifth", "minor sixth", "major sixth", "minor seventh", "major seventh", "octave"], CX_SHORT = ["P1", "m2", "M2", "m3", "M3", "P4", "d5", "P5", "m6", "M6", "m7", "M7"];
+  function cxKind(id) { return CX_CHORDS.filter(function (c) { return c[0] === id; })[0]; }
+  function cxKey(text) { var m = /^([A-Ga-g])([#♯b♭]?)$/.exec(text); return m ? spTonic("CDEFGAB".indexOf(m[1].toUpperCase()), m[2] === "" ? 0 : m[2] === "#" || m[2] === "♯" ? 1 : -1) : null; }
+  function cxNote(l, pc) { var a = spMod(pc - CX_STEP[l], 12); return { l: l, a: a > 6 ? a - 12 : a, pc: pc }; }
+  function cxLow(midis) { return midis[midis.length - 1] > CX_TOP ? midis.map(function (m) { return m - 12; }) : midis; }          // past the strip's last key: an octave lower
+  // The twelve names a root has for this kind: a chord with a minor third takes C sharp and G sharp where a major one takes D flat and A flat.
+  function cxRoots(id) { return (cxKind(id)[4][1] === 3 ? "C C# D Eb E F F# G G# A Bb B" : "C Db D Eb E F F# G Ab A Bb B").split(" ").map(cxKey); }
+  function cxChord(root, id) {
+    var k = cxKind(id), notes = k[4].map(function (s, i) { return cxNote((root.l + 2 * i) % 7, (root.pc + s) % 12); });
+    return { notes: notes, midis: cxLow(k[4].map(function (s) { return BASE + root.pc + s; })), title: spNameText(root) + (k[3] ? " " + k[3] : k[2]) };
+  }
+  function cxNumeral(d, sign, extra) { var r = ["I", "II", "III", "IV", "V", "VI", "VII"][d]; return (sign[2] ? r.toLowerCase() : r) + extra; }
+  function cxRow(tonic, scaleId, sevenths) {
+    var sc = spScale(tonic, tpSteps(scaleId));
+    return sc.map(function (n, d) {
+      var notes = (sevenths ? [0, 2, 4, 6] : [0, 2, 4]).map(function (k) { return sc[(d + k) % 7]; }), root = BASE + sc[0].pc + spMod(n.pc - sc[0].pc, 12), midis = tpUp(notes, root - n.pc), steps = midis.map(function (m) { return m - root; }).join();
+      var id = CX_CHORDS.map(function (c) { return [c[0], c[4]]; }).concat(CX_MORE).filter(function (c) { return c[1].join() === steps; })[0][0], sign = CX_SIGNS[id];
+      return { degree: d, kind: id, notes: notes, midis: cxLow(midis), numeral: cxNumeral(d, sign, sign[0]), symbol: spNameText(n) + sign[1] };
+    });
+  }
+  function cxKeyName(tonic, scaleId) { return spNameText(tonic) + " " + (scaleId === "harmonic" || scaleId === "melodic" ? scaleId + " minor" : scaleId); }
+  // Every way the picked notes are one of the twelve kinds, the one with its root nearest the bass first.
+  function cxReadings(notes) {
+    var out = [], bass = notes[0], pcs = []; notes.forEach(function (n) { if (pcs.indexOf(n.pc) < 0) pcs.push(n.pc); }); pcs.sort(function (x, y) { return x - y; });
+    function shape(list) { var s = []; list.forEach(function (x) { if (s.indexOf(x) < 0) s.push(x); }); return s.sort(function (x, y) { return x - y; }).join(); }
+    pcs.forEach(function (r) { CX_CHORDS.forEach(function (c, order) {
+      var in12 = c[4].map(function (s) { return s % 12; }); if (shape(in12) !== shape(pcs.map(function (p) { return spMod(p - r, 12); }))) return;
+      var root = notes.filter(function (n) { return n.pc === r; })[0], turn = in12.indexOf(spMod(bass.pc - r, 12)), slash = turn ? "/" + spNameText(bass) : "";
+      out.push({ root: root, kind: c[0], turn: turn, order: order, name: spNameText(root) + c[2] + slash, title: spNameText(root) + (c[3] ? " " + c[3] : c[2]) + slash });
+    }); });
+    return out.sort(function (x, y) { return x.turn - y.turn || x.order - y.order; });
+  }
+  /** The words for the picked keys (midis, going up) in a key: { kind, head, also: other names, roman, outside, notes (spelled by the key, else with sharps) }. */
+  function cxReadout(midis, tonic, scaleId) {
+    var sc = spScale(tonic, tpSteps(scaleId)), name = cxKeyName(tonic, scaleId), strange = [];
+    var notes = midis.map(function (m) {
+      var pc = spMod(m, 12), hit = sc.filter(function (n) { return n.pc === pc; })[0]; if (hit) return hit;
+      var l = CX_STEP.indexOf(pc), sharp = l >= 0 ? cxNote(l, pc) : cxNote(CX_STEP.indexOf(pc - 1), pc), t = spNameText(sharp); if (strange.indexOf(t) < 0) strange.push(t); return sharp;
+    });
+    var out = { kind: "none", head: "Press keys to build a chord", also: [], roman: null, outside: null, notes: notes }, n = midis.length, d, all, best, at, sign, size;
+    if (n === 0) return out;
+    if (strange.length) out.outside = (strange.length === 1 ? strange[0] : strange.slice(0, -1).join(", ") + " and " + strange[strange.length - 1]) + (strange.length === 1 ? " is" : " are") + " not in " + name;
+    if (n === 1) { out.kind = "note"; out.head = spNameText(notes[0]) + ((midis[0] - CX_STEP[notes[0].l] - notes[0].a) / 12 - 1); return out; }
+    if (n === 2) { d = midis[1] - midis[0]; out.kind = "interval"; out.head = d <= 12 ? CX_INTERVALS[d] : d % 12 === 0 ? "two octaves" : CX_INTERVALS[d % 12] + " plus " + (d < 24 ? "an octave" : "2 octaves"); return out; }
+    all = cxReadings(notes);
+    if (!all.length) { out.kind = "unnamed"; out.head = "No chord name: " + CX_SHORT.filter(function (w, i) { return notes.some(function (x) { return spMod(x.pc - notes[0].pc, 12) === i; }); }).join(" ") + " above " + spNameText(notes[0]); return out; }
+    best = all[0]; out.kind = "chord"; out.head = best.title; out.also = all.slice(1).map(function (x) { return x.name; }); at = sc.map(function (x) { return x.pc; }).indexOf(best.root.pc); sign = CX_SIGNS[best.kind]; size = cxKind(best.kind)[4].length;
+    if (!strange.length && at >= 0 && (best.turn === 0 || CX_FIGURES[size])) out.roman = cxNumeral(at, sign, best.turn === 0 ? sign[0] : sign[3] + CX_FIGURES[size][best.turn]) + " in " + name;
+    return out;
+  }
+  /** What the line after the `#` asks for: { mode, tonic, scale, kind, diatonic, guitar }, or { error: one plain sentence }. */
+  function cxAsk(o) {
+    var modes = ["free", "triad", "chord"].filter(function (m) { return o[m] !== undefined; }), mode = modes[0] || "free", tonic, scale, list; function text(v) { return v === true || v === undefined ? "" : v; }
+    if (modes.length > 1) return { error: "Choose one of free, triad and chord=... in the line, not " + modes.join(" and ") + "." };
+    tonic = o.key === undefined ? cxKey("C") : cxKey(text(o.key)); if (!tonic) return { error: "There is no key \"" + text(o.key) + "\": write a letter from A to G, with # or b after it." };
+    if (mode === "chord" && !cxKind(o.chord)) return { error: "There is no chord \"" + text(o.chord) + "\". The chords are: " + CX_CHORDS.map(function (c) { return c[0]; }).join(", ") + "." };
+    scale = o.scale === undefined ? "major" : text(o.scale).toLowerCase().replace(/[\s_-]+/g, " ").replace(/^(natural|harmonic|melodic) minor$/, "$1").replace(/^natural$/, "minor"); list = TP_SCALES.map(function (s) { return s[0]; });
+    if (list.indexOf(scale) < 0) return { error: "There is no scale \"" + text(o.scale) + "\". The scales are: " + list.join(", ") + "." };
+    if (o.guitar && mode !== "chord") return { error: "The setting guitar goes with a chord: chord=major&key=C&guitar." };
+    if (o.diatonic && mode !== "free") return { error: "The setting diatonic goes with free: free&key=C&scale=major&diatonic." };
+    return { mode: mode, tonic: tonic, scale: scale, kind: mode === "chord" ? o.chord : null, diatonic: !!o.diatonic, guitar: !!o.guitar };
+  }
+  // ==== chord explorer core END =====================================================================================================================
+@@PIANO_VOICE@@
+  if (typeof document === "undefined") {           // node test harness
+    module.exports = { CX_CHORDS: CX_CHORDS, cxKey: cxKey, cxRoots: cxRoots, cxChord: cxChord, cxRow: cxRow, cxReadout: cxReadout, cxAsk: cxAsk, seSplit: seSplit, spNameText: spNameText };
+    return;
+  }
+  // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
+  var asks = cxAsk(seSplit(location.hash)); if (asks.error) { document.getElementById("wrap").textContent = asks.error; return; }
+  var TOGETHER_LEN = 1.8, MODE = asks.mode, S = { tonic: asks.tonic, scale: asks.scale, kind: asks.kind, degree: 0, picked: [], sevenths: false, instrument: "guitar" }, ctx = null, timers = [], sounding = [], runAt = -1;
+@@SCALE_VIEW@@
+  var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); };
+  function html(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function drop(id) { var n = $(id); if (n) n.parentNode.removeChild(n); }
+  /** What stands on the staff and the keys now: { notes, midis, title, words, root }; nothing picked: no notes. */
+  function current() {
+    var t, r;
+    if (MODE === "chord") { t = cxChord(S.tonic, S.kind); t.head = t.title + ": " + t.notes.map(spNameText).join(" "); t.root = 0; return t; }
+    if (MODE === "triad") {
+      t = cxRow(S.tonic, S.scale, false)[S.degree]; t.head = spNameText(t.notes[0]) + " " + t.kind + ": " + t.notes.map(spNameText).join(" "); t.root = 0;
+      t.where = "degrees " + (S.degree + 1) + ", " + ((S.degree + 2) % 7 + 1) + " and " + ((S.degree + 4) % 7 + 1) + " of " + cxKeyName(S.tonic, S.scale) + ", the " + t.numeral + " chord"; return t;
+    }
+    r = cxReadout(S.picked, S.tonic, S.scale); r.midis = S.picked; r.where = r.outside || r.roman; r.root = r.kind === "chord" ? r.notes.map(function (n) { return n.pc; }).indexOf(cxReadings(r.notes)[0].root.pc) : -1; return r;
+  }
+  function scaleUp() { var sc = spScale(S.tonic, tpSteps(S.scale)), m = tpUp(sc, BASE); return { notes: sc.concat([sc[0]]), midis: m.concat([m[0] + 12]) }; }
+  function stop() { timers.forEach(clearTimeout); timers = []; sounding = []; runAt = -1; if (ctx) { ctx.close(); ctx = null; } }
+  function sound(midis, together, run) {
+    stop(); var AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC();
+    var t0 = ctx ? ctx.currentTime + 0.05 : 0, level = together ? Math.min(1, Math.sqrt(3 / midis.length)) : 1;          // more than three notes together are each a little softer
+    midis.forEach(function (m, i) {
+      var at = together ? 0 : i * STEP_SECONDS; if (ctx) pianoVoice(ctx, pianoBus(ctx), midiToHz(m), t0 + at, together ? TOGETHER_LEN : NOTE_LEN, 0.8, level);
+      if (!together) timers.push(schedule(function () { sounding = [m]; runAt = run ? i : -1; marks(); }, Math.round(at * 1000)));
+    });
+    if (together) sounding = midis.slice();
+    timers.push(schedule(function () { sounding = []; runAt = -1; marks(); }, Math.round((together ? TOGETHER_LEN : (midis.length - 1) * STEP_SECONDS + NOTE_LEN) * 1000))); marks();
+  }
+  function marks() {
+    for (var k in keys) keys[k].classList.toggle("sounding", sounding.indexOf(+k) >= 0);
+    Array.prototype.forEach.call(document.querySelectorAll("#staff .chordhead"), function (h) { h.classList.toggle("sounding", runAt < 0 && sounding.indexOf(+h.getAttribute("data-midi")) >= 0); });
+    Array.prototype.forEach.call(document.querySelectorAll("#staff .head[data-index]"), function (h) { h.classList.toggle("sounding", +h.getAttribute("data-index") === runAt); });
+    Array.prototype.forEach.call(document.querySelectorAll("#neck .dot"), function (d) { d.classList.toggle("sounding", sounding.indexOf(+d.getAttribute("data-midi")) >= 0); });
+  }
+  // One chord at x: a head stands in the first column, from the left, where the head below it is two steps away or more; the signs stand left of all the heads, in three columns.
+  function chordAt(t, x) {
+    var g = el("g", { "class": "chord" }, staff), tops = [], col = 0;
+    t.notes.forEach(function (n, i) {
+      var pos = staffPos(t.midis[i], n), k = 0, one = []; while (tops[k] !== undefined && pos - tops[k] < 2) k++; tops[k] = pos; one[i] = n;
+      heads(one, t.midis, x + 2 * k * ST.headRx, g, "head chordhead pick" + (i === t.root ? " root" : ""), false); g.lastChild.setAttribute("data-midi", t.midis[i]);
+      if (n.a !== 0) sign("acc", n.a, x - ST.headRx - STYLE.signDx - 1 - (col++ % 3) * 11, yOf(pos), g);
+    });
+  }
+  function drawTheStaff(t) {
+    var words = t.notes.length ? "Treble staff: " + t.notes.map(noteWords).join(", ") : "Treble staff, empty"; staff.setAttribute("viewBox", "0 0 " + ST.width + " " + (ST.height + (MODE === "triad" ? 12 : 0)));          // room for the 1, 3 and 5 under a middle C
+    if (MODE !== "triad") { base(); chordAt(t, 230); nameIt(staff, "staff-name", words); return; }
+    ST.right = 104; var up = scaleUp(), gap = (ST.width - ST.left - ST.right) / 8, i; drawStaff(up.notes, up.midis); words = $("staff-name").textContent + ". The triad: " + t.notes.map(noteWords).join(", ");
+    [0, 2, 4].map(function (k) { var j = S.degree + k; return j > 7 ? j - 7 : j; }).forEach(function (j, r) {
+      var h = staff.querySelector('.head[data-index="' + j + '"]'); h.classList.add("pick"); if (r === 0) h.classList.add("root"); el("text", { "class": "role", x: h.getAttribute("cx"), y: ST.height + 7, "text-anchor": "middle" }, staff).textContent = String(2 * r + 1);
+    });
+    el("line", { "class": "bar", x1: 366, y1: yOf(8), x2: 366, y2: yOf(0) }, staff); chordAt(t, 418);
+    for (i = 0; i < 8; i++) (function (j) { el("rect", { "class": "hit", "data-index": j, x: ST.left + gap * j + 6, y: 0, width: gap, height: ST.height + 12 }, staff).addEventListener("click", function () { choose(j % 7); }); })(i);
+    nameIt(staff, "staff-name", words);
+  }
+  function drawStrip(t) {
+    var inKey = MODE === "chord" ? [] : spScale(S.tonic, tpSteps(S.scale)).map(function (n) { return n.pc; });
+    for (var k in keys) {
+      var g = keys[k], i = t.midis.indexOf(+k), old = g.querySelector("text"), r = g.querySelector("rect"); g.classList.toggle("inkey", inKey.indexOf(k % 12) >= 0); g.classList.toggle("lit", i >= 0); g.classList.toggle("tonic", i >= 0 && i === t.root); if (old) g.removeChild(old);
+      if (i >= 0) el("text", { x: +r.getAttribute("x") + r.getAttribute("width") / 2, y: isBlack(+k) ? 29 : 51, "text-anchor": "middle" }, g).textContent = spNameText(t.notes[i]);
+    }
+  }
+@@NECK@@
+  function drawRow() {
+    var row = $("chords"); if (!row) return; row.textContent = ""; row.className = S.sevenths ? "wide" : "";
+    cxRow(S.tonic, S.scale, S.sevenths).forEach(function (c) {
+      var b = html("button", "chip"); b.type = "button"; b.setAttribute("data-degree", c.degree); if (MODE === "triad") b.setAttribute("aria-pressed", c.degree === S.degree ? "true" : "false");
+      b.appendChild(html("span", "num", c.numeral)); b.appendChild(html("span", "sym", c.symbol)); row.appendChild(b);
+      b.addEventListener("click", function () { if (MODE === "triad") { choose(c.degree); $("chords").querySelector('[data-degree="' + c.degree + '"]').focus(); } else { S.picked = c.midis.slice(); render(); sound(c.midis, true); } });
+    });
+  }
+  function choose(d) { stop(); S.degree = d; drawRow(); render(); }          // a pick is silent, and it ends what sounds
+  function toggle(m) { var at = S.picked.indexOf(m); if (at >= 0) S.picked.splice(at, 1); else S.picked = S.picked.concat([m]).sort(function (x, y) { return x - y; }); render(); if (at < 0) sound([m], true); else { stop(); marks(); } }
+  function render() {
+    var t = current(); drawTheStaff(t); drawStrip(t); if ($("neck")) drawNeck(t);
+    $("name").textContent = t.head; $("name").className = t.kind === "unnamed" || t.kind === "none" ? "plain" : ""; if ($("also")) $("also").textContent = t.also && t.also.length ? "also: " + t.also.join(" / ") : ""; if ($("where")) $("where").textContent = t.where || "";
+    ["tog", "clear"].forEach(function (id) { if ($(id) && MODE === "free") $(id).disabled = !t.midis.length; }); marks();
+  }
+  function fillTonics() {
+    var list = MODE === "chord" ? cxRoots(S.kind) : tpTonics(S.scale), sel = $("tonic"), keep = null; sel.textContent = "";
+    list.forEach(function (t, i) { var o = html("option", "", spNameText(t)); o.value = String(i); sel.appendChild(o); if (t.pc === S.tonic.pc && (keep === null || (t.l === S.tonic.l && t.a === S.tonic.a))) keep = i; }); S.tonic = list[keep]; sel.value = String(keep); sel.names = list;
+  }
+  function field(id, label, list, value, fn) {
+    var f = html("span", "field"), l = html("label", "", label), s = html("select"); l.htmlFor = id; s.id = id; f.appendChild(l); f.appendChild(s); $("controls").appendChild(f); list.forEach(function (x) { var o = html("option", "", x[1]); o.value = x[0]; s.appendChild(o); }); if (value) s.value = value;
+    s.addEventListener("change", function () { stop(); fn(s); drawRow(); render(); });
+  }
+  function button(id, text, fn, box) { var b = html("button", "", text); b.type = "button"; b.id = id; b.addEventListener("click", fn); box.appendChild(b); return b; }
+  field("tonic", MODE === "free" ? "Key" : MODE === "chord" ? "Root" : "Note", [], "", function (s) { S.tonic = s.names[+s.value]; });
+  if (MODE === "chord") field("kind", "Chord", CX_CHORDS, S.kind, function (s) { S.kind = s.value; fillTonics(); }); else field("scale", "Scale", TP_SCALES, S.scale, function (s) { S.scale = s.value; fillTonics(); });
+  var plays = html("span", "buttons"); $("controls").appendChild(plays); if (MODE !== "free") button("arp", "▶ Arpeggio", function () { sound(current().midis, false); }, plays); button("tog", MODE === "free" ? "▶ Play" : "▶ Together", function () { sound(current().midis, true); }, plays);
+  if (MODE === "free") button("clear", "Clear", function () { stop(); S.picked = []; render(); }, plays); if (MODE === "triad") button("run", "▶ Scale", function () { sound(scaleUp().midis, false, true); }, plays);
+  if (asks.diatonic) button("sevenths", "7ths", function () { S.sevenths = !S.sevenths; $("sevenths").setAttribute("aria-pressed", String(S.sevenths)); drawRow(); }, plays).setAttribute("aria-pressed", "false");
+  if (MODE !== "triad" && !asks.diatonic) drop("chords"); if (!asks.guitar) drop("neck"); if (MODE !== "free") drop("also"); if (MODE === "chord") drop("where");
+  Object.keys(keys).forEach(function (k) { keys[k].addEventListener("click", function () { if (MODE === "free") toggle(+k); else sound([+k], true); }); });
+  window.__cx = { state: function () { return { mode: MODE, tonic: spNameText(S.tonic), scale: MODE === "chord" ? null : S.scale, kind: S.kind, degree: MODE === "triad" ? S.degree : null, midis: Array.prototype.slice.call(current().midis), picked: S.picked.slice(), sounding: sounding.slice() }; } };
+  fillTonics(); drawRow(); render();
+})();
+</script>
+</body>
+</html>
