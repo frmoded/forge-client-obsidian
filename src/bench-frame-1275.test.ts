@@ -80,9 +80,9 @@ test('the colours follow the app: sent again when the theme changes, never twice
   doc.body.className = 'theme-light'; await later(5); assert.deepEqual(got.slice(1), ['']); stop(); doc.body.className = 'theme-dark'; await later(5); assert.equal(got.length, 2);
 });
 
-test('P3: every use stands behind the score-first question', () => {
+test('P3: every use stands behind the score-first question (1284, deliberate: a frame\'s sound, or the note is one of the course\'s widgets/ notes)', () => {
   const embed = read('html-embed-view.ts'), box = read('rhythm-embed-view.ts'), tab = read('rhythm-edit-view.ts');
-  assert.match(embed, /const bench = music && adapter !== undefined && await isScoreFirstVault\(\{ adapter \}\);/); assert.match(embed, /const html = bench \? withFrameSound\(widget\.html\) : widget\.html;/); assert.match(embed, /if \(bench\) followFrameSound\(iframe\);/);
+  assert.match(embed, /const bench = music && adapter !== undefined && \(await isScoreFirstVault\(\{ adapter \}\) \|\| await isCourseWidgetsNote\(adapter, notePath\)\);/); assert.match(embed, /const html = bench \? withFrameSound\(widget\.html\) : widget\.html;/); assert.match(embed, /if \(bench\) followFrameSound\(iframe\);/);
   assert.match(box, /if \(this\.bench\) widget\.html = withBoxTheme\(widget\.html, boxThemeNow\(document\)\);/); assert.match(box, /if \(this\.bench\) bar\.addClass\('forge-rhythm-embed-bench'\);/);
   assert.match(tab, /if \(plan !== 'none'\) widget\.html = withBoxTheme\(/); assert.match(tab, /if \(plan !== 'none'\) this\.stopTheme = followBoxTheme/);
 });

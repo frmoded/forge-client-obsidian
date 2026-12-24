@@ -77,6 +77,7 @@ import { appIsDark, createSandboxedWidgetIframe, releaseWidgetBlob, startWidgetT
 import { startSectionFolder } from './section-fold-core.ts';
 import { withFrameSound } from './bench-frame-core.ts';
 import { followFrameSound } from './bench-frame-host.ts';
+import { isCourseWidgetsNote } from './course-widgets-note-core.ts';
 import { isScoreFirstVault, type ProfileAdapter } from './vault-profile-core.ts';
 
 /** Narrow structural slice of `Plugin` + `App` this file actually
@@ -91,7 +92,7 @@ import { isScoreFirstVault, type ProfileAdapter } from './vault-profile-core.ts'
 export interface HtmlEmbedHostPlugin {
   registerMarkdownCodeBlockProcessor(
     language: string,
-    handler: (source: string, el: HTMLElement, ctx: unknown) => Promise<unknown> | void,
+    handler: (source: string, el: HTMLElement, ctx: { sourcePath?: string } | undefined) => Promise<unknown> | void,
   ): unknown;
   register(cb: () => void): void;
   /** 2026-12-02-1081: optional, so a stub without a workspace still registers the processor. */
@@ -116,8 +117,8 @@ export function registerHtmlEmbedProcessor(plugin: HtmlEmbedHostPlugin): void {
   // 2026-12-02-1084: a widget may ask its note to open one section (`{ openSection: i }`, from that frame only): every other level-2 section is folded (section-fold-core.ts).
   startSectionFolder(plugin);
   try {
-    plugin.registerMarkdownCodeBlockProcessor(HTML_EMBED_LANGUAGE, async (source, el) => {
-      await renderHtmlEmbed(plugin, source, el, follower, captions);
+    plugin.registerMarkdownCodeBlockProcessor(HTML_EMBED_LANGUAGE, async (source, el, ctx) => {
+      await renderHtmlEmbed(plugin, source, el, follower, captions, ctx?.sourcePath ?? '');
     });
   } catch (e) {
     console.warn(
@@ -136,6 +137,8 @@ async function renderHtmlEmbed(
   el: HTMLElement,
   follower: WidgetThemeFollower,
   captions: CaptionStore,
+  /** The note the block stands in. */
+  notePath: string,
 ): Promise<void> {
   const parsed = parseHtmlEmbedSource(source);
 
@@ -167,7 +170,7 @@ async function renderHtmlEmbed(
     return;
   }
   const adapter = plugin.app.vault.adapter;
-  const bench = music && adapter !== undefined && await isScoreFirstVault({ adapter });          // 2026-12-24-1275: only a score-first vault: starting one widget stops the others (bench-frame-core.ts)
+  const bench = music && adapter !== undefined && (await isScoreFirstVault({ adapter }) || await isCourseWidgetsNote(adapter, notePath));          // 2026-12-24-1275: a score-first vault; 2026-12-24-1284: and the course's `widgets/` notes: starting one widget stops the others (bench-frame-core.ts)
   const html = bench ? withFrameSound(widget.html) : widget.html;
 
   // No caption/chrome — this is the actual point of the drain (the
