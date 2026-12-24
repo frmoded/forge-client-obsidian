@@ -47,3 +47,7 @@ authoring surface for what comes next.
 - Main engine: https://github.com/frmoded/forge
 - Plugin (bundled distribution path): https://github.com/frmoded/forge-client-obsidian
 - Sibling vaults: https://github.com/frmoded/music-theory, https://github.com/frmoded/forge-moda
+
+## License
+
+Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE) for details.

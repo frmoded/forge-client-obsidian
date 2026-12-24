@@ -1,5 +1,5 @@
 name = "music-core"
-version = "0.3.7"
+version = "0.3.8"
 description = "Composition-authoring surface for the Forge music domain."
 domains = ["music"]
 
