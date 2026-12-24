@@ -135,6 +135,9 @@ export interface StoredFacetHashes {
   python: string | null;
 }
 
+/** computeFacetHash(''): the SHA-256 of no text. */
+const EMPTY_FACET_HASH = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+
 /** Which facets moved since the last observation. Extracted at drain
  *  2026-08-25-1060 so the decision layer can see the whole change set,
  *  not just its upstream-most member.
@@ -169,9 +172,11 @@ export function changedFacets(
   if (cached === null) {
     if (!storedHashes) return [];
     const changed: Array<'description' | 'recipe' | 'python'> = [];
-    if (current.desc !== (storedHashes.desc ?? '')) changed.push('description');
-    if (current.recipe !== (storedHashes.recipe ?? '')) changed.push('recipe');
-    if (current.python !== (storedHashes.python ?? '')) changed.push('python');
+    // 2026-12-24-1264: a facet with no text and no stamp has not changed. `current` holds hashes, and the hash of no text is not '': a pasted note without a Python section read as "Python was edited" and lost its source.
+    const moved = (now: string, stored: string | null): boolean => (stored === null ? now !== '' && now !== EMPTY_FACET_HASH : now !== stored);
+    if (moved(current.desc, storedHashes.desc)) changed.push('description');
+    if (moved(current.recipe, storedHashes.recipe)) changed.push('recipe');
+    if (moved(current.python, storedHashes.python)) changed.push('python');
     return changed;
   }
   const changed: Array<'description' | 'recipe' | 'python'> = [];
