@@ -1,7 +1,7 @@
 // 2026-12-24-1269: every drawing of a page, after every press of the seeded walk of staff-names-1251.ts: to show that a change of the score block's text changes no drawing.
 import { PRESS, openPage, rng } from './staff-names-1251.ts';
-export function svgWalk(html: string, presses: number): { steps: string[]; errors: string[] } {
-  const win = openPage(html), doc = win.document, rand = rng(777), steps: string[] = [];
+export function svgWalk(html: string, presses: number, hash = ''): { steps: string[]; errors: string[] } {
+  const win = openPage(html, hash), doc = win.document, rand = rng(777), steps: string[] = [];
   const snap = (): void => { steps.push([...doc.querySelectorAll('svg')].filter((s: any) => !s.parentNode?.closest?.('svg')).map((s: any) => s.outerHTML).join('\n')); };
   snap();
   for (let i = 0; i < presses; i++) {

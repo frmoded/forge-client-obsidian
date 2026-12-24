@@ -13,8 +13,8 @@ export const rng = (seed: number) => { let a = seed >>> 0; return (): number => 
 export const NAMED = '#staff, #staff [role="button"]';
 export const PRESS = 'button, #staff [role="button"], #strip [role="button"], #wheel [role="button"], #cs-wheel [role="button"], select';
 export interface NameStep { names: (string | null)[]; labels: number }
-export function openPage(html: string): any {
-  const win: any = new Window({ url: 'http://localhost/' }), page = rng(12345); win.Math.random = page; win.__earRandom = page; win.__errors = [];
+export function openPage(html: string, hash = ''): any {
+  const win: any = new Window({ url: 'http://localhost/' + hash }), page = rng(12345); win.Math.random = page; win.__earRandom = page; win.__errors = [];
   win.console.error = (...a: unknown[]) => { win.__errors.push(a.map(String).join(' ')); };
   const m = /<script>([\s\S]*?)<\/script>/.exec(html); if (!m) throw new Error('no inline script');
   win.document.write(html.replace(m[0], '')); win.eval(m[1]); return win;

@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+// 2026-12-24-1270 (goal d, step 2) - THE PLAYGROUND LOOK against the playground: the same notes engraved by Verovio (the plugin's options and CSS) and drawn by the score block with #look=playground, in real headless Chrome, everything in STAFF SPACES (the distance between two staff lines): each length within 5 percent.
+// Then every page with the block in that look at 11 frames from 280 to 900: it is as high as in today's look and scrolls no further, nothing throws. Pictures side by side, light and dark.
+//   node scripts/dev/drain-run.mjs --cap-min 20 --retry-min 45 -- bash scripts/heavy-guard.sh --what measure-1270 -- node scripts/dev/measure-playground-look-1270.mjs --vault <vault> --out <dir>
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import os from 'node:os';
+import path from 'node:path';
+import { openPage, sleep } from './cdp.mjs';
+import { countVerdicts } from './verdict-count.mjs';
+import { finishMeasure } from './probe-errors-core.mjs';
+import { ENGRAVING_SCALE, FIT_PAGE_FACTOR, pageWidthFor } from '../../src/host-width-core.ts';
+import { widgetFrameHtml } from '../../src/widget-iframe-core.ts';
+const arg = (name) => { const i = process.argv.indexOf(name); if (i < 0) { console.error(`missing ${name}`); process.exit(2); } return path.resolve(process.argv[i + 1].replace(/^~/, os.homedir())); };
+const VAULT = arg('--vault'), OUT = arg('--out'), ROOT = path.resolve(import.meta.dirname, '../..'); fs.mkdirSync(OUT, { recursive: true });
+const verdict = countVerdicts({}), numbers = {}, errors = [], say = (k, n, ok) => { numbers[k] = n; verdict[k] = !!ok; };
+// ---- the scores
+const LEN = { whole: 4, half: 2, quarter: 1 }, ALTER = { '#': 1, b: -1, '': 0 }, SHOWN = { 1: 'sharp', '-1': 'flat', 0: 'natural' };
+const xml = (fifths, bars) => `<?xml version="1.0"?><score-partwise version="3.1"><part-list><score-part id="P1"><part-name></part-name></score-part></part-list><part id="P1">${bars.map((bar, i) => `<measure number="${i + 1}">${i ? '' : `<attributes><divisions>1</divisions><key><fifths>${fifths}</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>`}${bar.map(([len, ...ns]) => ns.map((n, j) => { const [, s, a, o, x] = /^([A-G])([#b]?)(\d)(!?)$/.exec(n); return `<note>${j ? '<chord/>' : ''}<pitch><step>${s}</step><alter>${ALTER[a]}</alter><octave>${o}</octave></pitch><duration>${LEN[len]}</duration><type>${len}</type>${x ? `<accidental>${SHOWN[ALTER[a]]}</accidental>` : ''}</note>`; }).join('')).join('')}</measure>`).join('')}</part></score-partwise>`;
+const SCORES = { scale: xml(0, ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'].map((n) => [['whole', n]])), triad: xml(0, [[['whole', 'C4', 'E4', 'G4']]]), dim: xml(0, [[['whole', 'F#4!', 'A4', 'C5']]]), flat: xml(0, [[['whole', 'Bb4!', 'D5', 'F5']]]), gflat: xml(-6, [[['whole', 'Gb4', 'Bb4', 'Db5']], [['half', 'Cb4', 'Eb4', 'Gb4'], ['half', 'Cb4', 'Eb4', 'Gb4']], [['quarter', 'Db4', 'F4', 'Ab4'], ['quarter', 'Db4', 'F4', 'Ab4'], ['half', 'Gb4', 'Bb4', 'Db5']]]) };
+const verovio = createRequire(path.join(ROOT, 'package.json'))('verovio'); await new Promise((ok) => { if (verovio.module.calledRun) ok(); else verovio.module.onRuntimeInitialized = ok; });
+const tk = new verovio.toolkit(); numbers.verovio = tk.getVersion();
+const engrave = (x) => { tk.setOptions({ adjustPageHeight: true, breaks: 'auto', pageWidth: pageWidthFor(460, FIT_PAGE_FACTOR), pageMarginTop: 50, pageMarginBottom: 50, pageMarginLeft: 50, pageMarginRight: 50, scale: ENGRAVING_SCALE, header: 'none' }); tk.loadData(x); return tk.renderToSVG(1); };
+// ---- reading, from outside: what stands on the screen
+const M = `var q = function (s) { return [].slice.call(document.querySelectorAll(s)); }, b = function (e) { var x = e.getBoundingClientRect(); return { l: x.left, r: x.right, t: x.top, b: x.bottom, w: x.width, h: x.height }; }, sw = function (e) { var m = e.getScreenCTM(); return parseFloat(getComputedStyle(e).strokeWidth) * Math.hypot(m.a, m.b); }, o = {}, put = function (k, v) { if (o[k] === undefined && v !== undefined && isFinite(v)) o[k] = v / S; };
+  var chordHeads = function (hs) { return hs.length ? b(hs[0]) : null; };`;
+const VERO = `(function () { ${M} var L = [].slice.call(document.querySelector('g.staff').children).filter(function (e) { return e.tagName === 'path'; }).slice(0, 5), y = L.map(function (e) { return b(e).t; }), S = (Math.max.apply(0, y) - Math.min.apply(0, y)) / 4;
+  put('staffLine', sw(L[0])); q('g.ledgerLines path').forEach(function (e) { put('ledgerLine', sw(e)); }); var c = b(document.querySelector('g.clef use')); put('clefWidth', c.w); put('clefHeight', c.h); put('clefFromTheLeft', c.l - b(L[0]).l); put('clefAboveTheStaff', Math.min.apply(0, y) - c.t);
+  var sig = q('g.keySig use').map(b); if (sig.length > 1) put('stepOfTheKeySigns', (sig[sig.length - 1].l - sig[0].l) / (sig.length - 1)); q('g.keySig use').forEach(function (e) { put('flatWidth', b(e).w); put('flatHeight', b(e).h); });
+  q('g.notehead use').forEach(function (e) { var n = { E0A2: 'whole', E0A3: 'half', E0A4: 'quarter' }[(e.getAttribute('href') || e.getAttributeNS('http://www.w3.org/1999/xlink', 'href')).slice(1, 5)]; put(n + 'HeadWidth', b(e).w); put(n + 'HeadHeight', b(e).h); });
+  q('g.accid use').forEach(function (e) { var n = /E262/.test(e.outerHTML) ? 'sharp' : 'flat', h = q('g.notehead use').map(b).sort(function (x, z) { return z.b - x.b; })[0]; put(n + 'Width', b(e).w); put(n + 'Height', b(e).h); put(n + 'ToItsHead', h.l - b(e).r); });
+  q('g.ledgerLines path').forEach(function (e) { var w = q('g.notehead use')[0]; put('wholeLedgerLength', b(e).w); }); q('g.stem path').forEach(function (e) { put('stemLine', sw(e)); }); var B = q('g.barLine path')[0]; if (B) put('barLine', sw(B)); o.space = S; return JSON.stringify(o); })()`;
+const BLOCK = `(function () { ${M} var L = q('.staffline').filter(function (e) { return !e.closest('.drumline'); }).slice(0, 5), y = L.map(function (e) { return b(e).t; }), S = (Math.max.apply(0, y) - Math.min.apply(0, y)) / 4;
+  put('staffLine', sw(L[0])); q('.ledger').forEach(function (e) { put('ledgerLine', sw(e)); put('wholeLedgerLength', b(e).w); }); var C = q('svg path').filter(function (p) { return (p.getAttribute('d') || '').indexOf('M441 -245') === 0; })[0], c = b(C); put('clefWidth', c.w); put('clefHeight', c.h); put('clefFromTheLeft', c.l - b(L[0]).l); put('clefAboveTheStaff', Math.min.apply(0, y) - c.t);
+  var sig = q('.sig').filter(function (e, i, all) { return e.parentNode === all[0].parentNode; }).map(b); if (sig.length > 1) put('stepOfTheKeySigns', (sig[sig.length - 1].l - sig[0].l) / (sig.length - 1)); q('.sig').forEach(function (e) { put('flatWidth', b(e).w); put('flatHeight', b(e).h); });
+  q('g.head').forEach(function (e) { var ring = e.lastElementChild, n = !e.querySelector('[clip-path]') ? 'quarter' : /half/.test(ring.getAttribute('clip-path')) ? 'half' : 'whole'; put(n + 'HeadWidth', b(ring).w); put(n + 'HeadHeight', b(ring).h); });
+  q('.acc:not(.sig)').forEach(function (e) { var n = e.getAttribute('data-sign') === '♯' ? 'sharp' : 'flat', h = b(q('g.head').sort(function (x, z) { return b(z).b - b(x).b; })[0].lastElementChild); put(n + 'Width', b(e).w); put(n + 'Height', b(e).h); put(n + 'ToItsHead', h.l - b(e).r); });
+  q('.meas:not(.drumline) .stem').forEach(function (e) { put('stemLine', sw(e)); }); var B = q('.meas:not(.drumline) .barline')[0]; if (B) put('barLine', sw(B)); o.space = S; return JSON.stringify(o); })()`;
+const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8'), VARS = { light: '--background-primary:#ffffff;--text-normal:#222222;--text-muted:#666;', dark: '--background-primary:#1e1e1e;--text-normal:#dadada;--text-muted:#999;' };
+const veroPage = (svg, scheme) => `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style><style>body{margin:12px;${VARS[scheme]}background:var(--background-primary);color:var(--text-normal)}</style></head><body class="theme-${scheme}"><div class="forge-output-musicxml"><div class="forge-verovio-pages">${svg}</div></div></body></html>`;
+const page = (f) => fs.readFileSync(path.join(VAULT, f), 'utf8'), SHOW = 'scales/resources/html/score_show.html', BOARD = 'circle_of_fifths/resources/html/circle_to_score.html';
+const boardOpen = (h) => h.replace('  mount($("app"), { ask: true });', '  window.__b = mount($("app"), { ask: true });'), BARS = `(function () { var s = document.getElementById('cs-key'); s.value = '6g'; s.dispatchEvent(new Event('change', { bubbles: true })); window.__b.setBars([[6, 4], [5, 2], [5, 2], [7, 1], [7, 1], [6, 2]].map(function (x) { return { seat: { ring: 'major', sector: x[0] }, beats: x[1] }; })); window.scrollTo(0, 0); })()`;
+const WIDGETS = { scale: [SHOW, '#locked&key=C&scale=major', '#staff'], triad: [SHOW, '#locked&chord=C', '#staff'], dim: [SHOW, '#locked&chord=F%23dim', '#staff'], flat: [SHOW, '#locked&chord=Bb', '#staff'], gflat: [BOARD, '#', ':has(> .sco)'] };
+const open = async (html, width, height, scheme, hash) => { const p = await openPage({ dir: os.tmpdir(), width, height, pageHtml: html }); await p.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: false }); await p.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] }); if (hash) { await p.ev(`location.hash = ${JSON.stringify(hash)}`); await p.send('Page.reload'); } await sleep(350); return p; };
+const shot = async (p, file, sel) => { const c = JSON.parse(await p.ev(`(function () { var x = document.querySelector('${sel}').getBoundingClientRect(); return JSON.stringify({ x: Math.max(0, x.left - 4), y: Math.max(0, x.top - 4 + scrollY), width: x.width + 8, height: x.height + 8 }); })()`)); await p.shot(path.join(OUT, file), c); };
+try {
+  const all = { verovio: {}, widget: {} };
+  for (const scheme of ['light', 'dark']) for (const [n, x] of Object.entries(SCORES)) {
+    let p = await open(veroPage(engrave(x), scheme), 520, 260, scheme); const v = JSON.parse(await p.ev(VERO)); await shot(p, `${n}-verovio-${scheme}.png`, '.forge-output-musicxml'); p.close();
+    const [f, hash, sel] = WIDGETS[n], html = n === 'gflat' ? boardOpen(page(f)) : page(f); p = await open(widgetFrameHtml(html, scheme === 'dark', false), n === 'gflat' ? 900 : 468, n === 'gflat' ? 1900 : 200, scheme, hash + (hash === '#' ? 'look=playground' : '&look=playground')); if (n === 'gflat') { await p.ev(BARS); await sleep(300); }
+    const w = JSON.parse(await p.ev(BLOCK)); await shot(p, `${n}-widget-${scheme}.png`, sel); if (scheme === 'light') { for (const [k, y] of Object.entries(v)) all.verovio[k] ??= y; for (const [k, y] of Object.entries(w)) all.widget[k] ??= y; } p.close();
+  }
+  const keys = Object.keys(all.verovio).filter((k) => k !== 'space'); numbers.lengthsOnlyOnOneSide = [...keys.filter((k) => all.widget[k] === undefined), ...Object.keys(all.widget).filter((k) => all.verovio[k] === undefined)];
+  for (const k of keys) { const a = all.verovio[k], w = all.widget[k], off = (w / a - 1) * 100; say(k, { verovio: +a.toFixed(3), widget: w === undefined ? 'missing' : +w.toFixed(3), offPercent: w === undefined ? 'missing' : +off.toFixed(1) }, w !== undefined && Math.abs(off) <= 5); }
+  // every page, both looks, every frame: the same height
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]), PAGES = walk(VAULT).filter((f) => f.endsWith('.html') && fs.readFileSync(f, 'utf8').includes('// ==== scale view BEGIN')).map((f) => path.relative(VAULT, f)).sort();
+  let read = 0; const moved = [], sideways = [], threw = [];
+  for (const f of PAGES) {
+    const html = page(f).replace('<script>', '<script>window.__err = []; addEventListener("error", function (e) { window.__err.push(e.message); });</script><script>'), seen = {};
+    for (const look of ['today', 'playground']) { const p = await open(html, 484, 900, 'light', (f === SHOW ? '#locked&chord=C&' : '#') + `look=${look}`); seen[look] = []; for (const w of [280, 300, 320, 340, 360, 400, 440, 484, 560, 700, 900]) { await p.send('Emulation.setDeviceMetricsOverride', { width: w, height: 900, deviceScaleFactor: 1, mobile: false }); await sleep(25); const r = JSON.parse(await p.ev(`JSON.stringify({ h: Math.round(document.body.getBoundingClientRect().height * 10) / 10, s: document.documentElement.scrollWidth, e: window.__err, g: document.querySelectorAll('g.head').length })`)); seen[look].push([w, r.h, r.s]); read++; if (r.e.length) threw.push(`${f} ${look}: ${r.e[0]}`); } p.close(); }
+    seen.today.forEach(([w, h, s], i) => { const [, h2, s2] = seen.playground[i]; if (Math.abs(h - h2) > 0.5) moved.push(`${path.basename(f)} ${w}: ${h} to ${h2}`); if (s2 > s) sideways.push(`${path.basename(f)} ${w}: ${s} to ${s2}`); });
+  }
+  say('pagesRead', PAGES.length, PAGES.length === 20); say('statesRead', read, read === 20 * 2 * 11); say('heightsThatMoved', moved.length ? moved : 0, !moved.length); say('widerThanToday', sideways.length ? sideways : 0, !sideways.length); say('pageErrors', threw.length ? threw : 0, !threw.length);
+} catch (e) { errors.push(String(e?.stack ?? e)); }
+finishMeasure({ tag: 'measure-1270', verdict, numbers, errors });
+fs.writeFileSync(path.join(OUT, 'numbers.json'), JSON.stringify({ numbers, verdict, errors }, null, 1));
+for (const [k, v] of Object.entries(numbers)) console.log(verdict[k] === undefined ? '       ' : verdict[k] ? 'true   ' : 'FALSE  ', k, JSON.stringify(v)); if (errors.length) console.log(errors);
+process.exit(Object.values(verdict).every(Boolean) && !errors.length ? 0 : 1);

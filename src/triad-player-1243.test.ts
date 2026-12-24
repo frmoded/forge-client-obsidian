@@ -100,10 +100,10 @@ test('1243.8 the bundle is exactly what the generator writes; the shared blocks 
 });
 
 test('1243.9 the seven refusals of the site gate and the rules of the vault: no network, no eval, no parent, no storage, no worker, no outside address, no tooltip or hover; one file', () => {
-  const REFUSALS: Record<string, RegExp> = { network: /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon/, eval: /\beval\s*\(|new Function/, parent: /window\.parent|window\.top|postMessage|\bopener\b/, storage: /localStorage|sessionStorage|indexedDB|document\.cookie/, worker: /new Worker|importScripts|serviceWorker/, outside: /https?:\/\/(?!www\.w3\.org\/2000\/svg)|\bsrc\s*=|<link\b|@import|url\(/, hover: /\stitle="|:hover|mouseover|mouseenter|<title>[^<]*<\/title>[\s\S]*<title>/ };
+  const REFUSALS: Record<string, RegExp> = { network: /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon/, eval: /\beval\s*\(|new Function/, parent: /window\.parent|window\.top|postMessage|\bopener\b/, storage: /localStorage|sessionStorage|indexedDB|document\.cookie/, worker: /new Worker|importScripts|serviceWorker/, outside: /https?:\/\/(?!www\.w3\.org\/2000\/svg)|\bsrc\s*=|<link\b|@import|url\((?!#)/, hover: /\stitle="|:hover|mouseover|mouseenter|<title>[^<]*<\/title>[\s\S]*<title>/ };
   assert.equal(Object.keys(REFUSALS).length, 7);
   for (const f of FILES) for (const [name, re] of Object.entries(REFUSALS)) assert.doesNotMatch(read(f), re, `${f}: ${name}`);
-  assert.match('x = fetch ("a")', REFUSALS.network, 'control'); assert.match('<img src="a">', REFUSALS.outside, 'control');
+  assert.match('x = fetch ("a")', REFUSALS.network, 'control'); assert.match('<img src="a">', REFUSALS.outside, 'control'); assert.match('url(a.png)', REFUSALS.outside!, 'control'); assert.doesNotMatch('url(#ring-whole)', REFUSALS.outside!, '2026-12-24-1270: a shape of the page itself');
 });
 
 const change = (p: any, id: string, v: string): void => { const s = p.doc.getElementById(id); s.value = v; s.dispatchEvent(new p.win.Event('change', { bubbles: true })); };

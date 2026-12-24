@@ -96,3 +96,4 @@ register('1254', 1254, (await import('./undo-1254.ts')).undo1254);             /
 register('1263', 1263, (await import('./undo-1263.ts')).undo1263);             // the 19 pages with the score block: lane(); the chord lane on chords_of_a_key.html and triad_build_the_triads_of_a_key.html
 register('1268', 1268, (await import('./undo-1268.ts')).undo1268);             // the 19 pages with the score block: a page may say LOCKED (score_show.html does): no key strip
 register('1269', 1269, (await import('./undo-1269.ts')).undo1269);             // the 20 pages with the score block: the look of the staff is one object, STYLE
+register('1270', 1270, (await import('./undo-1270.ts')).undo1270);             // the 20 pages with the score block: a second look, drawn with the outlines of the playground's score

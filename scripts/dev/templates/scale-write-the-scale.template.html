@@ -161,13 +161,13 @@
     o.value = String(i); o.textContent = wsKeyName(k); og.appendChild(o);
   });
   function noteWordsOf(c) { var l = spMod(c.pos + 30, 7); return spWords({ l: l, a: c.a }); }
-  function stripSlot(g) { [].forEach.call(g.querySelectorAll("ellipse[data-slot]"), function (e) { e.removeAttribute("data-slot"); }); }   // the block numbers a chord's heads from 0; here the slot is the group's
+  function stripSlot(g) { [].forEach.call(g.querySelectorAll(".head[data-slot]"), function (e) { e.removeAttribute("data-slot"); }); }   // the block numbers a chord's heads from 0; here the slot is the group's
   function drawStaffNow() {
     base();
     var i, r, g, want;
     for (i = 0; i < WS_SLOTS; i++) el("rect", { "class": "slotcol" + (i === S.sel ? " sel" : ""), "data-col": i, x: colLeft + gap * i, y: 0, width: gap, height: ST.height }, staff);
     for (i = 0; i < WS_SLOTS; i++) { el("line", { "class": "guide", x1: xOf(i), y1: yOf(10) - 10, x2: xOf(i), y2: yOf(-2) + 10 }, staff); r = el("text", { "class": "num", x: xOf(i), y: ST.height - 2 }, staff); r.textContent = String(i + 1); }
-    if (S.ghost) { want = wsAnswer(menu[S.key]); want.forEach(function (n, j) { g = el("g", { "class": "slot ghost", "data-slot": j }, staff); heads([n], [n.midi], xOf(j), g, "head ghost", true); stripSlot(g); [].forEach.call(g.querySelectorAll("text.acc"), function (t) { t.setAttribute("class", "acc ghost"); }); }); }
+    if (S.ghost) { want = wsAnswer(menu[S.key]); want.forEach(function (n, j) { g = el("g", { "class": "slot ghost", "data-slot": j }, staff); heads([n], [n.midi], xOf(j), g, "head ghost", true); stripSlot(g); [].forEach.call(g.querySelectorAll(".acc"), function (t) { t.setAttribute("class", "acc ghost"); }); }); }
     S.slots.forEach(function (c, j) { if (!c) return; var n = { l: spMod(c.pos + 30, 7), a: c.a }; g = el("g", { "class": "slot", "data-slot": j, "data-pos": c.pos, "data-acc": c.a }, staff); heads([n], [spPosToMidi(c.pos, n)], xOf(j), g, "head" + (j === S.sel ? " sel" : "") + (j === S.sounding ? " sounding" : ""), true); stripSlot(g); });
     if (S.checked) S.checked.forEach(function (okk, j) { if (S.slots[j]) { var y = yOf(S.slots[j].pos), m = el("text", { "class": "mark " + (okk ? "ok" : "no"), x: xOf(j), y: y - ST.headRy - 8 < 13 ? y + ST.headRy + 15 : y - ST.headRy - 8 }, staff); m.textContent = okk ? "✓" : "×"; } });
   }

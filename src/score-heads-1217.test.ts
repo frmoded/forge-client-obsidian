@@ -44,7 +44,7 @@ const sixteen = (s: string): string => sha256(s).slice(0, 16);
 test('1217.1 the block defines heads() ONCE and says what it is in its header; the two triad pages draw no head, ledger line or accidental of their own and call it once', () => {
   const b = scoreViewTemplate();
   assert.equal(b.split('function heads(').length, 2, 'heads() is defined once');
-  assert.match(b, /^  \/\/ heads\(notes, midis, x, parent, cls, slots\) \(1217\): /m, 'the header documents it');
+  assert.match(b, /^  \/\/ heads\(notes, midis, x, parent, cls, slots, shape\) \(1217\): /m, 'the header documents it');
   for (const n of TRIADS) {
     const outside = regionsRemoved(pageOf(n));
     assert.equal(outside.split('heads(').length, 2, `${n}: calls heads() once`);
