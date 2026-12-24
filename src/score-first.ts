@@ -17,7 +17,7 @@ import { MarkdownView, Menu, Modal, Notice, TFile, addIcon, removeIcon, type Plu
 import { loggedNotice } from './logged-notice.ts';
 import { isScoreFirstVault } from './vault-profile-core.ts';
 import { BAR_FOLDER, createNewBar, isFileExistsError, newBarAvailable, scorePanelPlan } from './score-first-core.ts';
-import { BAR_FROM_CLIPBOARD_COMMAND_ID, BAR_FROM_CLIPBOARD_COMMAND_NAME, COPY_BAR_COMMAND_ID, COPY_BAR_COMMAND_NAME, copyBarForBoard, newBarFromClipboard } from './bar-clipboard-core.ts';
+import { BAR_FROM_CLIPBOARD_COMMAND_ID, BAR_FROM_CLIPBOARD_COMMAND_NAME, newBarFromClipboard } from './bar-clipboard-core.ts';
 import { messageDelivery } from './score-first-messages-core.ts';
 import { musicEdition } from './music-edition-selected.ts';
 import { refreshLine, refreshNoteLinks, refreshNotice } from './refresh-notes-core.ts';
@@ -300,25 +300,7 @@ export function registerScoreFirst(plugin: Plugin, hooks: ScoreFirstHooks): void
         },
       });
       if (listModel.present) plugin.addCommand({ id: 'new-melody-bar', name: 'New melody bar', checkCallback: (checking: boolean) => { if (!newBarAvailable(scoreFirst)) return false; if (!checking) void createBar(listModel.melody.template); return true; } });          // 2026-11-23-1030 (pitch in bars, Stage 1a): a melody bar is made here (one past the highest bar_NNN), never from a rhythm bar
-      // 2026-12-24-1258: a bar to the Time board and back, by the clipboard. The Beat Box writes a moment after the last click, so its tabs of this bar are written out first.
-      plugin.addCommand({
-        id: COPY_BAR_COMMAND_ID,
-        name: COPY_BAR_COMMAND_NAME,
-        checkCallback: (checking: boolean) => {
-          const file = app.workspace.getActiveFile();
-          if (!newBarAvailable(scoreFirst) || file === null || !isBarPath(file.path)) return false;
-          if (!checking) void copyBarForBoard({
-            name: file.basename,
-            read: async () => {
-              for (const leaf of app.workspace.getLeavesOfType(RHYTHM_EDIT_VIEW_TYPE)) { const v = leaf.view as unknown as { file?: TFile | null; flush?(): Promise<void> }; if (v.file?.path === file.path) await v.flush?.(); }
-              return app.vault.read(file);
-            },
-            write: (text) => navigator.clipboard.writeText(text),
-            notify: (message) => { loggedNotice(message); },
-          });
-          return true;
-        },
-      });
+      // 2026-12-24-1258: the clipboard's bar becomes the next bar. It takes a drum bar only (the way back, "Copy bar for the board", was retired by 1267).
       plugin.addCommand({
         id: BAR_FROM_CLIPBOARD_COMMAND_ID,
         name: BAR_FROM_CLIPBOARD_COMMAND_NAME,

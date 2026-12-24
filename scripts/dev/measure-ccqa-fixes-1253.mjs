@@ -8,7 +8,6 @@ import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
 import { finishMeasure } from './probe-errors-core.mjs';
-import { undoTo } from '../../src/test-support/page-undo-registry.ts';
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return path.resolve((i > 0 ? process.argv[i + 1] : dflt).replace(/^~/, os.homedir())); };
 const VAULT = arg('--vault', '~/projects/music-theory'), OUT = arg('--out', '~/.forge-mem-evidence/1253/measure'), BEFORE = arg('--before', '~/.forge-mem-evidence/1253/before/circle_to_score.html'), PAGE = path.join(VAULT, 'circle_of_fifths/resources/html/circle_to_score.html');
@@ -24,9 +23,7 @@ const setWidth = async (page, w) => { await page.send('Emulation.setDeviceMetric
 const board = (k, bars) => `window.__key('${k}'); window.__b.setBars(${JSON.stringify(bars)});`, seat = (n, beats) => ({ seat: { ring: n < 12 ? 'major' : 'minor', sector: n % 12 }, beats });
 const copyBy = `(function () { var was = document.execCommand; document.execCommand = function () { return false; }; document.getElementById('cs-copy').click(); document.execCommand = was; })();`;
 
-// 2026-12-24-1258 (deliberate): the page has a row of buttons more (Use a bar, Copy as bar). "No control moved" and "no state is higher" are sentences about 1253's own step: they are asked of the page as 1253 left it (the undo registry); all the rest, the note's room included, of the shipped page.
-const AS_1253 = path.join(OUT, 'as-1253-left-it.html'); fs.writeFileSync(AS_1253, undoTo(fs.readFileSync(PAGE, 'utf8'), '1253'));
-const pages = { before: await load(BEFORE), left: await load(AS_1253), after: await load(PAGE) }, got = { before: {}, left: {}, after: {} }; let keys = [];
+const pages = { before: await load(BEFORE), after: await load(PAGE) }, got = { before: {}, after: {} }; let keys = [];
 for (const [side, page] of Object.entries(pages)) {
   const g = got[side]; keys = JSON.parse(await page.ev(`JSON.stringify([].map.call(document.getElementById('cs-key').options, function (o) { return o.value; }))`));
   { // ---- F3: the names ----
@@ -50,14 +47,14 @@ for (const [side, page] of Object.entries(pages)) {
     g.tall = {}; for (const w of TALL_AT) { await setWidth(page, w); g.tall[w] = 0; for (const k of ['0', '6g']) for (const beats of seen.values()) g.tall[w] = Math.max(g.tall[w], await page.ev(`(function () { ${board(k, beats.map((n, i) => seat([18, 5, 23, 7, 19, 6, 17, 11][i], n)))} ${copyBy} return Math.ceil(document.body.getBoundingClientRect().height); })()`)); }
   }
 }
-const b = got.before, a = got.after, l = got.left;
+const b = got.before, a = got.after;
 say('F3: no name or numeral of the 312 one-beat chords is cut (frames 280 to 900)', a.names.read === WIDTHS.length * 312 * 2 && keys.length === 13 && a.names.cut === 0 && a.names.numCut === 0, { before: b.names, after: a.names });
 say('F3: two names never touch (1 px or more between them)', a.names.near >= 1 && a.names.near < 99, { before: b.names.near, after: a.names.near, at: a.names.nearAt });
 say('the copy box opens at the Description, the whole text selected', Object.values(a.box).every((r) => r.first.startsWith('# Description') && r.all), { before: b.box, after: a.box });
-say('with the text open no control, nor the wheel, stands anywhere else than before', Object.keys(l.places).every((w) => JSON.parse(l.places[w]).length > 20 && l.places[w] === b.places[w]), { widths: Object.keys(l.places), pieces: JSON.parse(l.places[280]).length });
+say('with the text open no control, nor the wheel, stands anywhere else than before', Object.keys(a.places).every((w) => JSON.parse(a.places[w]).length > 20 && a.places[w] === b.places[w]), { widths: Object.keys(a.places), pieces: JSON.parse(a.places[280]).length });
 say('F2: during Play the bar, its chord measure and its drum measure are lit together, in one colour, and Play ends dark', a.play.lit > 50 && a.play.bars.join() === '0,1,2,3' && a.play.chordSame === a.play.lit && a.play.drumSame === a.play.lit && a.play.colours.every((c) => c.split('|')[0] === c.split('|')[1] && c.length > 5) && a.play.after.join('') === '', { before: b.play, after: a.play });
 const top = Math.max(...Object.values(a.tall)), note = +/circle_to_score\.html\n(\d+)/.exec(fs.readFileSync(path.join(VAULT, 'chord_progressions/drawing a progression on the wheel.md'), 'utf8'))[1];
-say('no state is higher than before, and the note has room for the tallest', TALL_AT.every((w) => l.tall[w] > 500 && l.tall[w] <= b.tall[w]) && note >= top, { note, tallestBefore: Math.max(...Object.values(b.tall)), tallestAs1253LeftIt: Math.max(...Object.values(l.tall)), tallestNow: top, before: b.tall, as1253LeftIt: l.tall, now: a.tall });
+say('no state is higher than before, and the note has room for the tallest', TALL_AT.every((w) => a.tall[w] > 500 && a.tall[w] <= b.tall[w]) && note >= top, { note, tallestBefore: Math.max(...Object.values(b.tall)), tallestAfter: top, before: b.tall, after: a.tall });
 await setWidth(pages.after, 280); await pages.after.ev(board('6g', [...Array(8)].map((_, j) => seat(16 + j, 1))) + copyBy + '1'); await sleep(100); await pages.after.shot(path.join(OUT, 'names-6g-280.png'));
 for (const page of Object.values(pages)) { errors.push(...JSON.parse(await page.ev('JSON.stringify(window.__err)'))); page.close(); }
 verdict['no error on the page'] = errors.length === 0; numbers['no error on the page'] = errors.length; finishMeasure({ tag: '1253', verdict, numbers, errors });

@@ -8,7 +8,6 @@ import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
 import { finishMeasure } from './probe-errors-core.mjs';
-import { undoTo } from '../../src/test-support/page-undo-registry.ts';
 import { pureOf } from '../../src/test-support/interval-ear-core-checks.ts';
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return path.resolve((i > 0 ? process.argv[i + 1] : dflt).replace(/^~/, os.homedir())); };
@@ -61,16 +60,12 @@ const a = await load(PAGE), b = await load(BEFORE);
   const rowsOf = (beats) => { const out = []; let sum = 99; beats.forEach((x) => { if (sum + x > 8) { out.push([]); sum = 0; } out.at(-1).push(x); sum += x; }); return out; }, seen = new Map();
   for (let i = 0; i < 3 ** 8; i++) { const beats = [...Array(8)].map((_, j) => [1, 2, 4][Math.floor(i / 3 ** j) % 3]), key = rowsOf(beats).map((r) => r[0]).join(''); if (!seen.has(key)) seen.set(key, beats); }
   const H = 'Math.ceil(document.body.getBoundingClientRect().height)', tall = {}, open = {}, was = {}, four = {}; let failed = 0;
-  // 2026-12-24-1258 (deliberate): Use a bar and Copy as bar add a row of buttons at some widths. How much higher 1250 made the board is asked of the page as 1253 left it (the undo registry); the tallest state, of the shipped page.
-  const LEFT = path.join(OUT, 'as-1253-left-it.html'); fs.writeFileSync(LEFT, undoTo(fs.readFileSync(PAGE, 'utf8'), '1253')); const l = await load(LEFT);
-  for (const w of TALL_AT) { await setWidth(a, w); await setWidth(b, w); await setWidth(l, w); tall[w] = open[w] = was[w] = 0;
-    for (const k of ['0', '6g']) for (const beats of seen.values()) { const r = JSON.parse(await a.ev(`(function () { ${set(k, beats)} var h = ${H}, was = document.execCommand; document.execCommand = function () { return false; }; document.getElementById('cs-copy').click(); document.execCommand = was; return JSON.stringify([h, ${H}, document.getElementById('cs-notebox').hidden]); })()`)); if (r[2]) failed++; tall[w] = Math.max(tall[w], await l.ev(`(function () { ${set(k, beats)} return ${H}; })()`)); open[w] = Math.max(open[w], r[1]); was[w] = Math.max(was[w], await b.ev(`(function () { ${set(k, beats)} return ${H}; })()`)); }
+  for (const w of TALL_AT) { await setWidth(a, w); await setWidth(b, w); tall[w] = open[w] = was[w] = 0;
+    for (const k of ['0', '6g']) for (const beats of seen.values()) { const r = JSON.parse(await a.ev(`(function () { ${set(k, beats)} var h = ${H}, was = document.execCommand; document.execCommand = function () { return false; }; document.getElementById('cs-copy').click(); document.execCommand = was; return JSON.stringify([h, ${H}, document.getElementById('cs-notebox').hidden]); })()`)); if (r[2]) failed++; tall[w] = Math.max(tall[w], r[0]); open[w] = Math.max(open[w], r[1]); was[w] = Math.max(was[w], await b.ev(`(function () { ${set(k, beats)} return ${H}; })()`)); }
     four[w] = [await b.ev(`(function () { ${set('0', [4, 4, 4, 4])} return ${H}; })()`), await a.ev(`(function () { ${set('0', [4, 4, 4, 4])} return ${H}; })()`)]; }
   say('a full board is higher by the drum lines (46 px a row), by the button\'s row under 308 px and from 480, and lower by the line the shorter hint saves at some widths', TALL_AT.every((w) => { const more = tall[w] - was[w] - 184; return more >= -17 && more <= (w < 308 || w >= 480 ? 34 : 0); }), { before: was, after: tall }); numbers['four bars of four beats, before and after'] = four; console.log('four bars', JSON.stringify(four));
   const top = Math.max(...Object.values(open)), note = +/circle_to_score\.html\n(\d+)/.exec(fs.readFileSync(path.join(VAULT, 'chord_progressions/drawing a progression on the wheel.md'), 'utf8'))[1];
-  l.close();
-  // 2026-12-24-1258 (deliberate): the tallest state is now one with a bar of its own loaded (one more line under the text); measure-shared-bar-1258 pins the note to it + 4. Here: the built-in bar's tallest state has its room.
-  say('the note gives the board the room of its tallest state, the text open, + 4', failed === 0 && top > 500 && note >= top + 4 && note <= top + 40, { note, tallest: top, open, failed });
+  say('the note gives the board its tallest state, the text open, + 4', failed === 0 && note === top + 4, { note, tallest: top, open, failed });
 }
 for (const [w, k, beats, dark, copy] of [[296, '6g', [1, 4, 4, 4, 1, 4, 4, 4], false, false], [360, '0', [4, 4, 4, 4], false, true], [460, '7', [4, 2, 1, 1, 4, 4], true, true], [700, '0', [4, 4, 4, 4], false, false]]) {
   await setWidth(a, w); await a.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }] }); await a.ev(set(k, beats) + (copy ? `document.getElementById('cs-copy').click();` : '') + '1'); await sleep(100); await a.shot(path.join(OUT, `line-${k}-${w}${dark ? '-dark' : ''}.png`)); }

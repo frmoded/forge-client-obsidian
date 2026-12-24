@@ -21,7 +21,7 @@ const BEFORE: Record<string, string> = {
   'circle_of_fifths/circle_exercise_signature_to_key': 'db7a360203829229',
   'circle_of_fifths/circle_of_fifths': '74f7c0bea970fb3a',
   'circle_of_fifths/circle_of_fifths_with_diminished': '6f7a3a6a584f5821',
-  'circle_of_fifths/circle_to_score': 'ca2040136aaf9586',
+  'circle_of_fifths/circle_to_score': '285614d662042d25',          // 2026-12-24-1267 (deliberate): was ca2040136aaf9586 (0.11.245); 1258 left the page, so without 1263 it is the one 0.11.244 shipped
   'scales/scale_build_major': '0f3ff8e43c1cd44c',
   'scales/scale_build_modes_and_minor': 'e247118e665a49be',
   'scales/scale_build_natural_minor': 'def93ac98cbfbcff',
