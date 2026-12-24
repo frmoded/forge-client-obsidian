@@ -94,6 +94,8 @@ export async function musicTabsWorld(real: RealPlugin, extra: Record<string, str
         } finally { leaf.working = false; }
         fireWs('active-leaf-change', leaf); fireWs('layout-change');
       },
+      /** 2026-12-24-1280: Obsidian's own opener: a note opens as text (a registered router may swap it after). */
+      openFile: async (file: any) => { await leaf.setViewState({ type: 'markdown', state: { file: file.path }, active: true }); fireWs('file-open', file); },
       detach: () => { void closeView(leaf); const i = leaves.indexOf(leaf); if (i >= 0) leaves.splice(i, 1); if (activeLeaf === leaf) activeLeaf = leaves[0] ?? null; leaf.view = { getViewType: () => 'empty' }; fireWs('layout-change'); },
       history: { backHistory: [] as unknown[], back: async () => {} },
     };

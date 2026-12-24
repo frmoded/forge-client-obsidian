@@ -276,4 +276,9 @@
     var words = "A progression in " + data.key + ": " + data.bars.map(function (b) { return b.chord + " for " + b.beats + (b.beats === 1 ? " beat" : " beats"); }).join(", ") + ".", recipe = lines.join("\n"), stamp = csSha(words);
     return "---\ntype: action\nsource_facet: description\ndescription_hash: " + stamp + "\nrecipe_hash: " + csSha(recipe) + "\nrecipe_derived_from_description_hash: " + stamp + "\n---\n\n# Description\n\n" + words + "\n\n# Recipe\n\n" + recipe + "\n";
   }
+  // 2026-12-24-1280: COPY AS LANE. The board's key, tempo and chords as a chord lane (plain data, in a fenced block), read by the lane's own reader before it leaves: { ok, text }, or { ok, message }.
+  function csLaneText(data) {
+    var r = lnRead(JSON.stringify({ kind: "chord_lane", key: data.key, tempo_bpm: data.tempo_bpm, chords: data.bars.map(function (b) { return { chord: b.chord, beats: b.beats }; }) }));
+    return r.ok ? { ok: true, text: "```json\n" + lnJson(r.lane) + "\n```\n" } : r;
+  }
   // ==== score board core END ==========================================================================================================================

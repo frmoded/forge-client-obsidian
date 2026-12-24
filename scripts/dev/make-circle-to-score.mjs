@@ -14,6 +14,8 @@ export const CIRCLE_TO_SCORE_FILE = 'circle_of_fifths/resources/html/circle_to_s
 export const CIRCLE_TO_SCORE_TITLE = 'Circle to score: the Time board';
 const SCRIPT = 'scripts/dev/make-circle-to-score.mjs', TEMPLATE = 'scripts/dev/templates/circle-to-score/circle-to-score.template.html';
 const rd = (dir, f) => fs.readFileSync(path.join(dir, f), 'utf8').replace(/\n$/, '');
+/** 2026-12-24-1280: the chord lane's own lines, from the file the plugin imports (one source for "Copy as lane" and "New progression from clipboard"). */
+const laneBlock = () => { const m = /^  \/\/ ==== chord lane BEGIN [\s\S]*?^  \/\/ ==== chord lane END =+$/m.exec(fs.readFileSync(path.join(ROOT, 'src/chord-lane-core.mjs'), 'utf8')); if (!m) throw new Error('src/chord-lane-core.mjs: the block was not found'); return m[0]; };
 /** The Time board's text: the template filled from the shared blocks, the dark theme last, the header line after the doctype. Pure apart from reading its inputs. */
 export function buildCircleToScore(vaultRoot) {
   const { block, prelude } = playerBlocks(fs.readFileSync(path.join(vaultRoot, 'scales/resources/html/scale_player.html'), 'utf8'));
@@ -25,6 +27,7 @@ export function buildCircleToScore(vaultRoot) {
     .replace('@@CIRCLE_CORE@@', () => rd(CIRCLE, 'circle-core.js'))
     .replace('@@PIANO_VOICE@@', () => block('piano voice'))
     .replace('@@SCORE_CORE@@', () => rd(T, 'score-core.js'))
+    .replace('@@CHORD_LANE@@', () => laneBlock())
     .replace('@@CIRCLE_WHEEL@@', () => rd(CIRCLE, 'circle-wheel-view.js'))
     .replace('@@SCORE_VIEW@@', () => block('scale view')) + '\n';   // 2026-12-23-1238: the score block (the staff under the bars calls it)
   const out = withDarkTheme(withSpelling(filled), darkTheme(rd(CIRCLE, 'dark.css'), () => false, rd(T, 'dark-extra.css')));   // the spelling block right after the scale core (1218); the dark theme is the last style

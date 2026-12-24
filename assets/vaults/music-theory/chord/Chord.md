@@ -8,11 +8,9 @@ Legacy area. The chapters [[Triads - basic chords]] and [[Chord progressions]] r
 
 Try it: change the quality and watch the name and the notes change.
 
-```forge-scale
-mode: chord
-chord: major
-tonic: C
-show: piano, staff, guitar
+```html-embed
+chord/resources/html/chord_explorer.html#chord=major&key=C&guitar
+352
 ```
 
 New here? Start with [[Triads - basic chords]] — every other concept in this section builds outward from it. Already comfortable with triads? [[Chord progressions]] is where the individual-chord concepts turn into music.

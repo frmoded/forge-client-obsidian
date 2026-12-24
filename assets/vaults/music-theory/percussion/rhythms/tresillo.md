@@ -6,8 +6,9 @@ Eight eighth notes in a bar. Split them 4+4 and you get a march. Split them **3+
 
 Two long hits, one short. The ear expects the third hit to land where the 4+4 would have put it, and it arrives a step early. That tiny swindle is the whole trick.
 
-```forge-rhythm
-[[rhythm_pattern_tresillo]]
+```html-embed
+music_instruments/resources/html/rhythm_show.html#meter=4/4&tempo=100&kick=x...|..x.|....|x...
+246
 ```
 
 The grid counts sixteenths, so every eighth note is two cells.

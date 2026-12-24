@@ -98,3 +98,4 @@ register('1268', 1268, (await import('./undo-1268.ts')).undo1268);             /
 register('1269', 1269, (await import('./undo-1269.ts')).undo1269);             // the 20 pages with the score block: the look of the staff is one object, STYLE
 register('1270', 1270, (await import('./undo-1270.ts')).undo1270);             // the 20 pages with the score block: a second look, drawn with the outlines of the playground's score
 register('1276', 1276, (await import('./undo-1276.ts')).undo1276);             // the Tune Shifter (tune_shifter.html): its staff is drawn by the score block
+register('1280', 1280, (await import('./undo-1280.ts')).undo1280);             // the Time board (circle_to_score.html): Copy as lane

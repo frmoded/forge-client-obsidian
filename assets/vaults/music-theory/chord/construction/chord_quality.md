@@ -9,11 +9,9 @@
 
 Try it: compare major, minor, diminished and augmented on the same root.
 
-```forge-scale
-mode: chord
-chord: minor
-tonic: C
-show: piano, staff
+```html-embed
+chord/resources/html/chord_explorer.html#chord=minor&key=C
+260
 ```
 
 Same root, four different feelings. Build them in [[building a triad]] and notice how only the middle note (the third) and top note (the fifth) move; the [[root]] stays put.

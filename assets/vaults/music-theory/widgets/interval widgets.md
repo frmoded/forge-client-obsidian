@@ -5,7 +5,7 @@ Back to [[all widgets]].
 
 ## Interval ear trainer
 
-TODO(wizard)
+Plays two or three notes, lights one, and makes you find the rest by ear, together or one after the other.
 
 > [!example]+ Ear exercise: both at once
 > ```html-embed
@@ -33,7 +33,7 @@ TODO(wizard)
 
 ## One tune, different starting notes
 
-TODO(wizard)
+Press any key and the tune starts there; the notes change, the gaps stay put, and your ear only cares about gaps.
 
 ```html-embed
 music_instruments/resources/html/tune_shifter.html
@@ -44,7 +44,7 @@ Taught in [[what matters is intervals]].
 
 ## Whole steps and half steps
 
-TODO(wizard)
+Click two keys and it counts the gap in whole and half steps; click the same key twice and get zero.
 
 ```html-embed
 music_instruments/resources/html/whole_half_steps.html

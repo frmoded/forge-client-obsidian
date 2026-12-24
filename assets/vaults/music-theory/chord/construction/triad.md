@@ -6,11 +6,9 @@ A **triad** is defined by a **scale and a note in that scale**: pick any scale a
 
 Try it: pick a scale, then click any note of the scale on the staff. The three notes it picks (the root, the third and the fifth) appear on the keyboard and on their own staff.
 
-```forge-scale
-mode: triad
-tonic: C
-scale: major
-show: piano, staff
+```html-embed
+chord/resources/html/chord_explorer.html#triad&key=C&scale=major
+341
 ```
 
 ## Reading the Roman numerals

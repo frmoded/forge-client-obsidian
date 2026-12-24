@@ -1,4 +1,4 @@
 name = "music-theory"
-version = "0.11.255"
+version = "0.11.256"
 description = "A music theory course: notes, widgets and recordings"
 domains = ["music"]

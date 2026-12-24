@@ -5,7 +5,7 @@ Back to [[all widgets]].
 
 ## Build one scale
 
-TODO(wizard)
+Find the notes of a major or natural minor scale on the keys, step by step, while the staff fills in.
 
 > [!example]+ Exercise: major scales
 > ```html-embed
@@ -25,7 +25,7 @@ TODO(wizard)
 
 ## Build a chosen scale
 
-TODO(wizard)
+Pick a tonic and a scale, modes and blues included, then find its notes on the keys; wrong taps cost tries.
 
 > [!example]+ Exercise: modes and minor scales
 > ```html-embed
@@ -53,7 +53,7 @@ TODO(wizard)
 
 ## Ear exercise: name the scale
 
-TODO(wizard)
+Plays a scale and you name it; bright and dark are only hints, so listen for the pattern of steps.
 
 ```html-embed
 scales/resources/html/scale_ear_name_the_scale.html
@@ -64,7 +64,7 @@ Taught in [[hearing scales]].
 
 ## Scale player
 
-TODO(wizard)
+Pick a home note and a scale, press Play, and hear the recipe; no work, just listening.
 
 ```html-embed
 scales/resources/html/scale_player.html
@@ -75,7 +75,7 @@ Taught in [[Scales]].
 
 ## Exercise: write the scale
 
-TODO(wizard)
+Spell a scale on the staff, one letter per note, add the sharps and flats, and get told exactly what's wrong.
 
 ```html-embed
 scales/resources/html/scale_write_the_scale.html
@@ -86,7 +86,7 @@ Taught in [[writing a scale on the staff]].
 
 ## Locked score
 
-TODO(wizard)
+Shows C major on the staff as a picture, every note with its name, and not one thing to press.
 
 ```html-embed
 scales/resources/html/score_show.html#locked&key=C&scale=major

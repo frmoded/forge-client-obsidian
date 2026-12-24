@@ -5,7 +5,7 @@ Back to [[all widgets]].
 
 ## The seven chords of a key
 
-TODO(wizard)
+Pick a key and a scale and it lays out the seven chords that live there, numerals and all.
 
 ```html-embed
 chord_progressions/resources/html/chords_of_a_key.html
@@ -16,7 +16,7 @@ Taught in [[the three jobs of a chord]].
 
 ## Progression wheel
 
-TODO(wizard)
+Seats a progression on the circle of fifths and plays it, so you see where it goes and hear how it ends.
 
 > [!example]+ Four ways to end a progression
 > ```html-embed

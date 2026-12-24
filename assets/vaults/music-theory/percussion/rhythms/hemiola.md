@@ -6,8 +6,9 @@ Two against three. Say it out loud and it sounds like homework. Play it and it's
 
 The grid below has twelve steps. The hi-hat cuts them in **three** groups of four. The kick cuts them in **two** groups of six. They agree on the first step and then spend the bar pulling in different directions.
 
-```forge-rhythm
-[[rhythm_pattern_hemiola]]
+```html-embed
+music_instruments/resources/html/rhythm_show.html#meter=3/4&tempo=120&kick=x...|..x.|....&hihat=x...|x...|x...
+302
 ```
 
 Composers have used it for centuries to wreck a perfectly good waltz. It's the sudden lurch at the end of a phrase when 3/4 pretends to be 6/8. Bernstein's *America* is built on it.

@@ -1,9 +1,7 @@
-# music-theory
-
 > "All musicians are subconsciously mathematicians."
 > Thelonious Monk
 
-A music theory course, written as an Obsidian vault: notes to read, widgets to play with, and recordings to listen to. Chapters are being published as a website too, one at a time, from the same notes and widgets. Writing music in code (Forge and music21) lives in the sandbox, not in this vault.
+A music theory course, written as an Obsidian vault: prose to read, pictures to look at, sound to hear and interactive widgets to play with. Chapters are being published as a website too, one at a time, from the same notes and widgets. Writing music in code lives in a separate sandbox, not in this vault.
 
 ## What's inside
 
@@ -42,7 +40,6 @@ music-theory/
 ├── README.md
 ├── LICENSE
 ├── NOTICE
-├── forge.toml          # declares domains = ["music"]
 ├── notes/              # concept: what a note is (notation + physics)
 ├── intervals/          # concept: interval size and quality
 ├── rhythm/             # concept: meter, note values, tuplets
@@ -63,13 +60,13 @@ music-theory/
 ├── jazz/                # concept: jazz harmony and improvisation vocabulary
 ├── modern/              # concept: 20th-century post-tonal practice
 ├── glossary/            # every defined term, linked to its definition
-├── rhythm_data/         # rhythm patterns as data snippets
+├── rhythm_data/         # rhythm patterns as data notes
 └── percussion/         # percussion notation
 ```
 
 ## Using it
 
-Open the folder as an Obsidian vault, or let the Forge plugin bundle it: it is shipped inside [forge-client-obsidian](https://github.com/frmoded/forge-client-obsidian) as `music-theory`. `forge.toml` declares `domains = ["music"]`; the vault imports no other vault.
+Open the folder as an Obsidian vault. That gets you the prose, the pictures and the sound. The interactive widgets show through one Obsidian plugin, [the widget plugin](https://github.com/frmoded/forge-client-obsidian), installed separately. Skip it and every widget sits there as a plain code block, which is honest but not much fun.
 
 ## License
 

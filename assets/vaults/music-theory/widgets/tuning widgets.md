@@ -5,7 +5,7 @@ Back to [[all widgets]].
 
 ## Equal temperament
 
-TODO(wizard)
+Plays C to C, a fifth and the old wolf spot in equal temperament: everything a hair off, nothing ruined.
 
 > [!example]+ C to C in equal temperament
 > ```html-embed
@@ -33,7 +33,7 @@ TODO(wizard)
 
 ## Meantone
 
-TODO(wizard)
+Plays C to C, the wolf and a major chord in meantone, the tuning that buys sweet thirds with one howling fifth.
 
 > [!example]+ C to C in meantone
 > ```html-embed
@@ -61,7 +61,7 @@ TODO(wizard)
 
 ## Pythagorean tuning
 
-TODO(wizard)
+Plays C to C, the wolf and a pure fifth in Pythagorean tuning: built from 3:2 and 2:1, and nothing else.
 
 > [!example]+ C to C in Pythagorean tuning
 > ```html-embed
@@ -89,7 +89,7 @@ TODO(wizard)
 
 ## Well temperament
 
-TODO(wizard)
+Plays C to C, D to A and E to B in well temperament: every key usable, no two keys quite alike.
 
 > [!example]+ C to C in well temperament
 > ```html-embed

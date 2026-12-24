@@ -6,15 +6,16 @@ Two sticks, five hits, sixteen steps. Nobody dances to the clave. Everybody danc
 
 Look at the first half: hits on 0, 3, 6. That's tresillo at double speed (3+3+4 sixteenths, the same dotted-dotted-quarter shape), wearing a hat. Then a short two-hit answer on 10 and 12.
 
-```forge-rhythm
-[[rhythm_pattern_clave_son_3_2]]
+```html-embed
+music_instruments/resources/html/rhythm_show.html#meter=4/4&tempo=100&claves=x..x|..x.|..x.|x...
+246
 ```
 
 **3-2** means three hits in the first half, two in the second. Flip the order and you get **2-3**, the same rhythm starting from the other end. It sounds like the music changed its mind about where it began.
 
-```forge-rhythm
-[[rhythm_pattern_clave_son_3_2]]
-view: circle
+```html-embed
+music_instruments/resources/html/rhythm_show.html#meter=4/4&tempo=100&claves=x..x|..x.|..x.|x...&view=circle
+468
 ```
 
 Same five hits, drawn as a circle: turn it and the 3-2 becomes 2-3.

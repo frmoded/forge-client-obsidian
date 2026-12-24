@@ -5,7 +5,7 @@ Back to [[all widgets]].
 
 ## Chord explorer
 
-TODO(wizard)
+Press keys and read the chord they make in C major, with the key's seven chords lined up beside it.
 
 ```html-embed
 chord/resources/html/chord_explorer.html#free&key=C&scale=major&diatonic
@@ -17,7 +17,7 @@ No note teaches this one yet.
 
 ## Build a triad
 
-TODO(wizard)
+Build a triad yourself, one third at a time, and find out fast whether your ear and your counting agree.
 
 ```html-embed
 triads/resources/html/triad_build_a_triad.html
@@ -28,7 +28,7 @@ Taught in [[naming triads]].
 
 ## Build the triads of a key
 
-TODO(wizard)
+Build all the triads of a key yourself, one per scale note, with no list to lean on.
 
 ```html-embed
 triads/resources/html/triad_build_the_triads_of_a_key.html
@@ -39,7 +39,7 @@ Taught in [[naming triads]].
 
 ## Play and name the triad
 
-TODO(wizard)
+Plays a triad on the yellow root and you name it: major, minor, diminished or augmented, three levels deep.
 
 ```html-embed
 triads/resources/html/triad_ear_name_the_triad.html
@@ -50,7 +50,7 @@ Taught in [[hearing triads]].
 
 ## A triad from a scale
 
-TODO(wizard)
+Pick a note and a scale, take its 1st, 3rd and 5th notes, and there's your triad; then start on another degree.
 
 > [!example]+ A triad from a scale
 > ```html-embed
@@ -70,7 +70,7 @@ TODO(wizard)
 
 ## The four kinds of triad
 
-TODO(wizard)
+Hear major, minor, diminished and augmented on one root; for major against minor, only the middle note moves.
 
 ```html-embed
 triads/resources/html/triad_kinds.html

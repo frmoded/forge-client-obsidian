@@ -8,8 +8,9 @@ This is the Carnatic tradition's way into five. Most Western ears count in fours
 
 The grid below is a stylised kit rendition: a high conga for the four opening syllables, a low conga where *thom* lands. It's the drums standing in for the voice.
 
-```forge-rhythm
-[[rhythm_pattern_tha_dhi_gi_na_thom]]
+```html-embed
+music_instruments/resources/html/rhythm_show.html#meter=5/4&tempo=90&conga_high=X...|o...|o...|o...|....&conga_low=....|....|....|....|X...
+302
 ```
 
 Say it as you listen: *tha dhi gi na thom, tha dhi gi na thom.* If your mouth gets it before your head does, that's the system working.

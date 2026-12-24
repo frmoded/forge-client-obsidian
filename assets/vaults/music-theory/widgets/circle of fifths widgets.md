@@ -5,7 +5,7 @@ Back to [[all widgets]].
 
 ## Exercise: build the outer ring
 
-TODO(wizard)
+Fill the outer ring yourself: find the notes four half steps apart and close the augmented triangles.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_augmented_ring.html
@@ -16,7 +16,7 @@ Taught in [[building the outer ring of the circle]].
 
 ## Exercise: build the inner ring
 
-TODO(wizard)
+Find the relative minor of every major key, three half steps down, and fill the inner ring in any order.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_inner_ring.html
@@ -27,7 +27,7 @@ Taught in [[building the inner ring (relative minors)]].
 
 ## Exercise: build the middle ring
 
-TODO(wizard)
+C sits at the top; you fill every other slot, seven half steps at a time, in whatever order you like.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_outer_ring.html
@@ -38,7 +38,7 @@ Taught in [[building the circle of fifths (7 half steps)]].
 
 ## Exercise: add the sharps and flats
 
-TODO(wizard)
+Tap a key, its major scale lands in the score, and you count the sharps and flats; no wheel tricks.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_signature_counts.html
@@ -49,7 +49,7 @@ Taught in [[building the circle of fifths (7 half steps)]].
 
 ## History of the circle
 
-TODO(wizard)
+A timeline of the circle from Pythagoras on: everybody wrestling with the same gap, the one that never quite closes.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_history_timeline.html
@@ -60,7 +60,7 @@ Taught in [[history of the circle]].
 
 ## Circle of fifths
 
-TODO(wizard)
+The wheel itself, diminished chords thrown in on the second one; tap roots in turn and walk a progression around it.
 
 > [!example]+ The circle of fifths
 > ```html-embed

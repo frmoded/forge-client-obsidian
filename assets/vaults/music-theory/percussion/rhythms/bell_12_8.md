@@ -4,8 +4,9 @@ description: "The 12/8 bell pattern from West African music: one bell line that 
 
 Seven hits across twelve steps: long, long, short, long, long, long, short. That's the bell. Tap your foot on every third step and it swings in **four**. Tap your foot on every fourth step and it rolls in **three**. Same bell, same notes. You decide where home is.
 
-```forge-rhythm
-[[rhythm_pattern_bell_12_8]]
+```html-embed
+music_instruments/resources/html/rhythm_show.html#meter=12/8&tempo=120&bell=x.x|.xx|.x.|x.x
+246
 ```
 
 This pattern anchors a huge slice of West African drumming and the music that crossed the Atlantic with it. The drummers around the bell are free to shout. The bell never wavers. It's the one guy at the party who knows what time it is.

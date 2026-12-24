@@ -5,7 +5,7 @@ Back to [[all widgets]].
 
 ## Rhythm box
 
-TODO(wizard)
+A step sequencer: click kick, snare and hi-hat into a sixteen-step bar, press Play, and build a beat from nothing.
 
 ```html-embed
 music_instruments/resources/html/rhythm_box.html
@@ -16,7 +16,7 @@ Taught in [[rhythm box]].
 
 ## A rhythm from its line
 
-TODO(wizard)
+Plays a rhythm written in one line, here the tresillo; move a hit, wreck it, and Reset puts it back.
 
 ```html-embed
 music_instruments/resources/html/rhythm_show.html#meter=4/4&tempo=100&kick=x...|..x.|....|x...

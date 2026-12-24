@@ -4,11 +4,9 @@ An **inversion** is the same chord — same notes, same name — with a differen
 
 Try it: click C, E, G, then try E, G, C and G, C, E and read the slash name.
 
-```forge-scale
-mode: free
-tonic: C
-scale: major
-show: piano, staff
+```html-embed
+chord/resources/html/chord_explorer.html#free&key=C&scale=major
+287
 ```
 
 Inversion is one axis of [[voicing]]: it controls what's in the bass, while voicing more broadly covers register, doubling, and spacing of everything above it.
