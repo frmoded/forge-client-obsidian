@@ -1,5 +1,5 @@
 # The 32 notes of the music-theory vault that Forge removal step 3b deletes (plan: projects/music-theory-forge-removal-plan-2026-12-17.md, section 4).
-# exercises/ 20, slow_burn/ 4, percussion/loom and murmuration, and the six ACTION notes of rhythm_data/ (the eight rhythm_pattern_* DATA notes stay).
+# exercises/ 20, slow_burn/ 4, percussion/loom and murmuration, and the six ACTION notes of rhythm_data/; and, since 2026-12-25-1294 (h3 step 3), the eight rhythm_pattern_* DATA notes: 40 lines.
 # One line each: music-theory/<path inside the vault>.md. Every one has a verbatim copy under test/fixtures/removed-notes/ (scripts/removed-notes-fixtures.test.mjs pins both).
 # Two things read this list: scripts/removed-notes-core.mjs (the tests that audit the bundled notes also audit the fixtures of the notes the bundle no longer carries) and the
 # open-time gate (scripts/check-open-time-writes.mjs: a required read-only note that has left the bundle on purpose is not "MISSING").
@@ -31,6 +31,14 @@ music-theory/rhythm_data/rhythm_extended_fills.md
 music-theory/rhythm_data/rhythm_extended_ghost.md
 music-theory/rhythm_data/rhythm_multiplex.md
 music-theory/rhythm_data/rhythm_sequence.md
+music-theory/rhythm_data/rhythm_pattern_bell_12_8.md
+music-theory/rhythm_data/rhythm_pattern_clave_rumba_3_2.md
+music-theory/rhythm_data/rhythm_pattern_clave_son_3_2.md
+music-theory/rhythm_data/rhythm_pattern_hemiola.md
+music-theory/rhythm_data/rhythm_pattern_straight_rock.md
+music-theory/rhythm_data/rhythm_pattern_syncopated.md
+music-theory/rhythm_data/rhythm_pattern_tha_dhi_gi_na_thom.md
+music-theory/rhythm_data/rhythm_pattern_tresillo.md
 music-theory/slow_burn/chorus.md
 music-theory/slow_burn/slow_burn.md
 music-theory/slow_burn/solo_chorus.md
