@@ -151,7 +151,7 @@
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
 @@SCALE_VIEW@@
   // The staff of THIS page is taller than the score block's: a step of 8 units (about 6 px at 360 wide, the block's is 3.4), a bigger head, a wider ledger line; the block's own functions (base, heads) draw with whatever ST says. 1236: one step higher (13), so C 6, the strip's last key, stands on it.
-  ST.half = 8; ST.top = 13; ST.bottom = -4; ST.headRx = 9.5; ST.headRy = 6.6; ST.ledgerHalf = 15; ST.height = (ST.top - ST.bottom + 1) * ST.half; CLEF_SCALE = (2 * ST.half) / 250;
+  ST.half = 8; ST.top = 13; ST.bottom = -4; ST.headRx = 9.5; ST.headRy = 6.6; ST.ledgerHalf = 15; ST.height = (ST.top - ST.bottom + 1) * ST.half; CLEF_SCALE = (2 * ST.half) / 250; if (STYLE.px) sizeStaff(8);
   staff.setAttribute("viewBox", "0 0 " + ST.width + " " + ST.height);
   var menu = wsKeys(), keySel = $("key"), S = { key: 0, slots: [], sel: 0, ghost: false, checked: null, sounding: -1 }, gap = (ST.width - ST.left - ST.right) / WS_SLOTS, colLeft = ST.left + 6;
   function xOf(i) { return ST.left + gap * i + gap / 2 + 6; }

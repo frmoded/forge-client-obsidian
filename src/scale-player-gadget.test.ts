@@ -93,7 +93,7 @@ test('pure: scaleNotes for all 12 tonics x all 17 scales (and the descending mel
 
 // ---- the page --------------------------------------------------------------------------------------------------------------------------------------------------------------------
 function open(h: string = html) {
-  const stub = audioStub(); const errors: string[] = []; const win: any = new Window({ url: 'http://localhost/' });
+  const stub = audioStub(); const errors: string[] = []; const win: any = new Window({ url: 'http://localhost/#look=classic' });   // 2026-12-24-1286 (deliberate): the look before 1286, where a sign is a letter and a head an ellipse; that both looks draw the same notes and signs is 1270.2
   const queue: Array<{ fn: () => void; ms: number; id: number }> = []; let nextId = 1;
   win.console.error = (...a: unknown[]) => { errors.push(a.map(String).join(' ')); }; win.AudioContext = stub.Ctx; win.Float32Array = Float32Array;
   win.__schedule = (fn: () => void, ms: number) => { const id = nextId++; queue.push({ fn, ms, id }); return id; }; win.__unschedule = (id: number) => { const i = queue.findIndex((q) => q.id === id); if (i >= 0) queue.splice(i, 1); };

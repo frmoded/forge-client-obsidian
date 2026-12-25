@@ -19,7 +19,7 @@ The bell has **seven** hits. Delete one, any one, and listen to what the pattern
 
 Then do the reverse: add a hit on a step the bell skipped. Find the one extra note that doesn't ruin it.
 
-[[rhythm_pattern_hemiola]] · [[rhythm_pattern_clave_son_3_2]]
+[[hemiola]] · [[clave]]
 
 <div style="
   display:flex;

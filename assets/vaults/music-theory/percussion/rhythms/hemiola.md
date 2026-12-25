@@ -19,7 +19,7 @@ Mute the hi-hat and listen to the kick alone. It's a plain, boring two. Now brin
 
 Now change the kick: instead of steps 0 and 6, put it on 0 and 4 and 8 (three, matching the hi-hat). Everything agrees, and everything is dull. **Disagreement is the point.** Find the smallest change that keeps the tension alive.
 
-[[rhythm_pattern_tresillo]] · [[rhythm_pattern_bell_12_8]]
+[[tresillo]] · [[bell_12_8]]
 
 <div style="
   display:flex;

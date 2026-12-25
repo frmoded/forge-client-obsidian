@@ -39,8 +39,8 @@ function compare(a: string, b: string): { diff: string | null; states: number; t
 }
 
 test('1276.1 the page carries the score block, letter for letter, once, and no drawer of its own; the generator keeps it so', () => {
-  assert.equal(now.split(scoreViewTemplate()).length, 2); assert.equal(withScoreView(now), now);
-  const own = now.replace(scoreViewTemplate(), ''); assert.doesNotMatch(own, /M376 415|function (drawStaff|el|head|sign|line|base)\(|"staffline"|"ellipse"/); assert.doesNotMatch(now.split('<script>')[0], /id="strip"/);
+  assert.equal(raw.split(scoreViewTemplate()).length, 2); assert.equal(withScoreView(raw), raw);   // 2026-12-24-1286 (deliberate): asked of the page as it is; the block moves with a later step
+  const own = raw.replace(scoreViewTemplate(), ''); assert.doesNotMatch(own, /M376 415|function (drawStaff|el|head|sign|line|base)\(|"staffline"|"ellipse"/); assert.doesNotMatch(raw.split('<script>')[0], /id="strip"/);
 });
 
 test('1276.2 in all 35 states (two tunes, every start that fits) the same drawing: 4,637 things at the same places, sharps, flats and the natural; the same name, keyboard, label and buttons', () => {

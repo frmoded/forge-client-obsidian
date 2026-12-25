@@ -117,6 +117,7 @@
   var asks = cxAsk(seSplit(location.hash)); if (asks.error) { document.getElementById("wrap").textContent = asks.error; return; }
   var TOGETHER_LEN = 1.8, MODE = asks.mode, S = { tonic: asks.tonic, scale: asks.scale, kind: asks.kind, degree: 0, picked: [], sevenths: false, instrument: "guitar" }, ctx = null, timers = [], sounding = [], runAt = -1;
 @@SCALE_VIEW@@
+  if (STYLE.px && MODE === "free") { ST.top = 16; ST.bottom = -8; sizeStaff(ST.half); staff.style.overflow = "visible"; }                             // 1286: this strip goes from G sharp 3 to E6, and a sharp of the score is taller than the letter was: more room above and below the staff, and the flat of E flat 6 may rise into the empty line above
   var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); };
   function html(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
   function drop(id) { var n = $(id); if (n) n.parentNode.removeChild(n); }

@@ -74,11 +74,12 @@ test('1278.4 what is picked is named as the block names it: every set of one to 
   for (let i = 0; i < 4000; i++) { const type = SCALE_TYPES[r(9)]!, names = tonicNamesFor(type), set = new Set<number>(); for (let k = 1 + r(6); k > 0; k--) set.add(LOW + r(TOP - LOW + 1)); same([...set].sort((x, y) => x - y), names[r(names.length)]!, type); }
 });
 
+// 1286 (deliberate): the staff is 28.8 px tall, so two heads a third apart stand 7.2 px apart, as on the playground's score (it was 8.8).
 test('1278.5 inversion: E, G, C and G, C, E are read as slash chords, on the staff and in words; a second press takes a key away; Clear empties', () => {
   const w = open(LINES['chord/construction/inversion.md']!.hash); assert.match(words(w, 'name'), /^Press keys to build a chord/);
   for (const m of [64, 67, 72]) tap(w, m); assert.deepEqual(lit(w), [64, 67, 72]); assert.equal(words(w, 'name'), 'C major/E'); assert.match(words(w, 'where'), /I6 in C major/); assert.equal(nameOf($(w, 'staff')), 'Treble staff: E, G, C'); assert.equal(w.document.querySelectorAll('#staff .head').length, 3);
   press(w, $(w, 'clear')); assert.deepEqual(lit(w), []); assert.equal($(w, 'tog').disabled, true); for (const m of [67, 72, 76]) tap(w, m); assert.equal(words(w, 'name'), 'C major/G'); tap(w, 67); assert.equal(words(w, 'name'), 'major third'); tap(w, 73); assert.match(words(w, 'where'), /C# is not in C major/);
-  press(w, $(w, 'clear')); for (let m = 60; m <= 66; m++) tap(w, m); const at = [...w.document.querySelectorAll('#staff .head')].map((h: any) => [+h.getAttribute('cx'), +h.getAttribute('cy')]); assert.equal(at.length, 7); at.forEach((a, i) => at.slice(i + 1).forEach((b) => assert.ok(Math.abs(a[0]! - b[0]!) > 9 || Math.abs(a[1]! - b[1]!) > 8, `two heads on one another: ${a} ${b}`))); w.happyDOM?.abort?.();
+  press(w, $(w, 'clear')); for (let m = 60; m <= 66; m++) tap(w, m); const at = [...w.document.querySelectorAll('#staff .head')].map((h: any) => [+h.getAttribute('cx'), +h.getAttribute('cy')]); assert.equal(at.length, 7); at.forEach((a, i) => at.slice(i + 1).forEach((b) => assert.ok(Math.abs(a[0]! - b[0]!) > 9 || Math.abs(a[1]! - b[1]!) > 7, `two heads on one another: ${a} ${b}`))); w.happyDOM?.abort?.();
 });
 
 test('1278.6 the diatonic row: a new scale changes the seven chords, 7ths changes them again, a press shows and sounds the chord', () => {

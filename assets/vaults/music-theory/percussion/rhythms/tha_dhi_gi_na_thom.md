@@ -21,7 +21,7 @@ Hit *thom* **twice**. Add a second low hit on the step right after the first. Sa
 
 Then shift the whole pattern one step to the right and see which beat the music now thinks is home.
 
-[[rhythm_pattern_clave_son_3_2]] · [[rhythm_pattern_tresillo]]
+[[clave]] · [[tresillo]]
 
 <div style="
   display:flex;

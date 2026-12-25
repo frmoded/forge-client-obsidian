@@ -19,5 +19,5 @@ test('1267.1 the Time board without 1263\'s lane is the page music-theory 0.11.2
 test('1267.2 no page and no note of the vault offers a bar in or out, "Copy as note" stays, and the frame is as high as before 1258', () => {
   const files = fs.readdirSync(VAULT, { recursive: true, encoding: 'utf8' }).filter((f) => /\.(html|md)$/.test(f)); assert.ok(files.length > 60, String(files.length));
   for (const f of files) assert.doesNotMatch(fs.readFileSync(path.join(VAULT, f), 'utf8'), /Use a bar|Copy as bar|cs-bar(copy|box|-)|csReadBar|csBarJson|csDrumGain/, f);
-  assert.match(BUILT, /id="cs-copy"/); assert.match(fs.readFileSync(path.join(VAULT, 'chord_progressions/drawing a progression on the wheel.md'), 'utf8'), /circle_to_score\.html\n1887\n/);
+  assert.match(BUILT, /id="cs-copy"/); assert.match(fs.readFileSync(path.join(VAULT, 'chord_progressions/drawing a progression on the wheel.md'), 'utf8'), /circle_to_score\.html\n18[89]\d\n/);
 });

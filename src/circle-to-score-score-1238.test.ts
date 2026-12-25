@@ -67,7 +67,7 @@ test('1238.5 the score in words: the key, how many bars, each chord with its not
 const MOUNT = '  mount($("app"), { ask: true });';   // 2026-12-23-1240 (deliberate): the page mounts with its first ask; the tests here mount it as a host does, without one: the board they pin has no trace of it
 type Page = { win: any; doc: any; errors: string[]; ticks: Array<() => void>; ctxs: any[] };
 function open(cfg: unknown = {}): Page {
-  const errors: string[] = [], ticks: Array<() => void> = [], ctxs: any[] = [], stub = audioStub(); const win: any = new Window({ url: 'http://localhost/' });
+  const errors: string[] = [], ticks: Array<() => void> = [], ctxs: any[] = [], stub = audioStub(); const win: any = new Window({ url: 'http://localhost/#look=classic' });   // 2026-12-24-1286 (deliberate): the look before 1286, where a sign is a letter and a head an ellipse; that both looks draw the same notes and signs is 1270.2
   win.console.error = (...a: unknown[]) => { errors.push(a.map(String).join(' ')); };
   win.AudioContext = class extends stub.Ctx { constructor() { super(); ctxs.push(this); } close() {} }; win.__schedule = (fn: () => void) => { ticks.push(fn); return ticks.length; }; win.__unschedule = () => {};
   const m = /<script>([\s\S]*?)<\/script>/.exec(HTML)!; assert.equal(m[1].split(MOUNT).length, 2); win.__cfg = cfg; win.document.write(HTML.replace(m[0], '')); win.eval(m[1].replace(MOUNT, '  mount($("app"), window.__cfg);'));

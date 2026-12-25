@@ -44,8 +44,9 @@ const board = () => { const p = open(read(BOARD).replace('  mount($("app"), { as
 test('1248.3 every row of the score has its clef and the whole signature: in its first measure, or on a line of their own right above it, also on a later row', () => {
   const p = board(), set = (l: number[]): void => p.b.setBars(l.map((beats) => ({ seat: { ring: 'major', sector: 6 }, beats }))), rows = (): any[] => [...p.doc.querySelectorAll('.scrow')];
   const signs = (): number[] => rows().map((r) => { const inside = r.querySelector('.lead'), up = r.previousElementSibling, own = up.className === 'kline' ? up.querySelector('.lead') : null; assert.ok(!(inside && own), 'one clef a row'); const l = inside || own; return l ? l.querySelectorAll('.sig').length * 10 + l.querySelectorAll('path').length : -1; });
-  p.key('6g'); set([1, 4, 4, 4, 1, 4, 4, 4]); assert.deepEqual(signs(), [61, 61, 61, 61]); assert.equal(p.doc.querySelectorAll('.kline').length, 2);
-  set([4, 4, 2, 4]); assert.deepEqual(signs(), [61, 61]); set([1, 1, 1, 1, 1, 1, 1, 1]); assert.deepEqual(signs(), [61]); p.key('0'); set([4, 4, 2, 4, 2, 1, 4]); assert.ok(signs().every((n) => n === 1)); assert.deepEqual(p.errors, []);
+  p.key('6g'); set([1, 4, 4, 4, 1, 4, 4, 4]); assert.deepEqual(signs(), [67, 67, 67, 67]); assert.equal(p.doc.querySelectorAll('.kline').length, 2);
+  set([4, 4, 2, 4]); assert.deepEqual(signs(), [67, 67]); set([1, 1, 1, 1, 1, 1, 1, 1]); assert.deepEqual(signs(), [67]);   // 2026-12-24-1286 (deliberate): 6 signs and 7 outlines (the clef and the six signs; a sign was a letter: 61)
+  p.key('0'); set([4, 4, 2, 4, 2, 1, 4]); assert.ok(signs().every((n) => n === 1)); assert.deepEqual(p.errors, []);
 });
 
 test('1248.4 the chord of a one-beat bar stands in the middle with its signs, and moves left only when its heads would reach the bar line; a chord without signs and a longer bar are as they were', () => {

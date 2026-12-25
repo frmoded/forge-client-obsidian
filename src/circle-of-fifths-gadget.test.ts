@@ -191,7 +191,7 @@ test('the words: an exercise, never a test, quiz, game or question: not in the s
 
 // ---- the pages: real DOM, real clicks -------------------------------------------------------------------------------------------------------------------------------------------------
 function open(file: string, seed = 7) {
-  const h = read(file); const stub = audioStub(); const errors: string[] = []; const win: any = new Window({ url: 'http://localhost/' });
+  const h = read(file); const stub = audioStub(); const errors: string[] = []; const win: any = new Window({ url: 'http://localhost/#look=classic' });   // 2026-12-24-1286 (deliberate): the look before 1286, where a sign is a letter and a head an ellipse; that both looks draw the same notes and signs is 1270.2
   const queue: Array<{ fn: () => void; ms: number }> = [];
   win.console.error = (...a: unknown[]) => { errors.push(a.map(String).join(' ')); }; win.AudioContext = stub.Ctx; win.Float32Array = Float32Array; win.__earRandom = seeded(seed);
   win.__schedule = (fn: () => void, ms: number) => { queue.push({ fn, ms }); return queue.length; }; win.__unschedule = () => {};

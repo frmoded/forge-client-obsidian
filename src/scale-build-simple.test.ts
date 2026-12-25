@@ -45,7 +45,7 @@ const ownCodeOf = (h: string): string => codeOf(['scale core', 'piano voice', 's
 
 // ---- the pages: real DOM, real clicks ---------------------------------------------------------------------------------------------------------------------------------------
 function open(file: string, rules = false) {      // rules = true: the page with its two rule flags turned ON (the older rules: see rulesOn)
-  const h = rules ? rulesOn(read(file)) : read(file); const stub = audioStub(); const errors: string[] = []; const win: any = new Window({ url: 'http://localhost/' });
+  const h = rules ? rulesOn(read(file)) : read(file); const stub = audioStub(); const errors: string[] = []; const win: any = new Window({ url: 'http://localhost/#look=classic' });   // 2026-12-24-1286 (deliberate): the look before 1286, where a sign is a letter and a head an ellipse; that both looks draw the same notes and signs is 1270.2
   const queue: Array<{ fn: () => void; ms: number }> = [];
   win.console.error = (...a: unknown[]) => { errors.push(a.map(String).join(' ')); }; win.AudioContext = stub.Ctx; win.Float32Array = Float32Array;
   win.__schedule = (fn: () => void, ms: number) => { queue.push({ fn, ms }); return queue.length; }; win.__unschedule = () => {};

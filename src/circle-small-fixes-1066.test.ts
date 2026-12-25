@@ -34,7 +34,7 @@ const read = (f: string): string => fs.readFileSync(path.join(generatedDir(), f)
 const coreOf = (f: string): any => pureOf(/<script>([\s\S]*?)<\/script>/.exec(read(f))![1]);
 
 function open(file: string, seed = 7) {
-  const h = read(file); const errors: string[] = []; const win: any = new Window({ url: 'http://localhost/' });
+  const h = read(file); const errors: string[] = []; const win: any = new Window({ url: 'http://localhost/#look=classic' });   // 2026-12-24-1286 (deliberate): the look before 1286, where a sign is a letter and a head an ellipse; that both looks draw the same notes and signs is 1270.2
   win.console.error = (...a: unknown[]) => { errors.push(a.map(String).join(' ')); }; win.__earRandom = seeded(seed);
   const m = /<script>([\s\S]*?)<\/script>/.exec(h)!; win.document.write(h.replace(m[0], '')); win.eval(m[1]);
   const doc = win.document;

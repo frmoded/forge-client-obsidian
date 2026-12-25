@@ -22,11 +22,11 @@ Same five hits, drawn as a circle: turn it and the 3-2 becomes 2-3.
 
 ## Challenge
 
-Move the **third** hit (step 6) to step 7. You've just made the rumba clave, the one that sounds a little more tense and a little less polite. Hear the difference? ([[rhythm_pattern_clave_rumba_3_2]] has it ready-made.)
+Move the **third** hit (step 6) to step 7. You've just made the rumba clave, the one that sounds a little more tense and a little less polite. Hear the difference?
 
 Then try dropping the last hit. The pattern is still a clave in spirit, but something in the room goes missing. What did you take?
 
-[[rhythm_pattern_tresillo]] · [[rhythm_pattern_tha_dhi_gi_na_thom]]
+[[tresillo]] · [[tha_dhi_gi_na_thom]]
 
 <div style="
   display:flex;

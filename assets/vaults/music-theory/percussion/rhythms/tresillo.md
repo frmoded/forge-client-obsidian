@@ -23,7 +23,7 @@ Pull the last kick **two** steps earlier (12 → 10). The gaps become 6+4+6 sixt
 
 Then add a hi-hat on every step and move the kick again. Same shift, different groove. Why?
 
-[[rhythm_pattern_hemiola]] · [[rhythm_pattern_clave_son_3_2]]
+[[hemiola]] · [[clave]]
 
 <div style="
   display:flex;

@@ -32,13 +32,13 @@ const block = (h: string, name: string): string => { const a = h.indexOf(`  // =
 const codeOf = (h: string): string => h.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:"'])\/\/[^\n]*/g, '$1');
 const HOME = /home[\s-]*notes?/i;
 const playerCore = pureOf(scriptOf(read('scale_player.html')));
-const ST = (() => { const b = block(read('scale_player.html'), 'scale view'), num = (re: RegExp): number => +re.exec(b)![1]!; return { half: num(/ today: \{ half: ([\d.]+),/), top: num(/var ST = \{ half: STYLE\.half, top: (\d+),/), headRx: num(/ headRx: ([\d.]+),/) };          // 2026-12-24-1269 (deliberate): the sizes stand in STYLE (1270: LOOKS.today)
+const ST = (() => { const b = block(read('scale_player.html'), 'scale view'), num = (re: RegExp): number => +re.exec(b)![1]!; return { half: num(/ classic: \{ half: ([\d.]+),/), top: num(/var ST = \{ half: STYLE\.half, top: (\d+),/), headRx: num(/ headRx: ([\d.]+),/) };          // 2026-12-24-1269 (deliberate): the sizes stand in STYLE (1270: LOOKS.today; 1286: LOOKS.classic)
   })();
 const ACC: Record<string, number> = { '♯': 1, '♭': -1, '×': 2, '♭♭': -2 };
 
 // ---- the pages: real DOM, real clicks (one driver for both groups of files) ---------------------------------------------------------------------------------------------------------
 function open(file: string, rules = false) {      // 2026-11-19-0994 (deliberate): rules = true opens the page with its two rule flags turned ON (the older rules: a failed build, the crosses of a finished view, the step chips; see rulesOn)
-  const h = rules ? rulesOn(read(file)) : read(file); openedSource = h; const stub = audioStub(); const errors: string[] = []; const win: any = new Window({ url: 'http://localhost/' });
+  const h = rules ? rulesOn(read(file)) : read(file); openedSource = h; const stub = audioStub(); const errors: string[] = []; const win: any = new Window({ url: 'http://localhost/#look=classic' });   // 2026-12-24-1286 (deliberate): the look before 1286, where a sign is a letter and a head an ellipse; that both looks draw the same notes and signs is 1270.2
   win.console.error = (...a: unknown[]) => { errors.push(a.map(String).join(' ')); }; win.AudioContext = stub.Ctx; win.Float32Array = Float32Array; win.__earRandom = seeded(7);
   win.__schedule = () => 1; win.__unschedule = () => {};
   const m = /<script>([\s\S]*?)<\/script>/.exec(h)!; win.document.write(h.replace(m[0], '')); win.eval(m[1]);

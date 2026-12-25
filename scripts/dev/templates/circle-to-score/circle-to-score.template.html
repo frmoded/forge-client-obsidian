@@ -127,7 +127,7 @@
 @@SCORE_VIEW@@
   // 2026-12-23-1238: the block draws into its variable `staff`: here a group of the score, one after another. Its own strip and staff were only there for it to start with.
   $("cs-block").parentNode.removeChild($("cs-block"));
-  ST.top = CS_STAFF_TOP; ST.bottom = CS_STAFF_BOTTOM; ST.left = 38;
+  ST.top = CS_STAFF_TOP; ST.bottom = CS_STAFF_BOTTOM; ST.left = 38; if (STYLE.px) sizeStaff(STYLE.px / 8 / CS_STAFF_SCALE);
   var SCORE_H = (ST.top - ST.bottom + 1) * ST.half * CS_STAFF_SCALE, SCALED = "scale(" + CS_STAFF_SCALE + ")";
   function scoreLead(parent, sig) {                                                                                // the clef and the signature, as wide as they need
     var svg = el("svg", { "class": "lead", style: "width:" + csLeadUnits(sig.length) * CS_STAFF_SCALE + "px;height:" + SCORE_H + "px" }, parent);
@@ -137,8 +137,8 @@
     var svg = el("svg", { "class": "meas", style: "height:" + SCORE_H + "px" }, parent), y = function (p) { return yOf(p) * CS_STAFF_SCALE; }, p;
     for (p = 0; p <= 8; p += 2) line("staffline", joined ? -6 : 0, y(p), "100%", y(p), svg, CS_STAFF_SCALE);
     line("barline", "100%", y(8), "100%", y(0), svg, CS_STAFF_SCALE);
-    var value = csNoteValue(bar.beats), notes = csTriad(bar.seat, key), marks = notes.map(function (n) { return csMark(n, sig); }), stem = csStem(notes.map(function (n) { return n.pos; }));
-    var x = csLean(bar.beats, marks), box = el("svg", { x: "50%" }, svg), g = el("g", { "class": "chord", transform: SCALED }, x ? el("g", { "class": "fit", style: "transform-box: view-box; transform: translateX(min(0px, calc(50% - " + ((x + ST.headRx + 2.5) * CS_STAFF_SCALE).toFixed(1) + "px)))" }, box) : box), side = x + (ST.headRx - 0.5) * (stem.up ? 1 : -1);
+    var value = csNoteValue(bar.beats), notes = csTriad(bar.seat, key), marks = notes.map(function (n) { return csMark(n, sig); }), stem = csStem(notes.map(function (n) { return n.pos; }), STYLE.stemPos);
+    var x = csLean(bar.beats, marks), box = el("svg", { x: "50%" }, svg), g = el("g", { "class": "chord", transform: SCALED }, x ? el("g", { "class": "fit", style: "transform-box: view-box; transform: translateX(min(0px, calc(50% - " + ((x + ST.headRx + (STYLE.px ? 1 : 2.5)) * CS_STAFF_SCALE).toFixed(1) + "px)))" }, box) : box), side = x + (ST.headRx - 0.5) * (stem.up ? 1 : -1);
     if (value.stem) line("stem", side, yOf(stem.from), side, yOf(stem.to), g);
     heads(notes, notes.map(function (n) { return n.midi; }), x, g, "head" + (value.open ? "" : " full"), false, value.name);
     marks.forEach(function (t, i) { if (t && STYLE.shapes) signAt("acc", t, x - ST.headRx - 3 - csSignColumn(marks, i), yOf(notes[i].pos), g); else if (t) el("text", { "class": "acc", x: x - ST.headRx - 3 - csSignColumn(marks, i), y: yOf(notes[i].pos) + 4.5, "text-anchor": "end" }, g).textContent = t; });

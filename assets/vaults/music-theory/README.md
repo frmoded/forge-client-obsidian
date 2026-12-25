@@ -7,7 +7,7 @@ A music theory course, written as an Obsidian vault: prose to read, pictures to 
 
 A course in prose and practice: what a note, an interval, a scale, a chord, a rhythm, a melody, a texture, a piece of counterpoint or jazz or twentieth-century harmony actually is, each concept note explained so you build or hear it yourself rather than just read about it — a note that doesn't make you play or build something at least once has skipped the point.
 
-The widgets are small stand-alone HTML pages in each chapter's `resources/html/` folder (the circle of fifths, the piano, the monochord, tuning, scales, triads, progressions); a note embeds them, and the website serves the same files for the chapters published so far. The recordings are `.mp3` files in `resources/audio/` (the notes and scales chapters). A few data notes (`rhythm_data/`, `percussion/`) hold rhythm patterns and percussion notation.
+The widgets are small stand-alone HTML pages in each chapter's `resources/html/` folder (the circle of fifths, the piano, the monochord, tuning, scales, triads, progressions); a note embeds them, and the website serves the same files for the chapters published so far. The recordings are `.mp3` files in `resources/audio/` (the notes and scales chapters). The `percussion/` folder holds a few famous rhythms and the notation for drums.
 
 Concept navigation, if you're starting from theory:
 
@@ -60,7 +60,6 @@ music-theory/
 ├── jazz/                # concept: jazz harmony and improvisation vocabulary
 ├── modern/              # concept: 20th-century post-tonal practice
 ├── glossary/            # every defined term, linked to its definition
-├── rhythm_data/         # rhythm patterns as data notes
 └── percussion/         # percussion notation
 ```
 

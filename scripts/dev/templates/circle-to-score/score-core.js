@@ -176,8 +176,8 @@
   // The accidental beside a head under the key signature `sig`: "" when the signature already says it, a natural when the note takes the signature back.
   function csMark(n, sig) { var said = 0; sig.forEach(function (s) { if (s.l === n.l) said = s.a; }); return n.a === said ? "" : n.a === 0 ? "♮" : spAccGlyph(n.a); }
   function csNoteValue(beats) { return { name: beats === 1 ? "quarter" : beats === 2 ? "half" : "whole", open: beats > 1, stem: beats < 4 }; }
-  // The stem of a stack of positions (low to high): up from the lowest head when the chord sits below the middle line (4), else down from the highest; it ends five positions past the far head.
-  function csStem(pos) { var lo = pos[0], hi = pos[pos.length - 1], up = lo + hi < 8; return { up: up, from: up ? lo : hi, to: up ? hi + 5 : lo - 5 }; }
+  // The stem of a stack of positions (low to high): up from the lowest head when the chord sits below the middle line (4), else down from the highest; it ends `reach` positions past the far head: 5, or the look's number (STYLE.stemPos: 7) and then, as Verovio does, a third of a position less for each position that head stands beyond 3 (up) or 5 (down).
+  function csStem(pos, reach) { var lo = pos[0], hi = pos[pos.length - 1], up = lo + hi < 8; reach = reach > 5 ? reach - Math.max(0, up ? hi - 3 : 5 - lo) / 3 : 5; return { up: up, from: up ? lo : hi, to: up ? hi + reach : lo - reach }; }
   // How far right (block units) a chord moves in its measure: in a one-beat bar (38 px) half the width of its signs, so that heads and signs together stand in the middle; else 0, under its symbol. A third sign between two others stands one column (13) further out.
   function csSignColumn(marks, i) { return i === 1 && (marks[0] || marks[2]) ? 13 : 0; }
   function csLean(beats, marks) {

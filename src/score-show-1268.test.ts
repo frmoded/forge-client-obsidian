@@ -86,7 +86,7 @@ test('1268.13 a chord: the four kinds on the twelve roots are the drawing of the
 
 test('1268.14 nothing can be pressed: no key strip, no control, nothing in the tab order, not one listener; the staff takes no pointer', () => {
   for (const h of ['#locked&key=C&scale=major', '#locked&chord=Am', '#locked&key=C&scale=major&chord=ii']) {
-    const { d, listeners } = show(h); assert.equal(d.querySelectorAll('button, select, input, textarea, a, summary, [tabindex], [role="button"], [contenteditable], #strip, .key').length, 0, h); assert.deepEqual(listeners, [], h); assert.equal(d.querySelectorAll('svg').length, 1); assert.equal(d.querySelectorAll('.sig').length, 0, 'no key signature'); assert.equal(d.querySelectorAll('[aria-label], [title]').length, 0, 'named by a hidden text (1251)');
+    const { d, listeners } = show(h); assert.equal(d.querySelectorAll('button, select, input, textarea, a, summary, [tabindex], [role="button"], [contenteditable], #strip, .key').length, 0, h); assert.deepEqual(listeners, [], h); assert.equal(d.querySelectorAll('svg:not(#rings)').length, 1); assert.equal(d.querySelectorAll('.sig').length, 0, 'no key signature'); assert.equal(d.querySelectorAll('[aria-label], [title]').length, 0, 'named by a hidden text (1251)');
   }
   assert.match(PAGE, /svg \{[^}]*pointer-events: none/);
 });

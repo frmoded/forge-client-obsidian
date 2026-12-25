@@ -117,7 +117,7 @@ const transformOf = (t: string | null) => { const tr = /translate\(\s*(-?[\d.]+)
 const CLEFS = '#staff path[fill="#2B2B2B"]';          // 2026-12-24-1276: the score block's clef has no class
 function open(h: string = html) {
   const stub = audioStub(); const errors: string[] = [];
-  const win: any = new Window({ url: 'http://localhost/' });
+  const win: any = new Window({ url: 'http://localhost/#look=classic' });   // 2026-12-24-1286 (deliberate): the look before 1286, where a sign is a letter and a head an ellipse; that both looks draw the same notes and signs is 1270.2
   win.console.error = (...a: unknown[]) => { errors.push(a.map(String).join(' ')); };
   win.AudioContext = stub.Ctx; win.Float32Array = Float32Array;
   const m = /<script>([\s\S]*?)<\/script>/.exec(h)!;

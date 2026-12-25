@@ -61,7 +61,7 @@ test('the core: a letter then an accidental per slot, the next empty slot taken 
 });
 
 test('the page in happy-dom: New triad; letters and accidentals fill the slots and draw the heads; a wrong spelling marks its slot; the right one scores; Play sounds; a level change; Reset score', () => {
-  const h = read(); const stub = audioStub(); const errors: string[] = []; const win: any = new Window({ url: 'http://localhost/' });
+  const h = read(); const stub = audioStub(); const errors: string[] = []; const win: any = new Window({ url: 'http://localhost/#look=classic' });   // 2026-12-24-1286 (deliberate): the look before 1286, where a sign is a letter and a head an ellipse; that both looks draw the same notes and signs is 1270.2
   win.console.error = (...a: unknown[]) => { errors.push(a.map(String).join(' ')); }; win.AudioContext = stub.Ctx; win.Float32Array = Float32Array; win.__earRandom = seeded(3);
   const m = /<script>([\s\S]*?)<\/script>/.exec(h)!; win.document.write(h.replace(m[0], '')); win.eval(m[1]);
   const doc = win.document; const click = (e: any) => e.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
