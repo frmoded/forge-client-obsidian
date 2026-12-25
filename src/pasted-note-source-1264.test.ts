@@ -12,10 +12,12 @@ import { computeFacetHash } from './facet-hash-core.ts';
 import { createDeletionTracker } from './frontmatter-write-guard-core.ts';
 import { boardNotes } from './test-support/board-notes-1250.ts';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
+import { undoThrough } from './test-support/page-undo-registry.ts';
 import { musicTabsWorld, realMusicPlugin, type MusicTabsWorld } from './test-support/music-tabs-world.ts';
 
 const PAGE = fs.readFileSync(path.resolve(import.meta.dirname, '../assets/vaults/music-theory/circle_of_fifths/resources/html/circle_to_score.html'), 'utf8');
-const NOTES = boardNotes(pureOf(/<script>([\s\S]*?)<\/script>/.exec(PAGE)![1])).map((n) => n.text);
+// 2026-12-25-1301: "Copy as note" left the board; what the plugin does with a pasted note stays, so its texts come from the page as it was before.
+const NOTES = boardNotes(pureOf(/<script>([\s\S]*?)<\/script>/.exec(undoThrough(PAGE, '1301'))![1])).map((n) => n.text);
 const sha = (t: string): string => createHash('sha256').update(t).digest('hex'), sourceOf = (t: string): string | undefined => /^source_facet: (.*)$/m.exec(t.slice(0, t.indexOf('\n---\n')))?.[1];
 
 /** The world with Obsidian's front matter writer (a flat one: the stamps are plain lines), which saves and then delivers `modify`. */

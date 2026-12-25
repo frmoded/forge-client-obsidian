@@ -110,7 +110,7 @@
   .barline { stroke: var(--axis); stroke-width: 1.5; }
   .stem { stroke: var(--ink); stroke-width: 1.4; }
   .head.full { fill: var(--ink); }
-  /* 2026-12-23-1250: the drum line under each row of measures, on the same columns; and the note's text */
+  /* 2026-12-23-1250: the drum line under each row of measures, on the same columns; and the lane's text */
   .drow { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0 6px; }
   .dsc { display: flex; min-width: 0; }
   .dsc svg { overflow: visible; flex: none; }
@@ -158,7 +158,7 @@
   // The clef, the signature and the heads are the score block's (scale view, unchanged); the bar lines, the stems and the accidentals (only where a note differs from the signature) are drawn here.
   // 2026-12-23-1240: THE ASK (config ask, default OFF; this page turns it ON): the Ask me button asks for the chords on the first six steps of the key in the picker, in order, on an empty strip. Check says one sentence; Show answer fills ghost bars; Next key asks another key.
   // While the question is open the Roman numerals are question marks (the lane would answer it). Ask me again ends the ask, and the board that was there comes back.
-  // 2026-12-23-1250: THE DRUMS ON THE SCORE (no switch of its own: Score and Drums both on): under each chord staff one percussion line, a measure a bar on the bar's own columns: the hat an x above the line and the snare a head on it (stems up), the kick a head under it (stem down). COPY AS NOTE: the board as the text of one whole note, copied, and shown selected.
+  // 2026-12-23-1250: THE DRUMS ON THE SCORE (no switch of its own: Score and Drums both on): under each chord staff one percussion line, a measure a bar on the bar's own columns: the hat an x above the line and the snare a head on it (stems up), the kick a head under it (stem down).
   // ---- pure functions (no DOM; the node harness exports them) ------------------------------------------------------------------------------------------
     var BASE = 60, LOW = 60, HIGH = 84, A4_HZ = 440, STEP_SECONDS = 0.45, NOTE_LEN = 0.7;                 // the strip is C4..C6; a scale sits on the tonic's pitch class in the octave from C4 (so the staff and the strip agree)
   function midiToHz(m) { return A4_HZ * Math.pow(2, (m - 69) / 12); }
@@ -762,53 +762,8 @@
     t = out[i]; out[i] = out[to]; out[to] = t;
     return { bars: out, index: to };
   }
-  // 2026-12-23-1250: COPY AS NOTE. The board as plain data (what a note needs, nothing of the page), a spelled note as the engine writes it ("F#4", "B--4"), and the text of ONE whole note: a Description and a Recipe. The Recipe calls the engine's own functions; it cannot hold the drum bar itself, so it holds its hits.
-  // The note is in 4/4: bars of the board are laid end to end (a chord may cross a bar line), and the drums start again at every bar of the board, as they sound.
-  function csPitch(n) { return "CDEFGAB".charAt(n.l) + (n.a > 0 ? "##".slice(0, n.a) : "--".slice(0, -n.a)) + (4 + Math.floor((n.pos + 2) / 7)); }
-  function csBoardData(bars, key, tempo, drums) {
-    var d = CS_DRUM_BAR;
-    return {
-      key: key.name, tempo_bpm: tempo, bars: bars.map(function (b) { var c = csChord(b.seat, key); return { chord: c.symbol, numeral: c.numeral, notes: csTriad(b.seat, key).map(csPitch), beats: b.beats }; }),
-      drum_bar: drums ? { time_signature: d.time_signature, steps: d.steps, group_size: d.group_size, swing_pct: d.swing_pct, tempo_bpm: tempo, channels: d.channels } : null
-    };
-  }
-  var CS_NOTE_VOICES = { kick: ["kicks", "kick"], snare: ["snares", "snare"], hihat: ["hats", "closed_hihat"] };       // a voice's name in the Recipe, and the engine's instrument
-  // 2026-12-23-1253: the stamps of a note whose Recipe comes from its Description, as the plugin writes them (SHA-256 of each part; the app that runs the note adds the Python's own): without them a pasted note is called "out of date". In place, not crypto.subtle: that one answers later, and a copy must happen inside the click.
-  function csSha(text) {
-    var s = unescape(encodeURIComponent(text)), K = [], H = [], W = [], w, a, i, j, p, t, u, v;
-    function frac(x) { return (x - Math.floor(x)) * 4294967296 | 0; }
-    function rot(x, n) { return x >>> n | x << (32 - n); }
-    for (p = 2; K.length < 64; p++) { for (i = 2; i * i <= p && p % i; i++) {} if (i * i > p) { if (H.length < 8) H.push(frac(Math.sqrt(p))); K.push(frac(Math.pow(p, 1 / 3))); } }
-    for (i = 0; i < (s.length + 72 >> 6) * 16; i++) W.push(0);
-    for (i = 0; i < s.length; i++) W[i >> 2] |= s.charCodeAt(i) << (24 - i % 4 * 8);
-    W[i >> 2] |= 128 << (24 - i % 4 * 8); W[W.length - 1] = i * 8;
-    for (j = 0; j < W.length; j += 16) {
-      w = W.slice(j, j + 16); a = H.slice();
-      for (i = 0; i < 64; i++) {
-        if (i > 15) { t = w[i - 15]; u = w[i - 2]; w[i] = w[i - 16] + w[i - 7] + (rot(t, 7) ^ rot(t, 18) ^ t >>> 3) + (rot(u, 17) ^ rot(u, 19) ^ u >>> 10) | 0; }
-        u = a[7] + (rot(a[4], 6) ^ rot(a[4], 11) ^ rot(a[4], 25)) + (a[4] & a[5] ^ ~a[4] & a[6]) + K[i] + w[i];
-        v = (rot(a[0], 2) ^ rot(a[0], 13) ^ rot(a[0], 22)) + (a[0] & a[1] ^ a[0] & a[2] ^ a[1] & a[2]);
-        a = [u + v | 0, a[0], a[1], a[2], a[3] + u | 0, a[4], a[5], a[6]];
-      }
-      H = H.map(function (x, n) { return x + a[n] | 0; });
-    }
-    return H.map(function (x) { return ("0000000" + (x >>> 0).toString(16)).slice(-8); }).join("");
-  }
-  function csNoteText(data) {
-    var at = 0, hits = { kick: [], snare: [], hihat: [] }, parts = ["chords"], lines = [], count;
-    data.bars.forEach(function (b) { if (data.drum_bar) csBarHits(b.beats).forEach(function (h) { hits[h.voice].push(at + h.at); }); at += b.beats; });
-    count = Math.ceil(at / 4);
-    function byBar(xs) { var out = [], i; for (i = 0; i < count; i++) out.push("[" + xs.filter(function (x) { return Math.floor(x / 4) === i; }).map(function (x) { return x - 4 * i; }).join(", ") + "]"); return "[" + out.join(", ") + "]"; }
-    lines.push("Let chords = Call [[chord_stream]] with chords=[" + data.bars.map(function (b) { return "[" + b.notes.map(function (n) { return JSON.stringify(n); }).join(", ") + "]"; }).join(", ") + "], tempo=" + data.tempo_bpm + ", durations=[" + data.bars.map(function (b) { return b.beats; }).join(", ") + "].");
-    CS_DRUM_VOICES.forEach(function (v) {
-      if (!hits[v].length) return;
-      parts.push(CS_NOTE_VOICES[v][0]);
-      lines.push("Let " + CS_NOTE_VOICES[v][0] + " = Call [[play_at_offsets]] with instrument=[[" + CS_NOTE_VOICES[v][1] + "]], offsets=" + byBar(hits[v]) + ", duration=0.5, bars=" + count + ", tempo_bpm=" + data.tempo_bpm + ".");
-    });
-    lines.push("Return Call [[voices_list]] with sections=[" + parts.join(", ") + "].");
-    var words = "A progression in " + data.key + ": " + data.bars.map(function (b) { return b.chord + " for " + b.beats + (b.beats === 1 ? " beat" : " beats"); }).join(", ") + ".", recipe = lines.join("\n"), stamp = csSha(words);
-    return "---\ntype: action\nsource_facet: description\ndescription_hash: " + stamp + "\nrecipe_hash: " + csSha(recipe) + "\nrecipe_derived_from_description_hash: " + stamp + "\n---\n\n# Description\n\n" + words + "\n\n# Recipe\n\n" + recipe + "\n";
-  }
+  // The board as plain data: its key, its tempo and its chords (the drums of the board are the page's own: CS_DRUM_BAR).
+  function csBoardData(bars, key, tempo) { return { key: key.name, tempo_bpm: tempo, bars: bars.map(function (b) { return { chord: csChord(b.seat, key).symbol, beats: b.beats }; }) }; }
   // 2026-12-24-1280: COPY AS LANE. The board's key, tempo and chords as a chord lane (plain data, in a fenced block), read by the lane's own reader before it leaves: { ok, text }, or { ok, message }.
   function csLaneText(data) {
     var r = lnRead(JSON.stringify({ kind: "chord_lane", key: data.key, tempo_bpm: data.tempo_bpm, chords: data.bars.map(function (b) { return { chord: b.chord, beats: b.beats }; }) }));
@@ -820,7 +775,7 @@
       CS_LENGTHS: CS_LENGTHS, CS_MAX_BARS: CS_MAX_BARS, CS_ROW_BEATS: CS_ROW_BEATS, CS_TEMPO_MIN: CS_TEMPO_MIN, CS_TEMPO_MAX: CS_TEMPO_MAX, CS_TEMPO: CS_TEMPO, CS_COMPING: CS_COMPING, CS_COMPING_LABEL: CS_COMPING_LABEL, CS_CHORD_VOICES: CS_CHORD_VOICES, CS_VELOCITY: CS_VELOCITY,
       csKeys: csKeys, csKey: csKey, csSeatPc: csSeatPc, csValidBar: csValidBar, csChord: csChord, csBarWords: csBarWords, csStarts: csStarts, csRows: csRows, csPlayhead: csPlayhead, csVoicing: csVoicing, csHits: csHits, csPlan: csPlan, csStatus: csStatus,
       csTouch: csTouch, csRemove: csRemove, csSetLength: csSetLength, csMove: csMove,
-      CS_DRUM_VOICES: CS_DRUM_VOICES, DRUM_LEVEL: DRUM_LEVEL, CS_DRUM_SHARE: CS_DRUM_SHARE, CS_KICK_HZ: CS_KICK_HZ, CS_SNARE_HZ: CS_SNARE_HZ, csDrumPeak: csDrumPeak, CS_DRUM_BAR: CS_DRUM_BAR, csBarHits: csBarHits, csBoardData: csBoardData, csSha: csSha, csNoteText: csNoteText, csLaneText: csLaneText, lnRead: lnRead, lnJson: lnJson, lnChord: lnChord, csDrumPlan: csDrumPlan, csDrumColumns: csDrumColumns, csDrumWords: csDrumWords, csDrumVoice: csDrumVoice,
+      CS_DRUM_VOICES: CS_DRUM_VOICES, DRUM_LEVEL: DRUM_LEVEL, CS_DRUM_SHARE: CS_DRUM_SHARE, CS_KICK_HZ: CS_KICK_HZ, CS_SNARE_HZ: CS_SNARE_HZ, csDrumPeak: csDrumPeak, CS_DRUM_BAR: CS_DRUM_BAR, csBarHits: csBarHits, csBoardData: csBoardData, csLaneText: csLaneText, lnRead: lnRead, lnJson: lnJson, lnChord: lnChord, csDrumPlan: csDrumPlan, csDrumColumns: csDrumColumns, csDrumWords: csDrumWords, csDrumVoice: csDrumVoice,
       CS_STAFF_TOP: CS_STAFF_TOP, CS_STAFF_BOTTOM: CS_STAFF_BOTTOM, csTriad: csTriad, csMark: csMark, csNoteValue: csNoteValue, csStem: csStem, csLean: csLean, csLeadUnits: csLeadUnits, csLeadFits: csLeadFits, csScoreWords: csScoreWords, csAskSeats: csAskSeats, csAskBars: csAskBars, csAskWords: csAskWords, csAskAnswer: csAskAnswer, csAskCheck: csAskCheck, ciSignature: ciSignature, ciName: ciName, ciPc: ciPc, noteName: noteName, midiToHz: midiToHz
     };
     return;
@@ -1130,7 +1085,7 @@
       '<div class="fields"><span class="fld" role="group" aria-labelledby="cs-len-lab"><span class="lab" id="cs-len-lab">Length</span>' + lengths.map(function (n) { return '<button type="button" class="opt len" data-n="' + n + '" aria-pressed="false">' + n + '</button>'; }).join("") + '<span class="lab">beats</span></span><span class="fld"><button type="button" class="opt" id="cs-score" aria-pressed="true">Score</button></span>' +
       '<span class="fld" role="group" aria-labelledby="cs-cmp-lab"><span class="lab" id="cs-cmp-lab">Comping</span>' + CS_COMPING.map(function (k) { return '<button type="button" class="opt cmp" data-k="' + k + '" aria-pressed="false">' + CS_COMPING_LABEL[k] + '</button>'; }).join("") + '</span></div>' +
       '<div class="fields">' + '<span class="fld"><button type="button" class="opt" id="cs-drums" aria-pressed="true">Drums</button></span>' + (hasPlay ? '<span class="fld"><button type="button" id="cs-play">Play</button><button type="button" id="cs-stop" disabled>Stop</button></span>' : "") +
-      '<span class="fld"><button type="button" id="cs-copy" disabled>Copy as note</button><button type="button" id="cs-lane" disabled>Copy as lane</button></span><span class="fld"><button type="button" id="cs-del" disabled>Remove selected</button><button type="button" id="cs-undo" disabled>Undo</button><button type="button" id="cs-clear" disabled>Clear</button></span></div>' +
+      '<span class="fld"><button type="button" id="cs-lane" disabled>Copy as lane</button></span><span class="fld"><button type="button" id="cs-del" disabled>Remove selected</button><button type="button" id="cs-undo" disabled>Undo</button><button type="button" id="cs-clear" disabled>Clear</button></span></div>' +
       '<div id="cs-notebox" hidden><p id="cs-copied"></p><textarea id="cs-note" readonly spellcheck="false" aria-labelledby="cs-copied"></textarea></div>' +
       (asks ? '<div id="cs-panel" class="panel" hidden><p id="cs-q" role="status" aria-live="polite"></p><div class="fields"><button type="button" id="cs-check">Check</button><button type="button" id="cs-show" aria-pressed="false">Show answer</button><button type="button" id="cs-next">Next key</button></div><p id="cs-result" role="status" aria-live="polite"></p></div>' : "") +
       '<div class="wheelbox"><svg id="cs-wheel" role="group" aria-label="The circle of fifths as a chord palette: the major chords on the middle ring, their relative minors on the inner ring. Touch a seat to add its chord as a bar, or draw across several seats."></svg></div>' +
@@ -1229,7 +1184,7 @@
       Array.prototype.forEach.call(document.querySelectorAll(".len"), function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-n") === len)); });
       Array.prototype.forEach.call(document.querySelectorAll(".cmp"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-k") === comping)); });
       drumsBtn.setAttribute("aria-pressed", String(lanes.drums)); scoreBtn.setAttribute("aria-pressed", String(lanes.score)); $("cs-score-name").textContent = lanes.score ? csScoreWords(shown(), key) : "";
-      delBtn.disabled = sel < 0; undoBtn.disabled = history.length === 0; clearBtn.disabled = bars.length === 0; $("cs-copy").disabled = $("cs-lane").disabled = !bars.length || !!ask;
+      delBtn.disabled = sel < 0; undoBtn.disabled = history.length === 0; clearBtn.disabled = bars.length === 0; $("cs-lane").disabled = !bars.length || !!ask;
       if (playBtn) { playBtn.disabled = shown().length === 0 || !!playing; stopBtn.disabled = !playing; }
       $("readout").textContent = csStatus(shown(), key) + (lanes.score && shown().length ? ". The staff shows each bar's chord as a stack; Comping changes only the sound." : "");
       if (asks) { $("cs-ask").setAttribute("aria-pressed", String(!!ask)); $("cs-panel").hidden = !ask; $("cs-check").disabled = !bars.length || !!ghost; $("cs-show").setAttribute("aria-pressed", String(!!ghost)); }
@@ -1298,18 +1253,9 @@
     delBtn.addEventListener("click", function () { removeAt(sel); });
     undoBtn.addEventListener("click", undo);
     clearBtn.addEventListener("click", function () { if (bars.length) { focusIdx = -1; commit([], -1, "All bars removed."); } });
-    // ---- the board as a note (2026-12-23-1250): the text is shown and selected before it is copied, so that it can be copied by hand when the page may not
-    $("cs-copy").addEventListener("click", function () {
-      var t = $("cs-note"), ok = false, text = csNoteText(csBoardData(bars, key, tempo, lanes.drums)), top; $("cs-notebox").hidden = false;
-      t.value = text.slice(0, text.indexOf("# Description")); top = t.scrollHeight - 24;                          // 2026-12-23-1253: how far down the Description's line is (its own 16 px and the box's 8 of padding taken off): the stamps above it wrap, so it is measured
-      t.value = text; t.focus(); t.select();
-      try { ok = document.execCommand("copy") === true; } catch (_) {}
-      t.scrollTop = top;
-      $("cs-copied").textContent = ok ? "Copied. Paste it into a new note." : "The text is selected: press Cmd+C or Ctrl+C to copy it."; say($("cs-copied").textContent);
-    });
-    // 2026-12-24-1280: the same box, with the chord lane in it
+    // ---- the board as a chord lane (2026-12-24-1280): the text is shown and selected before it is copied, so that it can be copied by hand when the page may not
     $("cs-lane").addEventListener("click", function () {
-      var t = $("cs-note"), ok = false, lane = csLaneText(csBoardData(bars, key, tempo, false)); $("cs-notebox").hidden = false;
+      var t = $("cs-note"), ok = false, lane = csLaneText(csBoardData(bars, key, tempo)); $("cs-notebox").hidden = false;
       t.value = lane.ok ? lane.text : ""; t.focus(); t.select();
       try { ok = lane.ok && document.execCommand("copy") === true; } catch (_) {}
       t.scrollTop = 0;

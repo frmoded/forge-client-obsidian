@@ -104,3 +104,4 @@ register('1286', 1286, (await import('./undo-1286.ts')).undo1286);             /
 register('1288', 1288, (await import('./undo-1288.ts')).undo1288);             // the locked score (score_show.html): a score with note lengths and rests, named after the #
 register('1296', 1296, (await import('./undo-1296.ts')).undo1296);             // the interval widget (interval_widget.html): the Chart tab in two lines a row under 520 px
 register('1298', 1298, (await import('./undo-1298.ts')).undo1298);             // the two pages with a chord lane: on the web a link to the wheel with the lane's key and chords
+register('1301', 1301, (await import('./undo-1301.ts')).undo1301);             // the Time board (circle_to_score.html): "Copy as note" is gone, "Copy as lane" stays

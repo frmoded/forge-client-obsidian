@@ -229,53 +229,8 @@
     t = out[i]; out[i] = out[to]; out[to] = t;
     return { bars: out, index: to };
   }
-  // 2026-12-23-1250: COPY AS NOTE. The board as plain data (what a note needs, nothing of the page), a spelled note as the engine writes it ("F#4", "B--4"), and the text of ONE whole note: a Description and a Recipe. The Recipe calls the engine's own functions; it cannot hold the drum bar itself, so it holds its hits.
-  // The note is in 4/4: bars of the board are laid end to end (a chord may cross a bar line), and the drums start again at every bar of the board, as they sound.
-  function csPitch(n) { return "CDEFGAB".charAt(n.l) + (n.a > 0 ? "##".slice(0, n.a) : "--".slice(0, -n.a)) + (4 + Math.floor((n.pos + 2) / 7)); }
-  function csBoardData(bars, key, tempo, drums) {
-    var d = CS_DRUM_BAR;
-    return {
-      key: key.name, tempo_bpm: tempo, bars: bars.map(function (b) { var c = csChord(b.seat, key); return { chord: c.symbol, numeral: c.numeral, notes: csTriad(b.seat, key).map(csPitch), beats: b.beats }; }),
-      drum_bar: drums ? { time_signature: d.time_signature, steps: d.steps, group_size: d.group_size, swing_pct: d.swing_pct, tempo_bpm: tempo, channels: d.channels } : null
-    };
-  }
-  var CS_NOTE_VOICES = { kick: ["kicks", "kick"], snare: ["snares", "snare"], hihat: ["hats", "closed_hihat"] };       // a voice's name in the Recipe, and the engine's instrument
-  // 2026-12-23-1253: the stamps of a note whose Recipe comes from its Description, as the plugin writes them (SHA-256 of each part; the app that runs the note adds the Python's own): without them a pasted note is called "out of date". In place, not crypto.subtle: that one answers later, and a copy must happen inside the click.
-  function csSha(text) {
-    var s = unescape(encodeURIComponent(text)), K = [], H = [], W = [], w, a, i, j, p, t, u, v;
-    function frac(x) { return (x - Math.floor(x)) * 4294967296 | 0; }
-    function rot(x, n) { return x >>> n | x << (32 - n); }
-    for (p = 2; K.length < 64; p++) { for (i = 2; i * i <= p && p % i; i++) {} if (i * i > p) { if (H.length < 8) H.push(frac(Math.sqrt(p))); K.push(frac(Math.pow(p, 1 / 3))); } }
-    for (i = 0; i < (s.length + 72 >> 6) * 16; i++) W.push(0);
-    for (i = 0; i < s.length; i++) W[i >> 2] |= s.charCodeAt(i) << (24 - i % 4 * 8);
-    W[i >> 2] |= 128 << (24 - i % 4 * 8); W[W.length - 1] = i * 8;
-    for (j = 0; j < W.length; j += 16) {
-      w = W.slice(j, j + 16); a = H.slice();
-      for (i = 0; i < 64; i++) {
-        if (i > 15) { t = w[i - 15]; u = w[i - 2]; w[i] = w[i - 16] + w[i - 7] + (rot(t, 7) ^ rot(t, 18) ^ t >>> 3) + (rot(u, 17) ^ rot(u, 19) ^ u >>> 10) | 0; }
-        u = a[7] + (rot(a[4], 6) ^ rot(a[4], 11) ^ rot(a[4], 25)) + (a[4] & a[5] ^ ~a[4] & a[6]) + K[i] + w[i];
-        v = (rot(a[0], 2) ^ rot(a[0], 13) ^ rot(a[0], 22)) + (a[0] & a[1] ^ a[0] & a[2] ^ a[1] & a[2]);
-        a = [u + v | 0, a[0], a[1], a[2], a[3] + u | 0, a[4], a[5], a[6]];
-      }
-      H = H.map(function (x, n) { return x + a[n] | 0; });
-    }
-    return H.map(function (x) { return ("0000000" + (x >>> 0).toString(16)).slice(-8); }).join("");
-  }
-  function csNoteText(data) {
-    var at = 0, hits = { kick: [], snare: [], hihat: [] }, parts = ["chords"], lines = [], count;
-    data.bars.forEach(function (b) { if (data.drum_bar) csBarHits(b.beats).forEach(function (h) { hits[h.voice].push(at + h.at); }); at += b.beats; });
-    count = Math.ceil(at / 4);
-    function byBar(xs) { var out = [], i; for (i = 0; i < count; i++) out.push("[" + xs.filter(function (x) { return Math.floor(x / 4) === i; }).map(function (x) { return x - 4 * i; }).join(", ") + "]"); return "[" + out.join(", ") + "]"; }
-    lines.push("Let chords = Call [[chord_stream]] with chords=[" + data.bars.map(function (b) { return "[" + b.notes.map(function (n) { return JSON.stringify(n); }).join(", ") + "]"; }).join(", ") + "], tempo=" + data.tempo_bpm + ", durations=[" + data.bars.map(function (b) { return b.beats; }).join(", ") + "].");
-    CS_DRUM_VOICES.forEach(function (v) {
-      if (!hits[v].length) return;
-      parts.push(CS_NOTE_VOICES[v][0]);
-      lines.push("Let " + CS_NOTE_VOICES[v][0] + " = Call [[play_at_offsets]] with instrument=[[" + CS_NOTE_VOICES[v][1] + "]], offsets=" + byBar(hits[v]) + ", duration=0.5, bars=" + count + ", tempo_bpm=" + data.tempo_bpm + ".");
-    });
-    lines.push("Return Call [[voices_list]] with sections=[" + parts.join(", ") + "].");
-    var words = "A progression in " + data.key + ": " + data.bars.map(function (b) { return b.chord + " for " + b.beats + (b.beats === 1 ? " beat" : " beats"); }).join(", ") + ".", recipe = lines.join("\n"), stamp = csSha(words);
-    return "---\ntype: action\nsource_facet: description\ndescription_hash: " + stamp + "\nrecipe_hash: " + csSha(recipe) + "\nrecipe_derived_from_description_hash: " + stamp + "\n---\n\n# Description\n\n" + words + "\n\n# Recipe\n\n" + recipe + "\n";
-  }
+  // The board as plain data: its key, its tempo and its chords (the drums of the board are the page's own: CS_DRUM_BAR).
+  function csBoardData(bars, key, tempo) { return { key: key.name, tempo_bpm: tempo, bars: bars.map(function (b) { return { chord: csChord(b.seat, key).symbol, beats: b.beats }; }) }; }
   // 2026-12-24-1280: COPY AS LANE. The board's key, tempo and chords as a chord lane (plain data, in a fenced block), read by the lane's own reader before it leaves: { ok, text }, or { ok, message }.
   function csLaneText(data) {
     var r = lnRead(JSON.stringify({ kind: "chord_lane", key: data.key, tempo_bpm: data.tempo_bpm, chords: data.bars.map(function (b) { return { chord: b.chord, beats: b.beats }; }) }));

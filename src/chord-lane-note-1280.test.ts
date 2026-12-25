@@ -20,6 +20,8 @@ const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory')
 const script = /<script>([\s\S]*?)<\/script>/.exec(HTML)![1], page: any = pureOf(script), plain = (x: unknown): any => JSON.parse(JSON.stringify(x));
 const RINGS = ['major', 'minor'], SEATS = RINGS.flatMap((ring) => [...Array(12).keys()].map((sector) => ({ ring, sector }))), KEYS: { id: string; name: string }[] = plain(page.csKeys());
 const LANE = { kind: 'chord_lane', key: 'Gb major', tempo_bpm: 90, chords: [{ chord: 'Gb', beats: 1 }, { chord: 'Abm', beats: 4 }, { chord: 'Fdim', beats: 2 }, { chord: 'Dbaug', beats: 16 }] };
+/** The board's data with the notes its staff draws (2026-12-25-1301: the page's data holds a chord's name and its beats, no more). */
+const boardOf = (bars: any[], key: any, tempo: number): any => { const b = plain(page.csBoardData(bars, key, tempo)); b.bars.forEach((x: any, i: number) => { x.notes = plain(page.csTriad(bars[i].seat, key)).map((n: any) => 'CDEFGAB'[n.l] + (n.a > 0 ? '#'.repeat(n.a) : '-'.repeat(-n.a)) + (4 + Math.floor((n.pos + 2) / 7))); }); return b; };
 const both = (text: string): any => { const a = plain(lnRead(text)); assert.deepEqual(plain(page.lnRead(text)), a, 'the page and the plugin say the same'); return a; };
 
 test('1280.1 one text: the page carries the very lines the plugin imports; without them and the button it is the page before 1280, byte for byte; the bundled page is the built one', () => {
@@ -32,7 +34,7 @@ test('1280.1 one text: the page carries the very lines the plugin imports; witho
 test('1280.2 every chord of the board in every key: 24 seats in 13 keys copied and read back are the board\'s chords, by name and by the notes the board draws', () => {
   let n = 0;
   for (const k of KEYS) for (let from = 0; from < 24; from += 8) {
-    const key = page.csKey(k.id), bars = SEATS.slice(from, from + 8).map((seat, i) => ({ seat, beats: [1, 2, 4][i % 3] })), board = plain(page.csBoardData(bars, key, 60 + n % 121, true)), out = plain(page.csLaneText(board)); assert.equal(out.ok, true, `${k.name}: ${out.message}`);
+    const key = page.csKey(k.id), bars = SEATS.slice(from, from + 8).map((seat, i) => ({ seat, beats: [1, 2, 4][i % 3] })), board = boardOf(bars, key, 60 + n % 121), out = plain(page.csLaneText(board)); assert.equal(out.ok, true, `${k.name}: ${out.message}`);
     assert.match(out.text, /^```json\n\{[\s\S]*\}\n```\n$/); const got = both(out.text); assert.equal(got.ok, true); assert.deepEqual([got.lane.key, got.lane.tempo_bpm], [k.name.replace('♯', '#').replace('♭', 'b'), board.tempo_bpm]);
     assert.deepEqual(got.lane.chords.map((c: any) => [lnChord(c.chord)!.pitches, c.beats]), board.bars.map((b: any) => [b.notes, b.beats]), k.name);
     assert.deepEqual(got.lane.chords.map((c: any) => c.chord.replaceAll('#', '♯').replace(/(?<=^[A-G])b+/, (s: string) => '♭'.repeat(s.length))), board.bars.map((b: any) => b.chord)); n += 8;
@@ -94,10 +96,9 @@ function open(cfg: unknown, copies = true) {
   const $ = (id: string): any => win.document.getElementById(id); return { $, win, copied, click: (id: string) => $(id).dispatchEvent(new win.MouseEvent('click', { bubbles: true })) };
 }
 const bar = (ring: string, sector: number, beats: number) => ({ seat: { ring, sector }, beats });
-test('1280.7 the button: grey on an empty board and during the ask; the box shows and copies the whole lane; an edit puts the box away; "Copy as note" copies what it did', () => {
+test('1280.7 the button: grey on an empty board and during the ask; the box shows and copies the whole lane; an edit puts the box away', () => {
   const p = open({ ask: true, key: '6g', tempo: 90, bars: [bar('major', 6, 1), bar('minor', 8, 4)] }); assert.equal(p.$('cs-lane').textContent, 'Copy as lane'); assert.equal(p.$('cs-lane').disabled, false);
   p.click('cs-lane'); const got: any = lnRead(p.copied[0]); assert.deepEqual([got.lane.key, got.lane.tempo_bpm, got.lane.chords.map((c: any) => c.beats)], ['Gb major', 90, [1, 4]]); assert.equal(p.$('cs-note').value, p.copied[0]); assert.equal(p.$('cs-copied').textContent, 'Copied: the key, the tempo and the chords.'); assert.equal(p.$('cs-notebox').hidden, false);
-  p.click('cs-copy'); assert.equal(p.copied[1], page.csNoteText(page.csBoardData([bar('major', 6, 1), bar('minor', 8, 4)], page.csKey('6g'), 90, true)));
   p.click('cs-clear'); assert.deepEqual([p.$('cs-lane').disabled, p.$('cs-notebox').hidden], [true, true]); p.click('cs-undo'); assert.equal(p.$('cs-lane').disabled, false); p.click('cs-ask'); assert.equal(p.$('cs-lane').disabled, true);
   const no = open({ bars: [bar('major', 0, 4)] }, false); no.click('cs-lane'); assert.match(no.$('cs-copied').textContent, /press Cmd\+C or Ctrl\+C/); assert.equal((lnRead(no.copied[0]) as any).ok, true);
 });
@@ -109,7 +110,7 @@ test('[real plugin] 1280.8 boards of three keys become the next notes in progres
     Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { ...(globalThis.navigator ?? {}), platform: 'MacIntel', userAgent: 'node', clipboard: { readText: async () => clip } } });
     const make = w.plugin.commands.get(ID)!; assert.equal(make.name, 'New progression from clipboard'); assert.equal(make.checkCallback!(true), true); let n = 0;
     for (const id of ['0', '6g', '9']) {
-      const board = plain(page.csBoardData([bar('major', 0, 4), bar('major', 11, 1), bar('minor', 1, 2), bar('major', 7, 4)], page.csKey(id), 100 + n, true)), before = new Set(w.store.keys()); clip = page.csLaneText(board).text; make.checkCallback!(false); await w.settle(400); n++;
+      const board = boardOf([bar('major', 0, 4), bar('major', 11, 1), bar('minor', 1, 2), bar('major', 7, 4)], page.csKey(id), 100 + n), before = new Set(w.store.keys()); clip = page.csLaneText(board).text; make.checkCallback!(false); await w.settle(400); n++;
       const made = [...w.store.keys()].filter((k) => !before.has(k)); assert.deepEqual(made, [`progressions/lane_00${n}.md`]); const got: any = lnRead(w.store.get(made[0])!); assert.equal(got.ok, true); assert.equal(got.lane.tempo_bpm, 99 + n);
       assert.deepEqual(got.lane.chords.map((c: any) => [lnChord(c.chord)!.pitches, c.beats]), board.bars.map((b: any) => [b.notes, b.beats])); assert.ok(w.leaves.some((l: any) => l.view?.file?.path === made[0]), 'it opened');
     }

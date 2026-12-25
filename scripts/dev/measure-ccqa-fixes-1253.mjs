@@ -21,7 +21,7 @@ const load = async (file) => { const t = fs.readFileSync(file, 'utf8'), h = t.re
   const page = await openPage({ dir: OUT, width: 900, height: 2200, pageHtml: h }); await sleep(500); await page.ev(`window.__key = function (k) { var s = document.getElementById('cs-key'); s.value = k; s.dispatchEvent(new Event('change', { bubbles: true })); }; 1`); return page; };
 const setWidth = async (page, w) => { await page.send('Emulation.setDeviceMetricsOverride', { width: w, height: 2200, deviceScaleFactor: 1, mobile: false }); await sleep(40); };
 const board = (k, bars) => `window.__key('${k}'); window.__b.setBars(${JSON.stringify(bars)});`, seat = (n, beats) => ({ seat: { ring: n < 12 ? 'major' : 'minor', sector: n % 12 }, beats });
-const copyBy = `(function () { var was = document.execCommand; document.execCommand = function () { return false; }; document.getElementById('cs-copy').click(); document.execCommand = was; })();`;
+const copyBy = `(function () { var was = document.execCommand; document.execCommand = function () { return false; }; document.getElementById('cs-lane').click(); document.execCommand = was; })();`;
 
 const pages = { before: await load(BEFORE), after: await load(PAGE) }, got = { before: {}, after: {} }; let keys = [];
 for (const [side, page] of Object.entries(pages)) {
@@ -50,7 +50,7 @@ for (const [side, page] of Object.entries(pages)) {
 const b = got.before, a = got.after;
 say('F3: no name or numeral of the 312 one-beat chords is cut (frames 280 to 900)', a.names.read === WIDTHS.length * 312 * 2 && keys.length === 13 && a.names.cut === 0 && a.names.numCut === 0, { before: b.names, after: a.names });
 say('F3: two names never touch (1 px or more between them)', a.names.near >= 1 && a.names.near < 99, { before: b.names.near, after: a.names.near, at: a.names.nearAt });
-say('the copy box opens at the Description, the whole text selected', Object.values(a.box).every((r) => r.first.startsWith('# Description') && r.all), { before: b.box, after: a.box });
+say('the copy box opens at its first line, the whole text selected (2026-12-25-1301: the lane; it was the note, from its Description)', Object.values(a.box).every((r) => r.first.startsWith('```json') && r.all), { before: b.box, after: a.box });
 say('with the text open no control, nor the wheel, stands anywhere else than before', Object.keys(a.places).every((w) => JSON.parse(a.places[w]).length > 20 && a.places[w] === b.places[w]), { widths: Object.keys(a.places), pieces: JSON.parse(a.places[280]).length });
 say('F2: during Play the bar, its chord measure and its drum measure are lit together, in one colour, and Play ends dark', a.play.lit > 50 && a.play.bars.join() === '0,1,2,3' && a.play.chordSame === a.play.lit && a.play.drumSame === a.play.lit && a.play.colours.every((c) => c.split('|')[0] === c.split('|')[1] && c.length > 5) && a.play.after.join('') === '', { before: b.play, after: a.play });
 const top = Math.max(...Object.values(a.tall)), note = +/circle_to_score\.html\n(\d+)/.exec(fs.readFileSync(path.join(VAULT, 'chord_progressions/drawing a progression on the wheel.md'), 'utf8'))[1];
