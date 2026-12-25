@@ -102,3 +102,4 @@ register('1280', 1280, (await import('./undo-1280.ts')).undo1280);             /
 register('1282', 1282, (await import('./undo-1282.ts')).undo1282);             // eleven pages that draw no staff: the unused rule for staff lines is gone
 register('1286', 1286, (await import('./undo-1286.ts')).undo1286);             // the 22 pages with the score block: the playground's look and size; the look before is #look=classic
 register('1288', 1288, (await import('./undo-1288.ts')).undo1288);             // the locked score (score_show.html): a score with note lengths and rests, named after the #
+register('1296', 1296, (await import('./undo-1296.ts')).undo1296);             // the interval widget (interval_widget.html): the Chart tab in two lines a row under 520 px

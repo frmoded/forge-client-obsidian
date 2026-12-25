@@ -160,7 +160,7 @@ const OTHER_WIDGET_SHA256: Record<string, string> = {
   'interval_ear_one_after_the_other.html': '7b931fd169f21e571bb4ddd53cfb85e3509f53cc216985cf205a6274c61249f8',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
   'interval_ear_triads.html': 'f26fb34a17cafd8811a3c56fe64c45df51a70c4ff5c7e019544964ce796db475',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
   'interval_pair.html': '9f65796cdb753941e0f900e15ba5daaa44ba7ecc0810045c828e73e1fecad056',
-  'interval_widget.html': 'e91619f32cf8da3c08140bbc175fa94eed2fdba2b4e2e42de235d02756438b47',
+  'interval_widget.html': '02dc82943539c80461e435616c2e96102ea832157fdafff61353e8c2b816016b',          // 2026-12-25-1296 (deliberate): the Chart tab in two lines a row under 520 px (undo-1296.ts gives the page before)
   'lute_fretboard.html': '808d0edd0ea1c24542ef3c7dd8f124d7ee7e61070f3da0b087f8fda6cae709d8',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
   'monochord.html': '1f0f226cbed33243fcdb21cb32f8133b87e7451b5a168b41531ad3aba75d4bc4',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
   'piano_keyboard.html': '28c2817e76c0f128f7e1cb0837d2c17376a3cc96350a5544e9937b81f346b371',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
