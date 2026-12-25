@@ -765,7 +765,8 @@
     if (n) timers.push(schedule(function () { light(-1); }, Math.round(((n - 1) * KEYED.seconds + KEYED.len) * 1000)));
   }
   if (shown.chords) drawChords(); else lightKey();
-  if (settings.play) { var b = document.createElement("button"); b.type = "button"; b.id = "play"; b.textContent = "▶ Play"; b.addEventListener("click", play); $("wrap").appendChild(b); }
+  if (settings.play) { var b = document.createElement("button"); b.type = "button"; b.id = "play"; b.textContent = "▶ Play"; b.addEventListener("click", play); $("wrap").appendChild(b);
+    document.querySelector(".wheelbox").style.maxWidth = "min(348px, calc(100vh - 44px))"; }          // 1298: in a frame lower than wheel and button (a lane page's, which the link opens this page in) the wheel is smaller, so that Play is in sight
 })();
 </script>
 </body>

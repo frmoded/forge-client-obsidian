@@ -43,6 +43,7 @@
   .key.lit.black rect { fill: #B07F00; stroke: var(--ink); }
   .score { display: flex; align-items: center; gap: 10px; margin: 3px 0 0; min-height: 22px; font-size: 12px; }
   #counter { color: var(--ink); }
+  #onwheel { margin-left: 10px; color: var(--ink); font-size: 12px; white-space: nowrap; }
   .linkbtn { background: none; border: 0; padding: 0; min-height: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 12px; }
   #board { margin: 1px 0 0; min-height: 18px; font-size: 12px; color: var(--muted); white-space: nowrap; }
   #board b { color: var(--ink); }
@@ -601,6 +602,12 @@
   var state = tkInitial(), previous = null, level = DEFAULT_LEVEL, scores = emptyScores(), sounding = [];
   // Where the seven triads stand: after the key signature (seven sharps or flats at most), evenly to the right edge.
   function chordX(d, sigCount) { var left = ST.left + Math.max(sigCount, 2) * 11 + 6, room = ST.width - left - ST.right, gap = room / 7; return left + gap * d + gap / 2; }
+  // 2026-12-25-1298: "Hear it on the wheel": a plain link to the locked wheel page with the key and the chords of the lane. Only where this page has a web address: in the plugin it has none, and the note shows the wheel itself.
+  function wheelLink(row, key, numerals) {
+    var a = $("onwheel"); if (a) a.parentNode.removeChild(a); if (!key || !numerals.length || !/^https?:$/.test(location.protocol)) return;
+    a = document.createElement("a"); a.id = "onwheel"; a.textContent = "Hear it on the wheel"; row.appendChild(a);
+    a.href = "wheel_show.html#locked&play&key=" + key.replace("♯", "%23").replace("♭", "b") + "&chords=" + numerals.join(",").replace("°", "o");
+  }
   function drawChords() {
     var sigCount = state.key ? ciSignature(state.key.sector, state.key.alt).length : 0;
     if (state.key) signature(ciSignature(state.key.sector, state.key.alt), "Treble staff: the seven triads of " + ciKeyWords(state.key.sector, state.key.alt) + ", under its key signature"); else { base(); nameIt(staff, "staff-name", "Treble staff"); }      // 2026-12-24-1254: also when a new level empties the staff, not only on opening
@@ -615,6 +622,7 @@
       g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(d); } });
       if (state.done[d] || state.phase === "answered") named.push({ x: x, symbol: t.name, numeral: t.numeral, role: state.done[d] ? "" : "shown", words: t.numeral + ", " + t.words });
     });
+    wheelLink($("hint"), state.key ? ciName(state.key.sector, state.key.alt) : "", named.map(function (c) { return c.numeral; }));
     lane(named, "both", named.length ? "Under the staff: " + named.map(function (c) { return c.words; }).join("; ") : "");
   }
   function renderAnswers() {

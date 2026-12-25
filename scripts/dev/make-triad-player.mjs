@@ -37,7 +37,8 @@ export function buildTriadPlayer(vaultRoot, file) {
     .replace('@@SPELLING@@', () => spellingTemplate())
     .replace('@@PIANO_VOICE@@', () => block('piano voice'))
     .replace('@@PLUCKED_VOICE@@', () => plucked())
-    .replace('@@SCALE_VIEW@@', () => block('scale view'));
+    .replace('@@SCALE_VIEW@@', () => block('scale view'))
+    .replace('@@WHEEL_LINK@@', () => fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/wheel-link.js'), 'utf8').replace(/\n$/, ''));                          // 2026-12-25-1298: only the page with the seven chords has it
   if (/@@\w+@@/.test(out)) throw new Error(`${file}: a placeholder is left`);
   return withGeneratedHeader(out, SCRIPT, TEMPLATE);
 }

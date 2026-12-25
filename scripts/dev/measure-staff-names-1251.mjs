@@ -23,8 +23,9 @@ const verdict = countVerdicts({}), numbers = {}, errors = [];
 const SEED = '<script>(function () { var a = 12345; Math.random = function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; window.__errs = []; window.addEventListener("error", function (e) { window.__errs.push(e.message); }); })();</script>';
 const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const SEL = '#staff, #staff [role="button"]';
+// 2026-12-25-1298: the link "Hear it on the wheel" is new on two pages and left out; what it moves still counts
 // where everything stands: every element with a box, the hidden texts left out (they are what the proposal adds)
-const BOXES = `Array.prototype.filter.call(document.body.querySelectorAll('*'), function (e) { return !e.closest('.sr') && e.tagName !== 'SCRIPT' && e.tagName !== 'STYLE'; }).map(function (e) { var b = e.getBoundingClientRect(); return e.tagName + (e.id ? '#' + e.id : '') + ' ' + [b.x, b.y, b.width, b.height].map(function (v) { return Math.round(v * 10) / 10; }).join(','); })`;
+const BOXES = `Array.prototype.filter.call(document.body.querySelectorAll('*'), function (e) { return !e.closest('.sr') && e.id !== 'onwheel' && e.tagName !== 'SCRIPT' && e.tagName !== 'STYLE'; }).map(function (e) { var b = e.getBoundingClientRect(); return e.tagName + (e.id ? '#' + e.id : '') + ' ' + [b.x, b.y, b.width, b.height].map(function (v) { return Math.round(v * 10) / 10; }).join(',') + (e.querySelector(':scope > #onwheel') ? '~' : ''); })`;
 const CANDS = `(function () { window.__c = Array.prototype.filter.call(document.querySelectorAll('button, #staff [role="button"], #strip [role="button"], #wheel [role="button"], #cs-wheel [role="button"], select'), function (e) { return !e.disabled && !/play|stop|hear/i.test(e.id + ' ' + e.textContent.slice(0, 12)) && e.getBoundingClientRect().width > 0; }); return window.__c.length; })()`;
 async function walk(name, html, width, steps) {
   const page = await openPage({ dir: os.tmpdir(), width, height: 1200, pageHtml: widgetFrameHtml(html, false, true).replace('<script>', SEED + '<script>') }), rand = rng(777 + name.length), snaps = [];
@@ -48,6 +49,9 @@ try {
   const only = process.argv.indexOf('--only') > 0 ? process.argv[process.argv.indexOf('--only') + 1] : null;
   for (const [name, html] of PAGES.filter(([n]) => !only || n === only)) for (const [width, steps] of [[280, 8], [360, 30], [700, 8], ...ALSO]) {
     const tag = `${name}_${width}`, before = await walk(name, OLD.get(name), width, steps), after = await walk(name, html, width, steps);
+    // 1298: the element that holds the link is as much wider as the link (marked ~): its width is left out, its place and height still count
+    const place = (t) => t.replace(/~$/, '').replace(/,[^,]+(,[^,]+)$/, '$1');
+    after.snaps.forEach((s, i) => { const was = before.snaps[i]?.boxes ?? []; s.boxes = s.boxes.map((b, j) => b.endsWith('~') && was[j] && place(was[j]) === place(b) ? was[j] : b); });
     const read = after.snaps.flatMap((s) => s.names).filter(Boolean), say = (k, n, ok) => { numbers[`${tag}_${k}`] = n; verdict[`${tag}_${k}`] = ok; };
     say('stepsRead', after.snaps.length, after.snaps.length === steps + 1 && before.snaps.length === steps + 1);
     if (name !== 'circle_to_score') say('namesRead', read.length, read.length >= after.snaps.length && read.every((r) => r[1].length > 0));          // the Time board hides the block's own staff

@@ -29,6 +29,7 @@
   @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --highlight: #75560A; --accent: #FF6B6F; --line: #6B655D; --btn: #2C2C2C; --inkey: #EADFC0; --inkeyb: #5A4A1E; }
     .key.white rect { fill: #C4C4C4; stroke: #6E6E6E; } .key.black rect { fill: #111111; stroke: #6E6E6E; } .head.sounding { fill: #3F8F62; } }
   #lane { position: relative; max-width: 460px; margin: 0 auto; color: var(--ink); font-size: 12px; font-weight: 600; line-height: 15px; } #lane > div { position: relative; height: 15px; } #lane span { position: absolute; white-space: nowrap; border-radius: 3px; } #lane .now { background: var(--highlight); } #lane .shown { color: var(--accent); } @media (max-width: 330px) { #lane { font-size: 11px; } }   /* 2026-12-24-1263: the chord lane */
+  #onwheel { margin-left: 10px; color: var(--ink); font-size: 12px; white-space: nowrap; }
   /* the two dropdowns of this page stand in one row at every width */
 </style>
 </head>
@@ -463,6 +464,12 @@
       var r = g.querySelector("rect"); el("text", { x: +r.getAttribute("x") + r.getAttribute("width") / 2, y: isBlack(+k) ? 29 : 51, "text-anchor": "middle" }, g).textContent = spNameText(t.notes[i]);
     }
   }
+  // 2026-12-25-1298: "Hear it on the wheel": a plain link to the locked wheel page with the key and the chords of the lane. Only where this page has a web address: in the plugin it has none, and the note shows the wheel itself.
+  function wheelLink(row, key, numerals) {
+    var a = $("onwheel"); if (a) a.parentNode.removeChild(a); if (!key || !numerals.length || !/^https?:$/.test(location.protocol)) return;
+    a = document.createElement("a"); a.id = "onwheel"; a.textContent = "Hear it on the wheel"; row.appendChild(a);
+    a.href = "wheel_show.html#locked&play&key=" + key.replace("♯", "%23").replace("♭", "b") + "&chords=" + numerals.join(",").replace("°", "o");
+  }
   function drawNeck(t) {                                                                             // drawn only on a page with an Instrument dropdown
     var n = $("neck"), tuning = TP_TUNINGS[S.instrument]; while (n.firstChild) n.removeChild(n.firstChild); if (!tuning) return;
     var x0 = 24, fw = (332 - x0 - 2) / TP_FRETS, gap = tuning.length === 4 ? 17 : 12, top = (78 - gap * (tuning.length - 1)) / 2, pcs = t.notes.map(function (q) { return q.pc; });
@@ -493,6 +500,7 @@
       b.addEventListener("click", function () { S.degree = c.degree; render(); sound(c.midis, true); var again = document.querySelector('#chords [data-degree="' + c.degree + '"]'); if (again) again.focus(); }); row.appendChild(b);
     })(tpTriad(sc, d));
     if ($("keyline")) $("keyline").textContent = spNameText(S.tonic) + " " + scName + ": " + sc.map(spNameText).join(" ");
+    wheelLink($("keyline"), S.scale === "major" ? spNameText(S.tonic) : "", sc.map(function (n, d) { return tpNumeral(tpTriad(sc, d)); }));
     marks();
   }
   function fillTonics() {

@@ -15,10 +15,10 @@ const FRAMES = [280, 300, 320, 340, 360, 400, 440, 484, 560, 700, 900], verdict 
 const html = (k) => fs.readFileSync(path.join(VAULT, PAGES[k][0]), 'utf8').replace('<script>', '<script>window.__err = []; addEventListener("error", function (e) { window.__err.push(e.message); });</script><script>');
 const embed = Object.fromEntries(Object.entries(PAGES).map(([k, [file, note]]) => { const l = fs.readFileSync(path.join(VAULT, note), 'utf8').split('\n'); return [k, +l[l.indexOf(file) + 1]]; }));
 const say = (k, n, ok) => { numbers[k] = n; verdict[k] = !!ok; };
-// each chord's heads (their drawn edge: half the line outside the ellipse), and each label by row
+// each chord's heads (their drawn edge: half the line outside the ellipse; since 1286 a head is an outline, and its own edge counts: 2026-12-25-1298), and each label by row
 const READ = `(function () {
   var S = document.getElementById('staff').getBoundingClientRect().width / 460, box = document.getElementById('lane').getBoundingClientRect();
-  var H = [].map.call(document.querySelectorAll('#staff .chord'), function (g) { var l = 1e9, r = -1e9; g.querySelectorAll('ellipse').forEach(function (e) { var b = e.getBoundingClientRect(); l = Math.min(l, b.left); r = Math.max(r, b.right); }); return [l, r]; });
+  var H = [].map.call(document.querySelectorAll('#staff .chord'), function (g) { var l = 1e9, r = -1e9; g.querySelectorAll('ellipse').forEach(function (e) { var b = e.getBoundingClientRect(); l = Math.min(l, b.left); r = Math.max(r, b.right); }); g.querySelectorAll('path[clip-path]').forEach(function (e) { var b = e.getBBox(), m = e.getScreenCTM(); l = Math.min(l, m.e + b.x * m.a); r = Math.max(r, m.e + (b.x + b.width) * m.a); }); return [l, r]; });
   var T = []; document.querySelectorAll('#lane > div').forEach(function (d) { [].forEach.call(d.children, function (s, i) { var b = s.getBoundingClientRect(); T.push({ c: i, t: s.textContent, l: b.left, r: b.right, top: b.top, bottom: b.bottom }); }); });
   return { H: H, T: T, box: [box.left, box.top, box.right, box.bottom], side: document.documentElement.scrollWidth - innerWidth, wrap: document.querySelector('.wrap').getBoundingClientRect().height, tall: document.documentElement.scrollHeight, err: window.__err.length }; })()`;
 let page;
