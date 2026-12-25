@@ -1,11 +1,13 @@
 // 2026-12-24-1286a (CCQA 1281 C1): a note made after the plugin started was unknown to the engine until a restart or an edit ("name 'lane_001' is not defined"), because only edits were passed on. The REAL plugin (its commands, its Forge press, its Run) over the REAL engine:
 // a new, a renamed and a deleted note are known at once, however they came; a score whose lane is gone says so in the plain sentence.
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import { test } from 'node:test';
 
 import { laneHint, scoreNoteMissing } from './lane-sentence-core.ts';
-import { readActiveNoteFresh } from './read-active-note-fresh-core.ts';
 import { LANES, rig, said, SENTENCE, type Rig } from './test-support/lane-sentence-rig-1281.ts';
+import { bundleRealPlugin } from './test-support/bundle-real-plugin.ts';
+import { musicTabsWorld, realMusicPlugin } from './test-support/music-tabs-world.ts';
 import { SKIP_REASON } from './test-support/real-rhythm-engine.ts';
 
 const create = (r: Rig, p: string, text: string): Promise<unknown> => r.w.plugin.target.app.vault.create(p, text);
@@ -54,7 +56,13 @@ test('1286a.4 which sentence: only for a score made from the sentence, and only 
   assert.equal(laneHint("chord_lane_to_stream: chord 2 is 'C7'; a lane plays triads, written like C, F#m, Bdim, Caug", note), 'Chord 2 stands in the note lane_001. Write a triad there, then run this note again.'); assert.equal(laneHint(cause, note), null);
 });
 
-test('1286a.5 Forge in reading view reads the file, not the editor behind it; in the editor it reads what is typed', async () => {
-  const vault: any = { read: async () => 'the file' }, view = (mode: string): any => ({ file: { path: 'a.md' }, getMode: () => mode, editor: { getValue: () => 'the editor' } });
-  assert.equal(await readActiveNoteFresh(view('preview'), vault), 'the file'); assert.equal(await readActiveNoteFresh(view('source'), vault), 'the editor');
+test('[real plugin] 1286a.5 the prompt: other vaults and the lean edition stay as they are: there the engine is told of no new, renamed or deleted note', async () => {
+  const lean = await bundleRealPlugin(path.resolve(import.meta.dirname, '..'), 'lean');
+  for (const [what, real, toml, told] of [['the playground', await realMusicPlugin(), undefined, ['learns a.md', 'forgets a.md', 'learns b.md', 'forgets b.md']], ['another vault', await realMusicPlugin(), 'name = "plain"\nversion = "0.1.0"\n', []], ['the lean edition', lean, undefined, []]] as const) {
+    const w = await musicTabsWorld(real, {}, toml ? { toml } : {}), heard: string[] = [];
+    try {
+      w.real.setPyodideHostSingleton({ getInstance: async () => ({ syncUserVaultFile: async (p: string) => { heard.push(`learns ${p}`); }, forgetUserVaultFile: async (p: string) => { heard.push(`forgets ${p}`); } }) } as any);
+      await w.plugin.target.app.vault.create('a.md', 'one'); await w.settle(100); await w.rename('a.md', 'b.md'); await w.plugin.target.app.vault.trash(w.tf('b.md')); await w.settle(100); assert.deepEqual(heard, told, what);
+    } finally { w.done(); }
+  }
 });

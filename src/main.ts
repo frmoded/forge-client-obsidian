@@ -1194,8 +1194,9 @@ export default class ForgePlugin extends Plugin {
     // 2026-12-24-1286a (CCQA 1281 C1) — the same for a note that is NEW, has another name or is gone: the engine took its copy of the
     // vault when it started, and only an edit was passed on after that. `create` waits for the layout: Obsidian says it for every file
     // of the vault while it opens. An engine that has not started yet is not started for this: it reads the vault when it does.
+    // Only in a score-first vault of the music edition (the prompt: the lean edition and other vaults stay as they are).
     const engineFollows = async (what: string, path: string, act: (host: PyodideHostInstance) => Promise<void>) => {
-      if (shouldSkipForMemfsSync(path)) return;
+      if (EDITION !== 'music' || !messageDelivery.isScoreFirst() || shouldSkipForMemfsSync(path)) return;
       try {
         const hostManager = getPyodideHost();
         if (!hostManager || hostManager.isStarted?.() === false) return;
