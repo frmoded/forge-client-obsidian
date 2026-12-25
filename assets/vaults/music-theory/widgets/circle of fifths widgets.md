@@ -65,7 +65,7 @@ The wheel itself, diminished chords thrown in on the second one; tap roots in tu
 > [!example]+ The circle of fifths
 > ```html-embed
 > circle_of_fifths/resources/html/circle_of_fifths.html
-> 794
+> 778
 > ```
 >
 > Taught in [[walking the circle of fifths]].
@@ -73,7 +73,7 @@ The wheel itself, diminished chords thrown in on the second one; tap roots in tu
 > [!example]- The circle of fifths with the diminished chords
 > ```html-embed
 > circle_of_fifths/resources/html/circle_of_fifths_with_diminished.html
-> 746
+> 730
 > ```
 >
 > Taught in [[triads and the circle of fifths]].

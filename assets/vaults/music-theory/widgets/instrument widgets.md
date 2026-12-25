@@ -60,7 +60,7 @@ Taught in [[pitch]].
 
 ## C major on the piano
 
-TODO(wizard)
+The piano opens with C, E and G already held: C major, served up, so all you do is listen.
 
 ```html-embed
 music_instruments/resources/html/piano_keyboard_c_major_triad.html

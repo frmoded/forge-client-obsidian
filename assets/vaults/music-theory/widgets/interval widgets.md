@@ -33,7 +33,7 @@ Plays two or three notes, lights one, and makes you find the rest by ear, togeth
 
 ## Two notes
 
-TODO(wizard)
+Two keys, one gap: pick a pair and it shows the distance between them, the only thing your ear cares about.
 
 ```html-embed
 music_instruments/resources/html/interval_pair.html
@@ -45,7 +45,7 @@ No note teaches this one yet.
 
 ## Interval widget
 
-TODO(wizard)
+Four tabs, one subject: Explore the intervals, read the Chart, drill with the Trainer, and Shift them around until they stick.
 
 ```html-embed
 music_instruments/resources/html/interval_widget.html
