@@ -165,15 +165,12 @@ const OTHER_WIDGET_SHA256: Record<string, string> = {
   'monochord.html': '1f0f226cbed33243fcdb21cb32f8133b87e7451b5a168b41531ad3aba75d4bc4',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
   'piano_keyboard.html': '28c2817e76c0f128f7e1cb0837d2c17376a3cc96350a5544e9937b81f346b371',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
   'piano_keyboard_c_major_triad.html': 'f381df907d3b049446d6dbce26a21f1e3eb9c6ba7e14fdca4c9c815a42ff8ae1',
-  'piano_voice_demo.html': '91cd81c9cdb220cda7c325bbc55fdb4fb165c13fd4cdd0fd5b95a97bf6e2b778',
-  'piano_voice_lab.html': '67b4ca91dc376c3505906c92d5d0108ce6161de8880ef7ba20721c17e1f113f0',
-  'plucked_voice_demo.html': '5e4b331cc745b230331db2e1262593d5ea4647a17678b70b32974e0431ab7d6c',
   'rhythm_show.html': gadgetSha('music_instruments/resources/html/rhythm_show.html').whole,   // 2026-12-24-1279 (deliberate): the rhythm page, cut from the box (make-rhythm-show.mjs)
   'tune_shifter.html': gadgetSha('music_instruments/resources/html/tune_shifter.html').whole,   // 2026-12-19-1209: read from the table, no private copy;          // 2026-12-09-1132 (deliberate): the baked caption block taken out
   'whole_half_steps.html': 'ce568dcdcd660fe14c1f5ffa805d64b876dc736ffd9d4fe14c0cab7d8de546b4',          // 2026-12-09-1132 (deliberate): the baked caption block taken out
 };
 
-test('P3: every OTHER html widget of the vault (the 16 beside rhythm_box.html) is byte for byte what it was before 0996 (sha-256); a new or removed widget is a deliberate move of this table', { skip }, () => {
+test('P3: every OTHER html widget of the vault (those beside rhythm_box.html; 1293: two demos deleted, the piano lab moved out) is byte for byte what it was before 0996 (sha-256); a new or removed widget is a deliberate move of this table', { skip }, () => {
   const dir = path.dirname(WIDGET_FILE as string);
   const have = fs.readdirSync(dir).filter((n) => n.endsWith('.html') && n !== 'rhythm_box.html').sort();
   assert.deepEqual(have, Object.keys(OTHER_WIDGET_SHA256).sort(), 'the same set of widgets');

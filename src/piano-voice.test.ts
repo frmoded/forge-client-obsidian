@@ -13,7 +13,8 @@ import { audioStub } from './test-support/web-audio-stub.ts';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const DIR = path.join(ROOT, 'assets/vaults/music-theory/music_instruments/resources/html');
 const FILES = ['piano_voice_demo.html', 'piano_keyboard.html', 'interval_widget.html', 'interval_pair.html', 'tune_shifter.html'] as const       // 2026-11-16-1101: interval_ear.html was deleted (the three split ear gadgets carry the block: ear-gadgets-split.test.ts and the vault walk of piano-voice-lab.test.ts hold them);
-const html = Object.fromEntries(FILES.map((f) => [f, fs.readFileSync(path.join(DIR, f), 'utf8')])) as Record<(typeof FILES)[number], string>;
+// 2026-12-24-1293 (deliberate): the comparison demo left the vault (the driver: "I prefer the new piano"); its copy in test/fixtures/removed-pages/ is what scripts/dev/measure-piano-voice.mjs renders, so its block is still held to the gadgets'.
+const html = Object.fromEntries(FILES.map((f) => [f, fs.readFileSync(path.join(f === 'piano_voice_demo.html' ? path.join(ROOT, 'test/fixtures/removed-pages') : DIR, f), 'utf8')])) as Record<(typeof FILES)[number], string>;
 // 2026-11-15-1221: the 13 other piano gadgets (the C major triad keyboard and the 12 tuning-teaching variants) carry the same block, read from their own folders
 const VAULT_ROOT = path.join(ROOT, 'assets/vaults/music-theory');
 const VARIANTS = ['music_instruments/resources/html/piano_keyboard_c_major_triad.html', ...['equal', 'pythagorean', 'meantone', 'well'].flatMap((t) => ['', '_good', '_bad'].map((s) => `tuning/resources/html/piano_keyboard_${t}${s}.html`))];

@@ -121,7 +121,7 @@ test('PIXELS: no margin or padding on html and body, no fixed page height, the s
   assert.match(html, /svg \{ display: block; width: 100%;/); assert.match(html, /\.chips \{[^}]*min-height: \d+px/); assert.match(html, /#readout \{[^}]*min-height: \d+px/);
 });
 test('THE PIANO VOICE is the vault\'s one block (byte-identical to the lab\'s), and the page carries no other sound code', () => {
-  const lab = fs.readFileSync(path.join(DIR, 'piano_voice_lab.html'), 'utf8');
+  const lab = fs.readFileSync(path.resolve(import.meta.dirname, '../test/fixtures/removed-pages/piano_voice_lab.html'), 'utf8');
   const BEGIN = '// ==== piano voice BEGIN', END = '// ==== piano voice END';
   const block = (h: string) => h.slice(h.indexOf(BEGIN), h.indexOf('\n', h.indexOf(END)));
   assert.equal(block(html), block(lab)); assert.ok(block(html).length > 5000);

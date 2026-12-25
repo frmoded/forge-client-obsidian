@@ -51,7 +51,7 @@ const round = (x, d = 3) => Math.round(x * 10 ** d) / 10 ** d;
 console.error('phase 1');
 // ---- 1. the offline renders, through the demo page's own __measure
 {
-  const page = await openPage({ dir: VAULT, width: 700, height: 600, pageHtml: fs.readFileSync(path.join(HTML, 'plucked_voice_demo.html'), 'utf8') });
+  const page = await openPage({ dir: VAULT, width: 700, height: 600, pageHtml: fs.readFileSync(path.resolve(import.meta.dirname, '../../test/fixtures/removed-pages/plucked_voice_demo.html'), 'utf8') });
   await sleep(500);
   const res = await page.ev('window.__measure()');
   page.close();

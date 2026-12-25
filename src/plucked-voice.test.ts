@@ -12,7 +12,8 @@ import { audioStub } from './test-support/web-audio-stub.ts';
 
 const DIR = path.resolve(import.meta.dirname, '../assets/vaults/music-theory/music_instruments/resources/html');
 const FILES = ['plucked_voice_demo.html', 'guitar_fretboard.html', 'lute_fretboard.html', 'monochord.html'] as const;
-const html = Object.fromEntries(FILES.map((f) => [f, fs.readFileSync(path.join(DIR, f), 'utf8')])) as Record<(typeof FILES)[number], string>;
+// 2026-12-24-1293 (deliberate): the comparison demo left the vault (the driver: "I prefer all new, especially the guitar"); its copy in test/fixtures/removed-pages/ is what scripts/dev/measure-plucked-voice.mjs renders, so its block is still held to the gadgets'.
+const html = Object.fromEntries(FILES.map((f) => [f, fs.readFileSync(path.join(f === 'plucked_voice_demo.html' ? path.resolve(import.meta.dirname, '../test/fixtures/removed-pages') : DIR, f), 'utf8')])) as Record<(typeof FILES)[number], string>;
 const BEGIN = '// ==== plucked voice BEGIN', END = '// ==== plucked voice END';
 const blockOf = (h: string): string => { const a = h.indexOf(BEGIN), b = h.indexOf(END); assert.ok(a > 0 && b > a, 'the block is there'); return h.slice(a, h.indexOf('\n', b)); };
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];

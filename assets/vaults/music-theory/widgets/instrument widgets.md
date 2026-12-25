@@ -57,3 +57,15 @@ music_instruments/resources/html/piano_keyboard.html
 ```
 
 Taught in [[pitch]].
+
+## C major on the piano
+
+TODO(wizard)
+
+```html-embed
+music_instruments/resources/html/piano_keyboard_c_major_triad.html
+303
+caption: Piano keyboard with C, E and G held
+```
+
+No note teaches this one yet.

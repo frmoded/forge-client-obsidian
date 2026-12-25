@@ -8,11 +8,14 @@ import path from 'node:path';
 import { isMain } from './is-main.mjs';
 
 export const FOLDER = 'widgets', MOST = 6, PURPOSE = 'TODO(wizard)';
-/** Demos of the sound and older duplicates: not shown, reviewed in stage f2 (forge-moda-bootstrap projects/f2-demos-to-review-2026-12-24.md). */
-export const LEFT_OUT = ['piano_voice_demo', 'piano_voice_lab', 'plucked_voice_demo', 'interval_pair', 'interval_widget', 'piano_keyboard_c_major_triad'];
+/** Pages that are not shown, by name. None since 2026-12-24-1293: of the six demos two were deleted, one moved out of the vault, three are shown (the driver's verdicts: forge-moda-bootstrap projects/f2-demos-to-review-2026-12-24.md). */
+export const LEFT_OUT = [];
 /** The pages no teaching note shows: their frame, and the settings a page needs to show anything (score_show.html is a picture named after the #). */
 export const OWN = {
   guitar_fretboard: { height: 310 },
+  interval_pair: { height: 147, title: 'Two notes', caption: 'Two notes, and the distance between them' },
+  interval_widget: { height: 704, title: 'Interval widget', caption: 'Interval widget: Explore, Chart, Trainer and Shift' },
+  piano_keyboard_c_major_triad: { height: 303, title: 'C major on the piano', caption: 'Piano keyboard with C, E and G held' },
   score_show: { height: 100, hash: '#locked&key=C&scale=major', title: 'Locked score', caption: 'C major as a picture: the notes and their names, nothing to press' },
   wheel_show: { height: 356, hash: '#locked&key=C', title: 'Locked wheel', caption: 'C major on the circle of fifths as a picture: its relative minor, its neighbours and its opposite, nothing to press' },
   rhythm_show: { height: 246, hash: '#meter=4/4&tempo=100&kick=x...|..x.|....|x...', title: 'A rhythm from its line', caption: 'The tresillo in one bar of 4/4: play it, move a hit, and Reset brings it back' },

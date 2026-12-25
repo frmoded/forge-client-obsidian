@@ -12,7 +12,7 @@ const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0
 const VAULT = arg('--vault', path.join(os.homedir(), 'projects/music-theory')).replace(/^~/, os.homedir());
 const OUT = arg('--out', path.join(os.homedir(), '.forge-mem-evidence/measure/shots')).replace(/^~/, os.homedir());
 fs.mkdirSync(OUT, { recursive: true });
-const page = await openPage({ dir: VAULT, width: 760, height: 560, pageHtml: fs.readFileSync(path.join(VAULT, 'music_instruments/resources/html/piano_voice_demo.html'), 'utf8') });
+const page = await openPage({ dir: VAULT, width: 760, height: 560, pageHtml: fs.readFileSync(path.resolve(import.meta.dirname, '../../test/fixtures/removed-pages/piano_voice_demo.html'), 'utf8') });
 const verdict = {}; let numbers;
 try {
   await sleep(500);

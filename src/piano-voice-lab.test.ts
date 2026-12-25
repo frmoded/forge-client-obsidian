@@ -11,7 +11,8 @@ import { Window } from 'happy-dom';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const VAULT = path.join(ROOT, 'assets/vaults/music-theory');
-const LAB = path.join(VAULT, 'music_instruments/resources/html/piano_voice_lab.html');
+// 2026-12-24-1293 (deliberate): the lab left the vault for ~/projects/music-tools/ (a tool, no lesson); this is its exact copy. A change of the voice in the gadgets makes the walk below go red until the copy follows: then copy it to music-tools too.
+const LAB = path.join(ROOT, 'test/fixtures/removed-pages/piano_voice_lab.html');
 const labHtml = fs.readFileSync(LAB, 'utf8');
 const BEGIN = '// ==== piano voice BEGIN', END = '// ==== piano voice END';
 const blockOf = (h: string): string => { const a = h.indexOf(BEGIN), b = h.indexOf(END); assert.ok(a > 0 && b > a, 'the block is there'); return h.slice(a, h.indexOf('\n', b)); };
@@ -122,19 +123,19 @@ test('SCHEDULING with every preset: nothing starts, stops or is automated before
 
 // ---- the block is the same in EVERY gadget of the vault that has one -----------------------------------------------------------------------------------------------------------
 function walk(dir: string): string[] { return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : e.name.endsWith('.html') ? [path.join(dir, e.name)] : [])); }
-test('THE BLOCK IS IDENTICAL IN EVERY GADGET THAT HAS ONE (the vault is walked, so a gadget added later is held to it): 25 gadgets, the lab among them (2026-11-16-1101: was 26; interval_ear.html was deleted)', () => {
+test('THE BLOCK IS IDENTICAL IN EVERY GADGET THAT HAS ONE (the vault is walked, so a gadget added later is held to it): at least 25 gadgets, and the lab outside the vault (1293)', () => {
   const have = walk(VAULT).filter((f) => fs.readFileSync(f, 'utf8').includes(BEGIN));
   const want = blockOf(labHtml);
   assert.ok(want.length > 5000, 'non-vacuity: the whole block');
   assert.ok(have.length >= 25, `${have.length} gadgets carry the piano voice`);
-  assert.ok(have.some((f) => f === LAB), 'the lab is one of them');
+  assert.ok(!have.some((f) => path.basename(f) === 'piano_voice_lab.html'), 'the lab is not in the vault (1293)');
   for (const f of have) assert.equal(blockOf(fs.readFileSync(f, 'utf8')), want, `${path.relative(VAULT, f)} differs from the lab`);
   assert.doesNotMatch(want, /document|window/, 'the block is pure: no DOM');
   assert.doesNotMatch(labHtml, /https?:\/\/(?!localhost)[^\s"')]*\.(js|css)|<script[^>]*src=|<link[^>]*href=/i, 'the lab loads nothing from the network or from another file');
 });
-test('the lab is on no page: no note of the vault embeds it', () => {
+test('the lab and the two demos are on no page: no note of the vault embeds them', () => {
   const notes = (function w(d: string): string[] { return fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === '.obsidian' ? [] : w(path.join(d, e.name))) : e.name.endsWith('.md') ? [path.join(d, e.name)] : [])); })(VAULT);
-  for (const n of notes) assert.ok(!fs.readFileSync(n, 'utf8').includes('piano_voice_lab'), `${path.relative(VAULT, n)} mentions the lab`);
+  for (const n of notes) assert.doesNotMatch(fs.readFileSync(n, 'utf8'), /piano_voice_(lab|demo)|plucked_voice_demo/, path.relative(VAULT, n));
 });
 
 // ---- the lab, in a DOM ----------------------------------------------------------------------------------------------------------------------------------------------------------------
