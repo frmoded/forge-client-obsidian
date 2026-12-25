@@ -21,6 +21,8 @@
  *  Obsidian runtime. */
 export interface ViewWithMaybeEditor {
   editor?: { getValue(): string } | null;
+  /** 'preview' = reading view: the editor behind it is not what the person sees, and it can hold the text from before the file changed. */
+  getMode?: () => string;
   file?: { path: string } | null;
 }
 
@@ -36,6 +38,10 @@ export interface VaultReader {
  *  - editor present + non-empty → editor buffer
  *  - editor present + empty string → editor buffer (empty IS the
  *    user's intent; don't fall through to disk)
+ *  - reading view (2026-12-25-1297) → vault.read(file): nothing can be typed
+ *    there, and the hidden editor may hold the text from before the file
+ *    changed. Forge and Run save the view first, so text typed just before
+ *    the switch is in the file
  *  - editor missing (null/undefined) → vault.read(file)
  *  - editor missing AND file missing → throws
  *
@@ -49,7 +55,8 @@ export async function readActiveNoteFresh(
   view: ViewWithMaybeEditor,
   vault: VaultReader,
 ): Promise<string> {
-  if (view.editor && typeof view.editor.getValue === 'function') {
+  const reading = view.getMode?.() === 'preview' && !!view.file;
+  if (!reading && view.editor && typeof view.editor.getValue === 'function') {
     return view.editor.getValue();
   }
   if (!view.file) {

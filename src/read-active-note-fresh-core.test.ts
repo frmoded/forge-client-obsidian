@@ -18,6 +18,14 @@ describe('readActiveNoteFresh', () => {
     assert.equal(out, 'fresh editor content');
   });
 
+  test('1297: in reading view the file is read, not the editor behind it; in the editing views the editor; a view without a file still gives its editor', async () => {
+    const vault = { async read() { return 'the file'; } };
+    const view = (mode: string, file: { path: string } | null = { path: 'a.md' }) => ({ file, getMode: () => mode, editor: { getValue: () => 'the editor' } });
+    assert.equal(await readActiveNoteFresh(view('preview'), vault), 'the file');
+    assert.equal(await readActiveNoteFresh(view('source'), vault), 'the editor');
+    assert.equal(await readActiveNoteFresh(view('preview', null), vault), 'the editor');
+  });
+
   test('editor returns empty string → still uses editor (not disk)', async () => {
     // The user might have intentionally deleted all content. Falling
     // through to disk on empty would silently restore deleted text.
