@@ -89,6 +89,7 @@ test('1226.5 the circle-to-score widget: a draw across the seats puts the chords
 // 2026-12-24-1286 (deliberate): the wizard's 1887 to 1890 (1280's second button). The staff of 1286 makes the tallest state 1895 at 312, so the wizard's next number is 1899; until then the plugin's frame follows its page (1132).
 // 2026-12-23-1244 (deliberate): `the three jobs of a chord` and `hearing triads` carry one more embed each (1243's `chords_of_a_key` 340 and `triad_kinds` 262, where a `forge-scale` block stood: the wizard's TASK cp); no height of 1226 moved.
 // 2026-12-24-1263 (deliberate): `chords_of_a_key` went 340 to 355: the chord lane's row; its tallest state is 351 at every frame from 484 (measure-chord-lane-1263.mjs), + 4.
+// 2026-12-24-1286a (deliberate): the wizard set the heights 1286 measured with the playground's look (the table in 1286's FEEDBACK): 794 to 778, 355 to 339, 262 to 258, 486 to 473, the Time board 1899.
 test('1226.6 the frame heights the notes carry: every `html-embed` of the five notes holds the number it held before plus the 48 px the box of the wheel grew (measured in real Chrome: every tallest state grew by exactly 48), and 1178 of the Time board is its tallest 1174 + 4', () => {
   const EMBED: Record<string, number[]> = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'test-support/outer-ring-1226-embeds.json'), 'utf8'));
   for (const [note, heights] of Object.entries(EMBED)) {

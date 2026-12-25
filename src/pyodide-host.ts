@@ -222,6 +222,11 @@ export class PyodideHost {
     return this.instance;
   }
 
+  /** 2026-12-24-1286a — has the engine started, or is it starting? False: nothing asked for it yet, and it will read the vault as it is then. */
+  isStarted(): boolean {
+    return this.instance !== null || this.loading !== null;
+  }
+
   /** Resolve a plugin asset path (relative to assets/) to a URL the
    *  browser can fetch. Uses Obsidian's `getResourcePath`, with the
    *  cache-busting query string stripped.
@@ -1226,6 +1231,22 @@ def _forge_sync_user_file(relpath: str, new_body: str):
         f.write(new_body)
     _forge_registry.refresh_file(target)
 
+def _forge_forget_user_file(relpath: str):
+    """2026-12-24-1286a: a user-vault note is gone (deleted, or renamed): its
+    copy in MEMFS and its entry in the registry go too, so a call of it
+    fails instead of playing the old text. When another note of the same
+    name stands elsewhere in the vault, that one takes its place."""
+    import os as _forge_os
+    target = f"/bundle/user-vault/{relpath}"
+    if _forge_os.path.isfile(target):
+        _forge_os.remove(target)
+    for vault_name, entries in list(_forge_registry._vaults.items()):
+        for name in [k for k, e in entries.items() if e.get("path") == target]:
+            del entries[name]
+            twins = _forge_registry._collisions.get(vault_name, {}).get(name) or {}
+            for twin in sorted(p for p in twins if _forge_os.path.isfile(p)):
+                _forge_registry.refresh_file(twin)
+
 def _forge_qualify_snippet_id(snippet_id: str) -> str:
     """v0.2.40: bare → qualified ID via registry lookup. The capture
     path writes snapshots keyed by qualified IDs ({vault}/{bare}, set
@@ -1992,6 +2013,8 @@ export interface PyodideHostInstance {
    *  (no leading slash); content is the full file body including
    *  frontmatter. */
   syncUserVaultFile(relPath: string, content: string): Promise<void>;
+  /** 2026-12-24-1286a — the opposite: the note is gone (deleted, or it has another name now). */
+  forgetUserVaultFile(relPath: string): Promise<void>;
   /** v0.2.30: flip an edge's snapshot state via Pyodide (closes the
    *  HTTP-only gap for `/freeze`). `state` is `'live'` or `'frozen'`.
    *  Raises if the snapshot file at `.forge/edges/<caller>/<callee>.md`
@@ -2306,6 +2329,12 @@ _forge_resolve_action_code(
     this.pyodide.globals.set('_forge_sync_relpath', relPath);
     this.pyodide.globals.set('_forge_sync_body', content);
     this.pyodide.runPython(`_forge_sync_user_file(_forge_sync_relpath, _forge_sync_body)`);
+  }
+
+  async forgetUserVaultFile(relPath: string): Promise<void> {
+    if (isExcludedFromVaultMount(relPath)) return;
+    this.pyodide.globals.set('_forge_sync_relpath', relPath);
+    this.pyodide.runPython(`_forge_forget_user_file(_forge_sync_relpath)`);
   }
 
   /** Drain 2026-08-27-1500 — B7 dependency sync, local. Mirrors

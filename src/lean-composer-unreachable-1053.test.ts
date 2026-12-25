@@ -57,8 +57,7 @@ for (const edition of ['lean', 'music'] as const) {
       await w.rename(EMPTY, 'phrases/renamed.md');
       assert.equal(w.leaves.reduce((n: number, l: any) => n + (l.view?.contentEl?.querySelectorAll('.forge-chat-panel').length ?? 0), 0), edition === 'music' ? TABS.length : 0);
       assert.equal(drawn.length, TABS.length);
-      // (the world's engine stand-in has no MEMFS: the plugin logs that for every modify, in both editions; it is not this test's matter)
-      assert.deepEqual(w.errors.map((a) => a.map(String).join(' ')).filter((s) => /composer|is not a function|Cannot read prop/.test(s) && !/\.syncUserVaultFile is not a function/.test(s)), [], 'no composer or type error was logged');
+      assert.deepEqual(w.errors.map((a) => a.map(String).join(' ')).filter((s) => /composer|is not a function|Cannot read prop/.test(s)), [], 'no composer or type error was logged');
       await new Promise((r) => setImmediate(r));
       assert.deepEqual(rejections, [], 'nothing was thrown off the stack (the lean stand-in was not called)');
     } finally { w.done(); }

@@ -14,7 +14,7 @@ const here = path.dirname(fileURLToPath(import.meta.url)), arg = (n, d) => { con
 const VAULT = arg('--vault', path.resolve(here, '../../assets/vaults/music-theory')), OUT = arg('--out', path.join(os.homedir(), '.forge-mem-evidence/1243/measure'));
 const PAGES = TRIAD_PLAYER_FILES.map((f) => fs.readFileSync(path.join(VAULT, f), 'utf8'));   // in the order of the four blocks
 fs.mkdirSync(OUT, { recursive: true });
-const EMBED = [276, 280, 262, 355];   // the heights the notes' embeds take: the tallest state at any width from 320 to 900 px, plus 4; 2026-12-24-1263: the seven chords were 340 until the chord lane
+const EMBED = [276, 280, 258, 339];   // the heights the notes' embeds take: the tallest state at any width from 320 to 900 px, plus 4; 2026-12-24-1263: the seven chords were 340 until the chord lane; 2026-12-24-1286a: 262 to 258 and 355 to 339, as 1286 measured them with the playground's look
 const verdict = countVerdicts({}), numbers = {}, errors = [];
 
 // ---- the oracle: names as text, semitones by counting ----

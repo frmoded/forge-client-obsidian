@@ -42,7 +42,7 @@ Tap a key, its major scale lands in the score, and you count the sharps and flat
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_signature_counts.html
-486
+473
 ```
 
 Taught in [[building the circle of fifths (7 half steps)]].

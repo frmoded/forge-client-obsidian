@@ -10,7 +10,7 @@ Try it: change the quality and watch the name and the notes change.
 
 ```html-embed
 chord/resources/html/chord_explorer.html#chord=major&key=C&guitar
-352
+345
 ```
 
 New here? Start with [[Triads - basic chords]] — every other concept in this section builds outward from it. Already comfortable with triads? [[Chord progressions]] is where the individual-chord concepts turn into music.

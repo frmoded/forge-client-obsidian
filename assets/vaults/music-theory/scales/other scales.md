@@ -40,7 +40,7 @@ Exercise: pick a tonic (home note) or press Random, choose one of these scales, 
 
 ```html-embed
 scales/resources/html/scale_build_other_scales.html
-764
+759
 ```
 
 <div style="

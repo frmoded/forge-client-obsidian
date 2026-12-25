@@ -7,14 +7,14 @@ Pick a key. Count its sharps or flats.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_key_to_signature.html
-284
+274
 ```
 
 Now backwards: the sharps or flats are given. Name the key.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_signature_to_key.html
-597
+582
 ```
 
 Next-door keys differ by one sharp or flat. Find them.

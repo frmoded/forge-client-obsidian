@@ -24,9 +24,28 @@ export function planLaneScore(description: string, find: (link: string) => strin
   const said = readLaneSentence(description);
   if (said === null) return null;
   const lane = find(said.lane), bar = said.drums === null ? null : find(said.drums.bar);
-  if (lane === null) return { ok: false, message: `There is no note named ${said.lane} in this vault, so there is no score to make.` };
+  if (lane === null) return { ok: false, message: noLane(said.lane) };
   if (said.drums === null) return { ok: true, recipe: `Return Call [[chord_lane_to_stream]] with data=[[${lane}]].` };
-  if (bar === null) return { ok: false, message: `There is no note named ${said.drums.bar} in this vault, so there are no drums to play.` };
+  if (bar === null) return { ok: false, message: noBar(said.drums.bar) };
   if (said.drums.times < 1 || said.drums.times > MOST_TIMES) return { ok: false, message: `A score plays from 1 to ${MOST_TIMES} times, not ${said.drums.times}.` };
   return { ok: true, recipe: `Return Call [[chord_lane_to_stream]] with data=[[${lane}]], drums=[[${bar}]], n=${said.drums.times}.` };
+}
+
+const noLane = (name: string): string => `There is no note named ${name} in this vault, so there is no score to make.`;
+const noBar = (name: string): string => `There is no note named ${name} in this vault, so there are no drums to play.`;
+
+/** 2026-12-24-1286a: a score that was made from the sentence runs, and its lane or bar is gone or has another name: the engine's "name 'lane_001' is not defined" in the words of the Forge press. null = any other failure, or both notes are there. */
+export function scoreNoteMissing(cause: string, noteText: string, find: (link: string) => string | null): string | null {
+  if (!/^name '[^']+' is not defined/.test(cause)) return null;
+  const call = new RegExp(String.raw`\[\[chord_lane_to_stream\]\] with data=${LINK}(?:, drums=${LINK})?`).exec(noteText);
+  if (call === null) return null;
+  if (find(call[1].trim()) === null) return noLane(call[1].trim());
+  return call[2] !== undefined && find(call[2].trim()) === null ? noBar(call[2].trim()) : null;
+}
+
+/** 2026-12-24-1287: the hint under the engine's sentence about one chord ("chord_lane_to_stream: chord 2 is 'C7'; …"): it names the lane note that holds the chord, read from the note's own Recipe; null = the usual hint (another sentence, or the note does not call exactly one lane). */
+export function laneHint(cause: string, noteText: string): string | null {
+  const chord = /^chord_lane_to_stream: chord (\d+) (is|needs|must)\b/.exec(cause), lanes = new Set([...noteText.matchAll(/\[\[chord_lane_to_stream\]\] with data=\[\[([^\[\]|#]+)\]\]/g)].map((m) => m[1].trim()));
+  if (!chord || lanes.size !== 1) return null;
+  return `Chord ${chord[1]} stands in the note ${[...lanes][0]}. ${chord[2] === 'is' ? 'Write a triad there' : 'Repair it there'}, then run this note again.`;
 }

@@ -192,8 +192,9 @@ import {
 import { renderMcqCard } from './mcq-widget-core.ts';
 import type { McqDocument, McqElement } from './mcq-widget-core.ts';
 import { syncFileToMemfsAfterWrite } from './post-write-memfs-sync-core.ts';
-import { planLaneScore } from './lane-sentence-core.ts';
+import { laneHint, planLaneScore, scoreNoteMissing } from './lane-sentence-core.ts';
 import { PyodideHost, setPyodideHostSingleton, getPyodideHost } from './pyodide-host.ts';
+import type { PyodideHostInstance } from './pyodide-host.ts';
 import { readLibraryManifest, recordLibraryManifestFromBundle, runFirstRunCheck } from './welcome.ts';
 import {
   ReExtractBundledVaultModal,
@@ -1189,6 +1190,29 @@ export default class ForgePlugin extends Plugin {
         }
       }),
     );
+
+    // 2026-12-24-1286a (CCQA 1281 C1) — the same for a note that is NEW, has another name or is gone: the engine took its copy of the
+    // vault when it started, and only an edit was passed on after that. `create` waits for the layout: Obsidian says it for every file
+    // of the vault while it opens. An engine that has not started yet is not started for this: it reads the vault when it does.
+    const engineFollows = async (what: string, path: string, act: (host: PyodideHostInstance) => Promise<void>) => {
+      if (shouldSkipForMemfsSync(path)) return;
+      try {
+        const hostManager = getPyodideHost();
+        if (!hostManager || hostManager.isStarted?.() === false) return;
+        await act(await hostManager.getInstance());
+      } catch (e) {
+        console.error(`onload (${what} handler): the engine was not told of '${path}'`, e);
+      }
+    };
+    const engineLearns = (what: string, file: unknown) => file instanceof TFile
+      ? engineFollows(what, file.path, async (host) => host.syncUserVaultFile(file.path, await this.app.vault.read(file)))
+      : Promise.resolve();
+    const engineForgets = (what: string, path: string) => engineFollows(what, path, (host) => host.forgetUserVaultFile(path));
+    this.app.workspace.onLayoutReady(() => {
+      this.registerEvent(this.app.vault.on('create', (file) => { void engineLearns('create', file); }));
+    });
+    this.registerEvent(this.app.vault.on('delete', (file) => { void engineForgets('delete', file.path); }));
+    this.registerEvent(this.app.vault.on('rename', async (file, oldPath) => { await engineForgets('rename', oldPath); await engineLearns('rename', file); }));
 
     // v0.2.256 drain 2026-07-03-1200 — canonical_facet on hand-edit.
     // Fires on every modify; gated internally by
@@ -6594,6 +6618,11 @@ export default class ForgePlugin extends Plugin {
       // (backwards compat).
       const structured = classifyForgeError({ status: res.status, errorMsg, stdout, sourceFacet: displayFacet });
       if (structured) {
+        // 2026-12-24-1286a and 1287: a score made from a lane: a lane or a bar that is not there is said as the Forge press says it, and a chord is repaired in the lane, not in the note that plays it.
+        const scoreText = refreshPythonAfter ? await this.app.vault.read(refreshPythonAfter) : '';
+        const missing = scoreNoteMissing(structured.cause, scoreText, (link) => this.app.metadataCache.getFirstLinkpathDest(link, refreshPythonAfter?.path ?? '')?.basename ?? null);
+        if (missing !== null) { structured.cause = missing; structured.suggested_fix = 'Make that note, or write the name of another one in the Description, then press Forge.'; }
+        structured.suggested_fix = laneHint(structured.cause, scoreText) ?? structured.suggested_fix;
         if (errorPrefix) {
           this.notice(`${errorPrefix}: ${structured.cause}`);
         }

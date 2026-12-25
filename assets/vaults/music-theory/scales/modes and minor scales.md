@@ -40,7 +40,7 @@ Exercise: pick a tonic (home note) or press Random, choose a mode or a minor sca
 
 ```html-embed
 scales/resources/html/scale_build_modes_and_minor.html
-764
+759
 ```
 
 <div style="

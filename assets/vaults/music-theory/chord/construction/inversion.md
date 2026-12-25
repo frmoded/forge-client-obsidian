@@ -6,7 +6,7 @@ Try it: click C, E, G, then try E, G, C and G, C, E and read the slash name.
 
 ```html-embed
 chord/resources/html/chord_explorer.html#free&key=C&scale=major
-287
+301
 ```
 
 Inversion is one axis of [[voicing]]: it controls what's in the bass, while voicing more broadly covers register, doubling, and spacing of everything above it.

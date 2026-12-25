@@ -9,7 +9,7 @@ Press keys and read the chord they make in C major, with the key's seven chords 
 
 ```html-embed
 chord/resources/html/chord_explorer.html#free&key=C&scale=major&diatonic
-371
+392
 caption: Press keys and read the chord they make in C major, with the seven chords of the key
 ```
 
@@ -21,7 +21,7 @@ Build a triad yourself, one third at a time, and find out fast whether your ear 
 
 ```html-embed
 triads/resources/html/triad_build_a_triad.html
-467
+462
 ```
 
 Taught in [[naming triads]].
@@ -32,7 +32,7 @@ Build all the triads of a key yourself, one per scale note, with no list to lean
 
 ```html-embed
 triads/resources/html/triad_build_the_triads_of_a_key.html
-426
+409
 ```
 
 Taught in [[naming triads]].
@@ -74,7 +74,7 @@ Hear major, minor, diminished and augmented on one root; for major against minor
 
 ```html-embed
 triads/resources/html/triad_kinds.html
-262
+258
 ```
 
 Taught in [[hearing triads]].

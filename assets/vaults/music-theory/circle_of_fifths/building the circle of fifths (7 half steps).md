@@ -30,7 +30,7 @@ Tap a key. Its major scale appears in the score, sharps and flats written right 
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_signature_counts.html
-486
+473
 ```
 
 <div style="

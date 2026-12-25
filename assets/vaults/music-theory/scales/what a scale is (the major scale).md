@@ -29,7 +29,7 @@ To see any scale, use the player on [[Scales]].
 
 ```html-embed
 scales/resources/html/scale_build_major.html
-599
+594
 ```
 
 ## Sharp or flat?

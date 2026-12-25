@@ -6,7 +6,7 @@ Try it: switch the scale type and watch the seven chords change.
 
 ```html-embed
 chord/resources/html/chord_explorer.html#free&key=C&scale=major&diatonic
-371
+392
 ```
 
 Play I ii iii IV V vi vii° in [[what a progression is]] to hear all seven, in order, root to root. Notice the pattern of qualities is fixed by the major scale's interval pattern: I, IV, and V come out major; ii, iii, and vi come out minor; vii° comes out diminished — the case and the ° in the numeral are telling you exactly that.

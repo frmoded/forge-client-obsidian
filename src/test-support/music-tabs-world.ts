@@ -155,7 +155,7 @@ export async function musicTabsWorld(real: RealPlugin, extra: Record<string, str
   await clock.advance(60);
   if ((opts.restoredText ?? []).length > 0) { fireWs('layout-change'); await clock.advance(800); }
   real.setPyodideHostSingleton({
-    getInstance: async () => ({
+    getInstance: async () => ({ syncUserVaultFile: async () => {}, forgetUserVaultFile: async () => {},   // the two: 2026-12-24-1286a, the engine is told of a new, a renamed and a deleted note as well as of an edit
       computePhraseScore: async (data: any, params: any, title: string) => {
         asked.push({ data, params, title });
         const bars = params.kind === 'extend' || params.kind === 'morph' ? params.bars : params.kind === 'transform' ? (data.bars?.length ?? 0) : 1;

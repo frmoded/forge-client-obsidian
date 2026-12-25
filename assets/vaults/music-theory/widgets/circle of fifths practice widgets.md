@@ -20,7 +20,7 @@ Names a key and you count its sharps or flats, no cheat sheet allowed.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_key_to_signature.html
-284
+274
 ```
 
 Taught in [[practicing the circle]].
@@ -42,7 +42,7 @@ Hands you the sharps or flats and you name the key: the same job, run backwards.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_signature_to_key.html
-597
+582
 ```
 
 Taught in [[practicing the circle]].
@@ -53,7 +53,7 @@ Touch seats on the wheel to build a progression, press Play, and read chord symb
 
 ```html-embed
 circle_of_fifths/resources/html/circle_to_score.html
-1887
+1899
 ```
 
 Taught in [[drawing a progression on the wheel]].

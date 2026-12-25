@@ -9,7 +9,7 @@ Pick a key and a scale and it lays out the seven chords that live there, numeral
 
 ```html-embed
 chord_progressions/resources/html/chords_of_a_key.html
-355
+339
 ```
 
 Taught in [[the three jobs of a chord]].

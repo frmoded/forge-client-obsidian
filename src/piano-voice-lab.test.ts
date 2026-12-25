@@ -134,8 +134,7 @@ test('THE BLOCK IS IDENTICAL IN EVERY GADGET THAT HAS ONE (the vault is walked, 
 });
 test('the lab is on no page: no note of the vault embeds it', () => {
   const notes = (function w(d: string): string[] { return fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === '.obsidian' ? [] : w(path.join(d, e.name))) : e.name.endsWith('.md') ? [path.join(d, e.name)] : [])); })(VAULT);
-  // 1286 (deliberate): `demos to review` is the wizard's temporary note for the driver's verdicts on six demos; it is deleted after them.
-  for (const n of notes.filter((f) => path.basename(f) !== 'demos to review.md')) assert.ok(!fs.readFileSync(n, 'utf8').includes('piano_voice_lab'), `${path.relative(VAULT, n)} mentions the lab`);
+  for (const n of notes) assert.ok(!fs.readFileSync(n, 'utf8').includes('piano_voice_lab'), `${path.relative(VAULT, n)} mentions the lab`);
 });
 
 // ---- the lab, in a DOM ----------------------------------------------------------------------------------------------------------------------------------------------------------------

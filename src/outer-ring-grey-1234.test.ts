@@ -53,7 +53,7 @@ test('1234.4 the diminished page, built from the same template, is untouched: no
 test('1234.5 the one note that embeds the page carries its height plus the 48 px the wheel\'s box grew (measured in real Chrome, scripts/dev/measure-outer-ring-1234.mjs): 746 to 794', () => {
   const embeds = (note: string): Array<[string, number]> => [...read(note).matchAll(/```html-embed\n([^\n]+)\n(\d+)\n/g)].map((m) => [m[1], Number(m[2])] as [string, number]);
   const walking = embeds('chord_progressions/walking the circle of fifths.md').filter(([f]) => f === CF);
-  assert.deepEqual(walking, [[CF, 794]]);
+  assert.deepEqual(walking, [[CF, 778]]);   // 2026-12-24-1286a (deliberate): 794 to 778, the height 1286 measured with the playground's look
   const all: string[] = []; const walk = (dir: string): void => { for (const e of fs.readdirSync(path.join(VAULT, dir), { withFileTypes: true })) { const rel = path.join(dir, e.name); if (e.isDirectory()) walk(rel); else if (e.name.endsWith('.md')) all.push(rel); } }; walk('.');
   const carriers = all.filter((n) => embeds(n).some(([f]) => f === CF)); assert.deepEqual(carriers, ['chord_progressions/walking the circle of fifths.md'], 'the only note that embeds the explorer page');
 });

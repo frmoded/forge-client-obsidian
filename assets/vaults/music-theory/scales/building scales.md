@@ -7,7 +7,7 @@ You get a tonic and a scale name, or press Random, and you find the notes on the
 
 ```html-embed
 scales/resources/html/scale_ear_build_the_scale.html
-764
+759
 ```
 
 You are done when you can build any scale of this chapter from any note.

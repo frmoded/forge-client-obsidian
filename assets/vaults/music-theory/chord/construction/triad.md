@@ -8,7 +8,7 @@ Try it: pick a scale, then click any note of the scale on the staff. The three n
 
 ```html-embed
 chord/resources/html/chord_explorer.html#triad&key=C&scale=major
-341
+334
 ```
 
 ## Reading the Roman numerals

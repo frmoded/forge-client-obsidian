@@ -11,7 +11,7 @@ Try it: compare major, minor, diminished and augmented on the same root.
 
 ```html-embed
 chord/resources/html/chord_explorer.html#chord=minor&key=C
-260
+253
 ```
 
 Same root, four different feelings. Build them in [[building a triad]] and notice how only the middle note (the third) and top note (the fifth) move; the [[root]] stays put.

@@ -68,7 +68,7 @@ Pick a home note and a scale, press Play, and hear the recipe; no work, just lis
 
 ```html-embed
 scales/resources/html/scale_player.html
-424
+411
 ```
 
 Taught in [[Scales]].
@@ -90,7 +90,7 @@ Shows C major on the staff as a picture, every note with its name, and not one t
 
 ```html-embed
 scales/resources/html/score_show.html#locked&key=C&scale=major
-100
+84
 caption: C major as a picture: the notes and their names, nothing to press
 ```
 
