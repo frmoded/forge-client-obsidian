@@ -13,7 +13,7 @@ const STEPS: [string, string][] = [
 const BLOCKS = [/  \/\/ ==== score reader BEGIN [\s\S]*?\n  \/\/ ==== score reader END =+\n/, /  \/\/ ==== score engraver BEGIN [\s\S]*?\n  \/\/ ==== score engraver END =+\n/];
 /** The page with 1288 taken back, byte for byte (a page without it comes back as it is). */
 export function undo1288(html: string): string {
-  if (!html.includes('==== score reader BEGIN')) return html;
+  if (!html.includes('==== score reader BEGIN') || !html.includes('function seScore(o)')) return html;          // 2026-12-25-1300: the score editor carries the two blocks too, but was never a page before 1288
   let h = html;
   for (const block of BLOCKS) { const next = h.replace(block, ''); if (next === h) throw new Error('undo 1288: a block was not found'); h = next; }
   for (const [now, before] of STEPS) { if (h.split(now).length !== 2) throw new Error(`undo 1288: not found once: ${now.slice(0, 60)}`); h = h.replace(now, () => before); }
