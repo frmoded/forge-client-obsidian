@@ -16,7 +16,7 @@ export function assertWrapped(env = process.env, argv = process.argv, exit = pro
   if (v === 'refuse') { say(refusalText(argv[1] ?? 'measure.mjs', argv.slice(2))); exit(2); }
   else if (v === 'warn') say(warningText(argv[1] ?? 'measure.mjs'));
 }
-export async function openPage({ dir, width = 900, height = 1200, pageHtml, routes = {} }) {
+export async function openPage({ dir, width = 900, height = 1200, pageHtml, routes = {}, scrollbars = false }) {
   assertWrapped();
   if (!heavyLock && !process.env.NODE_TEST_CONTEXT) heavyLock = acquireForProcess({ what: 'real-Chrome measure' });
   if (heavyLock) await heavyLock;
@@ -36,7 +36,8 @@ export async function openPage({ dir, width = 900, height = 1200, pageHtml, rout
   });
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
   const port = 9300 + Math.floor(Math.random() * 600); const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'cdp-'));
-  const chrome = spawn(process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars=false', `--user-data-dir=${prof}`, `--remote-debugging-port=${port}`, `--window-size=${width},${height}`, 'about:blank'], { stdio: 'ignore' });
+  // scrollbars: true shows a page's scrollbars. Until 2026-12-25-1302 the line said --hide-scrollbars=false, which Chrome reads as "hide" (the switch is there); the default stays hidden, as every earlier measure ran.
+  const chrome = spawn(process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--disable-gpu', '--no-sandbox', ...(scrollbars ? [] : ['--hide-scrollbars']), `--user-data-dir=${prof}`, `--remote-debugging-port=${port}`, `--window-size=${width},${height}`, 'about:blank'], { stdio: 'ignore' });
   // 2026-10-27-0715: Chrome is its own process group (killed whole: its helpers go with it) and is registered with a reaper SIDECAR together with its profile directory, so a script killed with -9, by Ctrl-C or by a closed terminal no longer leaves a
   // headless Chrome (11 processes, about a gigabyte) and a temp profile behind (measured 2026-10-27). Signals and `exit` are handled here; SIGKILL, which no handler can see, is the sidecar's.
   const reaper = startReaper(); reaper.add(chrome.pid); reaper.addPath(prof);

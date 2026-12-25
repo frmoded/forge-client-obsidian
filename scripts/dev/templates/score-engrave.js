@@ -101,7 +101,7 @@
     function wide(figures) { return sum(figures.map(function (f) { return SG.figures[f][0]; })) / 250; }
     var timeWidth = Math.max(wide(time[0]), wide(time[1])), noteAt = function (first) { return (signs ? 3.98 + signs : 3.3) + (first ? 0.75 + timeWidth : 0) + 1.6; }, need = function (b, first) { return (first ? 0 : 1.05) + b.list[0].left + sum(b.least); };
     // A bar that has no room on a line of its own: the whole drawing gets as much smaller as it takes.
-    var most = Math.max.apply(null, plan.map(function (b, i) { return noteAt(i === 0) + need(b, true); })); if (most > W) { sizeStaff(ST.half * W / most); u = 2 * ST.half; W = ST.width / u; }
+    var most = Math.max.apply(null, plan.map(function (b, i) { return noteAt(i === 0) + need(b, true); })); if (most > W) { sizeStaff(ST.half * W / most); if (FIT) FIT = { half: 0, at: ST.half }; u = 2 * ST.half; W = ST.width / u; }
     plan.forEach(function (b) {
       var row = rows[rows.length - 1]; if (!row || row.start + row.need + need(b, false) > W) { row = { start: noteAt(!rows.length), need: 0, bars: [] }; rows.push(row); }
       row.need += need(b, !row.bars.length); row.bars.push(b);

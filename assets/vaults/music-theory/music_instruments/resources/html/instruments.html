@@ -40,6 +40,7 @@
   /* Thirteen to sixteen positions per string, or two octaves of keys, do not fit a phone at a tappable size, so the
      board keeps a minimum width (set per instrument) and scrolls sideways there. */
   .scroller { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+  .scroller::-webkit-scrollbar { height: 8px; } .scroller::-webkit-scrollbar-thumb { background: var(--axis); border-radius: 4px; }          /* 1302: where the drawing is wider than its frame, the scrollbar is always in sight */
   svg { display: block; width: 100%; height: auto; margin: 0 auto; user-select: none; -webkit-user-select: none; }
   .pt { cursor: pointer; }
   .pt:focus { outline: none; }

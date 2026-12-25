@@ -6,9 +6,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
+import { undoTo } from './test-support/page-undo-registry.ts';
 import { undo1296 } from './test-support/undo-1296.ts';
 
-const PAGE = fs.readFileSync(path.resolve(import.meta.dirname, '../assets/vaults/music-theory/music_instruments/resources/html/interval_widget.html'), 'utf8');
+const PAGE = undoTo(fs.readFileSync(path.resolve(import.meta.dirname, '../assets/vaults/music-theory/music_instruments/resources/html/interval_widget.html'), 'utf8'), '1296');          // the page as 1296 left it
 const BEFORE = 'e91619f32cf8da3c08140bbc175fa94eed2fdba2b4e2e42de235d02756438b47';
 const sha = (t: string): string => crypto.createHash('sha256').update(t).digest('hex');
 

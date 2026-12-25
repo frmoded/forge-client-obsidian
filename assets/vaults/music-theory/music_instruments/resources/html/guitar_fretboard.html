@@ -32,6 +32,7 @@
   /* Thirteen positions per string do not fit a phone at a tappable size, so the
      fretboard keeps a minimum width and scrolls sideways there. */
   .scroller { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+  .scroller::-webkit-scrollbar { height: 8px; } .scroller::-webkit-scrollbar-thumb { background: var(--axis); border-radius: 4px; }          /* 1302: where the drawing is wider than its frame, the scrollbar is always in sight */
   svg { display: block; width: 100%; min-width: 600px; height: auto; user-select: none; -webkit-user-select: none; }
   .pt { cursor: pointer; }
   .pt:focus { outline: none; }

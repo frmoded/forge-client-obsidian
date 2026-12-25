@@ -9,7 +9,7 @@ import { Window } from 'happy-dom';
 import { buildCircleToScore } from '../scripts/dev/make-circle-to-score.mjs';
 import { lnRead } from './chord-lane-core.mjs';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
-import { undoThrough } from './test-support/page-undo-registry.ts';
+import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';
 import { audioStub } from './test-support/web-audio-stub.ts';
 
 const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), HTML = buildCircleToScore(VAULT), script = /<script>([\s\S]*?)<\/script>/.exec(HTML)![1], page: any = pureOf(script), plain = (x: unknown): any => JSON.parse(JSON.stringify(x));
@@ -36,5 +36,5 @@ test('1301.3 the box that "Copy as lane" kept: read only, all of its text select
 });
 
 test('1301.4 with 1301 taken back the page is the one of music-theory 0.11.268, byte for byte', () => {
-  const was = undoThrough(HTML, '1301'); assert.deepEqual([Buffer.byteLength(was), crypto.createHash('sha256').update(was).digest('hex').slice(0, 16)], [147945, '78e2ebedb0b1a92e']); assert.equal(Buffer.byteLength(HTML), 142374); assert.match(was, /id="cs-copy"/);
+  const was = undoThrough(HTML, '1301'); assert.deepEqual([Buffer.byteLength(was), crypto.createHash('sha256').update(was).digest('hex').slice(0, 16)], [147945, '78e2ebedb0b1a92e']); assert.equal(Buffer.byteLength(undoTo(HTML, '1301')), 142374); assert.match(was, /id="cs-copy"/);
 });

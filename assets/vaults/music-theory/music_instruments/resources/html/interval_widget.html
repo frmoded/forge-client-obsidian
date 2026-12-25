@@ -52,6 +52,7 @@
   button[aria-pressed="true"] { background: var(--grid); border-color: var(--ink); }
   /* ---- the piano strips ---- */
   .scroller { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+  .scroller::-webkit-scrollbar { height: 8px; } .scroller::-webkit-scrollbar-thumb { background: var(--axis); border-radius: 4px; }          /* 1302: where the drawing is wider than its frame, the scrollbar is always in sight */
   svg.strip { display: block; width: 100%; max-width: 660px; min-width: 520px; height: auto; margin: 0 auto; user-select: none; -webkit-user-select: none; }
   .key { cursor: pointer; }
   .key:focus { outline: none; }
@@ -186,7 +187,7 @@
 <section id="pShift" role="tabpanel" aria-labelledby="tabShift" hidden>
   <div class="controls">
     <label for="shTune" style="color:var(--ink)">Tune</label>
-    <select id="shTune" aria-label="Tune" style="flex:0 0 auto;margin-left:0;max-width:290px"></select>
+    <select id="shTune" aria-label="Tune" style="flex:0 0 auto;margin-left:0;max-width:min(290px,100%)"></select>
     <button id="shDn" aria-label="Shift down one half step">Shift down</button>
     <button id="shUp" aria-label="Shift up one half step">Shift up</button>
     <button id="shOd" aria-label="Octave down">Octave down</button>
