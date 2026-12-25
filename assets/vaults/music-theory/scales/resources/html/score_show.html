@@ -15,7 +15,7 @@
   button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
   .staffline, .ledger { stroke: var(--line); stroke-width: 1; } #staff path { fill: var(--ink); }
   .head { fill: var(--head); stroke: var(--ink); stroke-width: 1.4; } .head.tonic, .head.root { stroke: var(--accent); stroke-width: 2; } .head.pick { fill: var(--pick); } .head.sounding { fill: var(--sounding); }
-  .acc { fill: var(--ink); font-size: 14px; }
+  .acc { fill: var(--ink); font-size: 14px; } .stem, .barline { stroke: var(--ink); } .head.solid { fill: var(--ink); } .sounding .head { fill: var(--sounding); }
   .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --axis: #8F8F8F; --accent: #FF6B6F; --line: #6B655D; --btn: #2C2C2C; --head: #1E1E1E; --pick: #75560A; --sounding: #3F8F62; } }
 </style>
@@ -29,6 +29,8 @@
   //   score_show.html#locked&key=C&scale=major            a scale going up: a key and one of the seventeen scales of the Scales player (names as there, `minor` = natural minor)
   //   score_show.html#locked&chord=F#m                    a chord by its symbol: a letter with # or b, then nothing, m, dim (or °) or aug (or +)
   //   score_show.html#locked&key=G&scale=major&chord=V    a chord by its number in a key and one of the seven-note scales
+  //   score_show.html#locked&time=3/4&key=G&notes=D5:1/4,G4:1/8,A4,B4,C5,D5:1/4,G4,r        a score (1288): notes, one after the other: a pitch (F#4, Bb3) or r for a rest, then : and how long, a part of a whole note
+  //       (1/1 1/2 1/4 1/8 1/16; dotted 3/2 3/4 3/8 3/16 3/32); no length: as the one before. C4+E4+G4:1/2 a chord. C4~:1/4 tied to the next. time: 2/2 2/4 3/4 4/4 3/8 6/8 9/8 12/8 (none: 4/4). key: G, Bb, F#m (none: C). tempo=90: quarters in a minute, for play.
   //   ...&play                                            with a Play button; without it there is nothing to press
   var BASE = 60, LOW = 60, HIGH = 84, A4_HZ = 440, STEP_SECONDS = 0.45, NOTE_LEN = 0.7;                 // the strip is C4..C6; a scale sits on the tonic's pitch class in the octave from C4 (so the staff and the strip agree)
   function midiToHz(m) { return A4_HZ * Math.pow(2, (m - 69) / 12); }
@@ -190,6 +192,71 @@
   function spNameText(n) { return SP_LETTERS[n.l] + spAccText(n.a); }
   function spWords(n) { return SP_LETTERS[n.l] + spAccWords(n.a); }
   // ==== spelling END ================================================================================================================================================================
+  // ==== score reader BEGIN (2026-12-24-1288) ====================================================================================================
+  // Pure (goal e, stage e1). THE DATA MODEL, one family with the lane note of 1262. A score: { kind: "score", key: "G major", tempo_bpm: 100, time: { n: 3, d: 4 }, notes: [{ pitch: "F#4", length: "3/8", tie: true, voice: 1 }, { pitch: ["C4", "E4"], length: "1/4" }, { rest: true, length: "1/8" }] }.
+  // length: a part of a whole note. tie: held into the next entry, which has the same pitch. The lane note ({ kind: "chord_lane", key, tempo_bpm, chords: [{ chord: "Gb", beats: 4 }] }) is read too: a beat is a quarter, a chord its three notes.
+  // srRead(o): { time, fifths, minor, tempo, bars } or { error: one plain sentence }. bars: a list of entries { at, len, notes, tie, rest, whole }: at and len in 32nds of a whole note from the start of the bar; an entry that goes over a bar line, or has no sign of its own (5/8), is cut in pieces that are tied; the last bar is filled with rests. notes: { l, a, pc, midi } from low to high.
+  var SR_TIMES = ["2/2", "2/4", "3/4", "4/4", "3/8", "6/8", "9/8", "12/8"], SR_SIGNS = [48, 32, 24, 16, 12, 8, 6, 4, 3, 2], SR_NAMES = { 48: "dotted whole", 32: "whole", 24: "dotted half", 16: "half", 12: "dotted quarter", 8: "quarter", 6: "dotted eighth", 4: "eighth", 3: "dotted sixteenth", 2: "sixteenth" };
+  var SR_PC = [0, 2, 4, 5, 7, 9, 11], SR_FIFTHS = [0, 2, 4, -1, 1, 3, 5], SR_KINDS = { "": [4, 7], m: [3, 7], dim: [3, 6], aug: [4, 8] };
+  function srLength(t) { var m = /^(\d+)\/(\d+)$/.exec(String(t).trim()), n = m && +m[2] ? 32 * m[1] / m[2] : 0; return n >= 2 && n % 1 === 0 ? n : 0; }
+  function srPitch(t) {
+    var m = /^([A-Ga-g])(##|bb|x|[#b♯♭]?)([2-7])$/.exec(String(t).trim()); if (!m) return null;
+    var l = "CDEFGAB".indexOf(m[1].toUpperCase()), a = { "": 0, "#": 1, "♯": 1, b: -1, "♭": -1, "##": 2, x: 2, bb: -2 }[m[2]], midi = 12 * (+m[3] + 1) + SR_PC[l] + a;
+    return midi < 53 || midi > 91 ? null : { l: l, a: a, pc: midi % 12, midi: midi };
+  }
+  function srChord(t) {          // a triad by its plain name, its root from C4 to B4
+    var m = /^([A-G])([#b]?)(m|dim|aug|)$/.exec(String(t).trim()), root = m && srPitch(m[1] + m[2] + "4"); if (!root) return null;
+    return [root].concat(SR_KINDS[m[3]].map(function (up, i) { var l = root.l + 2 * i + 2, midi = root.midi + up; return { l: l % 7, a: midi - (12 * (5 + Math.floor(l / 7)) + SR_PC[l % 7]), pc: midi % 12, midi: midi }; }));
+  }
+  function srCut(room, here, time) { var three = time.d === 8 && here % 12 === 0 && room >= 12; return SR_SIGNS.filter(function (s) { return s <= room && (s === room || room - s >= 2) && (!three || s === room || s % 12 === 0); })[0] || room; }
+  function srRead(o) {
+    var time = o.time || { n: 4, d: 4 }, name = time.n + "/" + time.d, bar = 32 * time.n / time.d, key = /^([A-G])([#b♯♭]?)(m| major| minor|)$/.exec(String(o.key === undefined ? "C major" : o.key).trim()), lane = Array.isArray(o.chords), list = lane ? o.chords : o.notes, error = null, fifths, minor, flat = [], at = 0;
+    if (SR_TIMES.indexOf(name) < 0) return { error: "There is no time signature \"" + name + "\" here. There are: " + SR_TIMES.join(", ") + "." };
+    if (!key) return { error: "There is no key \"" + o.key + "\": write a letter from A to G, with # or b, then m for minor (G, Bb, F#m)." };
+    minor = key[3] === "m" || key[3] === " minor"; fifths = SR_FIFTHS["CDEFGAB".indexOf(key[1])] + (key[2] ? (/[#♯]/.test(key[2]) ? 7 : -7) : 0) - (minor ? 3 : 0);
+    if (Math.abs(fifths) > 7) return { error: "The key \"" + o.key + "\" would need more than seven signs: choose its other name." };
+    if (!Array.isArray(list) || !list.length) return { error: "The score has no notes." };
+    list.forEach(function (e, i) {
+      if (error) return; e = e || {};
+      var who = (lane ? "Chord " : "Note ") + (i + 1), len = lane ? (e.beats >= 1 && e.beats <= 16 && e.beats % 1 === 0 ? 8 * e.beats : 0) : srLength(e.length), names = e.rest ? [] : lane ? [e.chord] : [].concat(e.pitch), notes = lane && !e.rest ? srChord(e.chord) : names.map(srPitch);
+      if (!len) error = who + " has no length that can be read: " + (lane ? "write beats from 1 to 16." : "write a part of a whole note, such as 1/4 (a quarter) or 3/8 (a dotted quarter).");
+      else if (!notes || notes.indexOf(null) >= 0) error = who + ": there is no " + (lane ? "chord" : "pitch") + " \"" + (lane ? e.chord : names[notes.indexOf(null)]) + "\" here: " + (lane ? "write a letter with # or b, then nothing, m, dim or aug." : "write a letter, # or b, and an octave, from F3 to G6 (F#4, Bb3).");
+      else if (notes.some(function (n) { return Math.abs(n.a) > 2; })) error = who + " needs a sharp or flat past the double one: choose its other name.";
+      else if (e.voice !== undefined && e.voice !== 1) error = who + " is in voice " + e.voice + ": only one voice can be drawn so far.";
+      else flat.push({ len: len, tie: !!e.tie && !e.rest, rest: !!e.rest, notes: notes.sort(function (p, q) { return p.midi - q.midi; }) });
+    });
+    if (error) return { error: error };
+    for (var k = 0; k < flat.length; k++) { var e = flat[k], next = flat[k + 1]; if (e.tie && (!next || next.rest || !e.notes.some(function (n) { return next.notes.some(function (q) { return q.midi === n.midi; }); }))) return { error: "Note " + (k + 1) + " is tied, but the next one has none of its pitches." }; }
+    var bars = [];
+    flat.forEach(function (e) {
+      for (var left = e.len; left > 0;) {
+        var b = Math.floor(at / bar), here = at % bar, room = Math.min(left, bar - here), len = e.rest && room === bar ? bar : srCut(room, here, time);
+        (bars[b] = bars[b] || []).push({ at: here, len: len, notes: e.notes, rest: e.rest, tie: !e.rest && (e.tie || len < left), whole: e.rest && len === bar });
+        at += len; left -= len;
+      }
+    });
+    for (var last = bars[bars.length - 1]; at % bar;) { var h = at % bar, s = h ? SR_SIGNS.filter(function (v) { return (time.d === 8 ? v === 12 || v % 3 && v <= 12 - h % 12 : v % 3) && v <= bar - h && h % v === 0; })[0] : bar; if (!s) return { error: "The last bar cannot be filled with rests: its notes end on a part of a sixteenth." }; last.push({ at: h, len: s, notes: [], rest: true, tie: false, whole: false }); at += s; }
+    if (bars.some(function (b) { return b.some(function (e) { return SR_SIGNS.indexOf(e.len) < 0 && !e.whole; }); })) return { error: "A length in this score cannot be written: use lengths that are sixteenths or longer." };
+    return { time: time, fifths: fifths, minor: minor, key: key[1] + (key[2] ? (/[#♯]/.test(key[2]) ? "♯" : "♭") : ""), tempo: o.tempo_bpm || 100, bars: bars };
+  }
+  // srBeams(bar, time): which notes of a bar share a beam: lists of indices. Eighths and sixteenths side by side with no rest between them: in 6/8, 9/8, 12/8 and 3/8 by three eighths; else by half a bar of 4/4 (2/4 and 3/4: the bar) when all are eighths, and by the beat when a shorter or a dotted one is among them.
+  function srBeams(bar, time) {
+    var three = time.d === 8, wide = three ? 12 : time.n === 3 ? 24 : 16, out = [];
+    function runs(from, to, step) {
+      for (var a = from; a < to; a += step) {
+        var run = []; bar.forEach(function (e, i) { var inside = e.at >= a && e.at < a + step; if (inside && !e.rest && e.len < 8) run.push(i); else { if (inside && run.length > 1) out.push(run); if (inside) run = []; } }); if (run.length > 1) out.push(run);
+      }
+    }
+    for (var w = 0; w < 32 * time.n / time.d; w += wide) runs(w, w + wide, three || bar.every(function (e) { return e.at < w || e.at >= w + wide || e.len >= 8 || e.len === 4; }) ? wide : 8);
+    return out;
+  }
+  // srWords(score): what a screen reader hears: the time, the key, then every bar with each note or rest and its length.
+  function srWords(s) {
+    return "Treble staff, " + s.time.n + " " + s.time.d + " time, " + s.key.replace("♯", " sharp").replace("♭", " flat") + (s.minor ? " minor" : " major") + ". " + s.bars.map(function (b, i) {
+      return "Bar " + (i + 1) + ": " + b.map(function (e) { return (e.rest ? (e.whole ? "whole bar rest" : SR_NAMES[e.len] + " rest") : e.notes.map(noteWords).join(" and ") + " " + SR_NAMES[e.len]) + (e.tie ? " tied" : ""); }).join(", ");
+    }).join(". ") + ".";
+  }
+  // ==== score reader END ==========================================================================================================================
   // ==== settings BEGIN (2026-12-24-1268) ========================================================================================================
   // Pure. seSplit(hash): { name: text } of `#locked&key=C&play` (a name alone is true). seWhat(settings): { notes, midis, chord, words } to draw, or { error: one plain sentence }.
   function seSplit(hash) {
@@ -213,10 +280,21 @@
     var seven = spScale(key, scScale(s.from.scale).steps);
     return s.from.degrees.map(function (d, i) { var f = s.from.flatten === i ? 1 : 0; return { l: seven[d].l, a: seven[d].a - f, pc: spMod(seven[d].pc - f, 12) }; });
   }
+  // seScore(settings): the words of the line as a score of srRead's model.
+  function seScore(o) {
+    var last = "1/4", t = o.time === undefined ? null : /^(\d+)\/(\d+)$/.exec(String(o.time)), score = { kind: "score", time: t ? { n: +t[1], d: +t[2] } : o.time === undefined ? { n: 4, d: 4 } : { n: o.time === true ? "" : o.time, d: "?" } };
+    if (o.key !== undefined) score.key = o.key === true ? "" : o.key; if (/^\d+$/.test(o.tempo)) score.tempo_bpm = Math.max(40, Math.min(240, +o.tempo));
+    score.notes = String(o.notes === true ? "" : o.notes).split(",").filter(function (w) { return w.trim(); }).map(function (w) {
+      var p = w.trim().split(":"), name = p[0], tie = /~$/.test(name), e = { length: last = p.length > 1 ? p[1] : last }; if (tie) name = name.slice(0, -1);
+      if (name === "r") e.rest = true; else e.pitch = name.indexOf("+") < 0 ? name : name.split("+"); if (tie) e.tie = true; return e;
+    });
+    return score;
+  }
   function seText(v) { return typeof v === "string" && v !== ""; }
   function seWhat(o) {
     var key = null, id = null, notes, m, d;
     if (!o.locked) return { error: "Nothing to show yet: the line needs #locked after the page, for example score_show.html#locked&key=C&scale=major" };
+    if (o.notes !== undefined) { var score = srRead(seScore(o)); return score.error ? { error: score.error } : { score: score, words: srWords(score) }; }
     if (!seText(o.chord) && !(seText(o.key) && seText(o.scale))) return { error: "Nothing to show yet: name a key and a scale (key=C&scale=major) or a chord (chord=Am)." };
     if (o.key !== undefined) { key = seText(o.key) ? seKey(o.key) : null; if (!key) return { error: "There is no key \"" + (o.key === true ? "" : o.key) + "\": write a letter from A to G, with # or b after it." }; }
     if (o.scale !== undefined) {
@@ -338,7 +416,7 @@
     ns.start(t0); ns.stop(t0 + 0.02);
   }
   // ==== piano voice END ===========================================================================================================================
-  if (typeof document === "undefined") { module.exports = { seSplit: seSplit, seWhat: seWhat, seScale: seScale, seKey: seKey, spellScale: spellScale, scTonicSpelling: scTonicSpelling, SC_SCALES: SC_SCALES }; return; }          // node test harness
+  if (typeof document === "undefined") { module.exports = { seSplit: seSplit, seWhat: seWhat, seScale: seScale, seKey: seKey, seScore: seScore, srRead: srRead, srBeams: srBeams, srWords: srWords, spellScale: spellScale, scTonicSpelling: scTonicSpelling, SC_SCALES: SC_SCALES }; return; }          // node test harness
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
   var LOCKED = true, TOGETHER_LEN = 1.8;
   // ==== scale view BEGIN (2026-11-17-2003) =========================================================================================================
@@ -476,9 +554,126 @@
     nameIt(staff, "staff-name", "Treble staff: " + notes.filter(function (n) { return !n.hidden; }).map(noteWords).join(", "));
   }
   // ==== scale view END ============================================================================================================================
+  // ==== score engraver BEGIN (2026-12-24-1288) ==================================================================================================
+  // Draws what srRead gives, with the score block's own line, head, sign and STYLE; every measure below is Verovio's (6.3.0), in staff spaces. The outlines are of the font Leipzig (SIL Open Font License 1.1), 250 to a space: rests by length, flags (up, down), the figures of the time: [how wide, outline].
+  // engrave(score, lit): the whole picture in `staff`: as many bars to a line as fit, each line as wide as the drawing (the last one may end sooner). lit(i): is entry i (counted through the score) sounding?
+  var SG = { rest32: "M0 -115v105c0 9 1 10 10 10h280c9 0 10 -1 10 -10v-105c0 -9 -1 -10 -10 -10h-280c-9 0 -10 1 -10 10z", rest16: "M0 10v105c0 9 1 10 10 10h280c9 0 10 -1 10 -10v-105c0 -9 -1 -10 -10 -10h-280c-9 0 -10 1 -10 10z", rest8: "M107 292c-13 24 -30 49 -52 71c-1 1 0 2 0 3l-2 2c3 3 4 4 6 4c12 0 26 -7 40 -20s44 -40 89 -81c26 -24 28 -29 46 -47c4 -4 8 -9 10 -14c6 -8 8 -16 8 -27c0 -19 -12 -40 -36 -61c-28 -23 -49 -38 -61 -73c-4 -11 -7 -27 -10 -50c13 -43 34 -83 59 -121c31 -47 59 -79 101 -129c-8 0 -26 7 -54 20l-62 29l-21 6l-23 1c-25 0 -45 -10 -60 -30l-4 -14l-1 -12c0 -33 20 -56 39 -78c8 -9 17 -18 26 -26c17 -15 27 -24 28 -30l-3 -3c-11 5 -19 10 -25 15c-9 3 -37 21 -45 26c-24 14 -45 32 -63 51c-19 21 -37 44 -37 71c0 63 27 95 80 95c41 0 86 -18 136 -52c-19 26 -37 48 -55 66c-23 23 -48 44 -73 65c-28 23 -47 40 -58 53s-17 26 -18 39c75 64 113 125 113 183c0 27 -7 48 -18 68z", rest4: "M0 123c7 34 33 56 69 60c29 -3 43 -9 53 -29c4 -8 7 -15 10 -22c0 -21 -1 -25 -11 -35c-5 -8 -18 -14 -40 -20l12 -3l15 -1c44 0 97 26 122 56c10 11 18 26 24 42c7 1 15 2 22 3l-140 -424h-36l111 330c-10 -6 -27 -12 -53 -16l-52 -8h-10l-20 1c-1 0 -8 3 -21 6c-37 9 -55 28 -55 60z", rest2: "M133 -111c0 -33 -21 -50 -52 -55c10 -3 18 -4 25 -4c40 0 69 24 90 47l66 197c-36 -18 -64 -25 -112 -25c-23 0 -38 3 -45 8c-37 7 -55 27 -55 59c8 35 30 54 68 58c45 -6 49 -13 64 -48c0 -3 1 -5 1 -7c0 -27 -25 -46 -52 -49c6 -4 15 -6 26 -6c32 2 62 14 88 29c32 19 44 36 59 71l7 1l10 2h4c-72 -220 -143 -439 -215 -659h-37l108 324c-20 -13 -51 -20 -82 -20c-21 0 -35 4 -43 10c-37 6 -55 26 -55 58c8 35 31 56 68 60c43 -8 48 -13 64 -51z", up4: "M179 -646c15 29 29 55 46 102c18 49 30 108 30 138c0 105 -80 173 -168 200c-18 5 -47 9 -87 16v190h22c8 0 33 -61 71 -95c4 -3 -2 3 61 -56c62 -58 122 -137 122 -241c0 -38 -13 -106 -35 -163c-20 -51 -43 -99 -66 -132c-6 -5 -10 -7 -13 -7s-5 2 -5 5l4 10c1 3 14 25 18 33z", up2: "M206 -748c32 48 49 100 49 149c0 89 -55 168 -168 203c-18 5 -47 9 -87 16v190v190h22c8 0 33 -61 71 -95c4 -3 -2 3 61 -56c62 -58 122 -137 122 -241c0 -32 -7 -65 -17 -96c11 -29 17 -60 17 -94c0 -71 -32 -148 -67 -190c-6 -5 -10 -7 -13 -7s-5 2 -5 5l4 10c1 3 6 8 11 16zM248 -463c4 18 7 38 7 57c0 105 -80 173 -168 200c-11 3 -27 6 -47 9c9 -17 23 -61 53 -88c4 -3 -2 3 61 -56c36 -33 71 -74 94 -122z", down4: "M179 646c-4 8 -17 30 -18 33l-4 10c0 3 2 5 5 5s7 -2 13 -7c23 -33 46 -81 66 -132c22 -57 35 -125 35 -163c0 -104 -60 -183 -122 -241c-63 -59 -57 -53 -61 -56c-38 -34 -63 -95 -71 -95h-22v190c40 7 69 11 87 16c88 27 168 95 168 200c0 30 -12 89 -30 138c-17 47 -31 73 -46 102z", down2: "M216 730c-5 8 -10 13 -11 16l-4 10c0 3 2 5 5 5s7 -2 13 -7c35 -42 57 -101 57 -172c0 -34 -6 -65 -17 -94c10 -31 17 -64 17 -96c0 -104 -60 -183 -122 -241c-63 -59 -57 -53 -61 -56c-38 -34 -63 -95 -71 -95h-22v190v190c40 7 69 11 87 16c116 36 175 111 175 197c0 44 -15 91 -46 137zM248 463c-23 -48 -58 -89 -94 -122c-63 -59 -57 -53 -61 -56c-30 -27 -44 -71 -53 -88c20 3 36 6 47 9c88 27 168 95 168 200c0 19 -3 39 -7 57z", figures: { 1: [316, "M68 -250v36c23 0 40 6 49 18c8 14 12 33 12 57v250l-82 -129l-27 13l107 255h128v-394c0 -24 5 -42 14 -53s25 -17 47 -17v-36h-248z"], 2: [422, "M124 -185c-18 0 -55 -14 -65 -65h-36l-3 30c0 25 6 45 18 63c11 19 22 30 39 43l121 82l37 29c15 11 27 29 38 54c12 24 18 47 18 70c0 40 -19 88 -94 88c-25 0 -32 0 -50 -8c-14 -5 -23 -12 -26 -22c3 -9 7 -15 10 -18l24 -17c12 -7 17 -11 27 -21c5 -7 7 -16 7 -27c0 -12 0 -57 -79 -74c-30 0 -76 26 -76 94c0 66 81 135 197 135c72 0 181 -32 181 -150c0 -53 -32 -95 -113 -133l-91 -41c-26 -11 -45 -23 -57 -37l49 7c84 0 115 -41 148 -41c20 0 33 20 39 61h35c0 -152 -68 -168 -114 -168c-17 0 -65 0 -79 7h10l-28 17c-49 37 -69 40 -87 42z"], 3: [392, "M208 250c97 0 177 -52 177 -116c0 -69 -40 -111 -118 -125c56 -5 125 -44 125 -116c0 -31 -10 -57 -31 -78c-19 -21 -45 -38 -78 -49l-50 -11c-15 -3 -36 -7 -55 -7c-50 0 -86 16 -113 38c-16 10 -23 18 -34 34c-7 13 -11 25 -11 38c0 43 27 83 68 83l3 -2c61 0 75 -42 75 -70c0 -19 -24 -42 -26 -57c7 -17 20 -25 37 -25c44 0 94 29 94 78c0 75 -34 125 -138 125v36c84 0 131 22 131 98c0 54 -37 88 -87 88c-26 0 -43 -7 -51 -22c15 -22 44 -16 44 -70c0 -37 -37 -62 -71 -62c-22 0 -69 15 -69 76c0 79 101 116 178 116z"], 4: [407, "M20 -78c84 97 114 180 134 329h170c-13 -32 -82 -132 -99 -151l-84 -97c-33 -36 -59 -63 -80 -81h162v102l127 123v-225h57v-39h-57v-34c0 -43 19 -65 57 -65v-34h-244v36c48 0 60 26 60 70v27h-203v39z"], 6: [402, "M284 -91c0 37 -28 92 -67 92c-35 0 -65 -54 -65 -111c0 -52 22 -104 68 -104c47 0 64 68 64 123zM230 214c-36 0 -90 -33 -90 -184l2 -36c40 24 81 36 120 36c80 0 140 -48 140 -121c0 -99 -99 -159 -182 -159c-160 0 -200 173 -200 244c0 21 2 43 7 71l10 35c26 85 73 115 98 126c41 19 74 24 103 24c93 0 142 -63 142 -105c0 -58 -52 -72 -73 -72c-33 0 -59 24 -65 35c-3 5 -6 14 -7 25l11 30c6 15 9 27 9 35c0 11 -9 16 -25 16z"], 8: [384, "M195 -214c76 0 88 58 90 68c0 34 -35 60 -57 73l-52 29c-21 10 -32 17 -34 20c-39 -33 -58 -54 -62 -92c5 -23 23 -98 115 -98zM301 135c0 61 -72 76 -113 76c-40 0 -77 -17 -77 -51c3 -21 15 -38 26 -50c17 -15 33 -26 48 -34l65 -28c34 27 51 56 51 87zM176 -250c-57 0 -166 26 -166 132c0 47 30 86 89 116c-33 15 -79 60 -79 119c0 79 85 132 178 132h18c5 0 21 1 28 -1c25 0 126 -30 126 -110c0 -37 -23 -76 -69 -116c43 -25 83 -71 83 -119c0 -101 -118 -153 -208 -153z"], 9: [405, "M139 107c0 -51 22 -104 66 -104c38 0 64 48 64 110c0 50 -31 100 -64 100c-40 0 -66 -56 -66 -106zM114 -74c40 0 72 -27 72 -65c0 -8 -3 -19 -9 -34l-7 -16l-5 -15c2 -8 12 -12 31 -12c56 0 84 73 84 219c-32 -24 -71 -36 -119 -36c-29 0 -56 6 -79 20c-51 26 -57 78 -62 108c0 64 56 155 188 155c158 0 197 -151 197 -237c0 -145 -92 -263 -207 -263c-109 0 -155 68 -155 101c0 46 33 75 71 75z"] } };
+  var SG_AFTER = { 48: 9.5, 32: 7.4, 24: 7.4, 16: 5.8, 12: 4.9, 8: 3.8, 6: 3.4, 4: 2.6, 3: 2.4, 2: 1.9 }, SG_SHARPS = [8, 5, 9, 6, 3, 7, 4], SG_FLATS = [4, 7, 3, 6, 2, 5, 1];
+  function sgSign(a) { return a === 0 ? "♮" : signOf(a); }
+  function sgWidth(a) { return { "♯": 0.79, "♭": 0.79, "♮": 0.63, "×": 1.03, "♭♭": 1.4 }[sgSign(a)]; }
+  // sgPlan(score): per bar its entries with all that does not depend on the line they come to stand on: signs (the key and the bar remember), stem, beams, and how much room each needs (before, after).
+  function sgPlan(s) {
+    var keyed = [0, 0, 0, 0, 0, 0, 0], held = [], n = 0;
+    (s.fifths > 0 ? SG_SHARPS : SG_FLATS).slice(0, Math.abs(s.fifths)).forEach(function (p) { keyed[(p + 2) % 7] = s.fifths > 0 ? 1 : -1; });
+    return s.bars.map(function (bar) {
+      var known = {}, list = bar.map(function (e) {
+        var o = { e: e, index: n++, heads: [], left: 0, right: e.rest ? (e.whole ? 1.2 : 1.1) : e.len >= 32 ? 1.62 : 1.26 }, taken = [];
+        e.notes.forEach(function (nt) { o.heads.push({ note: nt, pos: staffPos(nt.midi, nt), aside: 0, sign: null }); });
+        o.heads.forEach(function (h) { var was = known[h.pos] === undefined ? keyed[h.note.l] : known[h.pos]; h.sign = held.indexOf(h.note.midi) < 0 && was !== h.note.a; if (h.sign) known[h.pos] = h.note.a; });
+        held = e.tie ? e.notes.map(function (q) { return q.midi; }) : [];
+        if (!e.rest) {
+          o.low = o.heads[0].pos; o.high = o.heads[o.heads.length - 1].pos; o.up = o.low + o.high < 8;
+          (o.up ? o.heads : o.heads.slice().reverse()).forEach(function (h, i, all) { if (i && Math.abs(h.pos - all[i - 1].pos) === 1 && !all[i - 1].aside) h.aside = o.up ? 1.156 : -1.156; });
+          if (o.heads.some(function (h) { return h.aside > 0; })) o.right += 1.156; if (o.heads.some(function (h) { return h.aside < 0; })) o.left = 1.156;
+          var signed = o.heads.filter(function (h) { return h.sign; }).reverse(), base = o.left; if (signed.length > 2) signed.splice(1, 0, signed.pop());
+          signed.forEach(function (h) { var c = 0; while (taken.some(function (t) { return t.c === c && Math.abs(t.pos - h.pos) < 6; })) c++; taken.push({ c: c, pos: h.pos }); h.column = base + 0.25 + 0.95 * c; o.left = Math.max(o.left, h.column + sgWidth(h.note.a)); });
+        }
+        return o;
+      });
+      var beams = srBeams(bar, s.time).map(function (run) { return run.map(function (i) { return list[i]; }); });
+      beams.forEach(function (run) { var low = Math.min.apply(null, run.map(function (o) { return o.low; })), high = Math.max.apply(null, run.map(function (o) { return o.high; })); run.forEach(function (o) { o.up = low + high < 8; o.beamed = true; }); });
+      list.forEach(function (o) { var L = o.e.len; if (L < 8 && !o.beamed && !o.e.rest && o.up) o.right += L % 3 ? 0.95 : 0.9; if (L % 3 === 0 && !o.e.whole) o.right += 0.7; });
+      return { list: list, beams: beams, least: list.map(function (o, i) { var next = list[i + 1]; return Math.max(SG_AFTER[o.e.len] || 6, o.right + 0.35 + (next ? next.left : 0.5)); }) };
+    });
+  }
+  function engrave(score, lit) {
+    var u = 2 * ST.half, W = ST.width / u, plan = sgPlan(score), signs = Math.abs(score.fifths), keySigns = (score.fifths > 0 ? SG_SHARPS : SG_FLATS).slice(0, signs), time = [String(score.time.n).split(""), [String(score.time.d)]], rows = [], entries = [], top = 0.6;
+    function sum(list) { return list.reduce(function (a, b) { return a + b; }, 0); }
+    function wide(figures) { return sum(figures.map(function (f) { return SG.figures[f][0]; })) / 250; }
+    var timeWidth = Math.max(wide(time[0]), wide(time[1])), noteAt = function (first) { return (signs ? 3.98 + signs : 3.3) + (first ? 0.75 + timeWidth : 0) + 1.6; }, need = function (b, first) { return (first ? 0 : 1.05) + b.list[0].left + sum(b.least); };
+    // A bar that has no room on a line of its own: the whole drawing gets as much smaller as it takes.
+    var most = Math.max.apply(null, plan.map(function (b, i) { return noteAt(i === 0) + need(b, true); })); if (most > W) { sizeStaff(ST.half * W / most); u = 2 * ST.half; W = ST.width / u; }
+    plan.forEach(function (b) {
+      var row = rows[rows.length - 1]; if (!row || row.start + row.need + need(b, false) > W) { row = { start: noteAt(!rows.length), need: 0, bars: [] }; rows.push(row); }
+      row.need += need(b, !row.bars.length); row.bars.push(b);
+    });
+    while (staff.firstChild) staff.removeChild(staff.firstChild);
+    rows.forEach(function (row, r) {
+      var g = el("g", { "class": "system" }, staff), ruled = el("g", {}, g), stretch = (W - row.start) / row.need, hi = 10, lo = -3, x = row.start; if (r === rows.length - 1) stretch = Math.min(stretch, 1.25);
+      // From here x is in spaces from the left, a position (pos) in half spaces from the bottom line, as everywhere in the block.
+      function X(v) { return +(v * u).toFixed(2); }
+      function Y(pos) { return +((8 - pos) * ST.half).toFixed(2); }
+      function seen(pos) { hi = Math.max(hi, pos); lo = Math.min(lo, pos); }
+      function rule(cls, x1, p1, x2, p2, parent) { return line(cls, X(x1), Y(p1), X(x2), Y(p2), parent); }
+      function filled(tag, cls, a, parent) { a["class"] = cls; a.style = "fill:var(--ink);stroke:none"; return el(tag, a, parent); }
+      function shape(cls, d, at, pos, parent) { return filled("path", cls, { d: outline(d, u / 250), transform: "translate(" + X(at) + " " + Y(pos) + ")" }, parent); }
+      function mark(cls, a, right, pos, parent) { if (STYLE.shapes) { signAt(cls, sgSign(a), X(right), Y(pos), parent); return; } el("text", { "class": cls, x: X(right - 0.4), y: Y(pos) + STYLE.signDy, "text-anchor": "middle" }, parent).textContent = sgSign(a); }
+      function dot(at, pos, parent) { filled("circle", "dot", { cx: X(at), cy: Y(pos), r: X(0.2) }, parent); }
+      function stem(o, end) { rule("stem", o.stemX, o.up ? o.low + 0.3 : o.high - 0.3, o.stemX, end, o.g); seen(end); }
+      if (STYLE.shapes) shape("clef", STYLE.shapes.clef, 0.5, 2, g); else el("path", { "class": "clef", d: CLEF_D, transform: "translate(" + X(0.5) + " " + Y(2) + ") scale(" + CLEF_SCALE + " " + -CLEF_SCALE + ")" }, g);
+      keySigns.forEach(function (p, k) { mark("acc sig", score.fifths > 0 ? 1 : -1, 4.87 + k, p, g); });
+      if (!r) time.forEach(function (figures, k) { var at = row.start - 1.6 - timeWidth + (timeWidth - wide(figures)) / 2; figures.forEach(function (f) { shape("time", SG.figures[f][1], at, k ? 2 : 6, g); at += SG.figures[f][0] / 250; }); });
+      row.bars.forEach(function (b, bi) {
+        var from = x; x += ((bi ? 1.05 : 0) + b.list[0].left) * stretch;
+        b.list.forEach(function (o, i) { o.x = x; o.row = r; o.g = el("g", { "class": "entry" + (lit && lit(o.index) ? " sounding" : ""), "data-index": o.index }, g); entries.push(o); x += b.least[i] * stretch; });
+        b.end = x; rule("barline", x, 0, x, 8, g); if (b.list[0].e.whole) b.list[0].x = (from + x) / 2 - 0.6;
+      });
+      for (var p = 0; p <= 8; p += 2) rule("staffline", 0, p, x, p, ruled);
+      row.end = x; row.g = g; row.X = X; row.Y = Y;
+      row.bars.forEach(function (b) {
+        b.list.forEach(function (o) {
+          var e = o.e, L = e.len, dotted = L % 3 === 0 && !e.whole, plain = e.whole ? 32 : dotted ? L / 3 * 2 : L, kind = L >= 32 ? "whole" : L >= 16 ? "half" : "quarter", flagged = !e.rest && L < 8 && !o.beamed, spots = [];
+          if (e.rest) { o.g.setAttribute("data-rest", L); shape("rest", SG["rest" + plain], o.x, plain === 32 ? 6 : 4, o.g); if (dotted) dot(o.x + { 32: 1.75, 16: 1.75, 8: 1.72, 4: 1.6, 2: 1.8 }[plain], 5, o.g); return; }
+          o.w = STYLE.shapes ? STYLE.shapes[kind][0] / 250 : 1.27; o.stemX = o.x + (o.up ? 1.205 : 0.05);
+          ledgersOf(o.low).concat(ledgersOf(o.high)).filter(function (q, i, all) { return all.indexOf(q) === i; }).forEach(function (q) { rule("ledger", o.x + o.w / 2 - 1.07, q, o.x + o.w / 2 + 1.07, q, o.g); });
+          o.heads.forEach(function (h) {
+            head({ "class": "head" + (kind === "quarter" ? " solid" : ""), "data-len": L, "data-pos": h.pos }, X(o.x + h.aside + o.w / 2), Y(h.pos), o.g, kind);
+            if (h.sign) mark("acc", h.note.a, o.x - h.column, h.pos, o.g); seen(h.pos + (h.sign ? 3.5 : 1)); seen(h.pos - (h.sign ? 3 : 1));
+            if (dotted) { var at = h.pos % 2 ? h.pos : h.pos + 1; while (spots.indexOf(at) >= 0) at -= 2; spots.push(at); dot(o.x + (flagged && o.up ? 2.63 : o.w + 0.5) + (o.up && o.heads.some(function (k) { return k.aside; }) ? 1.156 : 0), at, o.g); }
+          });
+          if (L >= 32 || o.beamed) return;
+          // The stem: 3.5 spaces past the last head, less when that head is past the middle (3 at the least), and always to the middle line.
+          var tip = o.up ? o.high : 8 - o.low, end = Math.max(tip + 7 - Math.max(0, Math.min(3, tip - 3)) / 3, flagged && L < 4 ? (o.up ? 5 : 4.5) : 4); if (!o.up) end = 8 - end; stem(o, end);
+          if (flagged) shape("flag", SG[(o.up ? "up" : "down") + (L > 3 ? 4 : 2)], o.x + (o.up ? 1.155 : 0), end, o.g);
+        });
+        b.beams.forEach(function (run) {
+          // near: each note's last head, in spaces from the line where the stems start (the bottom line for stems up, the top line for stems down); start: the outer edge of the beam over the first stem; slope: how far it climbs to the last.
+          var up = run[0].up, n = run.length, near = run.map(function (o) { return (up ? o.high : 8 - o.low) / 2; }), a = near[0], z = near[n - 1], first = run[0].stemX, width = run[n - 1].stemX - first, d = up ? -1 : 1;
+          var bulge = near.slice(1, -1).some(function (v) { return v >= Math.max(a, z); }), even = near.every(function (v, i) { return !i || (v - near[i - 1]) * (z - a) > 0; }), flat = n === 3 && a - z === 1 && run[0].e.len > 3 && run[1].e.len < 4 && run[2].e.len < 4, slope = z === a || bulge || flat ? 0 : n === 2 || !even && Math.abs(z - a) < 1.5 ? 0.25 : !even ? 1 : Math.abs(z - a) >= 3 ? 2 : Math.min(1, Math.abs(z - a)); if (z < a) slope = -slope;
+          var start = Math.ceil(Math.max.apply(null, near.map(function (v, i) { return Math.max(v + (v % 1 ? 3.5 : 3.25) - (v >= 2.5 ? 0.5 : 0), 2) - slope * (run[i].stemX - first) / width; })) * 4 - 0.01) / 4;
+          function edge(at) { var v = 2 * (start + slope * (at - first) / width); return up ? v : 8 - v; }
+          function beam(x1, x2, level) {
+            var off = d * 1.5 * level, corners = [[x1, edge(x1) + off], [x2, edge(x2) + off], [x2, edge(x2) + off + d], [x1, edge(x1) + off + d]]; corners.forEach(function (c) { seen(c[1]); });
+            filled("polygon", "beam", { "data-level": level, points: corners.map(function (c) { return X(c[0]) + "," + Y(c[1]); }).join(" ") }, g);
+          }
+          run.forEach(function (o) { stem(o, edge(o.stemX) + d * 0.2); });
+          beam(first - 0.05, run[n - 1].stemX + 0.05, 0);
+          // The second beam, of the sixteenths of one beat; one alone gets a stub, a head wide, towards the note it shares the beat with.
+          for (var i = 0; i < n; i++) {
+            if (run[i].e.len > 3) continue; var j = i, at = run[i].stemX; while (j + 1 < n && run[j + 1].e.len <= 3 && Math.floor(run[j + 1].e.at / 8) === Math.floor(run[i].e.at / 8)) j++;
+            if (j > i) beam(at - 0.05, run[j].stemX + 0.05, 1); else if (i && run[i].e.at % 4) beam(at - 1.206, at + 0.05, 1); else beam(at - 0.05, at + 1.206, 1); i = j;
+          }
+        });
+      });
+      var y = top * u + (hi + 1.4 - 8) * ST.half; g.setAttribute("transform", "translate(0 " + y.toFixed(2) + ")"); top = (y + (9.4 - lo) * ST.half) / u;
+    });
+    // Ties: in a chord the upper heads' above, the lower ones' below; the middle head's, and a note's of its own, on the side away from the stem; it keeps clear of a dot; over the end of a line in two parts.
+    entries.forEach(function (o, i) {
+      if (!o.e.tie) return; var next = entries[i + 1];
+      o.heads.forEach(function (h, k) {
+        if (!next.heads.some(function (q) { return q.note.midi === h.note.midi; })) return;
+        var half = 2 * k - o.heads.length + 1, side = half > 0 || (!half && !o.up) ? 1 : -1, outer = !o.heads[k + side], dotted = o.e.len % 3 === 0, from = o.x + h.aside + o.w + 0.25 + (dotted && !outer ? 0.75 : 0), lift = dotted && outer ? (h.pos % 2 ? 0.744 : side > 0 ? 1.744 : 0) : 0;
+        function arc(row, x1, x2) { var w = (x2 - x1) * 0.26, p = h.pos + side * (0.5 + lift), at = function (x, q) { return row.X(x) + " " + row.Y(q); }; el("path", { "class": "tie", d: "M" + at(x1, p) + "C" + at(x1 + w, p + side * 1.18) + " " + at(x2 - w, p + side * 1.18) + " " + at(x2, p) + "C" + at(x2 - w, p + side * 1.72) + " " + at(x1 + w, p + side * 1.72) + " " + at(x1, p), style: "fill:var(--ink);stroke:none" }, row.g); }
+        if (next.row === o.row) arc(rows[o.row], from, next.x - 0.25); else { arc(rows[o.row], from, Math.max(rows[o.row].end - 0.3, from + 1)); arc(rows[next.row], next.x - 1.6, next.x - 0.25); }
+      });
+    });
+    staff.setAttribute("viewBox", "0 0 " + ST.width + " " + (top * u).toFixed(2)); nameIt(staff, "staff-name", srWords(score));
+  }
+  // ==== score engraver END ========================================================================================================================
   var settings = seSplit(location.hash), shown = seWhat(settings), ctx = null, timers = [];
   var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); };
   function draw() {
+    if (shown.score) { engrave(shown.score, function (i) { return i === soundingIndex; }); return; }
     if (!shown.chord) { drawStaff(shown.notes, shown.midis); return; }
     base(); var g = el("g", { "class": "chord" }, staff); heads(shown.notes, shown.midis, ST.width / 2, g, "head chordhead pick", true); g.querySelector(".head").classList.add("root");
     nameIt(staff, "staff-name", "Treble staff: " + shown.words);
@@ -487,12 +682,28 @@
   function play() {
     timers.forEach(clearTimeout); timers = []; if (ctx) { ctx.close(); ctx = null; }
     var AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC();
-    var t0 = ctx ? ctx.currentTime + 0.05 : 0, n = shown.midis.length, len = shown.chord ? TOGETHER_LEN : NOTE_LEN;
+    var t0 = ctx ? ctx.currentTime + 0.05 : 0, n = shown.score ? 0 : shown.midis.length, len = shown.chord ? TOGETHER_LEN : NOTE_LEN;
+    if (shown.score) { playScore(t0); return; }
     shown.midis.forEach(function (m, i) {
       var at = shown.chord ? 0 : i * STEP_SECONDS; if (ctx) pianoVoice(ctx, pianoBus(ctx), midiToHz(m), t0 + at, len, 0.8, 1);
       if (!shown.chord || i === 0) timers.push(schedule(function () { soundingIndex = i; draw(); }, Math.round(at * 1000)));
     });
     timers.push(schedule(function () { soundingIndex = -1; draw(); }, Math.round(((shown.chord ? 0 : (n - 1) * STEP_SECONDS) + len) * 1000)));
+  }
+  // The score in its own rhythm: a tied note sounds once, for as long as all its parts.
+  function playScore(t0) {
+    var list = [], at = 0, unit = 7.5 / shown.score.tempo, held = [];
+    shown.score.bars.forEach(function (b) { b.forEach(function (e) { list.push(e); }); });
+    list.forEach(function (e, i) {
+      var before = held; held = [];
+      e.notes.forEach(function (n) {
+        function has(list, m) { return list.indexOf(m) >= 0; } if (e.tie) held.push(n.midi); if (has(before, n.midi)) return;
+        for (var len = e.len, k = i; list[k].tie && list[k + 1].notes.some(function (q) { return q.midi === n.midi; }); k++) len += list[k + 1].len;
+        if (ctx) pianoVoice(ctx, pianoBus(ctx), midiToHz(n.midi), t0 + at * unit, len * unit, 0.8, 1);
+      });
+      timers.push(schedule(function () { soundingIndex = i; draw(); }, Math.round(at * unit * 1000))); at += e.len;
+    });
+    timers.push(schedule(function () { soundingIndex = -1; draw(); }, Math.round(at * unit * 1000)));
   }
   if (shown.error) { staff.parentNode.removeChild(staff); $("wrap").textContent = shown.error; return; }
   draw();

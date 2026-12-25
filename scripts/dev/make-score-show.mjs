@@ -9,12 +9,16 @@ import { isMain } from './is-main.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const SCRIPT = 'scripts/dev/make-score-show.mjs', TEMPLATE = 'scripts/dev/templates/score-show/score-show.template.html';
+const ENGRAVE = path.join(ROOT, 'scripts/dev/templates/score-engrave.js');
+/** `score reader` or `score engraver`, the two blocks of score-engrave.js. */
+const part = (name) => { const m = new RegExp(`  // ==== score ${name} BEGIN[^]*?// ==== score ${name} END =+`).exec(fs.readFileSync(ENGRAVE, 'utf8')); if (!m) throw new Error(`score-engrave.js: no block ${name}`); return m[0]; };
 export const SCORE_SHOW_FILE = 'scales/resources/html/score_show.html';
 /** The page's text. Pure apart from reading the template and the Scales player. */
 export function buildScoreShow(vaultRoot) {
   const { block, prelude } = playerBlocks(fs.readFileSync(path.join(vaultRoot, 'scales/resources/html/scale_player.html'), 'utf8'));
   const out = fs.readFileSync(path.join(ROOT, TEMPLATE), 'utf8')
-    .replace('@@PRELUDE@@', () => prelude()).replace('@@SCALE_CORE@@', () => block('scale core')).replace('@@SPELLING@@', () => spellingTemplate()).replace('@@PIANO_VOICE@@', () => block('piano voice')).replace('@@SCALE_VIEW@@', () => scoreViewTemplate());
+    .replace('@@PRELUDE@@', () => prelude()).replace('@@SCALE_CORE@@', () => block('scale core')).replace('@@SPELLING@@', () => spellingTemplate()).replace('@@PIANO_VOICE@@', () => block('piano voice')).replace('@@SCALE_VIEW@@', () => scoreViewTemplate())
+    .replace('@@SCORE_READER@@', () => part('reader')).replace('@@SCORE_ENGRAVER@@', () => part('engraver'));   // 1288: a score with lengths, only on this page
   if (/@@\w+@@/.test(out)) throw new Error('score_show.html: a placeholder is left');
   return withGeneratedHeader(out, SCRIPT, TEMPLATE);
 }
