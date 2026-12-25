@@ -94,8 +94,8 @@ const REQUIRED_FILES = [
 // v0.8.0: `blues/` renamed to `slow_burn/` (drain 2026-07-02-1800).
 const MUSIC_REQUIRED_FILES = [
   { path: "assets/vaults/music-theory/forge.toml", hint: "Music edition: music-theory bundle missing — run `FORGE_EDITION=music node scripts/sync-bundled-vault.mjs music-theory`." },
-  // 2026-12-18-1189: this entry used to be slow_burn/twelve_bar_blues_progression.md, a note Forge removal step 3b deletes (scripts/removed-notes.txt); a data note that stays does the same job (a half-synced bundle lacks it).
-  { path: "assets/vaults/music-theory/rhythm_data/rhythm_pattern_tresillo.md", hint: "music-theory bundle missing rhythm_data/rhythm_pattern_tresillo.md — re-sync." },
+  // 2026-12-18-1189: this entry used to be slow_burn/twelve_bar_blues_progression.md, a note Forge removal step 3b deletes (scripts/removed-notes.txt); a note that stays does the same job (a half-synced bundle lacks it). 1290: it was rhythm_data/rhythm_pattern_tresillo.md, which leaves too; now the teaching note of the same rhythm.
+  { path: "assets/vaults/music-theory/percussion/rhythms/tresillo.md", hint: "music-theory bundle missing percussion/rhythms/tresillo.md — re-sync." },
   { path: "assets/vaults/music-core/forge.toml", hint: "Music edition: music-core bundle missing — run `FORGE_EDITION=music node scripts/sync-bundled-vault.mjs music-core`." },
   { path: "assets/wheels/music21-8.3.0-py3-none-any.whl", hint: "Music edition: music21 wheel missing — run `npm run fetch-music-wheels`." },
   { path: "assets/engine/forge/music/lib.py", hint: "forge.music.lib missing from engine bundle — run `npm run sync-engine-bundle`." },

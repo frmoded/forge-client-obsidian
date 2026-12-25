@@ -16,11 +16,11 @@ import {
   MSG_CURRENT_DATA, MSG_EDITED, MSG_LOAD, MSG_READY, MSG_REQUEST_DATA, MSG_RESET, formatRhythmJson, readRhythmNote, rhythmDataEqual, type RhythmData,
 } from './rhythm-edit-core.ts';
 import { createRhythmEmbedSession, embedToolbarItems, embedToolbarState, PLAYGROUND_SENTENCE } from './rhythm-embed-core.ts';
-import { readVaultFile } from './test-support/vault-source.ts';
+import { rhythmDataNote } from './test-support/rhythm-data-fixtures.ts';
 
 const SRC = path.resolve(import.meta.dirname);
 const read = (f: string) => fs.readFileSync(path.join(SRC, f), 'utf8');
-const TRESILLO_TEXT = readVaultFile('music-theory', 'rhythm_data/rhythm_pattern_tresillo.md')!;
+const TRESILLO_TEXT = rhythmDataNote('rhythm_pattern_tresillo');
 const parsed = readRhythmNote(TRESILLO_TEXT);
 assert.ok(parsed.ok, 'the shipped tresillo note must be valid rhythm data');
 const TRESILLO: RhythmData = (parsed as { ok: true; value: { data: RhythmData } }).value.data;
@@ -44,7 +44,7 @@ test('rhythmDataEqual: the same data is equal; any musical difference is not —
 });
 
 test('rhythmDataEqual: an instrument removed, and the ORDER of the instruments, are differences (a real three-instrument note: the straight rock)', () => {
-  const rock = readRhythmNote(readVaultFile('music-theory', 'rhythm_data/rhythm_pattern_straight_rock.md')!);
+  const rock = readRhythmNote(rhythmDataNote('rhythm_pattern_straight_rock'));
   assert.ok(rock.ok);
   if (rock.ok === false) return;
   const data = rock.value.data;

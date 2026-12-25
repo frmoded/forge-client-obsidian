@@ -14,7 +14,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { Window } from 'happy-dom';
 import { formatRhythmJson, parseWidgetMessage, type RhythmData } from './rhythm-edit-core.ts';
-import { readVaultFile } from './test-support/vault-source.ts';
+import { rhythmDataNote } from './test-support/rhythm-data-fixtures.ts';
 import { WIDGET_FILE, skip } from './test-support/rhythm-widget-harness.ts';   // the ONE resolution (override, else sibling/bundle — which must agree), see vault-source.ts
 const html = WIDGET_FILE ? fs.readFileSync(WIDGET_FILE, 'utf-8') : '';
 const SCRIPT = (/<script>([\s\S]*?)<\/script>/.exec(html) ?? [])[1] ?? '';
@@ -637,10 +637,8 @@ test('widget source: only the embedding window may talk to the widget; no Save b
 // ======================================================================================================================
 
 const FIVE = ['rhythm_pattern_tresillo', 'rhythm_pattern_hemiola', 'rhythm_pattern_bell_12_8', 'rhythm_pattern_clave_son_3_2', 'rhythm_pattern_tha_dhi_gi_na_thom'];
-const haveFive = FIVE.every((n) => readVaultFile('music-theory', `rhythm_data/${n}.md`) !== null);   // sibling or bundle; they must agree (vault-source.ts)
-const skipFive = haveFive ? false : 'the five Phase 7 notes are in neither the music-theory source checkout nor the bundled vault';
 const noteJson = (n: string): { data: any; block: string } => {
-  const text = readVaultFile('music-theory', `rhythm_data/${n}.md`)!;
+  const text = rhythmDataNote(n);          // 1290: a fixture; until then these two tests were skipped without a word when the notes were not there
   const m = /```json\n([\s\S]*?)\n```/.exec(text)!;
   return { data: JSON.parse(m[1]), block: m[1] };
 };
@@ -704,7 +702,7 @@ test('P7 core: buildRhythmData writes exactly the rows given, in that order (def
 
 // (drain 2026-10-19-1500: 'P7 core: randomizePattern …' deleted — the randomizer is gone with the Random button.)
 
-test('P7 round trip: every one of the five notes loads and re-serialises BYTE-IDENTICALLY (the json block, as the plugin would write it)', { skip: skipFive }, () => {
+test('P7 round trip: every one of the five notes loads and re-serialises BYTE-IDENTICALLY (the json block, as the plugin would write it)', () => {
   const w = pureCore();
   for (const n of FIVE) {
     const { data, block } = noteJson(n);
@@ -807,7 +805,7 @@ test('P7 DOM: the last row cannot be removed (the note would have no channels)',
   assert.equal(h.el('confirmBar').hidden, true);
 });
 
-test('P7 DOM: each of the five notes, loaded and saved with no net edit, posts the SAME data (byte-identical json)', { skip: skipFive }, async () => {
+test('P7 DOM: each of the five notes, loaded and saved with no net edit, posts the SAME data (byte-identical json)', async () => {
   for (const n of FIVE) {
     const { data, block } = noteJson(n);
     const h = await loadWidget(true);

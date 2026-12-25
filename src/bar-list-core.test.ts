@@ -13,6 +13,7 @@ import { extractJsonBlock, formatRhythmJson, readRhythmNote, type RhythmData } f
 import { stopNotice } from './sentence-list-core.ts';
 import { PLAYGROUND_BARS, SANDBOX_BARS } from './test-support/bar-list-fixtures.ts';
 import { WIDGET_FILE } from './test-support/rhythm-widget-harness.ts';
+import { patternNotes, rhythmDataNote } from './test-support/rhythm-data-fixtures.ts';
 
 const row = (...on: number[]) => Array.from({ length: 16 }, (_, i) => on.includes(i));
 const BAR: RhythmData = { time_signature: '4/4', steps: 16, group_size: 4, swing_pct: 0, tempo_bpm: 118, channels: { kick: row(0, 8), snare: row(4, 12), hihat: row() } };
@@ -82,7 +83,9 @@ function bundledNotes(): Array<{ id: string; text: string }> {
 const corpus = (): Array<{ id: string; text: string }> => [
   ...Object.entries(PLAYGROUND_BARS).map(([k, t]) => ({ id: `music-playground/bars/${k}`, text: t })),
   ...Object.entries(SANDBOX_BARS).map(([k, t]) => ({ id: `music-sandbox/bars/${k}`, text: t })),
-  ...bundledNotes().filter((n) => readRhythmNote(n.text).ok).map((n) => ({ id: `bundled/${n.id}`, text: n.text })),
+  // 2026-12-24-1290: the eight pattern notes are read from their exact copies (they leave the vault in h3 step 3); any other rhythm note of a bundled vault still counts.
+  ...patternNotes().map((n) => ({ id: `bundled/music-theory/rhythm_data/${n}.md`, text: rhythmDataNote(n) })),
+  ...bundledNotes().filter((n) => !n.id.startsWith('music-theory/rhythm_data/') && readRhythmNote(n.text).ok).map((n) => ({ id: `bundled/${n.id}`, text: n.text })),
 ];
 
 test('GOLDEN: the replay of the head of EVERY bar and rhythm note there is (playground, sandbox, the bundled vaults) is the stored json, byte for byte', () => {

@@ -13,7 +13,7 @@ import { rhythmLine } from './make-rhythm-show.mjs';
 const arg = (name) => { const i = process.argv.indexOf(name); if (i < 0) { console.error(`missing ${name}`); process.exit(2); } return path.resolve(process.argv[i + 1].replace(/^~/, os.homedir())); };
 const VAULT = arg('--vault'), HARNESS = arg('--harness'), OUT = arg('--out'); fs.mkdirSync(OUT, { recursive: true });
 const RAW = fs.readFileSync(path.join(VAULT, 'music_instruments/resources/html/rhythm_show.html'), 'utf8'), PAGE = RAW.replace('<script>', '<script>window.__err = []; addEventListener("error", function (e) { window.__err.push(e.message); });</script><script>');
-const lineOf = (n) => rhythmLine(JSON.parse(/```json\n([\s\S]*?)```/.exec(fs.readFileSync(path.join(VAULT, `rhythm_data/rhythm_pattern_${n}.md`), 'utf8'))[1]));
+const lineOf = (n) => rhythmLine(JSON.parse(/```json\n([\s\S]*?)```/.exec(fs.readFileSync(path.resolve(import.meta.dirname, `../../test/fixtures/removed-notes/music-theory/rhythm_data/rhythm_pattern_${n}.md`), 'utf8'))[1]));
 const FRAMES = [280, 300, 320, 340, 360, 400, 440, 484, 560, 700, 900], verdict = countVerdicts({}), numbers = {}, errors = [], say = (k, n, ok) => { numbers[k] = n; verdict[k] = !!ok; };
 const LINES = { tresillo: lineOf('tresillo'), hemiola: lineOf('hemiola'), bell: lineOf('bell_12_8'), clave: lineOf('clave_son_3_2'), clave_circle: `${lineOf('clave_son_3_2')}&view=circle`, tha: lineOf('tha_dhi_gi_na_thom') };
 for (const k of Object.keys(LINES)) LINES[`${k}_locked`] = `${LINES[k]}&locked`;

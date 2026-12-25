@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { WHEELS_PRESENT, engine, compute } from './test-support/real-rhythm-engine.ts';
-import { readVaultFile } from './test-support/vault-source.ts';
+import { rhythmDataNote } from './test-support/rhythm-data-fixtures.ts';
 
 const test = (name: string, fn: () => Promise<void>) =>
   baseTest(name, { skip: WHEELS_PRESENT ? false : 'music wheels not fetched — run: npm run fetch-music-wheels', timeout: 300_000 }, fn);
@@ -86,14 +86,8 @@ test('real Verovio (node): the MusicXML renders to SVG with three staves (skips 
 
 // ---- Beat-as-data Phase 7: two of the five world-rhythm notes through the REAL engine (the same compute path the Score view uses) -----
 
-function sourceNote(name: string): { data: any; skipReason?: string } {
-  const text = readVaultFile('music-theory', `rhythm_data/${name}.md`);     // sibling or bundle; if both have it and differ this THROWS, naming both (vault-source.ts)
-  if (text !== null) {
-    const m = /```json\n([\s\S]*?)\n```/.exec(text)!;
-    return { data: JSON.parse(m[1]) };
-  }
-  return { data: null, skipReason: `${name}.md is in neither the source vault nor the bundled copy (the bundled copy gains it after the driver's vault sync)` };
-}
+/** 1290: from the fixture, so these tests cannot skip themselves when the notes are gone. */
+const sourceNote = (name: string): any => JSON.parse(/```json\n([\s\S]*?)\n```/.exec(rhythmDataNote(name))![1]);
 
 /** The raw MIDI bytes of the payload's engine-written file: [(key, velocity)] for every note-on on channel 10 (status 0x99). */
 function drumNoteOns(b64: string): Array<[number, number]> {
@@ -106,8 +100,7 @@ function drumNoteOns(b64: string): Array<[number, number]> {
 }
 
 test('real engine, Phase 7: rhythm_pattern_bell_12_8 -> one part "Bell", 12/8 in the score, GM Cowbell (56) on channel 10, tempo 120', async (t) => {
-  const { data, skipReason } = sourceNote('rhythm_pattern_bell_12_8');
-  if (!data) { t.skip(skipReason); return; }
+  const data = sourceNote('rhythm_pattern_bell_12_8');
   const py = await engine();
   const r = compute(py, data, 'rhythm_pattern_bell_12_8');
   assert.equal(r.type, 'musicxml');
@@ -121,8 +114,7 @@ test('real engine, Phase 7: rhythm_pattern_bell_12_8 -> one part "Bell", 12/8 in
 });
 
 test('real engine, Phase 7: rhythm_pattern_tha_dhi_gi_na_thom -> High Conga + Low Conga in 5/4, GM 62 and 64, velocities 112/80/80/80 and 112, two accents', async (t) => {
-  const { data, skipReason } = sourceNote('rhythm_pattern_tha_dhi_gi_na_thom');
-  if (!data) { t.skip(skipReason); return; }
+  const data = sourceNote('rhythm_pattern_tha_dhi_gi_na_thom');
   const py = await engine();
   const r = compute(py, data, 'rhythm_pattern_tha_dhi_gi_na_thom');
   const xml: string = r.multi_staff_content;

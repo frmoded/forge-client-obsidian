@@ -31,7 +31,10 @@ test('the removal list is the plan\'s 32 notes: exercises/ 20, slow_burn/ 4, per
 });
 
 test('the fixtures are exactly the listed notes: no file more, none fewer, none empty', () => {
-  const have = walk(FIXTURES).sort();
+  // 2026-12-24-1290 (h3 step 1): the eight pattern notes of rhythm_data/ have their copies here already, because the tests read them; they come on the list when they leave the vault (step 3). Until then each equals the shipped note.
+  const waiting = walk(FIXTURES).filter((r) => /^music-theory\/rhythm_data\/rhythm_pattern_\w+\.md$/.test(r) && !removedNotes().includes(r)); assert.ok(waiting.length === 8 || waiting.length === 0, waiting.join());
+  for (const r of waiting) { const shipped = path.join(BUNDLE, r.replace(/^music-theory\//, '')); if (fs.existsSync(shipped)) assert.equal(fixtureText(r), fs.readFileSync(shipped, 'utf8'), r); }
+  const have = walk(FIXTURES).filter((r) => !waiting.includes(r)).sort();
   assert.deepEqual(have, removedNotes().slice().sort());
   for (const r of removedNotes()) assert.ok(fixtureText(r).length > 40, `${r} is a real note`);
 });

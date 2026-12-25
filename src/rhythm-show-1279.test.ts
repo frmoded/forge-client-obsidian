@@ -10,10 +10,11 @@ import { buildRhythmShow, rhythmLine, RHYTHM_SHOW_FILE } from '../scripts/dev/ma
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
 import { fakeAudio } from './test-support/rhythm-widget-harness.ts';
 import { openPage } from './test-support/staff-names-1251.ts';
+import { patternNotes, rhythmDataNote } from './test-support/rhythm-data-fixtures.ts';
 
 const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), read = (p: string): string => fs.readFileSync(path.join(VAULT, p), 'utf8');
 const PAGE = buildRhythmShow(VAULT), BOX = read('music_instruments/resources/html/rhythm_box.html'), scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1]!, g: any = pureOf(scriptOf(PAGE)), box: any = pureOf(scriptOf(BOX));
-const dataOf = (name: string): any => JSON.parse(/```json\n([\s\S]*?)```/.exec(read(`rhythm_data/rhythm_pattern_${name}.md`))![1]!), plain = (x: unknown): any => JSON.parse(JSON.stringify(x));
+const dataOf = (name: string): any => JSON.parse(/```json\n([\s\S]*?)```/.exec(rhythmDataNote(`rhythm_pattern_${name}`))![1]!), plain = (x: unknown): any => JSON.parse(JSON.stringify(x));
 const open = (hash: string): any => openPage(PAGE, hash), $ = (w: any, id: string): any => w.document.getElementById(id), press = (n: any): void => n.click(), cell = (w: any, ch: string, s: number): any => w.document.querySelector(`.step[data-channel="${ch}"][data-step="${s}"]`);
 const data = (w: any): any => plain(w.__rs.data()), pick = (w: any, id: string, v: string): void => { $(w, id).value = v; $(w, id).dispatchEvent(new w.Event('change', { bubbles: true })); }, close = (w: any): void => w.happyDOM?.abort?.();
 /** The seven blocks: the note, the pattern it names, how the block starts, and the line that takes its place. */
@@ -29,7 +30,7 @@ test('1279.1 each of the seven lines opens with the rhythm of the pattern its bl
 });
 
 test('1279.2 all eight pattern notes, and 300 made-up rhythms with swing in every meter, come back from their line as they went in', () => {
-  const names = fs.readdirSync(path.join(VAULT, 'rhythm_data')).filter((f) => f.endsWith('.md')).map((f) => f.replace(/^rhythm_pattern_|\.md$/g, '')); assert.equal(names.length, 8);
+  const names = patternNotes().map((f) => f.replace(/^rhythm_pattern_/, '')); assert.equal(names.length, 8);
   const back = (line: string): any => { const r = g.rsAsk(g.seSplit(line)); assert.ok(r.ok, `${line}: ${r.message}`); return plain(r.data); }; for (const n of names) assert.deepEqual(back(rhythmLine(dataOf(n))), dataOf(n), n);
   let seed = 1279; const r = (m: number): number => { seed = (seed * 48271) % 2147483647; return seed % m; }, meters: [string, number, number][] = [['4/4', 16, 4], ['4/4', 8, 2], ['3/4', 12, 4], ['12/8', 12, 3], ['6/8', 6, 3], ['5/4', 20, 4]], values = [false, true, 112, 80];
   for (let i = 0; i < 300; i++) { const [sig, steps, group] = meters[r(6)]!, channels: any = {}; for (const ch of box.CHANNELS.filter(() => r(3) === 0).concat('kick')) channels[ch] = Array.from({ length: steps }, () => values[r(4)]); const d = { time_signature: sig, steps, group_size: group, swing_pct: r(101), tempo_bpm: 40 + r(201), channels }; assert.deepEqual(back(rhythmLine(d)), d); }

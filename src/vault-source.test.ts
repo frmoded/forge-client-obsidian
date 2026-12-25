@@ -83,7 +83,7 @@ test('the message is for a person: it says what is wrong, what it means for the 
 
 test('the real tree: every vault file the rhythm tests read agrees between the sibling and the bundle, or only one of them exists (the check is live, not decorative)', () => {
   // Reads through the same function the tests use; on a machine where they disagree THIS is the test that says so, once, with the paths.
-  for (const rel of [REL, 'rhythm_data/rhythm_pattern_straight_rock.md']) {
+  for (const rel of [REL, 'percussion/rhythms/tresillo.md']) {
     resolveVaultFile('music-theory', rel);
   }
 });

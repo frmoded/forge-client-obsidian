@@ -19,6 +19,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadPyodide } from 'pyodide';
+import { RHYTHM_DATA_DIR } from './test-support/rhythm-data-fixtures.ts';
 
 // Music-edition Phase 2: the 11 wheels are FETCHED + sha256-verified into the gitignored assets/wheels/
 // (`npm run fetch-music-wheels`), not committed. A checkout that has not fetched them skips this suite
@@ -270,13 +271,13 @@ _n_measures = len(_score.parts[0].getElementsByClass(stream.Measure))
 
 // ---------------------------------------------------------------------------------------------------
 // Music-edition Phase 2 — the beat-as-data chain, executed for real inside Pyodide: the BUNDLED engine
-// (assets/engine/forge/music/lib.py, synced from forge) running rhythm_data_to_stream over the BUNDLED
-// music-theory vault's rhythm_data notes, using the FETCHED music21 wheels. This is the exact
+// (assets/engine/forge/music/lib.py, synced from forge) running rhythm_data_to_stream over
+// music-theory's rhythm_data notes (exact copies, 1290), using the FETCHED music21 wheels. This is the exact
 // combination that failed in Obsidian ("music21 is not yet mounted"), minus only the Obsidian DOM.
 // ---------------------------------------------------------------------------------------------------
 
 function bundledRhythmData(name: string): unknown {
-  const file = path.resolve(process.cwd(), 'assets/vaults/music-theory/rhythm_data', `${name}.md`);
+  const file = path.join(RHYTHM_DATA_DIR, `${name}.md`);          // 1290: an exact copy; the note itself leaves the vault later
   const body = fs.readFileSync(file, 'utf-8');
   const m = body.match(/```json\n([\s\S]*?)\n```/);
   assert.ok(m, `no fenced json block in ${file}`);
