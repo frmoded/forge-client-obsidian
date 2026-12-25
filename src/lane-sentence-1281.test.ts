@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { planLaneScore, readLaneSentence } from './lane-sentence-core.ts';
+import { laneHint, planLaneScore, readLaneSentence } from './lane-sentence-core.ts';
 import { LANES, rig, said, SENTENCE } from './test-support/lane-sentence-rig-1281.ts';
 import { SKIP_REASON } from './test-support/real-rhythm-engine.ts';
 
@@ -24,6 +24,13 @@ test('1281.2 the Recipe, and one plain sentence when a note is not there or the 
   const no = (s: string): string => { const p = planLaneScore(s, find); assert.ok(p !== null && p.ok === false, s); return p.message; };
   assert.equal(no('Make a score of [[lane_001]] with [[bar_099]] as the drums, 4 times.'), 'There is no note named bar_099 in this vault, so there are no drums to play.');
   assert.equal(no('Make a score of [[lane_099]].'), 'There is no note named lane_099 in this vault, so there is no score to make.'); assert.equal(no('Make a score of [[lane_001]] with [[bar_001]] as the drums, 0 times.'), 'A score plays from 1 to 64 times, not 0.');
+});
+
+test('1287.3 the hint under the engine\'s sentence about a chord names the lane note; any other sentence, or a note that does not call one lane, keeps its usual hint', () => {
+  const says = "chord_lane_to_stream: chord 2 is 'C7'; a lane plays triads, written like C, F#m, Bdim, Caug", note = '# Recipe\n\nReturn Call [[chord_lane_to_stream]] with data=[[lane_004]], drums=[[bar_001]], n=2.\n';
+  assert.equal(laneHint(says, note), 'Chord 2 stands in the note lane_004. Write a triad there, then run this note again.');
+  assert.equal(laneHint('chord_lane_to_stream: chord 11 needs beats, a number above 0, got 0', note), 'Chord 11 stands in the note lane_004. Repair it there, then run this note again.');
+  for (const [cause, text] of [["chord_lane_to_stream: n must be a whole number from 1, got 0", note], ["sequence: chord 2 is 'C7'", note], [says, 'Return 3.'], [says, `${note}${note.replace('lane_004', 'lane_005')}`]]) assert.equal(laneHint(cause!, text!), null, cause);
 });
 
 test('[real plugin, real engine] 1281.3 the sentence, Forge, Run: the Recipe is in the note, nothing asked the model, the Score comes back; a second Forge changes nothing', { skip: SKIP_REASON }, async () => {
@@ -79,6 +86,7 @@ test('[real plugin, real engine] 1281.5 a chord that is no triad: the engine say
   const r = await rig(), make = (p: string, s: string): Promise<unknown> => r.w.plugin.target.app.vault.create(p, said(s)); try {
     await make('seven.md', 'Make a score of [[lane_004]] with [[bar_001]] as the drums, two times.'); await r.forge('seven.md'); const shown = await r.run('seven.md');
     assert.equal(shown.length, 1); assert.deepEqual(shown[0].slice(0, 2), ['appendForgeError', 'seven']); assert.equal(shown[0][2].cause, "chord_lane_to_stream: chord 2 is 'C7'; a lane plays triads, written like C, F#m, Bdim, Caug");
+    assert.equal(shown[0][2].suggested_fix, 'Chord 2 stands in the note lane_004. Write a triad there, then run this note again.');          // 1287: the lane is the note to repair, not this one
     for (const [p, sentence, message] of [['no bar.md', 'Make a score of [[lane_001]] with [[bar_077]] as the drums, four times.', 'There is no note named bar_077 in this vault, so there are no drums to play.'], ['no lane.md', 'Make a score of [[lane_077]].', 'There is no note named lane_077 in this vault, so there is no score to make.']]) {
       await make(p, sentence); r.shown.length = 0; await r.forge(p); assert.deepEqual(r.shown.map((x) => x[2]), [`Forge: ${p.slice(0, -3)}: ${message}`]); assert.ok(r.opened.length > 0, 'the panel, where the sentence stands, is opened'); assert.equal(r.w.store.get(p), said(sentence));
     }

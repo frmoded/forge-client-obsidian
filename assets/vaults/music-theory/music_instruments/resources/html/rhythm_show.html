@@ -124,7 +124,7 @@
   #bReset:disabled { opacity: 0.45; cursor: default; }
   .grid-wrap { min-width: 0; } .channel-row { grid-template-columns: 150px repeat(var(--steps), minmax(0, 1fr)); } .scroller { overflow-x: visible; }
   @media (max-width: 560px) { .channel-row { grid-template-columns: repeat(var(--steps), minmax(0, 1fr)); gap: 2px; } .channel-label { grid-column: 1 / -1; } .channel-label .row-pick { flex: 0 1 auto; } }
-  @media (max-width: 400px) { .step-pos, .sliders .slider-field:last-child { display: none; } #timeSig { width: 72px; padding: 4px 4px; } .view-switch button { min-width: 48px; padding: 3px 6px; } #bReset { padding: 5px 8px; } }
+  @media (max-width: 400px) { .step-pos, .sliders .slider-field:last-child { display: none; } #timeSig { width: 72px; padding: 4px 4px; } @supports (field-sizing: content) { #timeSig { width: auto; min-width: 72px; field-sizing: content; } #viewMsg:empty { margin-left: -8px; } } .view-switch button { min-width: 48px; padding: 3px 6px; } #bReset { padding: 5px 8px; } }
   .locked .sliders, .locked .rhythm-tools, .locked .mini-btn, .locked #bReset, .locked .view-switch, .locked .view-msg, .locked .bpm button, .locked #timeSig { display: none; }
   .locked .channel-label .row-pick[aria-pressed="true"] { background: transparent; border-color: transparent; color: var(--muted); font-weight: 400; } .locked .bpm { border-color: transparent; } .locked svg.circle-svg .target { cursor: default; }
   @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --grid: #3A3A3A; --zero: #8A8178; --right-text: #D3B696; --derived: #8A9BB3; --highlight: #75560A; --accent: #FF6B6F; --btn: #2C2C2C; } }

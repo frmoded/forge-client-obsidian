@@ -46,10 +46,12 @@ export const BOX_DARK: Readonly<Record<string, string>> = {
   '--paper': '--background-primary', '--ink': '--text-normal', '--muted': '--text-muted', '--left': '--text-normal', '--axis': '--text-faint', '--zero': '--text-faint', '--grid': '--background-modifier-border', '--highlight': '--text-highlight-bg',
   '--box-field': '--background-secondary',
 };
-/** The rules of the Beat Box in a dark app, with the values `read` gives for the theme's variables (a sandboxed frame cannot see them); '' when the app is light: the page as it is. A variable the theme does not have is left out. */
+/** 2026-12-24-1287: the Beat Box's own gold (its --highlight), for a theme without a highlight colour: Obsidian 1.16 reads --text-highlight-bg but no longer sets it. A third of it in the theme's background: its light words read at 4.5 to 1 or more. */
+export const BOX_GOLD = '#F8C54B';
+/** The rules of the Beat Box in a dark app, with the values `read` gives for the theme's variables (a sandboxed frame cannot see them); '' when the app is light: the page as it is. A variable the theme does not have is left out, but for the lit buttons' gold. */
 export function boxThemeCss(dark: boolean, read: (name: string) => string): string {
   if (!dark) return '';
-  const vars = Object.entries(BOX_DARK).map(([own, theme]) => [own, read(theme).trim()]).filter(([, v]) => v !== '' && !/[;{}<]/.test(v)).map(([own, v]) => `${own}: ${own === '--highlight' ? `color-mix(in srgb, ${v} 75%, var(--paper))` : v};`).join(' ');          // the lit button's word reads at 4.1 on the plain highlight, over 5 with a quarter of paper in it
+  const vars = Object.entries(BOX_DARK).map(([own, theme]) => [own, read(theme).trim()]).map(([own, v]) => [own, /[;{}<]/.test(v) ? '' : v]).map(([own, v]) => (own === '--highlight' ? `${own}: color-mix(in srgb, ${v === '' ? `${BOX_GOLD} 35%` : `${v} 75%`}, var(--paper));` : v === '' ? '' : `${own}: ${v};`)).filter((rule) => rule !== '').join(' ');          // the lit button's word reads at 4.1 on the plain highlight, over 5 with a quarter of paper in it
   return `:root { color-scheme: dark; ${vars} --right-text: var(--right); }
 button, .mini-btn, .step, #timeSig, .rhythm-tools select { background: var(--box-field); }
 button.play { color: var(--ink); }
