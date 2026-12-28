@@ -109,3 +109,4 @@ register('1302', 1302, (await import('./undo-1302.ts')).undo1302);             /
 register('1303', 1303, (await import('./undo-1303.ts')).undo1303);             // the instruments widget (instruments.html): settings from the embed line, one instrument alone
 register('1303a', 1303, (await import('./undo-1303a.ts')).undo1303a);             // the interval widget under 280 px (interval_widget.html), and the scrollbar of the circle's history (circle_history_timeline.html)
 register('1304', 1304, (await import('./undo-1304.ts')).undo1304);             // the interval widget (interval_widget.html): settings from the embed line, a tab alone, Two notes and Whole steps and half steps
+register('1307', 1307, (await import('./undo-1307.ts')).undo1307);             // the locked score (score_show.html): chord names over the staff (the reader and the engraver it shares with the score editor)

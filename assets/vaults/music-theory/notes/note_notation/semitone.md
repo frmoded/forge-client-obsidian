@@ -1,12 +1,10 @@
-A **semitone** (or half step) is the smallest interval in standard tuning: **1/12 of an [[octave]]**. It's the quantization grid everything else is built on — hear the tightest step there is, C up to C♯:
+A **semitone** (or half step) is the smallest interval in standard tuning: **1/12 of an [[octave]]**. It's the quantization grid everything else is built on, the tightest step there is, C up to C♯.
 
-![[notes/resources/audio/semitone.mp3]]
-
-On the staff, that's the closest two notes ever get to being distinguishable — same line or space, or an adjacent one, with an [[accidental]] doing the work:
+On the staff, that's the closest two notes ever get to being distinguishable — same line or space, or an adjacent one, with an [[accidental]] doing the work. Press Play to hear it:
 
 ```html-embed
-scales/resources/html/score_show.html#locked&notes=C4,C%234
-77
+scales/resources/html/score_show.html#locked&notes=C4,C%234&play
+117
 caption: C and C sharp, a half step apart
 ```
 

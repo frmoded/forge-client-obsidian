@@ -62,8 +62,8 @@ test('1300: what cannot be is said in one sentence, and nothing changes', () => 
   assert.match(M.edStart({ key: 'H' }).error, /There is no key "H"/); assert.match(M.edStart({ time: { n: 5, d: 4 } }).error, /There is no time signature "5\/4"/);
 });
 
-test('1300: keys that are not ours stay with the browser: Cmd+C, Cmd+Z, Cmd+R, Shift+C, Option+3, Tab, F5', () => {
-  const s = type('N C').s; for (const e of [{ key: 'c', cmd: true }, { key: 'z', cmd: true }, { key: 'r', cmd: true }, { key: 'C', shift: true }, { key: '3', alt: true }, { key: 'Tab' }, { key: 'F5' }, { key: 'ArrowLeft' }]) assert.equal(M.edKey(s, e), null, JSON.stringify(e));
+test('1300: keys that are not ours stay with the browser: Cmd+R, Cmd+A, Shift+C, Option+3, Tab, F5 (Cmd+C and Cmd+Z are ours since 1307; Cmd+C with nothing chosen is not)', () => {
+  const s = type('N C').s; for (const e of [{ key: 'c', cmd: true }, { key: 'a', cmd: true }, { key: 'r', cmd: true }, { key: 'C', shift: true }, { key: '3', alt: true }, { key: 'Tab' }, { key: 'F5' }]) assert.equal(M.edKey(s, e), null, JSON.stringify(e));
   assert.equal(M.edKey(s, { key: 'D' }).state.notes.length, 2, 'caps lock gives a capital without Shift');
 });
 

@@ -3,40 +3,40 @@ A **time signature** is two numbers stacked on top of each other doing all the t
 Here's one **measure**, four **quarter notes**, the plain **beat** made visible — this is what a 4/4 **time signature** actually buys you, common-time "C" and all:
 
 ```html-embed
-scales/resources/html/score_show.html#locked&notes=C4,D4,E4,F4
-70
+scales/resources/html/score_show.html#locked&notes=C4,D4,E4,F4&play
+110
 caption: One bar of 4/4: four quarter notes
 ```
 
 The full doubling ladder, one note at a time, all of it anchored to that same 4/4 measure: a **whole note** fills the whole thing, a **half note** exactly half, a **quarter note** a quarter, and so on down. A **whole note**:
 
 ```html-embed
-scales/resources/html/score_show.html#locked&notes=C4:1/1
-70
+scales/resources/html/score_show.html#locked&notes=C4:1/1&play
+110
 caption: A whole note fills the bar
 ```
 
 A **half note**:
 
 ```html-embed
-scales/resources/html/score_show.html#locked&notes=C4:1/2
-70
+scales/resources/html/score_show.html#locked&notes=C4:1/2&play
+110
 caption: A half note, and a half rest to fill the bar
 ```
 
 An **eighth note** — and halve the quarter-note measure above, and the same bar holds twice as many, beamed in groups of four so the eye can still find the beat:
 
 ```html-embed
-scales/resources/html/score_show.html#locked&notes=C4:1/8,D4,E4,F4,G4,A4,B4,C5
-75
+scales/resources/html/score_show.html#locked&notes=C4:1/8,D4,E4,F4,G4,A4,B4,C5&play
+115
 caption: The same bar in eighth notes, beamed in fours
 ```
 
 A **sixteenth note**:
 
 ```html-embed
-scales/resources/html/score_show.html#locked&notes=C4:1/16
-70
+scales/resources/html/score_show.html#locked&notes=C4:1/16&play
+110
 caption: A sixteenth note, and rests to fill the bar
 ```
 

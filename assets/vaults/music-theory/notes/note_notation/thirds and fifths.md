@@ -80,6 +80,6 @@ Try it in [[building a triad]]. See [[Intervals]] for the rest of the interval v
   padding:6px 2px;
   margin:10px 0;
 ">
-<span>&larr; <a class="internal-link" data-href="enharmonic equivalence" href="enharmonic equivalence" style="color:#1963D1;">enharmonic equivalence</a></span>
+<span>&larr; <a class="internal-link" data-href="accidental" href="accidental" style="color:#1963D1;">accidental</a></span>
 <span>&uarr; <a class="internal-link" data-href="Note notation" href="Note notation" style="color:#1963D1;">Note notation</a></span>
 </div>
