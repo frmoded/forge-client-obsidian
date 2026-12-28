@@ -130,6 +130,23 @@
   .irow { margin: 2px 0 4px; color: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; line-height: 1.6; }
   .irow .iv { display: inline-block; min-width: 1.9em; text-align: center; }
   .irow .iv.chg { color: var(--accent); font-weight: 700; text-decoration: underline; }   /* the raised note's two intervals: colour AND bold AND underlined, never colour alone */
+  /* A tab alone from its embed line (1304, `#tab=shift&locked`); Explore alone is one octave, two notes and one line, as the page it stands for. */
+  .locked .top { display: none; }
+  .two { padding: 0; font-size: 13px; } .two .wrap { max-width: none; }
+  .two svg.strip { min-width: 0; max-width: 262px; margin: 0; }
+  .two .key.white text { font-size: 10px; } .two .key.black text { font-size: 8px; }
+  .two .key.held rect { fill: var(--highlight); } .two .key.black.held rect { stroke-width: 2; } .two .key.black.held text { fill: var(--ink); }
+  .two .key.white.between rect { fill: #FCEBB9; } .two .key.black.between rect { fill: #8A6A1F; }
+  .two .row { display: flex; align-items: center; gap: 10px; margin: 4px 0 0; min-height: 30px; flex-wrap: wrap; }
+  .two button { padding: 4px 14px; min-height: 30px; } .two button:disabled { opacity: 0.45; cursor: default; } .two button:focus-visible { outline-width: 3px; }
+  .two #mode { padding: 4px 10px; background: var(--paper); }
+  .two #readout { color: var(--ink); font-size: 14px; } .two div#readout { min-height: 22px; line-height: 22px; margin: 4px 0 0; }
+  .chips { display: flex; gap: 4px; min-height: 44px; margin: 2px 0 0; align-items: flex-start; }
+  .chip { flex: 0 0 auto; width: 34px; text-align: center; }
+  .chip .letter { display: block; border: 1px solid #DDDDD2; border-radius: 5px; background: #F2F2EC; color: var(--ink); font-weight: 700; line-height: 24px; }
+  .chip.h .letter { background: #E7EEF8; border-color: #C6D3E6; }
+  .chip .count { display: block; font-size: 11px; line-height: 16px; }
+  .two #note { min-height: 36px; margin: 4px 0 0; font-size: 12px; line-height: 16px; }
 </style>
 </head>
 <body>
@@ -448,6 +465,40 @@
     var s = step || TUNE_NOTE;
     return notes.map(function (m, i) { return { midi: m, hz: midiToHz(m, system), when: i * s, dur: i === notes.length - 1 ? 2 * s : s }; });
   }
+  // ---- the settings in the embed line (1304): interval_widget.html#tab=explore&locked ----
+  //  tab       explore, chart, trainer or shift: the tab the page opens on
+  //  locked    that tab alone, with no tab row and no tuning menu; Explore alone is one octave (C4 to C5), two notes and one line
+  //  steps     with tab=explore&locked: the gap counted in whole and half steps too, and the same key twice is zero
+  // null for a page without settings, {tab, locked, steps}, or {message}.
+  function ivAsk(hash) {
+    var o = {}, bad = null, tab;
+    String(hash || "").replace(/^#/, "").split("&").forEach(function (p) {
+      if (!p) return; var i = p.indexOf("="), k = (i < 0 ? p : p.slice(0, i)).toLowerCase(); o[k] = i < 0 ? "" : p.slice(i + 1).toLowerCase();
+      if (["tab", "locked", "steps"].indexOf(k) < 0 && !bad) bad = "There is no setting \"" + k + "\" here. The settings are: tab, locked, steps.";
+    });
+    if (!Object.keys(o).length) return null;
+    if (bad) return { message: bad };
+    tab = { explore: "Explore", chart: "Chart", trainer: "Trainer", shift: "Shift" }[["explore", "chart", "trainer", "shift"].indexOf(o.tab) < 0 ? "" : o.tab];
+    if (!tab) return { message: "This page needs a tab in its line, like #tab=explore&locked. The tabs are: explore, chart, trainer, shift." };
+    if ("steps" in o && !(tab === "Explore" && "locked" in o)) return { message: "The setting steps goes with tab=explore&locked." };
+    return { tab: tab, locked: "locked" in o, steps: "steps" in o };
+  }
+  // --- Two notes (Explore alone): {a, b}. The first key again clears it; with `count` (the setting steps) it is the second note too: zero steps.
+  function pairClick(st, m, count) {
+    if (st.a === null || st.b !== null) return { a: m, b: null };
+    return m === st.a && !count ? { a: null, b: null } : { a: st.a, b: m };
+  }
+  function pairText(st, count) {
+    if (st.a === null) return "Click a key, then a second key.";
+    if (st.b === null) return "Now click a second key" + (count ? " (the same key again is the same note)." : ".");
+    var n = Math.abs(st.b - st.a), w = Math.floor(n / 2);
+    if (!count) return steps(n) + (n === 0 ? ": the same note" : n === 12 ? ": an octave" : "");
+    return n === 0 ? "Same note: 0 steps" : steps(n) + " = " + (w ? w + " whole" : "") + (w && n % 2 ? " + " : "") + (n % 2 ? "1 half" : "") + (n === 12 ? " (an octave)" : "");
+  }
+  function pairPlan(st, together) {                    // up: the lower note, then the higher; together: both, longer and softer; the same note twice is one note
+    if (st.b === null) return [];
+    return [Math.min(st.a, st.b), Math.max(st.a, st.b)].slice(st.a === st.b ? 1 : 0).map(function (m, i) { return { midi: m, hz: midiToHz(m, "equal"), when: together ? 0 : i * INTERVAL_GAP, dur: together ? 0.9 * 1.4 : 0.9 }; });
+  }
   // --- end pure functions ------------------------------------------------
 
   // ==== piano voice BEGIN (2026-11-16-1001) ======================================================================================================
@@ -555,7 +606,8 @@
       intervalInfo: intervalInfo, targetsFor: targetsFor, spanKeys: spanKeys, plainName: plainName, reading: reading, readingForPick: readingForPick,
       exploreClick: exploreClick, explorePick: explorePick, exploreView: exploreView, explorePlan: explorePlan, chartPlan: chartPlan,
       nextQuestion: nextQuestion, trainerPlan: trainerPlan, scoreAnswer: scoreAnswer, answerText: answerText,
-      TUNE_NOTE: TUNE_NOTE, TUNES: TUNES, shiftTune: shiftTune, canShift: canShift, tuneIntervals: tuneIntervals, breakIndex: breakIndex, breakOne: breakOne, noteNames: noteNames, tunePlan: tunePlan };
+      TUNE_NOTE: TUNE_NOTE, TUNES: TUNES, shiftTune: shiftTune, canShift: canShift, tuneIntervals: tuneIntervals, breakIndex: breakIndex, breakOne: breakOne, noteNames: noteNames, tunePlan: tunePlan,
+      ivAsk: ivAsk, pairClick: pairClick, pairText: pairText, pairPlan: pairPlan };
     return;
   }
 
@@ -589,7 +641,7 @@
       if (onKey) { attrs.tabindex = String(k.m - low + 1); attrs.role = "button"; attrs["aria-label"] = midiToName(k.m); }
       var g = el("g", attrs, svg);
       el("rect", { x: k.x, y: dims.PAD, width: black ? dims.BW : dims.WW, height: black ? dims.BH : dims.WH, rx: black ? 2 : 3 }, g);
-      if (dims.labels) { var t = el("text", { x: k.x + (black ? dims.BW : dims.WW) / 2, y: black ? dims.BH - 6 : dims.WH - 7, "text-anchor": "middle" }, g); t.textContent = midiToName(k.m); }
+      if (dims.labels) { var t = el("text", { x: k.x + (black ? dims.BW : dims.WW) / 2, y: (black ? dims.BH - 6 : dims.WH - 7) + (dims.low || 0), "text-anchor": "middle" }, g); t.textContent = midiToName(k.m); }
       keys[k.m] = g;
       if (onKey) {
         g.addEventListener("click", function () { onKey(k.m); try { g.focus({ preventScroll: true }); } catch (_) {} });
@@ -643,6 +695,34 @@
 
   function playTune(plan) {                         // a melody: each note fades out a little after the next one starts, so the notes stay distinct
     plan.forEach(function (n) { pluck(n.hz, n.when, 0.28, n.dur * 1.4); });
+  }
+
+  // --- a page with settings in its line (1304) ----------------------------------------------------------------------------------
+  var ASK = ivAsk(location.hash);
+  if (ASK && ASK.message) { document.querySelector(".wrap").textContent = ASK.message; return; }
+  if (ASK && ASK.locked) { document.body.classList.add("locked"); if (ASK.tab === "Explore") { twoNotes(ASK.steps); return; } }
+  function twoNotes(count) {                           // Explore alone: the whole page is these few elements
+    document.body.classList.add("two");
+    var out = "readout\" role=\"status\" aria-live=\"polite\"", row = "<div class=\"row\"><button id=\"play\" type=\"button\">Play</button><button id=\"mode\" type=\"button\"></button>";
+    document.querySelector(".wrap").innerHTML = "<svg class=\"strip\" id=\"strip\" role=\"group\" aria-label=\"Piano keys, C4 to C5. Click one note, then a second note.\"></svg>" + (count
+      ? "<div id=\"" + out + "></div><div class=\"chips\" id=\"chips\" role=\"list\" aria-label=\"The steps between the two notes: W is a whole step, H is a half step, with the number of half steps under each\"></div>" + row + "</div><div id=\"note\">A whole step is two half steps: two keys up, and the black keys count. H is a half step, W is a whole step; the number under each is how many half steps it is.</div>"
+      : row + "<span id=\"" + out + "></span></div>");
+    var st = { a: null, b: null }, together = false;
+    var keys = buildStrip($("strip"), 60, 72, { WW: 32, WH: 78, BW: 19, BH: 48, PAD: 1, labels: true, low: 1 }, function (m) { st = pairClick(st, m, count); render(); });
+    function render() {
+      var lo = Math.min(st.a, st.b), hi = Math.max(st.a, st.b), both = st.b !== null, n = hi - lo;
+      for (var k in keys) { var on = +k === st.a || +k === st.b; keys[k].classList.toggle("held", on); keys[k].classList.toggle("between", !!count && both && +k > lo && +k < hi); keys[k].setAttribute("aria-pressed", on ? "true" : "false"); }
+      $("readout").textContent = pairText(st, count); $("play").disabled = !both; $("mode").textContent = "Play: " + (together ? "together" : "up");
+      if (!count) return;
+      $("chips").textContent = "";
+      for (var i = both ? n : 0; i > 0; i -= 2) { var c = html("span", { "class": i > 1 ? "chip w" : "chip h", role: "listitem" }, $("chips")); html("span", { "class": "letter" }, c, i > 1 ? "W" : "H"); html("span", { "class": "count" }, c, i > 1 ? "2" : "1"); }
+    }
+    $("mode").addEventListener("click", function () { together = !together; render(); });
+    $("play").addEventListener("click", function () {
+      var c = audio(); if (!c) return; var t0 = c.currentTime;
+      pairPlan(st, together).forEach(function (x) { pianoVoice(c, pianoBus(c), x.hz, t0 + x.when, x.dur, 0.8, together ? 0.7 : 1); });
+    });
+    render();
   }
 
   // --- tabs ------------------------------------------------------------------------------------------------------------------
@@ -822,6 +902,7 @@
   renderExplore();
   newQuestion(false);
   renderShift();
+  if (ASK) setTab(ASK.tab);
 })();
 </script>
 </body>

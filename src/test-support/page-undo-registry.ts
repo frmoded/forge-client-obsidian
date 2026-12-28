@@ -108,3 +108,4 @@ register('1301', 1301, (await import('./undo-1301.ts')).undo1301);             /
 register('1302', 1302, (await import('./undo-1302.ts')).undo1302);             // the 23 pages with the score block: the staff follows the width of its frame; the 18 pages with a keyboard or a fretboard that scrolls: its scrollbar shows
 register('1303', 1303, (await import('./undo-1303.ts')).undo1303);             // the instruments widget (instruments.html): settings from the embed line, one instrument alone
 register('1303a', 1303, (await import('./undo-1303a.ts')).undo1303a);             // the interval widget under 280 px (interval_widget.html), and the scrollbar of the circle's history (circle_history_timeline.html)
+register('1304', 1304, (await import('./undo-1304.ts')).undo1304);             // the interval widget (interval_widget.html): settings from the embed line, a tab alone, Two notes and Whole steps and half steps
