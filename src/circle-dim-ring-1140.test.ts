@@ -17,6 +17,7 @@ import { audioStub } from './test-support/web-audio-stub.ts';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
 import { withoutGeneratedHeader } from '../scripts/dev/gadget-template-core.mjs';
 import { gadgetSha } from './test-support/gadget-shas.ts';
+import { undoThrough } from './test-support/page-undo-registry.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const VAULT = path.join(ROOT, 'assets/vaults/music-theory');
@@ -48,12 +49,12 @@ const SEATS = [
   { label: 'G°', pc: 7, key: 'A♭' }, { label: 'D°', pc: 2, key: 'E♭' }, { label: 'A°', pc: 9, key: 'B♭' }, { label: 'E°', pc: 4, key: 'F' },
 ];
 
-test('1140 P3: with the ring off, every circle gadget is byte for byte as shipped (SHA-256 of the whole file), the wheel block is the same text in every file that carries it, and only the variant has the ring', () => {
+test('1140 P3: with the ring off, every circle gadget is byte for byte as shipped (SHA-256 of the whole file), the wheel block is the same text in every file that carries it, and only the variant has the ring (since 1309 the wheel carries it too, for #ring=diminished: read as it was before)', () => {
   for (const [f, want] of Object.entries(SHIPPED)) assert.equal(sha(withoutGeneratedHeader(read(f))), want, `${f} changed`);
   const wheel = (h: string) => { const a = h.indexOf('// ==== circle wheel BEGIN'), e = h.indexOf('// ==== circle wheel END'); assert.ok(a > 0 && e > a); return h.slice(a, e); };
   const ref = wheel(read('circle_of_fifths.html'));
   assert.equal(wheel(read(DIM)), ref, 'the variant carries the same wheel block');
-  for (const f of Object.keys(SHIPPED)) { const h = read(f); if (h.includes('// ==== circle wheel BEGIN')) assert.equal(wheel(h), ref, f); assert.doesNotMatch(h, /circle dim|buildDimRing|ciDim|seg dim|BEGIN -->|END -->/, `${f}: no trace of the ring`); }
+  for (const f of Object.keys(SHIPPED)) { const h = undoThrough(read(f), '1309'); if (h.includes('// ==== circle wheel BEGIN')) assert.equal(wheel(h), ref, f); assert.doesNotMatch(h, /circle dim|buildDimRing|ciDim|seg dim|BEGIN -->|END -->/, `${f}: no trace of the ring`); }
   assert.match(read(DIM), /\/\/ ==== circle dim core BEGIN/); assert.match(read(DIM), /\/\/ ==== circle dim ring BEGIN/);
 });
 

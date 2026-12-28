@@ -83,7 +83,9 @@
 <!-- dim END -->
   var seatNames = wheelSeatNames($("wheel"));                                                                          // 2026-12-17-1179: a seat's name is a hidden span it points at (aria-labelledby), never an aria-label
 <!-- grey BEGIN -->
-  var segs = buildWheel($("wheel"), { counts: true, labelOf: seatNames.labelOf, outerRing: "grey", onPick: function (ring, k) { choose(k, k === 6 && k === cur ? !curAlt : false); } }); delete segs.aug;   // 2026-12-23-1234: the grey ring is a picture: the page's seats are the two rings
+  // 1309: the ring from the embed line: circle_of_fifths.html#ring=diminished is the wheel with the diminished chords in place of the grey ring.
+  var RING = /[#&]ring(?:=([^&]*))?(?=&|$)/.exec(location.hash), DIM = !!RING && RING[1] === "diminished"; if (RING && !DIM) { document.querySelector(".wrap").textContent = "This wheel has one more ring to ask for: ring=diminished."; return; }
+  var segs = buildWheel($("wheel"), { counts: true, labelOf: seatNames.labelOf, outerRing: DIM ? undefined : "grey", onPick: function (ring, k) { choose(k, k === 6 && k === cur ? !curAlt : false); } }); delete segs.aug;   // 2026-12-23-1234: the grey ring is a picture: the page's seats are the two rings
 <!-- grey END -->
 <!-- dim BEGIN -->
   var segs = buildWheel($("wheel"), { counts: true, labelOf: seatNames.labelOf, onPick: function (ring, k) { choose(k, k === 6 && k === cur ? !curAlt : false); } });
@@ -96,8 +98,8 @@
   function dimPress(e) { return !!(e.target && e.target.closest && e.target.closest(".seg.dim")); }
   $("wheel").addEventListener("click", function (e) { fromDim = dimPress(e); }, true);
   $("wheel").addEventListener("keydown", function (e) { if (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "Enter" || e.key === " ")) fromDim = dimPress(e); }, true);
-  var dimRing = buildDimRing($("wheel"), { words: $("dimwords"), onPick: function (k) { choose(k, k === 6 && k === cur ? !curAlt : false); dimSound(); } });
-  function paintDim() {
+  var dimRing = @@DIM_ASKED@@buildDimRing($("wheel"), { words: $("dimwords"), onPick: function (k) { choose(k, k === 6 && k === cur ? !curAlt : false); dimSound(); } });
+  function paintDim() {@@DIM_PAINT@@
     dimRing.segs.forEach(function (g, k) { g.setAttribute("class", "seg dim" + (chosen && k === cur ? " vii" : "") + (chosen && k === cur && fromDim ? " picked" : "")); });
     dimRing.link(chosen && fromDim ? cur : -1);
     if (!(chosen && fromDim)) $("change").textContent = "Choose a key on the wheel.";

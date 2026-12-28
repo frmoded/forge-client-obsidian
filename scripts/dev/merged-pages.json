@@ -19,5 +19,7 @@
   { "name": "tuning pythagorean good", "old": "tuning/resources/html/piano_keyboard_pythagorean_good.html", "new": "tuning/resources/html/tuning_keyboard.html#tuning=pythagorean&example=fifth&locked", "steps": ["$('#bC').click()"] },
   { "name": "tuning well", "old": "tuning/resources/html/piano_keyboard_well.html", "new": "tuning/resources/html/tuning_keyboard.html#tuning=well&example=scale&locked", "steps": ["$('#bC').click()"] },
   { "name": "tuning well bad", "old": "tuning/resources/html/piano_keyboard_well_bad.html", "new": "tuning/resources/html/tuning_keyboard.html#tuning=well&example=fifth_d_a&locked", "steps": ["$('#bC').click()"] },
-  { "name": "tuning well good", "old": "tuning/resources/html/piano_keyboard_well_good.html", "new": "tuning/resources/html/tuning_keyboard.html#tuning=well&example=fifth_e_b&locked", "steps": ["$('#bC').click()"] }
+  { "name": "tuning well good", "old": "tuning/resources/html/piano_keyboard_well_good.html", "new": "tuning/resources/html/tuning_keyboard.html#tuning=well&example=fifth_e_b&locked", "steps": ["$('#bC').click()"] },
+  { "name": "diminished wheel", "old": "circle_of_fifths/resources/html/circle_of_fifths_with_diminished.html", "new": "circle_of_fifths/resources/html/circle_of_fifths.html#ring=diminished",
+    "steps": ["tap($$('.seg.dim')[1])", "tap($$('.seg.major')[4])", "tap($$('.seg.dim')[6]); $$('#inst button')[1].click()"] }
 ]

@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { Window } from 'happy-dom';
 
+import { undoThrough } from './test-support/page-undo-registry.ts';          // 1309: the wheel carries the diminished ring's own keys too, for #ring=diminished
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { pureOf, seeded } from './test-support/interval-ear-core-checks.ts';
 import { withoutGeneratedHeader } from '../scripts/dev/gadget-template-core.mjs';
@@ -241,7 +242,7 @@ test('the explorer by keyboard after 1041: the arrow keys only move the focus be
   const p = open(EXPLORER); const s0 = p.seg('major', 0); s0.focus(); const before = p.text('title');
   p.keydown(s0, 'ArrowRight'); assert.equal(p.doc.activeElement, p.seg('major', 1), 'the focus moved'); assert.equal(p.text('title'), before, 'but the key did not change'); p.keydown(p.seg('major', 1), 'ArrowDown'); assert.equal(p.doc.activeElement, p.seg('major', 2)); assert.equal(p.text('title'), before);
   p.keydown(p.seg('major', 2), 'Enter'); assert.match(p.text('title'), /^D major/);
-  const code = withoutComments(scriptOf(read(EXPLORER))), wheel = block(read(EXPLORER), 'circle wheel'); const outside = code.replace(withoutComments(wheel), '');
+  const before1309 = undoThrough(read(EXPLORER), '1309'), code = withoutComments(scriptOf(before1309)), wheel = block(before1309, 'circle wheel'); const outside = code.replace(withoutComments(wheel), '');
   assert.doesNotMatch(outside, /keydown|keyup|keypress|\.key\b/, 'no key handler outside the shared wheel block');
 });
 

@@ -16,7 +16,7 @@ const rd = (f) => fs.readFileSync(path.join(T, f), 'utf8').replace(/\n$/, '');
 export const CIRCLE_SCRIPT = 'scripts/dev/make-circle-gadgets.mjs';
 /** The circle gadgets: the file (in circle_of_fifths/resources/html/), its template (in scripts/dev/templates/circle/) and its title. */
 export const CIRCLE_FILES = [
-  { file: 'circle_of_fifths.html', template: 'explorer.template.html', title: 'The circle of fifths', grey: true },   // 2026-12-23-1234: the grey outer ring (the explorer only)
+  { file: 'circle_of_fifths.html', template: 'explorer.template.html', title: 'The circle of fifths', grey: true, rings: true },   // 2026-12-23-1234: the grey outer ring (the explorer only)
   { file: 'circle_of_fifths_with_diminished.html', template: 'explorer.template.html', title: 'The circle of fifths with the diminished chords', dim: true },   // 2026-12-10-1140: the explorer's template with its `dim` blocks kept
   { file: 'circle_exercise_key_to_signature.html', template: 'circle-exercise.template.html', ask: 'key-to-signature', frame: 'notes', title: 'Exercise: key to signature' },   // 2026-12-16-1168 (circle-family step 4): built from the one exercise template too (ex1.template.html is gone); the `notes` frame is the levels frame without the wheel; its bytes are what they were, apart from the header line
   { file: 'circle_exercise_signature_to_key.html', template: 'circle-exercise.template.html', ask: 'signature-to-key', frame: 'levels', title: 'Exercise: signature to key' }, // 2026-12-14-1154 (circle-family step 3): built from the one exercise template too (ex2.template.html is gone); the `levels` frame keeps the levels/score core and the staff, drops the ring pick, strip, bank and the twelve-sector render loop; its bytes are what they were, apart from the header line,
@@ -89,7 +89,10 @@ const fill = (t, f, p) => t                                                     
   .replace('@@CIRCLE_DIM_VIEW@@', () => rd('circle-dim-view.js'));
 // 2026-12-10-1140: a template's `dim` blocks are kept for a record with `dim: true` and dropped whole (marker lines and all) for every other, so the explorer is byte for byte what it was.
 const blocks = (t, f) => {
-  let out = t.includes('<!-- dim BEGIN -->') ? optional(t, 'dim', f.dim === true) : t;
+  // 2026-12-28-1309: the explorer (`rings: true`) has both rings and its line says which (#ring=diminished): it keeps the `dim` blocks too, without the variant's own mount of the wheel.
+  const mount = /<!-- dim BEGIN -->\n  var segs = [^\n]*\n<!-- dim END -->\n/, both = f.rings === true, u = both ? t.replace(mount, '') : t; if (both && u === t) throw new Error(`${f.file}: the variant's mount of the wheel is not in the template`);
+  let out = u.includes('<!-- dim BEGIN -->') ? optional(u, 'dim', both || f.dim === true) : u;
+  out = out.replace('@@DIM_ASKED@@', () => both ? 'DIM && ' : '').replace('@@DIM_PAINT@@', () => both ? ' if (!DIM) return;' : '');
   if (out.includes('<!-- grey BEGIN -->')) out = optional(out, 'grey', f.grey === true);   // 2026-12-23-1234: the grey outer ring is for the record that says `grey: true` (the explorer); the diminished page (dim: true) keeps its own outer ring and its bytes
   if (f.ask) {   // 2026-12-14-1154: the exercise template's parts the record's frame keeps (the others are dropped whole, marker lines and all)
     const frame = EXERCISE_FRAMES[f.frame ?? 'ring'];
