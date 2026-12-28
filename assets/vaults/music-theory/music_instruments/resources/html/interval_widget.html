@@ -106,6 +106,15 @@
     svg.minisvg { width: 100%; height: auto; }
   }
   @media (max-width: 299px) { .tab { padding: 6px; } }   /* the four tabs and the tuning side by side */
+  /* A frame under 280 px (1303a: an Obsidian pane of 280 px gives a frame of 216): the tab row takes a second line, and a row of the Chart has its keys and its song cue on lines of their own. */
+  @media (max-width: 279px) {
+    .top { flex-wrap: wrap; } .top select { flex-basis: 100px; }
+    .chart tr { grid-template-columns: 34px minmax(0, 1fr) auto 46px; column-gap: 5px; }
+    .chart tr > :nth-child(1) { grid-area: 1 / 1 / 4 / 2; }
+    .chart tr > :nth-child(4) { grid-area: 2 / 2 / 3 / 4; }
+    .chart tr > :nth-child(5) { grid-area: 1 / 4 / 4 / 5; }
+    .chart tr > :nth-child(6) { grid-area: 3 / 2 / 4 / 4; }
+  }
   /* ---- the Trainer ---- */
   .score { margin: 6px 0; color: var(--ink); }
   .done { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 12px; background: var(--good); color: #fff; font-weight: 700; }

@@ -107,3 +107,4 @@ register('1298', 1298, (await import('./undo-1298.ts')).undo1298);             /
 register('1301', 1301, (await import('./undo-1301.ts')).undo1301);             // the Time board (circle_to_score.html): "Copy as note" is gone, "Copy as lane" stays
 register('1302', 1302, (await import('./undo-1302.ts')).undo1302);             // the 23 pages with the score block: the staff follows the width of its frame; the 18 pages with a keyboard or a fretboard that scrolls: its scrollbar shows
 register('1303', 1303, (await import('./undo-1303.ts')).undo1303);             // the instruments widget (instruments.html): settings from the embed line, one instrument alone
+register('1303a', 1303, (await import('./undo-1303a.ts')).undo1303a);             // the interval widget under 280 px (interval_widget.html), and the scrollbar of the circle's history (circle_history_timeline.html)

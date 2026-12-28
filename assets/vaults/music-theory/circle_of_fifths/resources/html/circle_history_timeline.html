@@ -61,7 +61,8 @@
   #prompt { min-height: 36px; font-size: 13px; line-height: 18px; margin: 3px 0 0; }
   /* 2026-12-02-1084: a HORIZONTAL strip of dates (the driver, "[7] still vertical, thought we are switching to horizontal"). Each date is a button with a ring on one line; a tap or an arrow key chooses it, centres it, and asks the note to
      open that date's section (the host folds the others). The strip holds dates and names only: the text of each date is the note's own section (DRY), so there is no line under a date any more (1077's lines are gone). */
-  #strip { display: flex; list-style: none; margin: 0; padding: 2px 0 6px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+  #strip { display: flex; list-style: none; margin: 0; padding: 2px 0 6px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; }
+  #strip::-webkit-scrollbar { height: 8px; } #strip::-webkit-scrollbar-thumb { background: var(--axis); border-radius: 4px; }          /* 1303a: where the strip is wider than its frame, the scrollbar is always in sight, as on the keyboards (1302) */
   #strip > li { position: relative; flex: 0 0 auto; scroll-snap-align: center; }
   #strip > li::before { content: ""; position: absolute; left: 0; right: 0; top: 13px; border-top: 2px solid var(--axis); }
   #strip > li:first-child::before { left: 50%; }
