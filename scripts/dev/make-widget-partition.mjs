@@ -9,7 +9,8 @@ import { isMain } from './is-main.mjs';
 
 export const FOLDER = 'widgets', MOST = 6, PURPOSE = 'TODO(wizard)';
 /** Pages that are not shown, by name. None since 2026-12-24-1293: of the six demos two were deleted, one moved out of the vault, three are shown (the driver's verdicts: forge-moda-bootstrap projects/f2-demos-to-review-2026-12-24.md). */
-export const LEFT_OUT = [];
+// 2026-12-28-1308: tuning_keyboard.html waits here until the wizard's lines name it (`widgets/tuning widgets.md` still shows the twelve pages it stands for).
+export const LEFT_OUT = ['tuning_keyboard'];
 /** The pages no teaching note shows: their frame, and the settings a page needs to show anything (score_show.html is a picture named after the #). */
 export const OWN = {
   guitar_fretboard: { height: 310 },
