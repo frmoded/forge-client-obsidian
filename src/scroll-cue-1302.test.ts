@@ -11,7 +11,7 @@ const SCROLLS = fs.readdirSync(BUNDLE, { recursive: true }).map(String).filter((
 const GRIDS = ['music_instruments/resources/html/rhythm_box.html', 'music_instruments/resources/html/rhythm_show.html'];
 
 test('1302.5 every page with a keyboard or a fretboard that scrolls says so with a scrollbar that is always in sight, in a colour of the page', () => {
-  assert.equal(SCROLLS.length, 20); const boards = SCROLLS.filter((f) => !GRIDS.includes(f)); assert.equal(boards.length, 18);
+  assert.equal(SCROLLS.length, 21); const boards = SCROLLS.filter((f) => !GRIDS.includes(f)); assert.equal(boards.length, 19);          // 20 and 18 until 1308 (deliberate): the tuning keyboard
   for (const f of boards) {
     const h = raw(f), rule = /\.scroller::-webkit-scrollbar \{ height: 8px; \} \.scroller::-webkit-scrollbar-thumb \{ background: (var\(--axis\)); border-radius: 4px; \}/.exec(h); assert.ok(rule, f); assert.equal(h.split('::-webkit-scrollbar').length, 3, f);
     assert.deepEqual([h.match(/--axis: #\w{6}/g), h.match(/--paper: #\w{6}/g), h.includes('prefers-color-scheme: dark')], [['--axis: #666666'], ['--paper: #FDFCFA'], false], `${f}: one look, light, so the bar is the same grey on the same paper in both modes`); assert.doesNotMatch(h, /scrollbar-(width|color)/, `${f}: either of these would switch the rule off in Chrome`); assert.ok(h.includes('class="scroller"'), f);

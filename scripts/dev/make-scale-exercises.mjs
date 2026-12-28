@@ -50,10 +50,22 @@ const FILES = [
   { file: 'scale_build_other_scales.html', title: 'Exercise: build pentatonic, blues and symmetric scales', scales: ['major_pentatonic', 'minor_pentatonic', 'blues', 'whole_tone', 'diminished_wh', 'diminished_hw'], template: 'full' },
   { file: 'scale_ear_build_the_scale.html', title: 'Exercise: build a scale', scales: ['major', 'natural_minor', 'harmonic_minor', 'dorian', 'mixolydian', 'major_pentatonic', 'minor_pentatonic'], template: 'full' },
 ];
+// 2026-12-28-1310: two pages whose embed line names their scales: scale_build_one.html#scale=natural_minor (the simple template) and scale_build_chosen.html#scales=other (the full one). Each set is one of the five pages above, which stay until the notes are switched.
+const scalesOf = (file) => FILES.find((f) => f.file === file).scales;
+FILES.push(
+  { file: 'scale_build_one.html', title: 'Exercise: build a scale', setting: 'scale', sets: { major: scalesOf('scale_build_major.html'), natural_minor: scalesOf('scale_build_natural_minor.html') }, template: 'simple', countWrongTaps: false, showStepChips: false },
+  { file: 'scale_build_chosen.html', title: 'Exercise: build a chosen scale', setting: 'scales', sets: { modes_and_minor: scalesOf('scale_build_modes_and_minor.html'), other: scalesOf('scale_build_other_scales.html'), common: scalesOf('scale_ear_build_the_scale.html') }, template: 'full' },
+);
+const listOf = (scales) => `[${scales.map((s) => JSON.stringify(s)).join(', ')}]`;
+/** The page's scales: a list, or the set its embed line names (the first when it names none; a set that is not there is one sentence in place of the page). */
+const scalesLine = (f) => {
+  if (!f.sets) return listOf(f.scales); const names = Object.keys(f.sets), words = names.map((n) => `${f.setting}=${n}`), last = words.pop();
+  return `(function (asked, sets) { var name = asked ? asked[1] || "" : ${JSON.stringify(names[0])}; return Object.prototype.hasOwnProperty.call(sets, name) ? sets[name] : (document.querySelector(".wrap").textContent = "There is no ${f.setting === 'scale' ? 'scale' : 'set'} \\"" + name + "\\" here. Write ${words.join(', ')} or ${last}.", null); })(/[#&]${f.setting}(?:=([^&]*))?(?=&|$)/.exec(typeof location === "undefined" ? "" : location.hash), {${names.map((n) => ` ${n}: ${listOf(f.sets[n])}`).join(',')} });          // 1310: the set the embed line names (#${f.setting}=${names[1]})\n  if (!SCALES) return`;
+};
 const flag = (f, name) => { if (typeof f[name] !== 'boolean') throw new Error(`${f.file}: the simple template needs ${name} (true or false)`); return String(f[name]); };
 const fill = (t, f) => t
   .replace('@@TITLE@@', () => f.title)
-  .replace('@@SCALES@@', () => `[${f.scales.map((s) => JSON.stringify(s)).join(', ')}]`)
+  .replace('@@SCALES@@', () => scalesLine(f))
   .replace('@@COUNT_WRONG_TAPS@@', () => flag(f, 'countWrongTaps'))                                                // only the simple template has the placeholder
   .replace('@@SHOW_STEP_CHIPS@@', () => flag(f, 'showStepChips'))
   .replace('@@PRELUDE@@', () => prelude)

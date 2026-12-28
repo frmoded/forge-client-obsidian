@@ -32,7 +32,8 @@ const wide = (win: any): number => +win.document.getElementById('staff').getAttr
 const gap = (win: any): number => { const y = [...win.document.querySelectorAll('#staff .staffline')].slice(0, 5).map((e: any) => +e.getAttribute('y1')); return (Math.max(...y) - Math.min(...y)) / 4 * win.__w / wide(win); };
 
 test('1302.1 a page that had no width at load, or another one, draws after the resize what it draws when it has that width from the start; back at the old width the document is what it was; no error', async () => {
-  assert.equal(PAGES.length, 23); let moved = 0;
+  assert.equal(PAGES.length, 25);   // 23 until 1310's two merged scale-building pages
+  let moved = 0;
   for (const f of PAGES) for (const [from, to] of [[0, 252], [460, 272], [272, 460]]) {
     const a = at(f, from), b = at(f, to); walk(a, 25); walk(b, 25); const was = body(a), old = svgs(a);
     resize(a, to); if (OWN.includes(name(f))) { assert.ok(body(a) === was, `${name(f)} keeps its own size`); await letGo(a, b); continue; } assert.ok(svgs(a) === svgs(b), `${name(f)} ${from} to ${to}: not the page of that width`); if (svgs(a) !== old) moved++; if (from) { resize(a, from); assert.ok(body(a) === was, `${name(f)}: back at ${from} the document is another one`); }
