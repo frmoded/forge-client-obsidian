@@ -25,6 +25,13 @@ chord_progressions/resources/html/chords_of_a_key.html
 339
 ```
 
+Press Play to hear the seven chords of C major in order, each one lit at its place on the wheel.
+
+```html-embed
+circle_of_fifths/resources/html/wheel_show.html#locked&key=C&chords=I,ii,iii,IV,V,vi,vii°&play
+396
+```
+
 The reference versions are [[harmonic_function]] and [[diatonic_chord]].
 
 Next: [[how a progression ends]], or what happens on the last chord.

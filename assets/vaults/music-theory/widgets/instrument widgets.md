@@ -9,7 +9,7 @@ Six strings in standard tuning, frets 0 to 12: click positions to hold them, the
 
 ```html-embed
 music_instruments/resources/html/guitar_fretboard.html
-310
+338
 ```
 
 No note teaches this one yet.
@@ -64,7 +64,7 @@ The piano opens with C, E and G already held: C major, served up, so all you do 
 
 ```html-embed
 music_instruments/resources/html/piano_keyboard_c_major_triad.html
-303
+331
 caption: Piano keyboard with C, E and G held
 ```
 

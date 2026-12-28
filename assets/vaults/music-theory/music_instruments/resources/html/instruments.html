@@ -98,6 +98,11 @@
     padding: 6px 8px; cursor: pointer; min-height: 36px;
     flex: 1 1 auto; min-width: 0; max-width: 280px; text-overflow: ellipsis;
   }
+  /* One instrument from its embed line (1303, `#locked&instrument=piano&hold=C4,E4,G4`): no switch, no line that names it, and the roomy buttons of the pages it stands for. */
+  .locked .switch, .locked .which { display: none; }
+  .locked .controls { flex-wrap: wrap; gap: 8px; }
+  .locked button, .locked select { padding: 8px 12px; min-height: 40px; }
+  .locked select { flex: 0 1 auto; min-width: auto; max-width: none; }
 </style>
 </head>
 <body>
@@ -239,6 +244,7 @@
     piano: {
       name: "Piano", kind: "keys", voice: "piano", unit: "key",
       low: 48, high: 72, systems: [], defaultSystem: "equal", tuningNote: "",          // C3 .. C5 inclusive (MIDI numbers)
+      lockedSystems: ["equal", "pythagorean", "meantone", "well"],                     // the tuning systems the piano offers when it is locked (1303): as piano_keyboard.html does
       W: 604, H: 154, minW: 560, maxW: 660,
       summary: "C3 to C5",
       desc: "Piano keyboard, C3 to C5. Click a key to hold it, then play the held notes. Arrow keys move between keys."
@@ -283,7 +289,7 @@
     if (mode === "down") ms.reverse();
     ms.forEach(function (m) {
       if (INSTRUMENTS[inst].kind === "keys") {
-        if (m >= INSTRUMENTS[inst].low && m <= INSTRUMENTS[inst].high) plan.push({ midi: m, hz: midiToHz(m, "equal"), when: 0 });
+        if (m >= INSTRUMENTS[inst].low && m <= INSTRUMENTS[inst].high) plan.push({ midi: m, hz: midiToHz(m, INSTRUMENTS[inst].systems.indexOf(system) >= 0 ? system : "equal"), when: 0 });
         return;
       }
       var p = lowestPosition(inst, m); if (!p) return;
@@ -343,6 +349,36 @@
       try { var l = cleanList(obj.held); if (l) out.held = l; } catch (e3) { /* ditto */ }
     } catch (e5) { /* never throws */ }
     return out;
+  }
+  // ---- the settings in the embed line (1303): instruments.html#locked&instrument=piano&hold=C4,E4,G4 ----
+  //  instrument    guitar, lute, mandolin or piano          hold    the notes held at the start, by name (a sharp is written %23: C%234)
+  //  locked        that instrument alone, as a page of its own: no switch, and nothing remembered from one visit to the next
+  function seSplit(hash) {
+    var out = {};
+    String(hash || "").replace(/^#/, "").split("&").forEach(function (p) {
+      if (!p) return; var i = p.indexOf("="), v = i < 0 ? true : p.slice(i + 1);
+      if (v !== true) { try { v = decodeURIComponent(v); } catch (e) { /* a lone % stands for itself */ } v = v.trim(); }
+      out[(i < 0 ? p : p.slice(0, i)).toLowerCase()] = v;
+    });
+    return out;
+  }
+  function nameToMidi(name) {
+    var m = /^([A-Ga-g])([#♯b♭]?)([0-9])$/.exec(name); if (!m) return null;
+    return NAMES.indexOf(m[1].toUpperCase()) + (m[2] === "" ? 0 : m[2] === "#" || m[2] === "♯" ? 1 : -1) + 12 * (+m[3] + 1);
+  }
+  // {ok, locked, instrument, held} or {ok: false, message}; null for a page without settings.
+  function inAsk(o) {
+    function bad(message) { return { ok: false, message: message }; }
+    var keys = Object.keys(o), held = [], names, i, m; if (!keys.length) return null;
+    for (i = 0; i < keys.length; i++) if (["locked", "instrument", "hold"].indexOf(keys[i]) < 0) return bad("There is no setting \"" + keys[i] + "\" here. The settings are: locked, instrument, hold.");
+    if (typeof o.instrument !== "string" || !own(INSTRUMENTS, o.instrument)) return bad("This page needs an instrument in its line, like #locked&instrument=piano. The instruments are: " + INSTRUMENT_ORDER.join(", ") + ".");
+    names = typeof o.hold === "string" && o.hold ? o.hold.split(",") : [];
+    for (i = 0; i < names.length; i++) {
+      m = nameToMidi(names[i].trim()); if (m === null) return bad("\"" + names[i].trim() + "\" is no note: write hold=C4,E4,G4.");
+      if (INSTRUMENTS[o.instrument].kind === "keys" ? m < INSTRUMENTS[o.instrument].low || m > INSTRUMENTS[o.instrument].high : !lowestPosition(o.instrument, m)) return bad("The " + o.instrument + " here has no " + names[i].trim() + ".");
+      held.push(m);
+    }
+    return { ok: true, locked: !!o.locked, instrument: o.instrument, held: sortedHeld(held) };
   }
   // --- end pure math -----------------------------------------------------
 
@@ -535,6 +571,7 @@
       midiAt: midiAt, hzAt: hzAt, posKey: posKey, parseKey: parseKey, sortedHeld: sortedHeld, planPlay: planPlay, geom: geom, boardSize: boardSize,
       PITCH_LOW: PITCH_LOW, PITCH_HIGH: PITCH_HIGH, positionsOf: positionsOf, lowestPosition: lowestPosition, pointMidi: pointMidi,
       defaultState: defaultState, heldToList: heldToList, cleanList: cleanList, validateState: validateState,
+      seSplit: seSplit, nameToMidi: nameToMidi, inAsk: inAsk,
       pluckedVoice: pluckedVoice, pluckedBus: pluckedBus, pianoVoice: pianoVoice, pianoBus: pianoBus
     };
     return;
@@ -559,7 +596,11 @@
   // ---- the host bridge: this page runs in a sandboxed frame with no storage, so the HOST remembers the state ----
   // On load: ask. The host may answer (to this frame only) with {type, key, state}; a bad answer is cleaned field by field.
   // When the instrument, the tuning system or a held position changes: tell the host.
-  var framed = window.parent !== window;
+  // A page with settings in its line (1303) starts as its line says, every time: it neither asks nor tells.
+  var ASK = inAsk(seSplit(location.hash)), LOCKED = !!(ASK && ASK.locked);
+  if (ASK && !ASK.ok) { document.querySelector(".wrap").textContent = ASK.message; return; }
+  if (ASK) { curInst = ASK.instrument; held = new Set(ASK.held); }
+  var framed = window.parent !== window && !ASK;
   function send(msg) { if (!framed) return; try { window.parent.postMessage(msg, "*"); } catch (e) { /* no host: nothing to tell */ } }
   function post() { send({ type: "widget-state", key: STATE_KEY, state: snapshot() }); }
   window.addEventListener("message", function (e) {
@@ -625,9 +666,10 @@
       wireSegs[f] = [];
       for (s = 0; s < NSTR; s++) {
         var half2 = GAP / 2 + 3;   // a touch past the midpoint toward the next string, so segments visually meet
-        var wy = G.stringY(s);
+        var wy = G.stringY(s), whole = LOCKED && I.systems.length < 2;     // a locked board whose frets never move draws each fret as ONE line, under the strings and 10 past the outer ones
+        if (whole && s) { wireSegs[f][s] = svg.insertBefore(wireSegs[f][0], svg.querySelector("#nut")); continue; }
         wireSegs[f][s] = el("line", { "class": "wire-seg", "data-fret": f, "data-string": s,
-                                      x1: G.fretXBase(f), y1: wy - half2, x2: G.fretXBase(f), y2: wy + half2,
+                                      x1: G.fretXBase(f), y1: whole ? TOP - 10 : wy - half2, x2: G.fretXBase(f), y2: whole ? wy + 10 : wy + half2,
                                       stroke: "#A69B91", "stroke-width": 1 }, svg);
       }
     }
@@ -803,7 +845,14 @@
     post();
   });
 
+  if (LOCKED) {
+    document.body.classList.add("locked"); document.querySelector(".wrap").style.maxWidth = INSTRUMENTS[curInst].maxW + "px";
+    [["bT", "nT"], ["bU", "nU"], ["bD", "nD"]].forEach(function (p) { $(p[0]).textContent = $(p[1]).textContent; });
+    if (INSTRUMENTS[curInst].lockedSystems) INSTRUMENTS[curInst].systems = INSTRUMENTS[curInst].lockedSystems;
+  }
   mount(); controls(); render();
+  if (LOCKED && curInst === "piano" && held.size && ASK.held[0] > INSTRUMENTS.piano.low)      // the lowest held key at the left edge, where the keyboard is wider than its frame
+    $("scroller").scrollLeft = board.pts[ASK.held[0]].getBoundingClientRect().left - board.svg.getBoundingClientRect().left;
   send({ type: "widget-state-get", key: STATE_KEY });       // ask the host what was remembered; no answer = the defaults above stay
 })();
 </script>

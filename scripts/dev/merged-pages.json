@@ -1,0 +1,7 @@
+[
+  { "name": "piano", "old": "music_instruments/resources/html/piano_keyboard.html", "new": "music_instruments/resources/html/instruments.html#locked&instrument=piano&hold=C3,C4",
+    "steps": ["tap($$('.key').filter(function (k) { return k.dataset.midi === '72'; })[0])", "tap($$('.key').filter(function (k) { return k.dataset.midi === '61'; })[0]); set('#tuning', 'well')", "$('#bC').click()"] },
+  { "name": "triad", "old": "music_instruments/resources/html/piano_keyboard_c_major_triad.html", "new": "music_instruments/resources/html/instruments.html#locked&instrument=piano&hold=C4,E4,G4", "steps": ["$('#bC').click()"] },
+  { "name": "guitar", "old": "music_instruments/resources/html/guitar_fretboard.html", "new": "music_instruments/resources/html/instruments.html#locked&instrument=guitar", "steps": ["tap($$('.pt')[1])", "$('#bC').click()"] },
+  { "name": "lute", "old": "music_instruments/resources/html/lute_fretboard.html", "new": "music_instruments/resources/html/instruments.html#locked&instrument=lute", "steps": ["tap($$('.pt')[1])", "set('#tuning', 'pythagorean')", "$('#bC').click()"] }
+]

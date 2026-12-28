@@ -2,23 +2,43 @@ A **time signature** is two numbers stacked on top of each other doing all the t
 
 Here's one **measure**, four **quarter notes**, the plain **beat** made visible — this is what a 4/4 **time signature** actually buys you, common-time "C" and all:
 
-![[percussion/notation/resources/images/rhythm_beat_quarters.svg]]
+```html-embed
+scales/resources/html/score_show.html#locked&notes=C4,D4,E4,F4
+70
+caption: One bar of 4/4: four quarter notes
+```
 
 The full doubling ladder, one note at a time, all of it anchored to that same 4/4 measure: a **whole note** fills the whole thing, a **half note** exactly half, a **quarter note** a quarter, and so on down. A **whole note**:
 
-![[percussion/notation/resources/images/rhythm_note_whole.svg]]
+```html-embed
+scales/resources/html/score_show.html#locked&notes=C4:1/1
+70
+caption: A whole note fills the bar
+```
 
 A **half note**:
 
-![[percussion/notation/resources/images/rhythm_note_half.svg]]
+```html-embed
+scales/resources/html/score_show.html#locked&notes=C4:1/2
+70
+caption: A half note, and a half rest to fill the bar
+```
 
 An **eighth note** — and halve the quarter-note measure above, and the same bar holds twice as many, beamed in groups of four so the eye can still find the beat:
 
-![[percussion/notation/resources/images/rhythm_beat_eighths.svg]]
+```html-embed
+scales/resources/html/score_show.html#locked&notes=C4:1/8,D4,E4,F4,G4,A4,B4,C5
+75
+caption: The same bar in eighth notes, beamed in fours
+```
 
 A **sixteenth note**:
 
-![[percussion/notation/resources/images/rhythm_note_sixteenth.svg]]
+```html-embed
+scales/resources/html/score_show.html#locked&notes=C4:1/16
+70
+caption: A sixteenth note, and rests to fill the bar
+```
 
 A **32nd note**:
 
@@ -32,13 +52,13 @@ There's also a rarer value going the *other* way, twice as long as a whole note:
 
 ![[percussion/notation/resources/images/rhythm_note_breve.svg]]
 
-**Rests** are that same ladder, just quiet about it — one gap in this vault's scores: the renderer behind these images takes pitches, not silence, so a rest can't get an honest picture here the way every sounded value above just did.
+**Rests** are that same ladder, just quiet about it: each sounded value has a silent twin of the same length, and the scores above already show them, the half rest after the half note and the rests that fill the bar after the sixteenth.
 
 **Dots and ties** exist to solve one specific gap: a whole note lasts four beats, a half note lasts two, and there's simply no plain notehead for three. A **tie** patches that by linking two notes of the *same* pitch into one longer duration — five quarters' worth of "C," which doesn't fit in one measure, so it has to tie across the bar line to get there:
 
 ![[percussion/notation/resources/images/rhythm_note_tie.svg]]
 
-A **slur** is the trap: it is drawn as *the exact same curved line* as a tie, over or under a group of notes, but it means something completely different — connected, legato phrasing across *different* pitches, not "these two are really one note." Same mark on the page, opposite job, and that's the entire source of the confusion. (No picture for this one: a slur needs two different pitches plus an explicit phrasing mark the renderer doesn't expose.)
+A **slur** is the trap: it is drawn as *the exact same curved line* as a tie, over or under a group of notes, but it means something completely different — connected, legato phrasing across *different* pitches, not "these two are really one note." Same mark on the page, opposite job, and that's the entire source of the confusion. (No picture for this one: the score page here has no slur mark yet.)
 
 A **dot** adds half the note's own value back onto itself — a quarter note plus an eighth, written as one dotted quarter, the standard way to notate three beats' worth of duration without a tie:
 

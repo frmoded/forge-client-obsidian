@@ -166,15 +166,15 @@ test('the score figures of scales/ and intervals/ start at the same left offset 
   assert.ok(Math.abs(C.pxPerUnit(c) - C.pxPerUnit(g)) < 0.01, 'the same scale: the staves are the same size');
 });
 // ---- the notes -------------------------------------------------------------------------------------------------------------------------------------------------------------------
-type Fig = { note: string; line: number; figure: string; below: string | null };
+type Fig = { note: string; line: number; figure: string; below: string | null; own: boolean };
 function figuresOf(note: string): Fig[] {
   const lines = read(note).split('\n'), out: Fig[] = [];
   for (let i = 0; i < lines.length; i++) {
-    let figure: string | null = null, end = i;
-    if (lines[i].trim() === '```html-embed') { figure = lines[i + 1].trim(); end = i + 1; while (end < lines.length && lines[end].trim() !== '```') end++; }
+    let figure: string | null = null, end = i, own = false;          // own: the block brings the caption of this one embed (its `caption:` line, 1131), as every locked score of the wizard's 467 does
+    if (lines[i].trim() === '```html-embed') { figure = lines[i + 1].trim(); end = i + 1; while (end < lines.length && lines[end].trim() !== '```') { if (/^caption:\s*\S/.test(lines[end])) own = true; end++; } if (!own) figure = figure.replace(/(\.html)#.*$/, '$1'); }
     else { const m = /^!\[\[([^\]|]+\.svg)(\|[^\]]*)?\]\]\s*$/.exec(lines[i]); if (m) figure = m[1]; }
     if (!figure) continue; let j = end + 1; while (j < lines.length && lines[j].trim() === '') j++;
-    out.push({ note, line: j + 1, figure, below: j < lines.length && /^\*[^*].*\*$/.test(lines[j].trim()) ? lines[j].trim() : null });
+    out.push({ note, line: j + 1, figure, below: j < lines.length && /^\*[^*].*\*$/.test(lines[j].trim()) ? lines[j].trim() : null, own });
   }
   return out;
 }
@@ -187,7 +187,7 @@ test('no note of the three chapters keeps the italic line a caption was seeded f
   assert.ok(chapterFigures.length >= 21, `${chapterFigures.length} figures`);
   for (const f of NO_CAPTION) { assert.ok(!(f in captions), `${f} has a caption now: take it off NO_CAPTION`); assert.ok(chapterFigures.some((x) => x.figure === f), `${f} is on NO_CAPTION but no note of the chapters shows it`); }
   for (const f of chapterFigures) {
-    if (NO_CAPTION.includes(f.figure)) continue;
+    if (NO_CAPTION.includes(f.figure) || f.own) continue;
     assert.ok(f.figure in captions, `${f.note}: ${f.figure} has no entry in captions.json`);
     if (f.below) { const seed = C.seedFromItalic(f.below.slice(1, -1)), cap = captions[f.figure]; assert.ok(!(seed.title === cap.title && seed.line === cap.line), `${f.note}:${f.line}: the italic line under ${f.figure} is the one the caption was seeded from`); }
   }

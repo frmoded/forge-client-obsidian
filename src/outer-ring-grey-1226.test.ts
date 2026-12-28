@@ -96,7 +96,7 @@ test('1226.6 the frame heights the notes carry: every `html-embed` of the five n
     const t = read(note), got = [...t.matchAll(/```html-embed\n([^\n]+)\n(\d+)\n/g)].map((m) => Number(m[2]));
     assert.deepEqual(got, heights, `${note}: the embed heights`);
   }
-  assert.equal(Object.keys(EMBED).length, 6);   // the five notes of the prompt and `hearing triads` (one number: the same page carries one height in every note, captions-inside-figure.test.ts; the driver, 2026-12-20: change it too)
+  assert.equal(Object.keys(EMBED).length, 6);   // 2026-12-28-1303 (deliberate): `the three jobs of a chord` has a third embed, the wizard's wheel that plays the seven chords (wizard 466, 396); the five notes of the prompt and `hearing triads` (one number: the same page carries one height in every note, captions-inside-figure.test.ts; the driver, 2026-12-20: change it too)
 });
 
 test('1226.7 the undo is exact: every page it takes back is, byte for byte, the page 1225 left (SHA-256 recorded from music-theory 68aa649)', () => {

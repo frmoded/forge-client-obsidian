@@ -1,6 +1,10 @@
 The **note names** are the seven letters **A–G** that label the "natural" notes, cycling back to A after G. Here are the seven naturals in order from C:
 
-![[notes/resources/images/note_name.svg]]
+```html-embed
+scales/resources/html/score_show.html#locked&notes=C4,D4,E4,F4,G4,A4,B4
+70
+caption: The seven letter names, from C up to B
+```
 
 Notice the mismatch: only **7 letters** for **12 [[pitch class|pitch classes]]**. That gap is exactly what the [[accidental|accidentals]] fill — the five leftover pitch classes are reached by nudging a letter up or down.
 

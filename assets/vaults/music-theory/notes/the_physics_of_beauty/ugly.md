@@ -1,6 +1,10 @@
 C4 and D♭4 — a single [[semitone]] apart. The frequencies are so close they beat against each other instead of locking together, the opposite of what makes an interval [[harmony|nice]]. The score:
 
-![[notes/resources/images/ugly_score.svg]]
+```html-embed
+scales/resources/html/score_show.html#locked&notes=C4,Db4
+73
+caption: C and D flat, a half step apart
+```
 
 Hear each note alone, then both together as a single chord:
 

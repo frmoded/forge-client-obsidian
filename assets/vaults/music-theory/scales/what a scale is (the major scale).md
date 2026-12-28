@@ -11,11 +11,19 @@ W and H look like code? They're not: [[interval notation and jargon]] explains t
 
 Build it from C and you never touch a black key: W to D, W to E, H to F, and so forth, and you land on C D E F G A B C.
 
-![[scales/resources/images/c_major_scale.svg]]
+```html-embed
+scales/resources/html/score_show.html#locked&notes=C4,D4,E4,F4,G4,A4,B4,C5
+70
+caption: C major, from C to C
+```
 
 Now start on G with the same recipe. Everything fits until the seventh note: the recipe wants a half step below G, and the white key F is a whole step away. So a black key joins the scale, and it's spelled F♯, not G♭, because a scale uses each letter once and G is already home. [[scales jargon]] has the rule. Different tonic, same skeleton, one sharp.
 
-![[scales/resources/images/g_major_scale.svg]]
+```html-embed
+scales/resources/html/score_show.html#locked&notes=G4,A4,B4,C5,D5,E5,F%235,G5
+75
+caption: G major, from G to G: one sharp
+```
 
 ## Time to work
 
@@ -40,7 +48,11 @@ That's why a key signature is all sharps or all flats, never a mix. G major has 
 
 Keys a fifth up from C (G, D, A, E, B) collect sharps; keys a fourth up (F, B♭, E♭, A♭) collect flats. Some tonics on a black key have two names. D♭ major and C♯ major sound the same, and the usual pick is the one with fewer accidentals: D♭ (five flats) beats C♯ (seven sharps). F♯ major (six sharps) and G♭ major (six flats) are tied, so both are in use. A later chapter shows why the sharp keys arrive in the order they do.
 
-![[scales/resources/images/f_major_scale.svg]]
+```html-embed
+scales/resources/html/score_show.html#locked&notes=F4,G4,A4,Bb4,C5,D5,E5,F5
+70
+caption: F major, from F to F: one flat
+```
 
 Natural minor is next: [[natural minor scale]].
 

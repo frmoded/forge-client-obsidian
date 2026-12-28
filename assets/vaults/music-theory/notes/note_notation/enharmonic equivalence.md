@@ -1,6 +1,10 @@
 **Enharmonic equivalence** is when two different names point at the identical pitch: **C♯ and D♭ are the same sound**. Same value, different spelling — an alias. On the page they're written differently:
 
-![[notes/resources/images/enharmonic.svg]]
+```html-embed
+scales/resources/html/score_show.html#locked&notes=C%234,Db4
+77
+caption: C sharp and D flat: two names, one sound
+```
 
 …but they sound identical:
 

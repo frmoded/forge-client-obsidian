@@ -21,6 +21,8 @@ const walk = (win: any, presses: number): void => {
     const e: any = can[Math.floor(rand() * can.length)], r = rand(); if (e.tagName === 'SELECT') { e.selectedIndex = Math.floor(r * e.options.length); e.dispatchEvent(new win.Event('change', { bubbles: true })); } else e.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }));
   }
 };
+/** Pages are let go before the next ones open (1303): a run of 126 pages kept in one tick stood at the 2048 MB the matrix gives a test file. */
+const letGo = async (...wins: any[]): Promise<void> => { for (const w of wins) await w.happyDOM.close(); await new Promise((r) => setImmediate(r)); };
 const resize = (win: any, px: number): void => { win.__w = px; win.dispatchEvent(new win.Event('resize')); };
 /** The hidden outlines behind the open heads are made when a head needs them; one that no head points at is not drawn. */
 const drawn = (win: any): any => { const b = win.document.body.cloneNode(true), text = b.innerHTML; for (const c of [...b.querySelectorAll('clipPath')]) if (!text.includes(`url(#${c.id})`)) c.remove(); const r = b.querySelector('#rings'); if (r && !r.children.length) r.remove(); return b; };
@@ -29,12 +31,12 @@ const svgs = (win: any): string => [...drawn(win).querySelectorAll('svg')].map((
 const wide = (win: any): number => +win.document.getElementById('staff').getAttribute('viewBox').split(' ')[2];
 const gap = (win: any): number => { const y = [...win.document.querySelectorAll('#staff .staffline')].slice(0, 5).map((e: any) => +e.getAttribute('y1')); return (Math.max(...y) - Math.min(...y)) / 4 * win.__w / wide(win); };
 
-test('1302.1 a page that had no width at load, or another one, draws after the resize what it draws when it has that width from the start; back at the old width the document is what it was; no error', () => {
+test('1302.1 a page that had no width at load, or another one, draws after the resize what it draws when it has that width from the start; back at the old width the document is what it was; no error', async () => {
   assert.equal(PAGES.length, 23); let moved = 0;
   for (const f of PAGES) for (const [from, to] of [[0, 252], [460, 272], [272, 460]]) {
     const a = at(f, from), b = at(f, to); walk(a, 25); walk(b, 25); const was = body(a), old = svgs(a);
-    resize(a, to); if (OWN.includes(name(f))) { assert.ok(body(a) === was, `${name(f)} keeps its own size`); continue; } assert.ok(svgs(a) === svgs(b), `${name(f)} ${from} to ${to}: not the page of that width`); if (svgs(a) !== old) moved++; if (from) { resize(a, from); assert.ok(body(a) === was, `${name(f)}: back at ${from} the document is another one`); }
-    assert.deepEqual([...a.__errors, ...b.__errors], [], f);
+    resize(a, to); if (OWN.includes(name(f))) { assert.ok(body(a) === was, `${name(f)} keeps its own size`); await letGo(a, b); continue; } assert.ok(svgs(a) === svgs(b), `${name(f)} ${from} to ${to}: not the page of that width`); if (svgs(a) !== old) moved++; if (from) { resize(a, from); assert.ok(body(a) === was, `${name(f)}: back at ${from} the document is another one`); }
+    assert.deepEqual([...a.__errors, ...b.__errors], [], f); await letGo(a, b);
   }
   assert.equal(moved, (PAGES.length - OWN.length) * 3, 'every page but the three with a size of their own did draw again');
 });
