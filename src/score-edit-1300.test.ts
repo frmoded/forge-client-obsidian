@@ -57,7 +57,7 @@ test('1300, 41 and the spoken words: every new or changed note is heard, a rest,
 });
 
 test('1300: what cannot be is said in one sentence, and nothing changes', () => {
-  for (const [keys, say] of [['N 1', 'A sixteenth is the shortest note here: key 3.'], ['N 8', 'A whole note is the longest one here: key 7.'], ['N 3 .', 'A sixteenth has no dot here: it would need a 32nd after it.'], ['N T', 'A tie needs a note before it.'], ['N 0 T', 'A tie needs a note before it.'], ['N Up', 'Nothing is written yet.'], ['N 0 Up', 'The last one is a rest: the arrows move a note.'], ['N C cmd+Up cmd+Up', 'The notes here go from F 3 to G 6.']] as const) { const r = type(keys); assert.equal(r.last.no, true, keys); assert.equal(r.last.say, say); }
+  for (const [keys, say] of [['N 9', 'A breve is the longest one here: key 8.'], ['N 1 .', 'A 64th has no dot here: it would need a 128th after it.'], ['N T', 'A tie needs a note before it.'], ['N 0 T', 'A tie needs a note before it.'], ['N Up', 'Nothing is written yet.'], ['N 0 Up', 'The last one is a rest: the arrows move a note.'], ['N C cmd+Up cmd+Up', 'The notes here go from C 2 to G 6.']] as const) { const r = type(keys); assert.equal(r.last.no, true, keys); assert.equal(r.last.say, say); }
   let s = type('N 7').s; for (let i = 0; i < 32; i++) s = M.edKey(s, event('C')).state; const r = M.edKey(s, event('C')); assert.equal(r.say, 'The score is full: 32 bars.'); assert.equal(r.state.notes.length, 32);
   assert.match(M.edStart({ key: 'H' }).error, /There is no key "H"/); assert.match(M.edStart({ time: { n: 5, d: 4 } }).error, /There is no time signature "5\/4"/);
 });

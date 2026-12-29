@@ -130,11 +130,12 @@ test('1243.11 the page: a pick is silent and redraws; the lit keys, the heads 1 
 });
 
 test('1244 the wizard\'s swap: the three notes embed the four pages at the height their measure recorded, and no `forge-scale` block is left in them; the two pages the site publishes next have a caption', () => {
-  const EMBED: Record<string, [string, number][]> = { 'triads/building a triad.md': [[SCALE, 276], [DEGREE, 280]], 'triads/hearing triads.md': [[KINDS, 258]], 'chord_progressions/the three jobs of a chord.md': [[KEY, 339]] };
+  const TAB = (t: string): string => `triads/resources/html/triad_page.html#tab=${t}&locked`;          // 2026-12-29-1316 (deliberate; the wizard's lines of 1311): three of the four are tabs of the merged triad page, at the same heights, with a caption line
+  const EMBED: Record<string, [string, number][]> = { 'triads/building a triad.md': [[TAB('scale'), 276], [TAB('degree'), 280]], 'triads/hearing triads.md': [[TAB('kinds'), 258]], 'chord_progressions/the three jobs of a chord.md': [[KEY, 339]] };
   const measured = /^const EMBED = \[([\d, ]+)\]/m.exec(fs.readFileSync(path.resolve(import.meta.dirname, '../scripts/dev/measure-triad-player-1243.mjs'), 'utf8'))![1].split(',').map(Number);
   assert.deepEqual(Object.values(EMBED).flat().map(([, h]) => h), measured);
   for (const [note, pages] of Object.entries(EMBED)) {
-    const got = [...read(note).matchAll(/^```html-embed\n(\S+)\n(\d+)\n```$/gm)].map((m) => [m[1], Number(m[2])]);
+    const got = [...read(note).matchAll(/^```html-embed\n(\S+)\n(\d+)\n(?:caption: .+\n)?```$/gm)].map((m) => [m[1], Number(m[2])]);
     for (const page of pages) assert.equal(got.filter((g) => g[0] === page[0] && g[1] === page[1]).length, 1, `${note}: ${page[0]} at ${page[1]}`);
     assert.doesNotMatch(read(note), /```forge-scale/, note);
   }

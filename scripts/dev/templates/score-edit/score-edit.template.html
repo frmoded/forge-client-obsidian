@@ -32,7 +32,7 @@
 <div id="sheet" tabindex="0" role="group" aria-label="The score. Press N to write."><svg id="staff" role="img"></svg></div>
 <div id="msg"></div>
 <div id="box" hidden><textarea id="text" readonly aria-label="The score as text"></textarea><div id="copied"></div></div>
-<div id="keys"><b>N</b> write · <b>3</b> to <b>7</b> length · <b>.</b> dot · <b>A</b> to <b>G</b> note · <b>0</b> rest · <b>+ − =</b> sharp, flat, natural · <b>↑ ↓</b> half step · <b class="cmd">Cmd ↑ ↓</b> octave · <b>T</b> tie · <b>Backspace</b> remove · <b>Space</b> play · <b class="cmd">Cmd Z</b> undo, with Shift redo<br><b>Esc</b>, then <b>← →</b> choose a note (<b class="cmd">Cmd</b>: a bar, <b>Shift</b>: a range): <b>3</b> to <b>7</b>, <b>.</b>, <b>W</b>, <b>Q</b> another length · <b>↑ ↓</b> · <b>Backspace</b> a rest · <b>R</b> again · <b class="cmd">Cmd C, X, V</b> copy, cut, paste · <b class="cmd">Cmd K</b> chord name<br><b class="cmd">Option ↓</b> the drum staff, <b class="cmd">Option ↑</b> back: <b>K</b> kick · <b>S</b> snare · <b>H</b> hi-hat, with <b>Shift</b> added to the last one</div>
+<div id="keys"><b>N</b> write · <b>1</b> to <b>8</b> length · <b>.</b> dot, with <b>Shift</b> two · <b>A</b> to <b>G</b> note · <b>0</b> rest · <b>+ − =</b> sharp, flat, natural · <b>↑ ↓</b> half step · <b class="cmd">Cmd ↑ ↓</b> octave · <b>T</b> tie · <b>Backspace</b> remove · <b>Space</b> play · <b class="cmd">Cmd Z</b> undo, with Shift redo<br><b>Esc</b>, then <b>← →</b> choose a note (<b class="cmd">Cmd</b>: a bar, <b>Shift</b>: a range): <b>1</b> to <b>8</b>, <b>.</b>, <b>W</b>, <b>Q</b> another length · <b>↑ ↓</b> · <b>Backspace</b> a rest · <b>R</b> again · <b class="cmd">Cmd C, X, V</b> copy, cut, paste · <b class="cmd">Cmd K</b> chord name<br><b class="cmd">Option ↓</b> the drum staff, <b class="cmd">Option ↑</b> back: <b>K</b> kick · <b>S</b> snare · <b>H</b> hi-hat, with <b>Shift</b> added to the last one</div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
 </div>
 <script>
@@ -61,7 +61,7 @@
   function draw() {
     var shown = edShown(state); fitStaff(); drawn = engrave(shown.score, function (i) { return i === soundingIndex || i === soundingHit; }); own = shown.own; split = shown.split; if (!playing) mark(shown.cursor);
     $("write").setAttribute("aria-pressed", String(state.on)); $("play").disabled = $("copy").disabled = edEmpty(state); $("play").textContent = playing ? "■ Stop" : "▶ Play";
-    Array.prototype.forEach.call(document.querySelectorAll(".group button"), function (b) { var k = b.getAttribute("data-key"); b.setAttribute("aria-pressed", String(state.on && (k === "." ? state.dot : ED_LENGTHS[k] ? ED_LENGTHS[k] === state.base : state.sign === { "+": 1, "=": 0, "-": -1 }[k]))); });
+    Array.prototype.forEach.call(document.querySelectorAll(".group button"), function (b) { var k = b.getAttribute("data-key"); b.setAttribute("aria-pressed", String(state.on && (k === "." ? state.dot > 0 : ED_LENGTHS[k] ? ED_LENGTHS[k] === state.base : state.sign === { "+": 1, "=": 0, "-": -1 }[k]))); });
   }
   // The cursor stands where the next note goes; what is chosen has a box on each line it is on, and its notes the colour of the choice; the free place after the last note has a box too.
   function box(at, from, to, attrs) { var u = 2 * ST.half; attrs.x = from.toFixed(2); attrs.width = (to - from).toFixed(2); attrs.y = (-1.2 * u).toFixed(2); attrs.height = (6.4 * u).toFixed(2); attrs.rx = (0.3 * u).toFixed(2); at.system.insertBefore(el("rect", attrs), at.system.firstChild); }

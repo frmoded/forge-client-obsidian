@@ -19,6 +19,8 @@ const IDS = ['major-third', 'minor-third', 'major-triad', 'minor-triad', 'dimini
 const OLD_NAMES = ['the four kinds of triad', 'triads in a key', 'names for triads'];       // 1188: and the name the note had until the rename
 const embeds = (text: string): Array<{ file: string; height: number }> => { const lines = text.split('\n'), out: Array<{ file: string; height: number }> = []; for (let i = 0; i < lines.length; i++) if (lines[i].trim() === '```html-embed') out.push({ file: lines[i + 1].trim(), height: Number(lines[i + 2]) }); return out; };
 
+// 2026-12-29-1316 (deliberate; the wizard's lines of 1311): the two gadgets are two tabs of the merged triad page
+const BUILD = 'triads/resources/html/triad_page.html#tab=build&locked', KEY = 'triads/resources/html/triad_page.html#tab=key&locked';
 test('1182 A1 (1188: three old names): the old notes are gone and `triads/naming triads` is there', () => {
   for (const n of OLD_NAMES) assert.equal(fs.existsSync(path.join(VAULT, `triads/${n}.md`)), false, `triads/${n}.md must be deleted`);
   assert.equal(fs.existsSync(path.join(VAULT, NEW)), true);
@@ -34,7 +36,7 @@ test('1182 A3: the new note: at most 80 lines (1188: with the table), frontmatte
   assert.ok(t.startsWith('---\n') && /\n---\n/.test(t.slice(4)), 'frontmatter'); assert.match(t, /^---\ndescription: ".+"\n---\n/);
   assert.ok(!t.split('\n').some((l) => l.startsWith('# ')), 'no title line'); assert.ok(t.endsWith('\n'));
   for (const id of IDS) { const hits = NOTES.filter((n) => read(n).split('\n').some((l) => l.endsWith(` ^def-${id}`))); assert.deepEqual(hits, [NEW], `^def-${id}`); assert.equal(read(NEW).split('\n').filter((l) => l.endsWith(` ^def-${id}`)).length, 1, `^def-${id} once`); }
-  assert.deepEqual(embeds(t), [{ file: 'triads/resources/html/triad_build_a_triad.html', height: 462 }, { file: 'triads/resources/html/triad_build_the_triads_of_a_key.html', height: 409 }]);   // 2026-12-24-1286a (deliberate): 467 to 462 and 426 to 409, the heights 1286 measured with the playground's look
+  assert.deepEqual(embeds(t), [{ file: BUILD, height: 462 }, { file: KEY, height: 409 }]);   // 2026-12-24-1286a (deliberate): 467 to 462 and 426 to 409, the heights 1286 measured with the playground's look
   assert.ok(!t.includes('forge-scale')); assert.ok(!/circle_of_fifths(_with_diminished)?\.html|progression_cadences/.test(t));
 });
 test('1182 A4: the hub `Triads - basic chords` lists 1 to 5 in order, its first line is the driver\'s R1 text, and it is at most 80 lines with a final newline', () => {
@@ -58,8 +60,8 @@ test('1182 A5: every `[[note#^def-id|...]]` link in any note names a note that e
 });
 test('1182 A6: the two triad gadgets are embedded in `naming triads` and in no other note, each at ONE height (462 and 409)', () => {          // 2026-12-24-1274 (deliberate): no other TEACHING note; the partition widgets/ shows every page
   const where = new Map<string, string[]>();
-  for (const n of NOTES.filter((f) => !f.startsWith('widgets/'))) for (const e of embeds(read(n))) if (/triad_build_/.test(e.file)) where.set(e.file, [...(where.get(e.file) ?? []), `${n}@${e.height}`]);
-  assert.deepEqual([...where.entries()].sort(), [['triads/resources/html/triad_build_a_triad.html', [`${NEW}@462`]], ['triads/resources/html/triad_build_the_triads_of_a_key.html', [`${NEW}@409`]]]);
+  for (const n of NOTES.filter((f) => !f.startsWith('widgets/'))) for (const e of embeds(read(n))) if (/triad_build_|#tab=(build|key)\b/.test(e.file)) where.set(e.file, [...(where.get(e.file) ?? []), `${n}@${e.height}`]);
+  assert.deepEqual([...where.entries()].sort(), [[BUILD, [`${NEW}@462`]], [KEY, [`${NEW}@409`]]]);
 });
 test('1188 A7: the table of the four kinds in `naming triads`: its lead-in, six table lines (the header and the separator, then major, minor, diminished, augmented), each row with seven cells, after the Roman numeral paragraph and before the primary chords paragraph, and the note at most 80 lines', () => {
   const t = read(NEW), lines = t.split('\n'), rows = lines.filter((l) => l.startsWith('|'));

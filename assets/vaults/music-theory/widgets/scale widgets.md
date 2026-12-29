@@ -68,7 +68,7 @@ Shows C major on the staff as a picture, every note with its name, and not one t
 
 ```html-embed
 scales/resources/html/score_show.html#locked&key=C&scale=major
-84
+80
 caption: C major as a picture: the notes and their names, nothing to press
 ```
 

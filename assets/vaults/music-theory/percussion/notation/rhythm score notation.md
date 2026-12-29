@@ -4,7 +4,7 @@ Here's one **measure**, four **quarter notes**, the plain **beat** made visible 
 
 ```html-embed
 scales/resources/html/score_show.html#locked&notes=C4,D4,E4,F4&play
-110
+106
 caption: One bar of 4/4: four quarter notes
 ```
 
@@ -12,7 +12,7 @@ The full doubling ladder, one note at a time, all of it anchored to that same 4/
 
 ```html-embed
 scales/resources/html/score_show.html#locked&notes=C4:1/1&play
-110
+106
 caption: A whole note fills the bar
 ```
 
@@ -20,7 +20,7 @@ A **half note**:
 
 ```html-embed
 scales/resources/html/score_show.html#locked&notes=C4:1/2&play
-110
+106
 caption: A half note, and a half rest to fill the bar
 ```
 
@@ -28,7 +28,7 @@ An **eighth note** — and halve the quarter-note measure above, and the same ba
 
 ```html-embed
 scales/resources/html/score_show.html#locked&notes=C4:1/8,D4,E4,F4,G4,A4,B4,C5&play
-115
+111
 caption: The same bar in eighth notes, beamed in fours
 ```
 
@@ -36,7 +36,7 @@ A **sixteenth note**:
 
 ```html-embed
 scales/resources/html/score_show.html#locked&notes=C4:1/16&play
-110
+106
 caption: A sixteenth note, and rests to fill the bar
 ```
 

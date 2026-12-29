@@ -2,7 +2,7 @@ The **note names** are the seven letters **A–G** that label the "natural" note
 
 ```html-embed
 scales/resources/html/score_show.html#locked&notes=C4,D4,E4,F4,G4,A4,B4&play
-110
+106
 caption: The seven letter names, from C up to B
 ```
 

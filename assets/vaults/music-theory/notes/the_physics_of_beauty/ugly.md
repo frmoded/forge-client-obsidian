@@ -2,7 +2,7 @@ C4 and D♭4 — a single [[semitone]] apart. The frequencies are so close they 
 
 ```html-embed
 scales/resources/html/score_show.html#locked&notes=C4,Db4&play
-113
+109
 caption: C and D flat, a half step apart
 ```
 
@@ -10,7 +10,7 @@ Press Play on the score to hear C4, then D♭4. Here are the two together, as on
 
 ```html-embed
 scales/resources/html/score_show.html#locked&notes=C4%2BDb4:1/1&play
-113
+109
 caption: C and D flat together: a single semitone apart
 ```
 

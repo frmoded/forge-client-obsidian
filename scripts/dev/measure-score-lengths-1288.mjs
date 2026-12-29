@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 2026-12-24-1288 (goal e, stage e1) - A SCORE WITH LENGTHS (score_show.html#locked&notes=…) against Verovio, in real headless Chrome. (1) The scores of score-cases-1288.mjs drawn by the page and by Verovio from the same MusicXML, read from outside in STAFF SPACES: heads, stems, flags, beams, dots, rests, signs, ties, the time signature.
-// (2) Every score at 13 frames from 280 to 900, light and dark, loaded at that width: nothing outside, no sideways scroll, no entry's head, sign, dot or flag touches the next one or a bar line. (3) The lines of 1268 draw what they drew before. (4) Pictures: sheets with both, side by side.
+// (2) Every score at 15 frames from 216 to 900 (216 and 252 since 1316), light and dark, loaded at that width: nothing outside, no sideways scroll, no entry's head, sign, dot or flag touches the next one or a bar line. (3) The lines of 1268 draw what they drew before. (4) Pictures: sheets with both, side by side.
 //   node scripts/dev/drain-run.mjs --cap-min 25 --retry-min 45 -- bash scripts/heavy-guard.sh --what measure-1288 -- node scripts/dev/measure-score-lengths-1288.mjs --vault <vault> --before <score_show.html before 1288> --out <dir>
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -35,7 +35,7 @@ const MINE = `(function () { ${LIB} var out = { entries: [], beams: [], ties: []
       out.entries.push(entry(S, base, all(e, '.head').map(ring), e.querySelector('.stem'), e.querySelector('.flag'), all(e, '.dot'), all(e, '.acc'), e.querySelector('.rest'))); });
     all(g, '.beam').forEach(function (e) { out.beams.push(beamOf(e, S, base)); }); all(g, '.tie').forEach(function (e) { out.ties.push(tieOf(e, S, base)); }); all(g, '.time').forEach(function (e) { var t = b(e); out.time.push([f((base - t.t) / S), f((base - t.b) / S), f(t.w / S)]); }); });
   var wrap = b(document.getElementById('wrap')); all(document, '#staff path, #staff line, #staff polygon, #staff circle').forEach(function (e) { if (e.closest('defs')) return; var q = b(e.closest('.head') || e); if (q.l < -0.5 || q.r > innerWidth + 0.5 || q.t < wrap.t - 0.5 || q.b > wrap.b + 0.5) out.outside++; }); return JSON.stringify(out); })()`;
-let page; const FRAMES = [280, 300, 320, 340, 360, 400, 440, 460, 484, 560, 640, 700, 900];
+let page; const FRAMES = [216, 252, 280, 300, 320, 340, 360, 400, 440, 460, 484, 560, 640, 700, 900];
 const load = async (width, hash) => { await page.send('Emulation.setDeviceMetricsOverride', { width, height: 400, deviceScaleFactor: 2, mobile: false }); await page.ev(`window.__old = 1; location.hash = ${JSON.stringify(hash)}`); await page.send('Page.reload'); for (let i = 0; i < 200; i++) { await sleep(8); let ok = false; try { ok = await page.ev('!window.__old && document.readyState === "complete"'); } catch { /* between two pages */ } if (ok) return; } throw new Error(`no page: ${hash}`); };
 const near = (a, b) => Math.abs(a - b);
 try {

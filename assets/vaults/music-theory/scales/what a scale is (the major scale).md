@@ -13,7 +13,7 @@ Build it from C and you never touch a black key: W to D, W to E, H to F, and so 
 
 ```html-embed
 scales/resources/html/score_show.html#locked&notes=C4,D4,E4,F4,G4,A4,B4,C5&play
-110
+106
 caption: C major, from C to C
 ```
 
@@ -21,7 +21,7 @@ Now start on G with the same recipe. Everything fits until the seventh note: the
 
 ```html-embed
 scales/resources/html/score_show.html#locked&notes=G4,A4,B4,C5,D5,E5,F%235,G5&play
-115
+111
 caption: G major, from G to G: one sharp
 ```
 
@@ -51,7 +51,7 @@ Keys a fifth up from C (G, D, A, E, B) collect sharps; keys a fourth up (F, B♭
 
 ```html-embed
 scales/resources/html/score_show.html#locked&notes=F4,G4,A4,Bb4,C5,D5,E5,F5&play
-110
+106
 caption: F major, from F to F: one flat
 ```
 

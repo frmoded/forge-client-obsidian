@@ -19,8 +19,9 @@ Major and minor share the frame, a perfect fifth of 7 half steps; diminished squ
 A triad always uses every other letter: root, skip one, third, skip one, fifth. C diminished is C, E♭, G♭, never C, D♯, F♯. Why the names? Major and minor come from the size of the third. Diminished and augmented come from the fifth: it's been shrunk or stretched from perfect. The short reference version is [[chord_quality]]. Your turn: build a triad, one third at a time.
 
 ```html-embed
-triads/resources/html/triad_build_a_triad.html
+triads/resources/html/triad_page.html#tab=build&locked
 462
+caption: Build a triad: a root and a kind are given; spell the three notes, a letter and its sharp or flat for each
 ```
 
 Run the skip trick on all seven notes of C major, and use only notes from the scale. Here's what falls out:
@@ -55,8 +56,9 @@ First, between them they cover the whole scale. C E G, plus F A C, plus G B D: t
 Your turn: build the triads of a key yourself, no list to lean on.
 
 ```html-embed
-triads/resources/html/triad_build_the_triads_of_a_key.html
+triads/resources/html/triad_page.html#tab=key&locked
 409
+caption: Build the triads of a key: seven triads on a staff; mark each one major, minor or diminished, in any order
 ```
 
 That's the lot: nothing new, just names for what you already built. The augmented one gets a ring of its own on the wheel: [[building the outer ring of the circle]]. Then play them by ear in [[hearing triads]].

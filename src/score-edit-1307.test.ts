@@ -87,7 +87,7 @@ test('1307, 22: every change of the score is one step, a choice and a length for
 
 test('1307: what cannot be is said in one sentence, and the score stays', () => {
   const T = 'N 5 C D Esc'; for (const [keys, say] of [
-    [`${T} Right 1`, 'A sixteenth is the shortest note here: key 3.'], ['N 3 C Esc Right Q', 'A sixteenth is the shortest note here.'], ['N 7 C Esc Right W', 'A whole note is the longest one here.'], ['N 3 C Esc Right .', 'A sixteenth has no dot here: it would need a 32nd after it.'],
+    [`${T} Right 9`, 'A breve is the longest one here: key 8.'], ['N 1 C Esc Right Q', 'A 64th is the shortest note here.'], ['N 8 C Esc Right W', 'A breve is the longest one here.'], ['N 1 C Esc Right .', 'A 64th has no dot here: it would need a 128th after it.'],
     [`${T} Right shift+Right 6`, 'Choose one note to change its length.'], [`${T} cmd+V`, 'Nothing is copied yet.'], [`${T} Right cmd+C Esc cmd+V`, 'Choose a place first: the arrows Left and Right choose a note.'], [`${T} Left Right Del`, 'Nothing stands here yet.'], [`${T} R`, 'Choose a note first: the arrows Left and Right.'],
     ['Right', 'Nothing is written yet.'], [`${T} C`, 'Press N to write.'], [`${T} Right cmd+K H Esc`, 'There is no chord "H" here: write a letter with # or b, then nothing, m, dim or aug.'], [`${T} Right cmd+K C 7 Space`, 'There is no chord "C7" here: write a letter with # or b, then nothing, m, dim or aug.'],
     ['N 0 Esc Right Up', 'A rest has no pitch: the arrows move a note.'],

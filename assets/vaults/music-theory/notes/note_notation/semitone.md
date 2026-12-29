@@ -4,7 +4,7 @@ On the staff, that's the closest two notes ever get to being distinguishable —
 
 ```html-embed
 scales/resources/html/score_show.html#locked&notes=C4,C%234&play
-117
+113
 caption: C and C sharp, a half step apart
 ```
 

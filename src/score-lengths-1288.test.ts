@@ -47,8 +47,8 @@ test('1288.4 beams: by half a bar of 4/4, by the bar in 3/4 and 2/4, by three ei
 
 test('1288.5 what cannot be read is said in one sentence, and nothing is drawn', () => {
   const says: [string, string][] = [
-    ['time=5/4&notes=C4', 'There is no time signature "5/4" here. There are: 2/2, 2/4, 3/4, 4/4, 3/8, 6/8, 9/8, 12/8.'], ['key=H&notes=C4', 'There is no key "H": write a letter from A to G, with # or b, then m for minor (G, Bb, F#m).'], ['key=G#&notes=C4', 'The key "G#" would need more than seven signs: choose its other name.'],
-    ['notes', 'The score has no notes.'], ['notes=C4,H4', 'Note 2: there is no pitch "H4" here: write a letter, # or b, and an octave, from F3 to G6 (F#4, Bb3).'], ['notes=C2', 'Note 1: there is no pitch "C2" here: write a letter, # or b, and an octave, from F3 to G6 (F#4, Bb3).'],
+    ['time=5/4&notes=C4', 'There is no time signature "5/4" here. There are: 2/2, 4/2, 2/4, 3/4, 4/4, 3/8, 6/8, 9/8, 12/8.'], ['key=H&notes=C4', 'There is no key "H": write a letter from A to G, with # or b, then m for minor (G, Bb, F#m).'], ['key=G#&notes=C4', 'The key "G#" would need more than seven signs: choose its other name.'],
+    ['notes', 'The score has no notes.'], ['notes=C4,H4', 'Note 2: there is no pitch "H4" here: write a letter, # or b, and an octave, from C2 to G6 (F#4, Bb3).'], ['notes=B1', 'Note 1: there is no pitch "B1" here: write a letter, # or b, and an octave, from C2 to G6 (F#4, Bb3).'],
     ['notes=C4:1/7', 'Note 1 has no length that can be read: write a part of a whole note, such as 1/4 (a quarter) or 3/8 (a dotted quarter).'], ['notes=C4~,D4', 'Note 1 is tied, but the next one has none of its pitches.'], ['notes=C4~', 'Note 1 is tied, but the next one has none of its pitches.'],
   ];
   for (const [words, error] of says) { assert.equal(of(words).error, error, words); const { d } = show(words); assert.ok(d.getElementById('wrap').textContent.includes(error), words); assert.equal(d.querySelectorAll('.head').length, 0); }
@@ -60,7 +60,7 @@ test('1288.6 the drawing holds what the score holds, in all the compared scores:
   for (const [name, words] of CASES) {
     const s = of(words), { d } = show(words), all = s.bars.flat(), on = s.bars.map((b: any) => new Set(core.srBeams(b, s.time).flat())), beamed = s.bars.flatMap((b: any[], k: number) => b.map((_, i) => on[k].has(i))), notes = all.filter((e: any) => !e.rest);
     assert.equal(count(d, '.entry'), all.length, name); assert.equal(count(d, '.head'), notes.reduce((n: number, e: any) => n + e.notes.length, 0), name); assert.equal(count(d, '.rest'), all.length - notes.length, name); assert.equal(count(d, '.stem'), notes.filter((e: any) => e.len < 32).length, name); assert.equal(count(d, '.flag'), all.filter((e: any, i: number) => !e.rest && e.len < 8 && !beamed[i]).length, name);
-    assert.equal(count(d, '.dot'), all.filter((e: any) => e.len % 3 === 0 && !e.whole).reduce((n: number, e: any) => n + (e.notes.length || 1), 0), name); assert.equal(count(d, '.barline'), s.bars.length, name); assert.equal(count(d, '.beam[data-level="0"]'), s.bars.reduce((n: number, b: any) => n + core.srBeams(b, s.time).length, 0), name);
+    assert.equal(count(d, '.dot'), all.filter((e: any) => !e.whole).reduce((n: number, e: any) => n + (e.len % 7 ? (2 * e.len) % 3 ? 0 : 1 : 2) * (e.notes.length || 1), 0), name); assert.equal(count(d, '.barline'), s.bars.length, name); assert.equal(count(d, '.beam[data-level="0"]'), s.bars.reduce((n: number, b: any) => n + core.srBeams(b, s.time).length, 0), name);
     assert.equal(count(d, '.acc:not(.sig)'), signsOf(s).flat().length, `${name}: signs`); assert.equal(count(d, '.sig'), Math.abs(s.fifths) * count(d, '.system'), name); assert.equal(count(d, '.time'), String(s.time.n).length + 1, name); if (!all.some((e: any) => e.tie)) assert.equal(count(d, '.tie'), 0, name); else assert.ok(count(d, '.tie') > 0, name);
     assert.doesNotMatch(d.getElementById('staff').innerHTML, /NaN|undefined/, name);
   }

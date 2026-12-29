@@ -1,13 +1,13 @@
   // ==== score editor core BEGIN (2026-12-25-1300, 2026-12-28-1307, 2026-12-28-1307a) =================================================================================
   // Pure (goal e, stages e2 and e3): writing and repairing a score with the keys of MuseScore Studio (the checklist e0-musescore-checklist-2026-12-24.md), on the model of e1 (srRead above).
-  // The state: { key, time, tempo, fifths, notes, chords, on, at, sel, typing, base, dot, sign, clip, past, future, back }. notes: [{ l, a, midi, len, tie } or { rest: true, len }], len in 32nds of a whole note. chords: [{ at, text }], at in 32nds from the start.
+  // The state: { key, time, tempo, fifths, notes, chords, on, at, sel, typing, base, dot, sign, clip, past, future, back }. notes: [{ l, a, midi, len, tie } or { rest: true, len }], len in 32nds of a whole note (a 64th is 0.5). chords: [{ at, text }], at in 32nds from the start.
   // Two staves (1307a): the notes, and the drums under them. `notes` is always the list of the staff that is worked on, `other` the list of the other one, low: is that staff the drums? So whatever a gesture does to notes it does to drums. A hit is { hits: ["kick", "hihat"], len }; `chords` stand over the notes.
   //   on: writing? at: the note goes before notes[at] (at the end: after the last). sel: [the one chosen first, the one the arrows move], indices of notes, or null; notes.length is the free place after the last. typing: { at, text }, a chord name being typed, or null.
-  //   base, dot: the length of the next note. sign: 1, 0, -1 for the next note only, else null. clip: what was copied. past, future: the scores before and after, for undo and redo.
+  //   base, dot: the length of the next note (dot: false or 0, 1, 2). sign: 1, 0, -1 for the next note only, else null. clip: what was copied. past, future: the scores before and after, for undo and redo.
   // edKey(state, { key, cmd, shift, alt }): { state, say, sound, no }: say is what is spoken, sound the pitch or the hits to hear (or null), no is true when the key could do nothing (say tells why); or null: not one of our keys, the browser has it.
   // Every change is one thing: notes are put at a place, over what stands there; what is left of a note that was only partly covered becomes a rest (edPut).
-  var ED_LENGTHS = { "3": 2, "4": 4, "5": 8, "6": 16, "7": 32 }, ED_MAX_BARS = 32, ED_ORDER = [3, 0, 4, 1, 5, 2, 6], ED_SHARPS = [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [3, 0], [3, 1], [4, 0], [4, 1], [5, 0], [5, 1], [6, 0]], ED_FLATS = [[0, 0], [1, -1], [1, 0], [2, -1], [2, 0], [3, 0], [4, -1], [4, 0], [5, -1], [5, 0], [6, -1], [6, 0]];
-  var ED_SIGN_TEXT = { "-2": "bb", "-1": "b", "0": "", "1": "#", "2": "##" }, ED_LOWEST = 53, ED_HIGHEST = 91, ED_SHORT = "A sixteenth is the shortest note here", ED_LONG = "A whole note is the longest one here", ED_DOT = "A sixteenth has no dot here: it would need a 32nd after it.", ED_HITS = { k: "kick", s: "snare", h: "hihat" }, ED_DRUMS = "Drums have no pitch: K is the kick, S the snare, H the hi-hat.";
+  var ED_LENGTHS = { "1": 0.5, "2": 1, "3": 2, "4": 4, "5": 8, "6": 16, "7": 32, "8": 64 }, ED_MAX_BARS = 32, ED_ORDER = [3, 0, 4, 1, 5, 2, 6], ED_SHARPS = [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [3, 0], [3, 1], [4, 0], [4, 1], [5, 0], [5, 1], [6, 0]], ED_FLATS = [[0, 0], [1, -1], [1, 0], [2, -1], [2, 0], [3, 0], [4, -1], [4, 0], [5, -1], [5, 0], [6, -1], [6, 0]];
+  var ED_SIGN_TEXT = { "-2": "bb", "-1": "b", "0": "", "1": "#", "2": "##" }, ED_LOWEST = 36, ED_HIGHEST = 91, ED_SHORT = "A 64th is the shortest note here", ED_LONG = "A breve is the longest one here", ED_DOT = "A 64th has no dot here: it would need a 128th after it.", ED_SIGN = "That length has no sign of its own.", ED_HITS = { k: "kick", s: "snare", h: "hihat" }, ED_DRUMS = "Drums have no pitch: K is the kick, S the snare, H the hi-hat.";
   /** A new, empty score, or { error } in the reader's own words. */
   function edStart(o) {
     var data = { kind: "score", key: o.key === undefined ? "C" : o.key, tempo_bpm: Math.max(40, Math.min(240, +o.tempo || 100)), time: o.time || { n: 4, d: 4 }, notes: [{ rest: true, length: "1/4" }] }, read = srRead(data); if (read.error) return { error: read.error };
@@ -26,7 +26,10 @@
   /** Where notes[i] starts; without i, the end of the last one. */
   function edTime(s, i) { for (var t = 0, k = 0; k < (i === undefined ? s.notes.length : i); k++) t += s.notes[k].len; return t; }
   function edTotal(s) { return edTime(s); }
-  function edLen(s) { return s.dot ? s.base * 1.5 : s.base; }
+  function edLen(s) { return s.base * [1, 1.5, 1.75][+s.dot]; }
+  /** 1316: "." is one dot, with Shift (> or :) two; again takes them away: { len, dot } of a length after the key, else null. */
+  function edDots(k, len) { var n = k === "." ? 1 : k === ">" || k === ":" ? 2 : 0, p = srPlain(len); if (srDots(len) === n) return { len: p, dot: 0 }; return { len: p * [1, 1.5, 1.75][n], dot: n }; }
+  function edDotKey(k) { return k === "." || k === ">" || k === ":"; }
   function edOctave(n) { return Math.floor((n.midi - n.a) / 12) - 1; }
   function edStep(n) { return 7 * edOctave(n) + n.l; }
   function edTo(step, a) { var l = step % 7; return { l: l, a: a, midi: 12 * (Math.floor(step / 7) + 1) + SR_PC[l] + a }; }
@@ -86,13 +89,13 @@
     else if (right) {
       t = (Math.floor(edTime(s, extend ? h + 1 : h) / bar) + 1) * bar; for (i = h + 1; i < n && edTime(s, i) < t; i++); if (extend) i = Math.max(h + 1, i - 1);
       wide = edTotal(s) % bar; if (!extend && i === n && wide) { r = edCopy(s); r.notes.push({ rest: true, len: bar - wide }); s = r; i = n + 1; }          // the rests that fill the last bar are drawn already; to go past them they are written down
-    } else { t = Math.floor((edTime(s, h) - 1) / bar) * bar; for (i = 0; edTime(s, i) < t; i++); if (i >= h) i = h - 1; }
+    } else { t = (Math.ceil(edTime(s, h) / bar) - 1) * bar; for (i = 0; edTime(s, i) < t; i++); if (i >= h) i = h - 1; }
     if (!s.on) { r = edChoose(s, i, extend); r.kept = true; return r; }
     r = edDone(edCopy(s, { at: i, sign: null }), "The next note goes to " + edPlace(s, edTime(s, i)) + "."); r.kept = true; return r;
   }
   /** Another length for notes[i]. */
   function edResize(s, i, len) {
-    if (len < 2 || len % 2) return edNo(s, ED_SHORT + "."); if (len > 32 && len !== 48) return edNo(s, ED_LONG + "."); if (!SR_NAMES[len]) return edNo(s, "That length has no sign of its own.");
+    if (len < 0.5) return edNo(s, ED_SHORT + "."); if (len > 64) return edNo(s, ED_LONG + "."); if (!SR_NAMES[len]) return edNo(s, ED_SIGN);
     if (edTime(s, i) + len > ED_MAX_BARS * edBar(s)) return edNo(s, "The score is full: " + ED_MAX_BARS + " bars.");
     var next = edCopy(s), n = edOf(s.notes[i]); n.len = len; edPut(next.notes, i, [n]); return edDone(next, edWords(s, n) + ", " + edLong(len) + ".");
   }
@@ -110,7 +113,7 @@
     if (s.low) return edNo(s, ED_DRUMS);
     var next = edCopy(s), n = next.notes, i, m, w, any = null, one = lo === hi; while (lo > 0 && n[lo - 1].tie) lo--; while (n[hi].tie) hi++;
     for (i = lo; i <= hi; i++) {
-      if (n[i].rest) continue; m = n[i].midi + (octave ? 12 : 1) * (up ? 1 : -1); if (m < ED_LOWEST || m > ED_HIGHEST) return edNo(s, "The notes here go from F 3 to G 6.");
+      if (n[i].rest) continue; m = n[i].midi + (octave ? 12 : 1) * (up ? 1 : -1); if (m < ED_LOWEST || m > ED_HIGHEST) return edNo(s, "The notes here go from C 2 to G 6.");
       w = octave ? [n[i].l, n[i].a] : (up ? ED_SHARPS : ED_FLATS)[m % 12]; n[i].l = w[0]; n[i].a = w[1]; n[i].midi = m; any = n[i];
     }
     return any ? edDone(next, one ? edName(any) + "." : "Moved.", one ? any.midi : null) : edNo(s, s.on ? "The last one is a rest: the arrows move a note." : "A rest has no pitch: the arrows move a note.");
@@ -164,20 +167,20 @@
       // what is chosen gets another length, another pitch, goes, or comes again
       if (k === "ArrowUp" || k === "ArrowDown") return e.shift || !s.sel ? null : free ? no("Nothing stands here yet.") : edPitch(s, lo, hi, k === "ArrowUp", e.cmd);
       if (/^[a-g0+=\-t]$/.test(low) && !e.shift) return no("Press N to write.");
-      if (e.shift || !/^[1-9.wqr]$/.test(low) && k !== "Delete" && k !== "Backspace") return null;
+      if (e.shift && !edDotKey(k) || !/^[1-9.>:wqr]$/.test(low) && k !== "Delete" && k !== "Backspace") return null;
       if (!s.sel) return no(s.notes.length ? "Choose a note first: the arrows Left and Right." : "Press N to write."); if (free) return no("Nothing stands here yet.");
       if (low === "r") return edLay(s, hi + 1, edTake(s, lo, hi), "Again");
       if (k === "Delete" || k === "Backspace") { n = edCopy(s); for (i = lo; i <= hi; i++) edPut(n.notes, i, [{ rest: true, len: s.notes[i].len }]); return edDone(n, lo === hi ? edWords(s, s.notes[lo]) + " removed." : hi - lo + 1 + " removed."); }
       if (lo !== hi) return no("Choose one note to change its length."); m = s.notes[lo].len;
-      if (/[1-9]/.test(k)) return ED_LENGTHS[k] ? edResize(s, lo, ED_LENGTHS[k]) : no(k < "3" ? ED_SHORT + ": key 3." : ED_LONG + ": key 7.");
-      if (k === ".") return m === 2 ? no(ED_DOT) : edResize(s, lo, m % 3 ? m * 1.5 : m / 3 * 2);
+      if (/[1-9]/.test(k)) return ED_LENGTHS[k] ? edResize(s, lo, ED_LENGTHS[k]) : no(ED_LONG + ": key 8.");
+      if (edDotKey(k)) return m === 0.5 ? no(ED_DOT) : edResize(s, lo, edDots(k, m).len);
       return edResize(s, lo, low === "w" ? m * 2 : m / 2);
     }
     if (!e.cmd) {
       if (e.shift && (low === "w" || low === "q")) return last ? edResize(s, s.at - 1, low === "w" ? last.len * 2 : last.len / 2) : no("Nothing is written yet.");
       if (low === "r" && !e.shift) return last ? edLay(s, s.at, edTake(s, s.at - 1, s.at - 1), "Again") : no("Nothing is written yet.");
-      if (/^[1-9]$/.test(k)) return ED_LENGTHS[k] ? edDone(edCopy(s, { base: ED_LENGTHS[k], dot: false }), "Next: " + SR_NAMES[ED_LENGTHS[k]] + ".") : no(k < "3" ? ED_SHORT + ": key 3." : ED_LONG + ": key 7.");
-      if (k === ".") return s.base === 2 ? no(ED_DOT) : edDone(edCopy(s, { dot: !s.dot }), "Next: " + SR_NAMES[s.dot ? s.base : s.base * 1.5] + ".");
+      if (/^[1-9]$/.test(k)) return ED_LENGTHS[k] ? edDone(edCopy(s, { base: ED_LENGTHS[k], dot: false }), "Next: " + SR_NAMES[ED_LENGTHS[k]] + ".") : no(ED_LONG + ": key 8.");
+      if (edDotKey(k)) { m = edDots(k, edLen(s)); return s.base === 0.5 ? no(ED_DOT) : !SR_NAMES[m.len] ? no(ED_SIGN) : edDone(edCopy(s, { dot: m.dot }), "Next: " + SR_NAMES[m.len] + "."); }
       if (k === "+" || k === "-" || k === "=") { i = { "+": 1, "-": -1, "=": 0 }[k]; n = s.sign === i ? null : i; return edDone(edCopy(s, { sign: n }), n === null ? "Next: no sign of its own." : "Next: " + { "1": "sharp", "-1": "flat", "0": "natural" }[n] + "."); }
       if (k === "0") return add({ rest: true, len: edLen(s) }, "Rest");
       if (/^[a-g]$/.test(low) && !e.shift) {          // the nearest note of that name to the one before (to the middle line at the start); where that is off the staff's range, the next one inside
@@ -194,7 +197,7 @@
     }
     return last ? edPitch(s, s.at - 1, s.at - 1, k === "ArrowUp", e.cmd) : no("Nothing is written yet.");          // while writing the arrows change the note before the cursor
   }
-  function edLength(len) { var d = 32; while (d > 1 && len % 2 === 0) { len /= 2; d /= 2; } return len + "/" + d; }
+  function edLength(len) { var d = 32; while (len % 1) { len *= 2; d *= 2; } while (d > 1 && len % 2 === 0) { len /= 2; d /= 2; } return len + "/" + d; }
   /** The score as e1's plain data: what "Copy as score" gives and srRead reads. The chord names are the lane note's list, beats of a quarter; the notes are filled with rests up to the bar of the last name or hit (and up to `upto`). */
   function edData(s, upto) {
     var bar = edBar(s), hits = edDrums(s), end = edSum(edMelody(s)), to = Math.max(end, s.chords.length ? s.chords[s.chords.length - 1].at + 1 : 0, edSum(hits), upto || 0), list = edMelody(s).map(function (n) { var o = n.rest ? { rest: true } : { pitch: "CDEFGAB".charAt(n.l) + ED_SIGN_TEXT[n.a] + edOctave(n) }; o.length = edLength(n.len); if (n.tie) o.tie = true; return o; }), out;

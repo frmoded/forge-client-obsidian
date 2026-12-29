@@ -2,7 +2,7 @@ An **accidental** is a modifier that shifts a note by [[semitone|semitones]]: **
 
 ```html-embed
 scales/resources/html/score_show.html#locked&notes=C4,C%234,Cb4&play
-117
+113
 caption: C, then C sharp, then C flat
 ```
 
