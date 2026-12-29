@@ -63,7 +63,10 @@ const scalesLine = (f) => {
   return `(function (asked, sets) { var name = asked ? asked[1] || "" : ${JSON.stringify(names[0])}; return Object.prototype.hasOwnProperty.call(sets, name) ? sets[name] : (document.querySelector(".wrap").textContent = "There is no ${f.setting === 'scale' ? 'scale' : 'set'} \\"" + name + "\\" here. Write ${words.join(', ')} or ${last}.", null); })(/[#&]${f.setting}(?:=([^&]*))?(?=&|$)/.exec(typeof location === "undefined" ? "" : location.hash), {${names.map((n) => ` ${n}: ${listOf(f.sets[n])}`).join(',')} });          // 1310: the set the embed line names (#${f.setting}=${names[1]})\n  if (!SCALES) return`;
 };
 const flag = (f, name) => { if (typeof f[name] !== 'boolean') throw new Error(`${f.file}: the simple template needs ${name} (true or false)`); return String(f[name]); };
+// 2026-12-28-1312: in a frame under 280 px the first row of the page with chosen scales has no room for its two labels (the Random button stood 24 px out of a 216 px frame): the two menus say what they are.
+const NARROW = '  @media (max-width: 279px) { #choose label { display: none; } }          /* 1312: the Random button stays inside a narrow frame */\n';
 const fill = (t, f) => t
+  .replace(/  #choose label, #choose button \{[^\n]*\n/, (line) => (f.file === 'scale_build_chosen.html' ? line + NARROW : line))
   .replace('@@TITLE@@', () => f.title)
   .replace('@@SCALES@@', () => scalesLine(f))
   .replace('@@COUNT_WRONG_TAPS@@', () => flag(f, 'countWrongTaps'))                                                // only the simple template has the placeholder

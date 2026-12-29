@@ -52,6 +52,7 @@
     background: #fff; border: 1px solid var(--axis); border-radius: 6px;
     padding: 8px 12px; cursor: pointer; min-height: 40px;
   }
+  @media (max-width: 279px) { select { max-width: 100%; } }          /* 1312: the menu stays inside a narrow frame */
   .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }
   button {
     font: inherit; font-size: 13px; color: var(--ink);

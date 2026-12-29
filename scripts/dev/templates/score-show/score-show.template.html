@@ -10,7 +10,7 @@
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); font-size: 13px; line-height: 18px; -webkit-text-size-adjust: 100%; }
   .wrap { position: relative; max-width: 468px; margin: 0 auto; padding: 4px; }          /* the staff is 460 px at most, as on the other pages */
   svg { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; -webkit-user-select: none; }
-  button { display: block; margin: 6px auto 0; font: inherit; color: var(--ink); background: var(--btn); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 12px; height: 30px; cursor: pointer; }
+  button { display: block; margin: 0 0 6px; font: inherit; color: var(--ink); background: var(--btn); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 12px; height: 30px; cursor: pointer; }
   button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
   .staffline, .ledger { stroke: var(--line); stroke-width: 1; } #staff path { fill: var(--ink); }
   .head { fill: var(--head); stroke: var(--ink); stroke-width: 1.4; } .head.tonic, .head.root { stroke: var(--accent); stroke-width: 2; } .head.pick { fill: var(--pick); } .head.sounding { fill: var(--sounding); }
@@ -139,7 +139,7 @@
   }
   if (shown.error) { staff.parentNode.removeChild(staff); $("wrap").textContent = shown.error; return; }
   draw();
-  if (settings.play) { var b = document.createElement("button"); b.type = "button"; b.id = "play"; b.textContent = "▶ Play"; b.addEventListener("click", play); $("wrap").appendChild(b); }
+  if (settings.play) { var b = document.createElement("button"); b.type = "button"; b.id = "play"; b.textContent = "▶ Play"; b.addEventListener("click", play); $("wrap").insertBefore(b, staff); }          // 1312: over the staff at its left edge, as in the score editor: the same place whatever the notes are
 })();
 </script>
 </body>

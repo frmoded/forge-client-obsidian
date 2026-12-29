@@ -18,6 +18,7 @@
   #tonic { flex: 0 0 auto; }
   #scale { flex: 1 1 0; max-width: 230px; text-overflow: ellipsis; }
   #choose label, #choose button { flex: 0 0 auto; }                         /* the first row's top margin would collapse through the body and push the page's content 3 px past its own height */
+  @media (max-width: 279px) { #choose label { display: none; } }          /* 1312: the Random button stays inside a narrow frame */
   label { color: var(--ink); }
   select, button { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--axis); border-radius: 6px; padding: 4px 8px; min-height: 30px; }
   button { cursor: pointer; padding: 4px 12px; }

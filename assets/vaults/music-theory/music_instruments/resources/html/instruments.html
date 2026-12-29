@@ -103,6 +103,7 @@
   .locked .controls { flex-wrap: wrap; gap: 8px; }
   .locked button, .locked select { padding: 8px 12px; min-height: 40px; }
   .locked select { flex: 0 1 auto; min-width: auto; max-width: none; }
+  @media (max-width: 279px) { .locked select { max-width: 100%; } }          /* 1312: the menu stays inside a narrow frame */
 </style>
 </head>
 <body>
