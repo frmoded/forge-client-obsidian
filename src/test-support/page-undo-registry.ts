@@ -113,3 +113,4 @@ register('1307', 1307, (await import('./undo-1307.ts')).undo1307);             /
 register('1307a', 1307, (await import('./undo-1307a.ts')).undo1307a);             // the locked score (score_show.html): the reader and the engraver it shares with the score editor know a drum staff
 register('1309', 1309, (await import('./undo-1309.ts')).undo1309);             // the wheel (circle_of_fifths.html): the ring of diminished chords, asked for with #ring=diminished
 register('1312', 1312, (await import('./undo-1312.ts')).undo1312);             // the locked score (score_show.html): Play over the staff; the interval widget (interval_widget.html): the tuning menu shows its name
+register('1315', 1315, (await import('./undo-1315.ts')).undo1315);             // the scale builders (scale_build_one.html, scale_build_chosen.html) and the wheel (circle_of_fifths.html): the menu of use cases

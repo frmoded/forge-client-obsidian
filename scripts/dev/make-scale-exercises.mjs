@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { readCaptions, withCaption } from './apply-captions.mjs';
 import { scoreViewTemplate, withRegion, withScoreView, withSpelling } from './gadget-template-core.mjs';   // 2026-12-19-1209: the score block's ONE source; 1218: the spelling block's
+import { withUseCases } from './use-case-menu.mjs';
 
 const args = process.argv.slice(2);
 const take = (name) => { const out = []; for (let i = 0; i < args.length; i++) if (args[i] === name) { out.push(args[i + 1]); args.splice(i, 2); i--; } return out; };
@@ -53,14 +54,14 @@ const FILES = [
 // 2026-12-28-1310: two pages whose embed line names their scales: scale_build_one.html#scale=natural_minor (the simple template) and scale_build_chosen.html#scales=other (the full one). Each set is one of the five pages above, which stay until the notes are switched; `all` (1313) is every scale of the chapter, in the order of the Scales player.
 const scalesOf = (file) => FILES.find((f) => f.file === file).scales;
 FILES.push(
-  { file: 'scale_build_one.html', title: 'Exercise: build a scale', setting: 'scale', sets: { major: scalesOf('scale_build_major.html'), natural_minor: scalesOf('scale_build_natural_minor.html') }, template: 'simple', countWrongTaps: false, showStepChips: false },
-  { file: 'scale_build_chosen.html', title: 'Exercise: build a chosen scale', setting: 'scales', sets: { modes_and_minor: scalesOf('scale_build_modes_and_minor.html'), other: scalesOf('scale_build_other_scales.html'), common: scalesOf('scale_ear_build_the_scale.html'), all: [...new Set(['major', 'natural_minor', 'harmonic_minor', 'melodic_minor', ...scalesOf('scale_build_modes_and_minor.html'), ...scalesOf('scale_build_other_scales.html')])] }, template: 'full' },
+  { file: 'scale_build_one.html', title: 'Exercise: build a scale', setting: 'scale', sets: { major: scalesOf('scale_build_major.html'), natural_minor: scalesOf('scale_build_natural_minor.html') }, uses: { major: 'Major', natural_minor: 'Natural minor' }, template: 'simple', countWrongTaps: false, showStepChips: false },
+  { file: 'scale_build_chosen.html', title: 'Exercise: build a chosen scale', setting: 'scales', sets: { modes_and_minor: scalesOf('scale_build_modes_and_minor.html'), other: scalesOf('scale_build_other_scales.html'), common: scalesOf('scale_ear_build_the_scale.html'), all: [...new Set(['major', 'natural_minor', 'harmonic_minor', 'melodic_minor', ...scalesOf('scale_build_modes_and_minor.html'), ...scalesOf('scale_build_other_scales.html')])] }, uses: { modes_and_minor: 'Modes and minor scales', other: 'Pentatonic, blues, other', common: 'Common scales', all: 'All 17 scales' }, template: 'full' },
 );
 const listOf = (scales) => `[${scales.map((s) => JSON.stringify(s)).join(', ')}]`;
 /** The page's scales: a list, or the set its embed line names (the first when it names none; a set that is not there is one sentence in place of the page). */
 const scalesLine = (f) => {
   if (!f.sets) return listOf(f.scales); const names = Object.keys(f.sets), words = names.map((n) => `${f.setting}=${n}`), last = words.pop();
-  return `(function (asked, sets) { var name = asked ? asked[1] || "" : ${JSON.stringify(names[0])}; return Object.prototype.hasOwnProperty.call(sets, name) ? sets[name] : (document.querySelector(".wrap").textContent = "There is no ${f.setting === 'scale' ? 'scale' : 'set'} \\"" + name + "\\" here. Write ${words.join(', ')} or ${last}.", null); })(/[#&]${f.setting}(?:=([^&]*))?(?=&|$)/.exec(typeof location === "undefined" ? "" : location.hash), {${names.map((n) => ` ${n}: ${listOf(f.sets[n])}`).join(',')} });          // 1310: the set the embed line names (#${f.setting}=${names[1]})\n  if (!SCALES) return`;
+  return `(function (asked, sets) { var name = asked ? asked[1] || "" : ${JSON.stringify(names[0])}; return Object.prototype.hasOwnProperty.call(sets, name) ? sets[name] : (document.querySelector(".wrap").textContent = "There is no ${f.setting === 'scale' ? 'scale' : 'set'} \\"" + name + "\\" here. Write ${words.join(', ')} or ${last}.", null); })(/[#&]${f.setting}(?:=([^&]*))?(?=&|$)/.exec(HASH), {${names.map((n) => ` ${n}: ${listOf(f.sets[n])}`).join(',')} });          // 1310: the set the embed line names (#${f.setting}=${names[1]})\n  if (!SCALES) return`;
 };
 const flag = (f, name) => { if (typeof f[name] !== 'boolean') throw new Error(`${f.file}: the simple template needs ${name} (true or false)`); return String(f[name]); };
 // 2026-12-28-1312: in a frame under 280 px the first row of the page with chosen scales has no room for its two labels (the Random button stood 24 px out of a 216 px frame): the two menus say what they are.
@@ -79,5 +80,5 @@ for (const root of [vault, ...also]) {
   fs.mkdirSync(dir(root), { recursive: true });
   if (root !== vault) fs.copyFileSync(path.join(dir(vault), 'scale_player.html'), path.join(dir(root), 'scale_player.html'));      // the player carries the shared view block: the copy must match
   if (root !== vault && ear !== null) fs.copyFileSync(path.join(dir(vault), 'scale_ear_name_the_scale.html'), path.join(dir(root), 'scale_ear_name_the_scale.html'));   // 1218: so does the ear page (scale core and spelling)
-  for (const f of FILES) { const out = withCaption(vault, `scales/resources/html/${f.file}`, withSpelling(fill(templates[f.template], f)), CAPTIONS); if (/@@\w+@@/.test(out)) throw new Error(`${f.file}: a placeholder is left`); fs.writeFileSync(path.join(dir(root), f.file), out); console.log(`wrote ${path.join(dir(root), f.file)} (${out.length} bytes)`); }
+  for (const f of FILES) { const out = withCaption(vault, `scales/resources/html/${f.file}`, withSpelling(f.uses ? withUseCases(fill(templates[f.template], f), Object.entries(f.uses).map(([k, name]) => [`${f.setting}=${k}`, name])) : fill(templates[f.template], f)), CAPTIONS); if (/@@\w+@@/.test(out)) throw new Error(`${f.file}: a placeholder is left`); fs.writeFileSync(path.join(dir(root), f.file), out); console.log(`wrote ${path.join(dir(root), f.file)} (${out.length} bytes)`); }
 }

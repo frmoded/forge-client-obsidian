@@ -101,8 +101,9 @@
 <div id="dimwords" class="sr"></div>
 </div>
 <script>
-(function () {
+(function run(use) {
   "use strict";
+  var HASH = use || (typeof location === "undefined" ? "" : location.hash), MENU = /^(?!.*[#&]locked).*[#&]menu\b/.exec(HASH) && document.querySelector(".wrap").cloneNode(true);  // 1315
   // 2026-11-19-0900 - the CIRCLE OF FIFTHS explorer: a wheel of twelve sectors (the major keys on the middle ring, C at the top and clockwise, the relative minors on the inner ring, the number of sharps or flats printed on each sector). Choose a sector: it lights, its key signature
   // shows on the treble staff in the standard order of sharps or flats, a piano strip lights its scale and Play sounds it up; the two neighbours shade softly and the opposite sector shades differently, with how many of the seven notes each shares with the chosen key. Sharp keys go clockwise
   // and flat keys counter-clockwise; the sector at the bottom has both names (click it again to switch the spelling). 2026-11-25-1041: no step buttons any more: a key is chosen by tapping the wheel (or Enter / Space on a focused sector; the arrow keys move the focus). Nothing happens when the pointer merely rests.
@@ -764,7 +765,7 @@
   // ==== circle dim ring END ========================================================================================================================
   var seatNames = wheelSeatNames($("wheel"));                                                                          // 2026-12-17-1179: a seat's name is a hidden span it points at (aria-labelledby), never an aria-label
   // 1309: the ring from the embed line: circle_of_fifths.html#ring=diminished is the wheel with the diminished chords in place of the grey ring.
-  var RING = /[#&]ring(?:=([^&]*))?(?=&|$)/.exec(location.hash), DIM = !!RING && RING[1] === "diminished"; if (RING && !DIM) { document.querySelector(".wrap").textContent = "This wheel has one more ring to ask for: ring=diminished."; return; }
+  var RING = /[#&]ring(?:=([^&]*))?(?=&|$)/.exec(HASH), DIM = !!RING && RING[1] === "diminished"; if (RING && !DIM) { document.querySelector(".wrap").textContent = "This wheel has one more ring to ask for: ring=diminished."; return; }
   var segs = buildWheel($("wheel"), { counts: true, labelOf: seatNames.labelOf, outerRing: DIM ? undefined : "grey", onPick: function (ring, k) { choose(k, k === 6 && k === cur ? !curAlt : false); } }); delete segs.aug;   // 2026-12-23-1234: the grey ring is a picture: the page's seats are the two rings
   Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, k) { seatNames.say(g, r === "major" ? ciKeyWords(k, false) + (k === 6 ? " or " + ciKeyWords(6, true) : "") + ", " + ciCountWords(k, false) + (k === 6 ? " or " + ciCountWords(6, true) : "") : ciMinorKeyWords(k, false) + (k === 6 ? " or " + ciMinorKeyWords(6, true) : "") + ", the relative minor of " + ciKeyWords(k, false)); }); });
   // 2026-12-10-1140: the diminished ring (this variant only). A press on a seat chooses its key, as a press on the key would, sounds the diminished triad and says whose vii° it is. `fromDim` tells render() the
@@ -831,6 +832,11 @@
   }
   $("play").addEventListener("click", function () { play(); });
   render();
+  if (MENU) {
+    $("sr").parentNode.insertAdjacentHTML("afterbegin", '<div class="row">Use case <select id="use"><option value="">Major and minor keys</option><option value="ring=diminished">With the diminished chords</option></select></div>');
+    var useMenu = $("use"); useMenu.value = (/\w+=\w+/.exec(HASH) || [useMenu.value])[0];
+    useMenu.onchange = function () { stopTimers(); if (ctx) ctx.close(); fitStaff = function () {}; $("sr").parentNode.replaceWith(MENU); run("#" + useMenu.value + "&menu"); };
+  }
 })();
 </script>
 <style>

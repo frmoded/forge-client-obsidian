@@ -84,10 +84,11 @@
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
 </div>
 <script>
-(function () {
+(function run(use) {
   "use strict";
+  var HASH = use || (typeof location === "undefined" ? "" : location.hash), MENU = /^(?!.*[#&]locked).*[#&]menu\b/.exec(HASH) && document.querySelector(".wrap").cloneNode(true);  // 1315
   // ==== config BEGIN (2026-11-17-2003): the scales this exercise offers: the ONLY lines that differ between the scale exercise files (and the <title>); a test pins everything else identical ====
-  var SCALES = (function (asked, sets) { var name = asked ? asked[1] || "" : "major"; return Object.prototype.hasOwnProperty.call(sets, name) ? sets[name] : (document.querySelector(".wrap").textContent = "There is no scale \"" + name + "\" here. Write scale=major or scale=natural_minor.", null); })(/[#&]scale(?:=([^&]*))?(?=&|$)/.exec(typeof location === "undefined" ? "" : location.hash), { major: ["major"], natural_minor: ["natural_minor"] });          // 1310: the set the embed line names (#scale=natural_minor)
+  var SCALES = (function (asked, sets) { var name = asked ? asked[1] || "" : "major"; return Object.prototype.hasOwnProperty.call(sets, name) ? sets[name] : (document.querySelector(".wrap").textContent = "There is no scale \"" + name + "\" here. Write scale=major or scale=natural_minor.", null); })(/[#&]scale(?:=([^&]*))?(?=&|$)/.exec(HASH), { major: ["major"], natural_minor: ["natural_minor"] });          // 1310: the set the embed line names (#scale=natural_minor)
   if (!SCALES) return;
   // 2026-11-19-0994 - the two RULES of this variant, as flags (the generator's FILES entries carry the values; src/scale-build-no-count-0994.test.ts pins both ways).
   // COUNT_WRONG_TAPS: true = the older rule (the THIRD wrong tap ends the build as failed, "Wrong taps: n of 3"); false = wrong taps are not counted: no limit, no "gaveup", no counter text anywhere, a wrong tap keeps its quiet mark and the plain hint "Not in the scale."; a pair is completed when it is built, and neither its end screen nor its finished view shows wrong-tap marks.
@@ -673,6 +674,11 @@
   $("play").addEventListener("click", function () { play(); });
   $("reset").addEventListener("click", function () { stopTimers(); completed = {}; kept = {}; state = null; render("Count cleared. Pick a tonic."); });         // clears the count and the build on screen
   render();
+  if (MENU) {
+    $("sr").parentNode.insertAdjacentHTML("afterbegin", '<div class="row">Use case <select id="use"><option value="scale=major">Major</option><option value="scale=natural_minor">Natural minor</option></select></div>');
+    var useMenu = $("use"); useMenu.value = (/\w+=\w+/.exec(HASH) || [useMenu.value])[0];
+    useMenu.onchange = function () { stopTimers(); if (ctx) ctx.close(); fitStaff = function () {}; $("sr").parentNode.replaceWith(MENU); run("#" + useMenu.value + "&menu"); };
+  }
 })();
 </script>
 </body>
