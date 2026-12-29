@@ -41,8 +41,8 @@ test('1243.1 the four pages: each has its own settings, its generator line, its 
 
 test('1243.2 the captions are in captions.json: the notes\' own words, and "Same key, a different start" is a title', () => {
   const c = JSON.parse(read('captions.json'));
-  const TAB = (t: string): string => `triads/resources/html/triad_page.html#tab=${t}`;          // 2026-12-29-1320 (deliberate): three of the four pages are retired; the words stand on the tabs of the Triad widget
-  assert.deepEqual([TAB('scale'), TAB('degree'), TAB('kinds'), KEY].map((f) => c[f]), [
+  const TAB = (t: string): string => `triads/resources/html/triad_page.html#tab=${t}`;          // 2026-12-29-1320 (deliberate): three of the four pages are retired; the words stand on the tabs of the Triad widget; 1322: the Scale tab's with `locked`, the showroom shows it with all six tabs
+  assert.deepEqual([TAB('scale&locked'), TAB('degree'), TAB('kinds'), KEY].map((f) => c[f]), [
     { title: 'A triad from a scale', line: 'Try it: pick a note, pick a kind of scale, pick an instrument' },
     { title: 'Same key, a different start', line: 'Try it: pick a note, a scale, an instrument and a scale degree to start on' },
     { title: 'The four kinds of triad', line: 'Try it: flip between major and minor on the same root, then try the other two' },

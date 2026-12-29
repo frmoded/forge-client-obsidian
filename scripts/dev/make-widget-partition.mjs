@@ -20,7 +20,7 @@ export const chosen = (written = {}) => new Map(Object.values(written).flatMap((
 /** The pages no teaching note shows: their frame, and the settings a page needs to show anything (score_show.html is a picture named after the #). */
 export const OWN = {
   guitar_fretboard: { height: 310 },
-  triad_page: { height: 442, hash: '', title: 'Triads', caption: 'Six tabs: the four kinds, a triad from a scale or a degree, the triads of a key, build a triad, name one by ear' },          // 1311: without a line: all six tabs, so its height is the tallest tab's and not a lesson's
+  triad_page: { height: 442, hash: '#tab=scale', title: 'Triads', caption: 'Six tabs: the four kinds, a triad from a scale or a degree, the triads of a key, build a triad, name one by ear' },          // 1311: all six tabs, so its height is the tallest tab's and not a lesson's; 1322: open on Scale, where a key can be picked
   interval_pair: { height: 147, title: 'Two notes', caption: 'Two notes, and the distance between them' },
   interval_widget: { height: 704, title: 'Interval widget', caption: 'Interval widget: Explore, Chart, Trainer and Shift' },
   piano_keyboard_c_major_triad: { height: 303, title: 'C major on the piano', caption: 'Piano keyboard with C, E and G held' },
@@ -72,7 +72,7 @@ export function plan({ pages, captions, shown, written }) {
       const name = nameOf(page); if (hidden(page) || taken.has(page) || !takes.test(page)) continue;
       taken.add(page);
       const own = OWN[name] ?? {}, at = shown[page] ?? [], is = now.get(page), first = `#${(at[0]?.hash ?? '').slice(1).split('&').filter((x) => x !== 'locked').join('&')}`;
-      const here = { page, hash: is?.hash ?? own.hash ?? (first === '#' ? '' : first) }, same = (but) => at.filter((a) => sameLine({ ...a, page }, here, but)), these = same().length ? same() : same('locked');          // 1280: a height belongs to a line, so only a lesson with the same line speaks for it (the same but for `locked` is the next best)
+      const here = { page, hash: is?.hash ?? own.hash ?? (first === '#' ? '' : first) }, same = (but) => at.filter((a) => sameLine({ ...a, page }, here, but)), these = same().length ? same() : own.height && own.hash === here.hash ? [] : same('locked');          // 1280: a height belongs to a line, so only a lesson with the same line speaks for it (the same but for `locked` is the next best); 1322: but OWN's height for its own line goes before the locked one: a tab row takes room
       const heights = [...new Set(these.map((a) => a.height))];
       if (heights.length > 1) throw new Error(`${page}: the notes give it different heights: ${these.map((a) => `${a.note} ${a.height}`).join(', ')}`);
       const family = VARIANTS.find(([, test]) => test.test(name))?.[0], height = heights[0] ?? is?.height ?? own.height, title = captions[page]?.title ?? own.title ?? family;

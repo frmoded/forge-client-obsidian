@@ -36,7 +36,7 @@ const T: Record<string, [string, string][]> = {
   'scales/resources/html/scale_build_one.html': [['scale=major', 'Exercise: major scales'], ['scale=natural_minor', 'Exercise: natural minor'], ['scale=major&menu', 'Exercise: build a scale']],
   'scales/resources/html/scale_build_chosen.html': [['scales=modes_and_minor', 'Exercise: modes and minor scales'], ['scales=other', 'Exercise: pentatonic, blues and more'], ['scales=common', 'Exercise: build any scale'], ['scales=all', 'Exercise: build any scale'], ['scales=modes_and_minor&menu', 'Exercise: build a chosen scale']],
   'music_instruments/resources/html/interval_widget.html': [['tab=explore&steps', 'Whole steps and half steps']], 'circle_of_fifths/resources/html/circle_of_fifths.html': [['ring=diminished', 'The circle of fifths with the diminished chords']],
-  'triads/resources/html/triad_page.html': [['tab=kinds', 'The four kinds of triad'], ['tab=scale', 'A triad from a scale'], ['tab=degree', 'Same key, a different start'], ['tab=key', 'Build the triads of a key'], ['tab=build', 'Build a triad'], ['tab=ear', 'Play and name the triad']],
+  'triads/resources/html/triad_page.html': [['tab=kinds', 'The four kinds of triad'], ['tab=scale&locked', 'A triad from a scale'], ['tab=scale', 'Triads'], ['tab=degree', 'Same key, a different start'], ['tab=key', 'Build the triads of a key'], ['tab=build', 'Build a triad'], ['tab=ear', 'Play and name the triad']],
 };
 for (const [ask, title] of [['equal&example=scale', 'C to C in equal temperament'], ['equal&example=fifth', 'A fifth in equal temperament'], ['equal&example=wolf', 'The wolf in equal temperament'], ['meantone&example=scale', 'C to C in meantone'], ['meantone&example=triad', 'A major chord in meantone'], ['meantone&example=wolf', 'The wolf in meantone'], ['pythagorean&example=scale', 'C to C in Pythagorean tuning'], ['pythagorean&example=fifth', 'A fifth in Pythagorean tuning'], ['pythagorean&example=wolf', 'The wolf in Pythagorean tuning'], ['well&example=scale', 'C to C in well temperament'], ['well&example=fifth_e_b', 'E to B in well temperament'], ['well&example=fifth_d_a', 'D to A in well temperament']] as const) {
   T['music_instruments/resources/html/instruments.html']!.push([`instrument=piano&tuning=${ask}`, title]);
@@ -48,8 +48,8 @@ test('1318: the titles: each merged page with its settings has the title its old
 
 /** 2026-12-29-1320 (deliberate): two showroom figures whose settings are no page of their own: the wheel with its menu has the plain page's title, and the picture of C major has a caption in its block. */
 const PLAIN = ['#menu', '#locked&key=C'];
-test('1318: the 29 figures (28 until 1319) of the notes that show a merged page have a title and a line, one key each', () => {
-  const pages = new Set(WITH.map((k) => k.split('#')[0])), shown = blocks.filter((b) => pages.has(b.path!) && b.hash && !PLAIN.includes(b.hash)); assert.equal(shown.length, 29);
+test('1318: the 30 figures (28 until 1319, 29 until 1322: the Triads of the showroom open on a tab) of the notes that show a merged page have a title and a line, one key each', () => {
+  const pages = new Set(WITH.map((k) => k.split('#')[0])), shown = blocks.filter((b) => pages.has(b.path!) && b.hash && !PLAIN.includes(b.hash)); assert.equal(shown.length, 30);
   for (const b of shown) {
     const name = `${b.note}: ${b.path}${b.hash}`, cap = captionFor(captions, b.path!, LIB, b.hash); assert.ok(cap, name); assert.notDeepEqual(cap, file[b.path!], `${name}: not the title of the plain page`);
     const settings = b.hash!.slice(1).split('&').map(decodeURIComponent), fits = WITH.filter((k) => k.startsWith(`${b.path}#`)).map((k) => k.split('#')[1]!.split('&')).filter((k) => k.every((s) => settings.includes(s))), most = Math.max(...fits.map((k) => k.length)); assert.equal(fits.filter((k) => k.length === most).length, 1, `${name}: one key fits best`);

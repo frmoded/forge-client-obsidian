@@ -288,6 +288,10 @@
     "line": "Try it: flip between major and minor on the same root, then try the other two"
   },
   "triads/resources/html/triad_page.html#tab=scale": {
+    "title": "Triads",
+    "line": "Six tabs: the four kinds, a triad from a scale or a degree, the triads of a key, build a triad, name one by ear"
+  },
+  "triads/resources/html/triad_page.html#tab=scale&locked": {
     "title": "A triad from a scale",
     "line": "Try it: pick a note, pick a kind of scale, pick an instrument"
   }
