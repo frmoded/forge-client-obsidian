@@ -97,7 +97,7 @@ test('1300, the page: Space plays and stops, the notes light in turn, the sounds
   const win = openPage(html, '#tempo=120&key=G'), d = win.document, later: [number, () => void][] = []; win.__schedule = (fn: () => void, ms: number) => { later.push([ms, fn]); return later.length; };
   write(win, 'N 5 C 4 D D 6 T Esc Space'); assert.equal(d.getElementById('play').textContent, '■ Stop'); assert.deepEqual(later.map((l) => l[0]), [0, 500, 750, 1000, 2000]);
   const lit: string[] = []; for (const [, fn] of later) { fn(); lit.push([...d.querySelectorAll('.entry.sounding')].map((g: any) => g.getAttribute('data-index')).join()); } assert.deepEqual(lit, ['0', '1', '2', '3', '']); assert.equal(d.getElementById('play').textContent, '▶ Play');
-  write(win, 'Space Space'); assert.equal(d.getElementById('sr').textContent, 'Stopped.'); assert.deepEqual(win.__errors, []);
+  write(win, 'Space Space'); assert.equal(d.getElementById('sr').textContent, 'Stopped: bar 1, beat 1. Space goes on from there.'); assert.deepEqual(win.__errors, []);
 });
 
 test('1300, the page: "Copy as score" gives e1\'s plain data, no word of Forge in it, and the locked page draws it', () => {

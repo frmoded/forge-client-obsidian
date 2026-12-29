@@ -1,4 +1,4 @@
-  // ==== score editor core BEGIN (2026-12-25-1300, 2026-12-28-1307, 2026-12-28-1307a, 2026-12-29-1320b) =================================================================================
+  // ==== score editor core BEGIN (2026-12-25-1300, 2026-12-28-1307, 2026-12-28-1307a, 2026-12-29-1320b, 2026-12-29-1320c) =================================================================================
   // Pure (goal e, stages e2 and e3): writing and repairing a score with the keys of MuseScore Studio (the checklist e0-musescore-checklist-2026-12-24.md), on the model of e1 (srRead above).
   // The state: { key, time, tempo, fifths, notes, chords, on, at, sel, typing, base, dot, sign, clip, past, future, back }. notes: [{ l, a, midi, len, tie } or { rest: true, len }], len in 32nds of a whole note (a 64th is 0.5). chords: [{ at, text }], at in 32nds from the start.
   // The lines of music (1307a, 1320b): lists[0] and [1] are the first and the second voice of the upper staff, [2] and [3] those of the lower one, [4] is the drum staff. part: which one is worked on; `notes` is always that very list, so whatever a gesture does to one line it does to every other. low: is it the drums? other: the drums, or with them the first line. A hit is { hits: ["kick", "hihat"], len }; `chords` stand over the notes.
@@ -12,7 +12,7 @@
   /** A new, empty score, or { error } in the reader's own words. */
   function edStart(o) {
     var data = { kind: "score", key: o.key === undefined ? "C" : o.key, tempo_bpm: Math.max(40, Math.min(240, +o.tempo || 100)), time: o.time || { n: 4, d: 4 }, notes: [{ rest: true, length: "1/4" }] }, read = srRead(data); if (read.error) return { error: read.error };
-    return edFace({ key: read.key.replace("♯", "#").replace("♭", "b") + (read.minor ? " minor" : " major"), time: read.time, tempo: read.tempo, fifths: read.fifths, lists: [[], [], [], [], []], part: 0, clefs: ["treble"], chords: [], on: false, at: 0, sel: null, typing: null, base: 8, dot: false, sign: null, clip: null, past: [], future: [] });
+    return edFace({ key: read.key.replace("♯", "#").replace("♭", "b") + (read.minor ? " minor" : " major"), time: read.time, tempo: read.tempo, first: read.tempo, fifths: read.fifths, lists: [[], [], [], [], []], part: 0, clefs: ["treble"], chords: [], on: false, at: 0, sel: null, typing: null, base: 8, dot: false, sign: null, clip: null, past: [], future: [] });
   }
   function edFace(s) { s.notes = s.lists[s.part]; s.low = s.part === 4; s.other = s.lists[s.low ? 0 : 4]; return s; }
   function edBar(s) { return 32 * s.time.n / s.time.d; }
@@ -57,7 +57,7 @@
     notes.forEach(function (n, j) { var next = notes[j + 1]; if (n.tie && (n.rest || !next || next.midi !== n.midi)) delete n.tie; });          // a tie ends where the next note is another one
   }
   function edScore(s) { return JSON.stringify([s.lists.map(edTrim), s.clefs, s.chords]); }
-  function edWas(s) { return { lists: s.lists, part: s.part, clefs: s.clefs, chords: s.chords, sel: s.sel, at: s.at }; }
+  function edWas(s) { return { lists: s.lists, part: s.part, clefs: s.clefs, chords: s.chords, tempo: s.tempo, sel: s.sel, at: s.at }; }
   function edKey(s, e) {
     var r = edDo(s, e); if (!r || r.no || r.kept || edScore(r.state) === edScore(s)) return r;
     r.state.past = s.past.concat([edWas(s)]); r.state.future = []; return r;
@@ -159,9 +159,14 @@
     }
     return any ? edDone(next, one ? edName(any) + "." : "Moved.", one ? any.midi : null) : edNo(s, s.on ? "The last one is a rest: the arrows move a note." : "A rest has no pitch: the arrows move a note.");
   }
+  /** 1320c: another tempo, in quarters a minute; the notes stay. Changes one after the other are one step to undo. */
+  function edTempo(s, bpm) {
+    var asks = +bpm || s.tempo, to = Math.max(40, Math.min(240, Math.round(asks))), last = s.past[s.past.length - 1], more = last && last.tempo !== s.tempo && edScore({ lists: last.lists, clefs: last.clefs, chords: last.chords }) === edScore(s), next, r; if (to === s.tempo) return edNo(s, "Tempo " + to + (asks > 240 ? ": the fastest here." : asks < 40 ? ": the slowest here." : "."));
+    next = edCopy(s, { tempo: to }); r = edDone(next, "Tempo " + to + "."); if (!more) next.past = s.past.concat([edWas(s)]); else if (last.tempo === to) next.past = s.past.slice(0, -1); next.future = []; return r;
+  }
   function edTurn(s, back) {
     var from = back ? s.past : s.future, to = back ? s.future : s.past, was = from[from.length - 1], now = edWas(s), r; if (!was) return edNo(s, back ? "Nothing to undo." : "Nothing to redo.");
-    r = edDone(edCopy(s, { lists: was.lists, part: was.part, clefs: was.clefs, chords: was.chords, sel: s.on ? null : was.sel, at: Math.min(was.at, was.lists[was.part].length), past: back ? from.slice(0, -1) : to.concat([now]), future: back ? to.concat([now]) : from.slice(0, -1) }), back ? "Undone." : "Done again."); r.kept = true; return r;
+    r = edDone(edCopy(s, { lists: was.lists, part: was.part, clefs: was.clefs, chords: was.chords, tempo: was.tempo, sel: s.on ? null : was.sel, at: Math.min(was.at, was.lists[was.part].length), past: back ? from.slice(0, -1) : to.concat([now]), future: back ? to.concat([now]) : from.slice(0, -1) }), back ? "Undone." : "Done again."); r.kept = true; return r;
   }
   // A chord name being typed (Cmd+K): Space and ; go on to the next beat, Cmd+Right and Cmd+Left to the next and the last bar, Esc and Return end it. An empty name takes the name away.
   function edType(s, e) {
@@ -259,7 +264,7 @@
   /** 1320a: what is kept while the page is away (another note, a change between light and dark): the lines of music as they were written, the chord names, the clefs and which line is worked on; not the undo steps. */
   function edKeep(s) {
     var d = edData(s), out = { v: 1, notes: edRows(edMelody(s), 0), drums: (d.drums || []).slice(0, edDrums(s).length), chords: s.chords.map(edOf), low: s.low };
-    if (s.part % 4 || s.clefs.join() !== "treble" || s.lists.some(function (l, i) { return i % 4 && l.length; })) { out.part = s.part; out.clefs = s.clefs.slice(); out.more = [1, 2, 3].map(function (p) { return edRows(edTrim(s.lists[p], p), p); }); } return out;
+    if (s.part % 4 || s.clefs.join() !== "treble" || s.lists.some(function (l, i) { return i % 4 && l.length; })) { out.part = s.part; out.clefs = s.clefs.slice(); out.more = [1, 2, 3].map(function (p) { return edRows(edTrim(s.lists[p], p), p); }); } if (s.tempo !== s.first) out.tempo = s.tempo; return out;
   }
   /** The state with what was kept, or null when it is not a score that this page can write. */
   function edBack(s, kept) {
@@ -270,7 +275,7 @@
     lists[4] = kept.drums.map(function (e) { return row(e, function () { var hits = Object.keys(SR_DRUMS).filter(function (h) { return [].concat(e.hits).indexOf(h) >= 0; }); return hits.length ? { hits: hits } : null; }); });
     chords = kept.chords.map(function (c) { if (!c || !(c.at > last) || c.at % 4 || c.at >= max || !srChord(c.text)) { ok = false; return {}; } last = c.at; return { at: c.at, text: String(c.text) }; });
     if (!ok || lists.some(function (l) { return edSum(l) > max; })) return null;
-    next = edCopy(s, { lists: lists, part: part, clefs: clefs.slice(), chords: chords, sel: null, typing: null, on: false }); next.at = next.notes.length;
+    next = edCopy(s, { lists: lists, part: part, clefs: clefs.slice(), chords: chords, tempo: kept.tempo >= 40 && kept.tempo <= 240 ? Math.round(kept.tempo) : s.tempo, sel: null, typing: null, on: false }); next.at = next.notes.length;
     return edPlain(next) || srRead(edData(next)).error ? null : next;
   }
   /** What is drawn: { score (srRead's), own (for each entry the note it is a part of, -1 for the rests that fill up), part (for each entry the line of music it is on, counted as in `lists`), split (how many entries stand before those of the drums), cursor (the entry where the next note goes or the free place that is chosen, else -1) }. There is always a place for it: a full bar gets an empty one after it. The drum staff is there when something is written on it, and while it is worked on; a bar of a second voice too. */

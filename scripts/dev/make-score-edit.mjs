@@ -22,7 +22,7 @@ export function buildScoreEdit(vaultRoot) {
   const out = fs.readFileSync(path.join(ROOT, TEMPLATE), 'utf8')
     .replace('@@PRELUDE@@', () => prelude()).replace('@@SCALE_CORE@@', () => block('scale core')).replace('@@SPELLING@@', () => spellingTemplate()).replace('@@PIANO_VOICE@@', () => block('piano voice')).replace('@@SCALE_VIEW@@', () => scoreViewTemplate())
     .replace('@@SCORE_READER@@', () => part('reader')).replace('@@SCORE_ENGRAVER@@', () => part('engraver'))
-    .replace('@@DRUM_VOICES@@', () => drumVoices(vaultRoot)).replace('@@SPLIT@@', () => split()).replace('@@SCORE_FILES@@', () => fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/score-edit/score-edit-files.js'), 'utf8').replace(/\n$/, '')).replace('@@EDIT_CORE@@', () => fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/score-edit/score-edit-core.js'), 'utf8').replace(/\n$/, ''));
+    .replace('@@DRUM_VOICES@@', () => drumVoices(vaultRoot)).replace('@@SCORE_PLAY@@', () => fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/score-edit/score-edit-play.js'), 'utf8').replace(/\n$/, '')).replace('@@SPLIT@@', () => split()).replace('@@SCORE_FILES@@', () => fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/score-edit/score-edit-files.js'), 'utf8').replace(/\n$/, '')).replace('@@EDIT_CORE@@', () => fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/score-edit/score-edit-core.js'), 'utf8').replace(/\n$/, ''));
   if (/@@\w+@@/.test(out)) throw new Error('score_edit.html: a placeholder is left');
   return withGeneratedHeader(out, SCRIPT, TEMPLATE);
 }

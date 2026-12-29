@@ -15,7 +15,7 @@
   button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
   .staffline, .ledger { stroke: var(--line); stroke-width: 1; } #staff path { fill: var(--ink); }
   .head { fill: var(--head); stroke: var(--ink); stroke-width: 1.4; } .head.tonic, .head.root { stroke: var(--accent); stroke-width: 2; } .head.pick { fill: var(--pick); } .head.sounding { fill: var(--sounding); }
-  .acc { fill: var(--ink); font-size: 14px; } .stem, .barline { stroke: var(--ink); } .head.solid { fill: var(--ink); } .sounding .head { fill: var(--sounding); } .cross { stroke: var(--ink); } .sounding .cross { stroke: var(--sounding); }
+  .acc { fill: var(--ink); font-size: 14px; } .stem, .barline { stroke: var(--ink); } .head.solid { fill: var(--ink); } .sounding .head { fill: var(--sounding); } .cross { stroke: var(--ink); } .sounding .cross { stroke: var(--sounding); } #playhead { stroke: var(--accent); stroke-width: 2; opacity: 0.8; }
   .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --axis: #8F8F8F; --accent: #FF6B6F; --line: #6B655D; --btn: #2C2C2C; --head: #1E1E1E; --pick: #75560A; --sounding: #3F8F62; } }
 </style>
@@ -763,7 +763,7 @@
     });
     while (staff.firstChild) staff.removeChild(staff.firstChild);
     rows.forEach(function (row, r) {
-      var g = el("g", { "class": "system" }, staff), ruled = el("g", {}, g), stretch = (W - row.start) / row.need, hi = 10, lo = -3, x = row.start; if (r === rows.length - 1) stretch = Math.min(stretch, 1.25);
+      var g = el("g", { "class": "system" }, staff), ruled = el("g", {}, g), stretch = (W - row.start) / row.need, hi = 10, lo = -3, x = row.start; if (r === rows.length - 1) stretch = Math.min(stretch, 1.25); row.g = g; row.stretch = stretch;
       // From here x is in spaces from the left end of the lines (a brace stands before it), a position (pos) in half spaces from the bottom line, as everywhere in the block.
       function X(v) { return +((v + pad) * u).toFixed(2); }
       function Z(v) { return +(v * u).toFixed(2); }          // a length
@@ -865,14 +865,26 @@
       });
     }); });
     staff.setAttribute("viewBox", "0 0 " + ST.width + " " + (top * u).toFixed(2)); nameIt(staff, "staff-name", srWords(score));
-    var parts = srParts(score);
-    return [].concat.apply([], lines).map(function (o) { var row = rows[o.row], k = parts[o.line].staff; return { g: o.g, system: o.sys, part: o.line, x: row.X(o.from + o.off), left: row.X(o.from - o.left - 0.4), right: row.X(o.e.whole ? o.to - 0.4 : Math.min(o.to - 0.2, o.from + o.right + 0.4)), end: row.X(o.to), top: row.edges[k], bottom: row.edges[k + 1], y: row.y + (8 + row.shift[k] - (o.mid === undefined ? 4 : o.mid)) * ST.half }; });
+    var parts = srParts(score), size = 32 * score.time.n / score.time.d, out;
+    out = [].concat.apply([], lines).map(function (o) { var row = rows[o.row], k = parts[o.line].staff; return { g: o.g, system: o.sys, part: o.line, x: row.X(o.from + o.off), left: row.X(o.from - o.left - 0.4), right: row.X(o.e.whole ? o.to - 0.4 : Math.min(o.to - 0.2, o.from + o.right + 0.4)), end: row.X(o.to), top: row.edges[k], bottom: row.edges[k + 1], y: row.y + (8 + row.shift[k] - (o.mid === undefined ? 4 : o.mid)) * ST.half }; });
+    // Where a time stands (32nds from the start), for the line that moves while the score plays (1320c).
+    out.spot = function (t) { var k = Math.min(Math.floor(t / size), plan.length - 1), row = rows.filter(function (q) { return q.bars.indexOf(plan[k]) >= 0; })[0]; return { system: row.g, x: row.X(plan[k].start + sgSpot(plan[k], t - k * size) * row.stretch), top: row.Y(10), bottom: row.Y(-2 - row.shift[row.shift.length - 1]) }; };
+    return out;
+  }
+  // The moving line of a score that plays: at the time t of what engrave gave back; true when it went to another system.
+  function playhead(drawn, t) {
+    var p = drawn.spot(t), l = $("playhead"), turned = !l || l.parentNode !== p.system; if (turned) { if (l) l.parentNode.removeChild(l); l = el("line", { id: "playhead" }, p.system); }
+    l.setAttribute("x1", p.x); l.setAttribute("x2", p.x); l.setAttribute("y1", p.top); l.setAttribute("y2", p.bottom); return turned;
   }
   // ==== score engraver END ========================================================================================================================
-  var settings = seSplit(location.hash), shown = seWhat(settings), ctx = null, timers = [], sounding = [];
+  var settings = seSplit(location.hash), shown = seWhat(settings), ctx = null, timers = [], sounding = [], now = null, last = null;          // now: { at, t } while a score plays: its last step and the time of it; last: where it was stopped
   var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); };
+  // 1320c: the line that moves over a score while it plays, and stays where it was stopped; Play starts from the beginning.
+  var drawn = [];
+  function sweep() { if (now) playhead(drawn, now.at + (ctx ? Math.max(0, ctx.currentTime - now.t) : 0) / (7.5 / shown.score.tempo)); else if (last !== null) playhead(drawn, last); }
+  function run() { if (now) { sweep(); requestAnimationFrame(run); } }
   function draw() {
-    if (shown.score) { engrave(shown.score, function (i) { return sounding.indexOf(i) >= 0; }); return; }
+    if (shown.score) { drawn = engrave(shown.score, function (i) { return sounding.indexOf(i) >= 0; }); sweep(); return; }
     if (!shown.chord) { drawStaff(shown.notes, shown.midis); return; }
     base(); var g = el("g", { "class": "chord" }, staff); heads(shown.notes, shown.midis, ST.width / 2, g, "head chordhead pick", true); g.querySelector(".head").classList.add("root");
     nameIt(staff, "staff-name", "Treble staff: " + shown.words);
@@ -880,6 +892,7 @@
   }
   function play() {
     timers.forEach(clearTimeout); timers = []; if (ctx) { ctx.close(); ctx = null; }
+    if (now) { last = now.at; now = null; sounding = []; draw(); $("play").textContent = "▶ Play"; return; }
     var AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC();
     var t0 = ctx ? ctx.currentTime + 0.05 : 0, n = shown.score ? 0 : shown.midis.length, len = shown.chord ? TOGETHER_LEN : NOTE_LEN;
     if (shown.score) { playScore(t0); return; }
@@ -893,7 +906,8 @@
   function playScore(t0) {
     var unit = 7.5 / shown.score.tempo, all = srSounds(shown.score); function sound(level) { return function (n) { if (ctx) pianoVoice(ctx, pianoBus(ctx), midiToHz(n[2]), t0 + n[0] * unit, n[1] * unit, 0.8, level); }; }
     all.lines.forEach(function (l) { l.notes.forEach(sound(1)); }); all.chords.forEach(sound(0.5)); all.drums.forEach(function (d) { if (ctx) (d[1] === "kick" ? playKick : d[1] === "snare" ? playSnare : playHihat)(ctx, t0 + d[0] * unit); });
-    all.steps.concat([{ at: all.end, on: [] }]).forEach(function (p) { timers.push(schedule(function () { sounding = p.on; draw(); }, Math.round(p.at * unit * 1000))); });
+    all.steps.concat([{ at: all.end, on: [] }]).forEach(function (p) { timers.push(schedule(function () { sounding = p.on; now = p.at < all.end ? { at: p.at, t: t0 - 0.05 + p.at * unit } : null; if (!now) $("play").textContent = "▶ Play"; draw(); }, Math.round(p.at * unit * 1000))); });
+    last = null; now = { at: 0, t: t0 - 0.05 }; $("play").textContent = "■ Stop"; draw(); if (!window.__schedule) run();
   }
   if (shown.error) { staff.parentNode.removeChild(staff); $("wrap").textContent = shown.error; return; }
   draw();

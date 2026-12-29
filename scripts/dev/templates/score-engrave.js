@@ -218,7 +218,7 @@
     });
     while (staff.firstChild) staff.removeChild(staff.firstChild);
     rows.forEach(function (row, r) {
-      var g = el("g", { "class": "system" }, staff), ruled = el("g", {}, g), stretch = (W - row.start) / row.need, hi = 10, lo = -3, x = row.start; if (r === rows.length - 1) stretch = Math.min(stretch, 1.25);
+      var g = el("g", { "class": "system" }, staff), ruled = el("g", {}, g), stretch = (W - row.start) / row.need, hi = 10, lo = -3, x = row.start; if (r === rows.length - 1) stretch = Math.min(stretch, 1.25); row.g = g; row.stretch = stretch;
       // From here x is in spaces from the left end of the lines (a brace stands before it), a position (pos) in half spaces from the bottom line, as everywhere in the block.
       function X(v) { return +((v + pad) * u).toFixed(2); }
       function Z(v) { return +(v * u).toFixed(2); }          // a length
@@ -320,7 +320,15 @@
       });
     }); });
     staff.setAttribute("viewBox", "0 0 " + ST.width + " " + (top * u).toFixed(2)); nameIt(staff, "staff-name", srWords(score));
-    var parts = srParts(score);
-    return [].concat.apply([], lines).map(function (o) { var row = rows[o.row], k = parts[o.line].staff; return { g: o.g, system: o.sys, part: o.line, x: row.X(o.from + o.off), left: row.X(o.from - o.left - 0.4), right: row.X(o.e.whole ? o.to - 0.4 : Math.min(o.to - 0.2, o.from + o.right + 0.4)), end: row.X(o.to), top: row.edges[k], bottom: row.edges[k + 1], y: row.y + (8 + row.shift[k] - (o.mid === undefined ? 4 : o.mid)) * ST.half }; });
+    var parts = srParts(score), size = 32 * score.time.n / score.time.d, out;
+    out = [].concat.apply([], lines).map(function (o) { var row = rows[o.row], k = parts[o.line].staff; return { g: o.g, system: o.sys, part: o.line, x: row.X(o.from + o.off), left: row.X(o.from - o.left - 0.4), right: row.X(o.e.whole ? o.to - 0.4 : Math.min(o.to - 0.2, o.from + o.right + 0.4)), end: row.X(o.to), top: row.edges[k], bottom: row.edges[k + 1], y: row.y + (8 + row.shift[k] - (o.mid === undefined ? 4 : o.mid)) * ST.half }; });
+    // Where a time stands (32nds from the start), for the line that moves while the score plays (1320c).
+    out.spot = function (t) { var k = Math.min(Math.floor(t / size), plan.length - 1), row = rows.filter(function (q) { return q.bars.indexOf(plan[k]) >= 0; })[0]; return { system: row.g, x: row.X(plan[k].start + sgSpot(plan[k], t - k * size) * row.stretch), top: row.Y(10), bottom: row.Y(-2 - row.shift[row.shift.length - 1]) }; };
+    return out;
+  }
+  // The moving line of a score that plays: at the time t of what engrave gave back; true when it went to another system.
+  function playhead(drawn, t) {
+    var p = drawn.spot(t), l = $("playhead"), turned = !l || l.parentNode !== p.system; if (turned) { if (l) l.parentNode.removeChild(l); l = el("line", { id: "playhead" }, p.system); }
+    l.setAttribute("x1", p.x); l.setAttribute("x2", p.x); l.setAttribute("y1", p.top); l.setAttribute("y2", p.bottom); return turned;
   }
   // ==== score engraver END ========================================================================================================================

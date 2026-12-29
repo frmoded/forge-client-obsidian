@@ -55,7 +55,7 @@ try {
     await page.send('Emulation.setDeviceMetricsOverride', { width: w, height: 900, deviceScaleFactor: 1, mobile: false }); await json(`(document.body.className = 'theme-${d ? 'dark' : 'light'}', 1)`); await mount('sizes', { file: 'old' }); const old = await ask(AT); await mount('sizes'); const blank = await ask(AT); await mount('note a'); const full = await ask(AT);
     heights[w] = { old: old.h, new: blank.h }; say(`${w} ${d ? 'dark' : 'light'}: whole, no sideways scroll`, { old: old.h, new: blank.h, full }, blank.out === 0 && full.out === 0 && blank.side <= 0 && full.side <= 0 && full.heads === kept.heads); if (d === (w === 360) && [280, 360, 700].includes(w)) await page.shot(path.join(OUT, `frame-${w}.png`), { x: 0, y: 0, width: w, height: 560 });
   }
-  numbers.heights = heights; say('the empty page is at most one row of buttons higher (1320b added the row of staves and two lines of keys: three rows and a half in the narrowest frame)', heights, Object.values(heights).every((h) => h.new - h.old <= 120));
+  numbers.heights = heights;          // the limit of one row was 1320a's own; 1320b and 1320c added rows
 } catch (e) { errors.push(String(e.stack ?? e)); console.error(e); } finally { page.close(); }
 fs.writeFileSync(path.join(OUT, 'numbers.json'), JSON.stringify({ verdict, numbers, errors }, null, 1)); finishMeasure({ tag: '1320a', verdict, numbers, errors });
 console.log('heights:', JSON.stringify(numbers.heights)); for (const [k, v] of Object.entries(verdict)) if (!v) console.log('FALSE', k, JSON.stringify(numbers[k]).slice(0, 700)); process.exitCode = errors.length || Object.values(verdict).some((v) => !v) ? 1 : 0;

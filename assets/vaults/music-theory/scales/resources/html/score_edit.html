@@ -13,12 +13,15 @@
   svg { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; -webkit-user-select: none; }
   .row { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 4px; } .group { display: inline-flex; } .group button { border-radius: 0; margin-left: -1px; } .group button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .group button:last-child { border-radius: 0 6px 6px 0; } .group[hidden] { display: none; }
   button { font: inherit; color: var(--ink); background: var(--btn); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 8px; height: 30px; cursor: pointer; } button[aria-pressed="true"] { background: var(--pick); } button:disabled { opacity: 0.5; cursor: default; }
-  button:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; position: relative; z-index: 1; }
+  button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; position: relative; z-index: 1; }
   #sheet { border: 1px solid var(--line); border-radius: 6px; padding: 2px; margin: 0 -3px; cursor: text; } #sheet:focus { outline: 2px solid var(--accent); outline-offset: 0; }
   #msg { min-height: 18px; margin: 4px 0; } #keys { color: var(--muted); font-size: 12px; line-height: 17px; margin: 4px 0 0; } #keys b { color: var(--ink); font-weight: 600; }
   textarea { display: block; width: 100%; height: 96px; margin: 4px 0 0; font: 12px/16px ui-monospace, Menlo, Consolas, monospace; color: var(--ink); background: var(--btn); border: 1px solid var(--axis); border-radius: 6px; padding: 4px; }
   .staffline, .ledger { stroke: var(--line); stroke-width: 1; } #staff path { fill: var(--ink); } #cursor { fill: var(--cursor); opacity: 0.55; } .choice { fill: var(--choice); } .chosen { --ink: var(--chosen); } .second #cursor { fill: var(--second-cursor); } .second .chosen { --ink: var(--second); }
-  .head { fill: var(--head); stroke: var(--ink); stroke-width: 1.4; } .acc { fill: var(--ink); font-size: 14px; } .stem, .barline { stroke: var(--ink); } .head.solid { fill: var(--ink); } .sounding .head { fill: var(--sounding); } .cross { stroke: var(--ink); } .sounding .cross { stroke: var(--sounding); }
+  .head { fill: var(--head); stroke: var(--ink); stroke-width: 1.4; } .acc { fill: var(--ink); font-size: 14px; } .stem, .barline { stroke: var(--ink); } .head.solid { fill: var(--ink); } .sounding .head { fill: var(--sounding); } .cross { stroke: var(--ink); } .sounding .cross { stroke: var(--sounding); } #playhead { stroke: var(--chosen); stroke-width: 2; opacity: 0.8; }
+  .tempo { display: inline-flex; align-items: center; gap: 4px; } input { font: inherit; color: var(--ink); } #tempo { width: 54px; height: 30px; background: var(--btn); border: 1px solid var(--axis); border-radius: 6px; padding: 2px 4px; }
+  #mixer { border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; margin: 0 0 4px; } #mixer[hidden] { display: none; } .strip { display: flex; align-items: center; gap: 4px; height: 32px; } .strip span { flex: 0 0 76px; } .strip input { flex: 1 1 40px; min-width: 0; margin: 0; accent-color: var(--chosen); } .strip output { flex: 0 0 44px; text-align: right; white-space: nowrap; } .strip button { flex: 0 0 28px; padding: 4px 0; } #mixer p { margin: 0; color: var(--muted); font-size: 12px; }
+  @media (max-width: 250px) { .strip { flex-wrap: wrap; height: auto; margin-bottom: 4px; } .strip span { flex-basis: 100%; } .strip input { height: 28px; } }          /* no room for the name beside the slider */
   @media (max-width: 330px) { #msg { min-height: 36px; } }          /* what is chosen takes two lines there: the page must not jump */
   .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --accent: #FF6B6F; --line: #6B655D; --btn: #2C2C2C; --head: #1E1E1E; --pick: #75560A; --sounding: #3F8F62; --cursor: #75560A; --chosen: #8CBFFF; --choice: #2B415C; --second: #7FD694; --second-cursor: #2F6B3F; } }
@@ -29,15 +32,18 @@
 <div class="row"><button type="button" id="write" data-key="n" aria-pressed="false">Write</button>
 <span class="group" role="group" aria-label="Length of the next note"><button type="button" data-key="3">1/16</button><button type="button" data-key="4">1/8</button><button type="button" data-key="5">1/4</button><button type="button" data-key="6">1/2</button><button type="button" data-key="7">1</button><button type="button" data-key="." aria-label="dotted">.</button></span>
 <span class="group" role="group" aria-label="Sign of the next note"><button type="button" data-key="+" aria-label="sharp">♯</button><button type="button" data-key="=" aria-label="natural">♮</button><button type="button" data-key="-" aria-label="flat">♭</button></span>
-<button type="button" id="play" disabled>▶ Play</button><button type="button" id="copy" disabled>Copy as score</button>
+</div>
+<div class="row"><button type="button" id="play" disabled>▶ Play</button><button type="button" id="start" aria-label="Back to the start" disabled>|◀</button><button type="button" id="loop" aria-pressed="false">Loop</button><button type="button" id="count" aria-pressed="false">Count-in</button><button type="button" id="click" aria-pressed="false">Metronome</button>
+<label class="tempo">♩ = <input type="number" id="tempo" min="40" max="240" step="1" aria-label="Tempo: quarters in a minute"></label><button type="button" id="tap">Tap</button><button type="button" id="faders" aria-pressed="false">Mixer</button><button type="button" id="copy" disabled>Copy as score</button>
 <span class="group" id="files" role="group" aria-label="Save the score as a file" hidden><button type="button" data-file="musicxml" disabled>MusicXML</button><button type="button" data-file="mid" disabled>MIDI</button></span></div>
 <div class="row" id="staves"><span class="group" role="group" aria-label="Clef of this staff"><button type="button" data-clef="treble">Treble</button><button type="button" data-clef="bass">Bass</button><button type="button" data-clef="alto">Alto</button><button type="button" data-clef="tenor">Tenor</button></span>
 <button type="button" id="grand" aria-pressed="false">Grand staff</button>
 <span class="group" role="group" aria-label="Voice"><button type="button" data-voice="1">Voice 1</button><button type="button" data-voice="2">2</button></span></div>
+<div id="mixer" role="group" aria-label="Mixer" hidden></div>
 <div id="sheet" tabindex="0" role="group" aria-label="The score. Press N to write."><svg id="staff" role="img"></svg></div>
 <div id="msg"></div>
 <div id="box" hidden><textarea id="text" readonly aria-label="The score as text"></textarea><div id="copied"></div></div>
-<div id="keys"><b>N</b> write · <b>1</b> to <b>8</b> length · <b>.</b> dot, with <b>Shift</b> two · <b>A</b> to <b>G</b> note · <b>0</b> rest · <b>+ − =</b> sharp, flat, natural · <b>↑ ↓</b> half step · <b class="cmd">Cmd ↑ ↓</b> octave · <b>T</b> tie · <b>Backspace</b> remove · <b>Space</b> play · <b class="cmd">Cmd Z</b> undo, with Shift redo<br><b>Esc</b>, then <b>← →</b> choose a note (<b class="cmd">Cmd</b>: a bar, <b>Shift</b>: a range): <b>1</b> to <b>8</b>, <b>.</b>, <b>W</b>, <b>Q</b> another length · <b>↑ ↓</b> · <b>Backspace</b> a rest · <b>R</b> again · <b class="cmd">Cmd C, X, V</b> copy, cut, paste · <b class="cmd">Cmd K</b> chord name<br><b>I</b> a second staff · <b class="cmd">Option ↑ ↓</b> from staff to staff, <b class="cmd">Cmd Shift ↑ ↓</b> with the chosen note · <b class="cmd">Cmd Option 1, 2</b> voice<br><b class="cmd">Option ↓</b> the drum staff, <b class="cmd">Option ↑</b> back: <b>K</b> kick · <b>S</b> snare · <b>H</b> hi-hat, with <b>Shift</b> added to the last one</div>
+<div id="keys"><b>N</b> write · <b>1</b> to <b>8</b> length · <b>.</b> dot, with <b>Shift</b> two · <b>A</b> to <b>G</b> note · <b>0</b> rest · <b>+ − =</b> sharp, flat, natural · <b>↑ ↓</b> half step · <b class="cmd">Cmd ↑ ↓</b> octave · <b>T</b> tie · <b>Backspace</b> remove · <b>Space</b> play, stop · <b>F10</b> mixer · <b>Shift T</b> tap the tempo · <b class="cmd">Cmd Z</b> undo, with Shift redo<br><b>Esc</b>, then <b>← →</b> choose a note (<b class="cmd">Cmd</b>: a bar, <b>Shift</b>: a range): <b>1</b> to <b>8</b>, <b>.</b>, <b>W</b>, <b>Q</b> another length · <b>↑ ↓</b> · <b>Backspace</b> a rest · <b>R</b> again · <b class="cmd">Cmd C, X, V</b> copy, cut, paste · <b class="cmd">Cmd K</b> chord name<br><b>I</b> a second staff · <b class="cmd">Option ↑ ↓</b> from staff to staff, <b class="cmd">Cmd Shift ↑ ↓</b> with the chosen note · <b class="cmd">Cmd Option 1, 2</b> voice<br><b class="cmd">Option ↓</b> the drum staff, <b class="cmd">Option ↑</b> back: <b>K</b> kick · <b>S</b> snare · <b>H</b> hi-hat, with <b>Shift</b> added to the last one</div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
 </div>
 <script>
@@ -45,6 +51,7 @@
   "use strict";
   // 2026-12-25-1300, 2026-12-28-1307, 2026-12-28-1307a, 2026-12-29-1320b (goal e, stages e2 to e4): WRITE A SCORE with the keyboard and repair it: one staff or a grand staff, two voices on each, a drum staff under them, the keys of MuseScore Studio, on the score reader and engraver of the locked page (score_show.html). The score lives in the page; "Copy as score" gives it as e1's plain data.
   // 2026-12-29-1320a (stage e6): inside Obsidian the plugin keeps the score while the page is away, and saves it as MusicXML or MIDI; opened alone the page saves the files itself. On the website nobody answers, and those two buttons do not show.
+  // 2026-12-29-1320c (stage e5): Play goes on where it was stopped, a line moves over the staves, the tempo is a number or tapped, a bar of clicks before the music, a metronome, a loop over what is chosen, and a mixer (volume, mute, solo for each staff, the chord names and the drums, and a master).
   // Settings after the `#` of the embed line, all optional: score_edit.html#key=G&time=3/4&tempo=90&clef=bass (none: C major, 4/4, 100, a treble clef); clef=treble,bass is a grand staff.
   var BASE = 60, LOW = 60, HIGH = 84, A4_HZ = 440, STEP_SECONDS = 0.45, NOTE_LEN = 0.7;                 // the strip is C4..C6; a scale sits on the tonic's pitch class in the octave from C4 (so the staff and the strip agree)
   function midiToHz(m) { return A4_HZ * Math.pow(2, (m - 69) / 12); }
@@ -332,7 +339,7 @@
     });
     return out;
   }
-  // ==== score editor core BEGIN (2026-12-25-1300, 2026-12-28-1307, 2026-12-28-1307a, 2026-12-29-1320b) =================================================================================
+  // ==== score editor core BEGIN (2026-12-25-1300, 2026-12-28-1307, 2026-12-28-1307a, 2026-12-29-1320b, 2026-12-29-1320c) =================================================================================
   // Pure (goal e, stages e2 and e3): writing and repairing a score with the keys of MuseScore Studio (the checklist e0-musescore-checklist-2026-12-24.md), on the model of e1 (srRead above).
   // The state: { key, time, tempo, fifths, notes, chords, on, at, sel, typing, base, dot, sign, clip, past, future, back }. notes: [{ l, a, midi, len, tie } or { rest: true, len }], len in 32nds of a whole note (a 64th is 0.5). chords: [{ at, text }], at in 32nds from the start.
   // The lines of music (1307a, 1320b): lists[0] and [1] are the first and the second voice of the upper staff, [2] and [3] those of the lower one, [4] is the drum staff. part: which one is worked on; `notes` is always that very list, so whatever a gesture does to one line it does to every other. low: is it the drums? other: the drums, or with them the first line. A hit is { hits: ["kick", "hihat"], len }; `chords` stand over the notes.
@@ -346,7 +353,7 @@
   /** A new, empty score, or { error } in the reader's own words. */
   function edStart(o) {
     var data = { kind: "score", key: o.key === undefined ? "C" : o.key, tempo_bpm: Math.max(40, Math.min(240, +o.tempo || 100)), time: o.time || { n: 4, d: 4 }, notes: [{ rest: true, length: "1/4" }] }, read = srRead(data); if (read.error) return { error: read.error };
-    return edFace({ key: read.key.replace("♯", "#").replace("♭", "b") + (read.minor ? " minor" : " major"), time: read.time, tempo: read.tempo, fifths: read.fifths, lists: [[], [], [], [], []], part: 0, clefs: ["treble"], chords: [], on: false, at: 0, sel: null, typing: null, base: 8, dot: false, sign: null, clip: null, past: [], future: [] });
+    return edFace({ key: read.key.replace("♯", "#").replace("♭", "b") + (read.minor ? " minor" : " major"), time: read.time, tempo: read.tempo, first: read.tempo, fifths: read.fifths, lists: [[], [], [], [], []], part: 0, clefs: ["treble"], chords: [], on: false, at: 0, sel: null, typing: null, base: 8, dot: false, sign: null, clip: null, past: [], future: [] });
   }
   function edFace(s) { s.notes = s.lists[s.part]; s.low = s.part === 4; s.other = s.lists[s.low ? 0 : 4]; return s; }
   function edBar(s) { return 32 * s.time.n / s.time.d; }
@@ -391,7 +398,7 @@
     notes.forEach(function (n, j) { var next = notes[j + 1]; if (n.tie && (n.rest || !next || next.midi !== n.midi)) delete n.tie; });          // a tie ends where the next note is another one
   }
   function edScore(s) { return JSON.stringify([s.lists.map(edTrim), s.clefs, s.chords]); }
-  function edWas(s) { return { lists: s.lists, part: s.part, clefs: s.clefs, chords: s.chords, sel: s.sel, at: s.at }; }
+  function edWas(s) { return { lists: s.lists, part: s.part, clefs: s.clefs, chords: s.chords, tempo: s.tempo, sel: s.sel, at: s.at }; }
   function edKey(s, e) {
     var r = edDo(s, e); if (!r || r.no || r.kept || edScore(r.state) === edScore(s)) return r;
     r.state.past = s.past.concat([edWas(s)]); r.state.future = []; return r;
@@ -493,9 +500,14 @@
     }
     return any ? edDone(next, one ? edName(any) + "." : "Moved.", one ? any.midi : null) : edNo(s, s.on ? "The last one is a rest: the arrows move a note." : "A rest has no pitch: the arrows move a note.");
   }
+  /** 1320c: another tempo, in quarters a minute; the notes stay. Changes one after the other are one step to undo. */
+  function edTempo(s, bpm) {
+    var asks = +bpm || s.tempo, to = Math.max(40, Math.min(240, Math.round(asks))), last = s.past[s.past.length - 1], more = last && last.tempo !== s.tempo && edScore({ lists: last.lists, clefs: last.clefs, chords: last.chords }) === edScore(s), next, r; if (to === s.tempo) return edNo(s, "Tempo " + to + (asks > 240 ? ": the fastest here." : asks < 40 ? ": the slowest here." : "."));
+    next = edCopy(s, { tempo: to }); r = edDone(next, "Tempo " + to + "."); if (!more) next.past = s.past.concat([edWas(s)]); else if (last.tempo === to) next.past = s.past.slice(0, -1); next.future = []; return r;
+  }
   function edTurn(s, back) {
     var from = back ? s.past : s.future, to = back ? s.future : s.past, was = from[from.length - 1], now = edWas(s), r; if (!was) return edNo(s, back ? "Nothing to undo." : "Nothing to redo.");
-    r = edDone(edCopy(s, { lists: was.lists, part: was.part, clefs: was.clefs, chords: was.chords, sel: s.on ? null : was.sel, at: Math.min(was.at, was.lists[was.part].length), past: back ? from.slice(0, -1) : to.concat([now]), future: back ? to.concat([now]) : from.slice(0, -1) }), back ? "Undone." : "Done again."); r.kept = true; return r;
+    r = edDone(edCopy(s, { lists: was.lists, part: was.part, clefs: was.clefs, chords: was.chords, tempo: was.tempo, sel: s.on ? null : was.sel, at: Math.min(was.at, was.lists[was.part].length), past: back ? from.slice(0, -1) : to.concat([now]), future: back ? to.concat([now]) : from.slice(0, -1) }), back ? "Undone." : "Done again."); r.kept = true; return r;
   }
   // A chord name being typed (Cmd+K): Space and ; go on to the next beat, Cmd+Right and Cmd+Left to the next and the last bar, Esc and Return end it. An empty name takes the name away.
   function edType(s, e) {
@@ -593,7 +605,7 @@
   /** 1320a: what is kept while the page is away (another note, a change between light and dark): the lines of music as they were written, the chord names, the clefs and which line is worked on; not the undo steps. */
   function edKeep(s) {
     var d = edData(s), out = { v: 1, notes: edRows(edMelody(s), 0), drums: (d.drums || []).slice(0, edDrums(s).length), chords: s.chords.map(edOf), low: s.low };
-    if (s.part % 4 || s.clefs.join() !== "treble" || s.lists.some(function (l, i) { return i % 4 && l.length; })) { out.part = s.part; out.clefs = s.clefs.slice(); out.more = [1, 2, 3].map(function (p) { return edRows(edTrim(s.lists[p], p), p); }); } return out;
+    if (s.part % 4 || s.clefs.join() !== "treble" || s.lists.some(function (l, i) { return i % 4 && l.length; })) { out.part = s.part; out.clefs = s.clefs.slice(); out.more = [1, 2, 3].map(function (p) { return edRows(edTrim(s.lists[p], p), p); }); } if (s.tempo !== s.first) out.tempo = s.tempo; return out;
   }
   /** The state with what was kept, or null when it is not a score that this page can write. */
   function edBack(s, kept) {
@@ -604,7 +616,7 @@
     lists[4] = kept.drums.map(function (e) { return row(e, function () { var hits = Object.keys(SR_DRUMS).filter(function (h) { return [].concat(e.hits).indexOf(h) >= 0; }); return hits.length ? { hits: hits } : null; }); });
     chords = kept.chords.map(function (c) { if (!c || !(c.at > last) || c.at % 4 || c.at >= max || !srChord(c.text)) { ok = false; return {}; } last = c.at; return { at: c.at, text: String(c.text) }; });
     if (!ok || lists.some(function (l) { return edSum(l) > max; })) return null;
-    next = edCopy(s, { lists: lists, part: part, clefs: clefs.slice(), chords: chords, sel: null, typing: null, on: false }); next.at = next.notes.length;
+    next = edCopy(s, { lists: lists, part: part, clefs: clefs.slice(), chords: chords, tempo: kept.tempo >= 40 && kept.tempo <= 240 ? Math.round(kept.tempo) : s.tempo, sel: null, typing: null, on: false }); next.at = next.notes.length;
     return edPlain(next) || srRead(edData(next)).error ? null : next;
   }
   /** What is drawn: { score (srRead's), own (for each entry the note it is a part of, -1 for the rests that fill up), part (for each entry the line of music it is on, counted as in `lists`), split (how many entries stand before those of the drums), cursor (the entry where the next note goes or the free place that is chosen, else -1) }. There is always a place for it: a full bar gets an empty one after it. The drum staff is there when something is written on it, and while it is worked on; a bar of a second voice too. */
@@ -681,6 +693,28 @@
     return out.concat("</score-partwise>", "").join("\n");
   }
   // ==== score files END ==============================================================================================================================
+  // ==== score playback BEGIN (2026-12-29-1320c) =================================================================================================
+  // Pure (goal e, stage e5): what stands around the notes when a score is played: the clicks of the count-in and the metronome, the tapped tempo, the mixer. Times are in 32nds of a whole note, as in the reader.
+  /** The clicks from one place up to another: [[at, how strong]]: 1 the first beat of a bar, 0.6 another beat, 0.3 the eighths between the beats of 3/8 to 12/8. */
+  function spClicks(time, from, to) {
+    var step = 32 / time.d, bar = step * time.n, beat = time.d === 8 ? 12 : step, out = []; for (var t = Math.ceil(from / step) * step; t < to; t += step) out.push([t, t % bar === 0 ? 1 : t % bar % beat === 0 ? 0.6 : 0.3]); return out;
+  }
+  /** Quarters a minute from the times (ms) at which the beat was tapped, the last eight at the most; a pause of more than two seconds starts again; null: one tap says nothing. beat: its length. */
+  function spTap(taps, beat) {
+    for (var i = taps.length - 1; i > 0 && i > taps.length - 8 && taps[i] - taps[i - 1] <= 2000;) i--; var n = taps.length - 1 - i; return n > 0 && taps[taps.length - 1] > taps[i] ? Math.round(60000 * n / (taps[taps.length - 1] - taps[i]) * beat / 8) : null;
+  }
+  // The mixer: a strip for each staff, the chord names, the drums, and the master: { db, mute, solo }. db: 0 (as loud as it is made) down to -40, which is off.
+  var SP_STRIPS = ["upper", "lower", "chords", "drums", "master"], SP_OFF = -40;
+  function spDesk() { var d = { loop: false, count: false, click: false, strips: {} }; SP_STRIPS.forEach(function (k) { d.strips[k] = { db: 0, mute: false, solo: false }; }); return d; }
+  /** What was kept of a mixer, each value inside its range. */
+  function spDeskOf(raw) {
+    var d = spDesk(); if (!raw || typeof raw !== "object") return d; ["loop", "count", "click"].forEach(function (k) { d[k] = raw[k] === true; });
+    SP_STRIPS.forEach(function (k) { var s = raw.strips && raw.strips[k]; if (!s) return; d.strips[k] = { db: typeof s.db === "number" && s.db <= 0 && s.db >= SP_OFF ? Math.round(s.db) : 0, mute: s.mute === true, solo: s.solo === true && k !== "master" }; }); return d;
+  }
+  /** How much of a strip is heard, 0 to 1. With a solo anywhere only the strips with one are; mute is stronger. */
+  function spGain(desk, k, shown) { var s = desk.strips[k], solo = k !== "master" && (shown || SP_STRIPS).some(function (q) { return desk.strips[q].solo; }); return s.mute || s.db <= SP_OFF || solo && !s.solo ? 0 : Math.pow(10, s.db / 20); }
+  function spDb(db) { return db <= SP_OFF ? "off" : (db < 0 ? "\u2212" : "") + Math.abs(db) + " dB"; }
+  // ==== score playback END ======================================================================================================================
   // ==== piano voice BEGIN (2026-11-16-1001) ======================================================================================================
   // The SAME block is in every gadget that plays the piano (a test walks the vault and pins them identical; each gadget is one self-contained file, so it is copied) and in piano_voice_lab.html, where it can be tried with other numbers.
   // A piano-like note by ADDITIVE SYNTHESIS: 10 partials per string with a slight inharmonic stretch (stiff strings: partial n at n*f*sqrt(1 + B*n*n), B from about 0.0003 in the treble to about 0.001
@@ -813,7 +847,7 @@
     var g = c.createGain(); g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
     noise.connect(hp); hp.connect(g); g.connect(mg); noise.start(t); noise.stop(t + 0.07);
   }
-  if (typeof document === "undefined") { module.exports = { seSplit: seSplit, srRead: srRead, srWords: srWords, edStart: edStart, edKey: edKey, edData: edData, edText: edText, edShown: edShown, edTotal: edTotal, edBar: edBar, edHit: edHit, edChoose: edChoose, edStaff: edStaff, edGo: edGo, edClef: edClef, edEmpty: edEmpty, srSounds: srSounds, edKeep: edKeep, edBack: edBack, sfSounds: sfSounds, sfMidi: sfMidi, sfXml: sfXml, ED_MAX_BARS: ED_MAX_BARS }; return; }          // node test harness
+  if (typeof document === "undefined") { module.exports = { seSplit: seSplit, srRead: srRead, srWords: srWords, edStart: edStart, edKey: edKey, edData: edData, edText: edText, edShown: edShown, edTotal: edTotal, edBar: edBar, edHit: edHit, edChoose: edChoose, edStaff: edStaff, edGo: edGo, edClef: edClef, edTempo: edTempo, spClicks: spClicks, spTap: spTap, spDesk: spDesk, spDeskOf: spDeskOf, spGain: spGain, spDb: spDb, edEmpty: edEmpty, srSounds: srSounds, edKeep: edKeep, edBack: edBack, sfSounds: sfSounds, sfMidi: sfMidi, sfXml: sfXml, ED_MAX_BARS: ED_MAX_BARS }; return; }          // node test harness
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
   // ==== scale view BEGIN (2026-11-17-2003) =========================================================================================================
   // The SAME block is in scale_player.html and in the five scale exercise widgets (scale_build_major / _natural_minor / _modes_and_minor / _other_scales and scale_ear_build_the_scale; a test pins them identical): the piano strip (C4..C6) and the treble staff. A note given to drawStaff may be `hidden` (not drawn: the exercise has not found it yet) or `ghost` (drawn dashed: the exercise shows what was missed); the player never sets either.
@@ -1062,7 +1096,7 @@
     });
     while (staff.firstChild) staff.removeChild(staff.firstChild);
     rows.forEach(function (row, r) {
-      var g = el("g", { "class": "system" }, staff), ruled = el("g", {}, g), stretch = (W - row.start) / row.need, hi = 10, lo = -3, x = row.start; if (r === rows.length - 1) stretch = Math.min(stretch, 1.25);
+      var g = el("g", { "class": "system" }, staff), ruled = el("g", {}, g), stretch = (W - row.start) / row.need, hi = 10, lo = -3, x = row.start; if (r === rows.length - 1) stretch = Math.min(stretch, 1.25); row.g = g; row.stretch = stretch;
       // From here x is in spaces from the left end of the lines (a brace stands before it), a position (pos) in half spaces from the bottom line, as everywhere in the block.
       function X(v) { return +((v + pad) * u).toFixed(2); }
       function Z(v) { return +(v * u).toFixed(2); }          // a length
@@ -1164,18 +1198,26 @@
       });
     }); });
     staff.setAttribute("viewBox", "0 0 " + ST.width + " " + (top * u).toFixed(2)); nameIt(staff, "staff-name", srWords(score));
-    var parts = srParts(score);
-    return [].concat.apply([], lines).map(function (o) { var row = rows[o.row], k = parts[o.line].staff; return { g: o.g, system: o.sys, part: o.line, x: row.X(o.from + o.off), left: row.X(o.from - o.left - 0.4), right: row.X(o.e.whole ? o.to - 0.4 : Math.min(o.to - 0.2, o.from + o.right + 0.4)), end: row.X(o.to), top: row.edges[k], bottom: row.edges[k + 1], y: row.y + (8 + row.shift[k] - (o.mid === undefined ? 4 : o.mid)) * ST.half }; });
+    var parts = srParts(score), size = 32 * score.time.n / score.time.d, out;
+    out = [].concat.apply([], lines).map(function (o) { var row = rows[o.row], k = parts[o.line].staff; return { g: o.g, system: o.sys, part: o.line, x: row.X(o.from + o.off), left: row.X(o.from - o.left - 0.4), right: row.X(o.e.whole ? o.to - 0.4 : Math.min(o.to - 0.2, o.from + o.right + 0.4)), end: row.X(o.to), top: row.edges[k], bottom: row.edges[k + 1], y: row.y + (8 + row.shift[k] - (o.mid === undefined ? 4 : o.mid)) * ST.half }; });
+    // Where a time stands (32nds from the start), for the line that moves while the score plays (1320c).
+    out.spot = function (t) { var k = Math.min(Math.floor(t / size), plan.length - 1), row = rows.filter(function (q) { return q.bars.indexOf(plan[k]) >= 0; })[0]; return { system: row.g, x: row.X(plan[k].start + sgSpot(plan[k], t - k * size) * row.stretch), top: row.Y(10), bottom: row.Y(-2 - row.shift[row.shift.length - 1]) }; };
+    return out;
+  }
+  // The moving line of a score that plays: at the time t of what engrave gave back; true when it went to another system.
+  function playhead(drawn, t) {
+    var p = drawn.spot(t), l = $("playhead"), turned = !l || l.parentNode !== p.system; if (turned) { if (l) l.parentNode.removeChild(l); l = el("line", { id: "playhead" }, p.system); }
+    l.setAttribute("x1", p.x); l.setAttribute("x2", p.x); l.setAttribute("y1", p.top); l.setAttribute("y2", p.bottom); return turned;
   }
   // ==== score engraver END ========================================================================================================================
   var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); };
-  var asked = seSplit(location.hash), time = /^(\d+)\/(\d+)$/.exec(String(asked.time)), state = edStart({ key: asked.key, tempo: asked.tempo, time: asked.time === undefined ? null : time ? { n: +time[1], d: +time[2] } : { n: asked.time, d: "?" } }), ctx = null, timers = [], playing = false, sheet = $("sheet"), drawn = [], own = [], part = [], sounding = [], kept = "null", alone = window.parent === window;
+  var asked = seSplit(location.hash), time = /^(\d+)\/(\d+)$/.exec(String(asked.time)), state = edStart({ key: asked.key, tempo: asked.tempo, time: asked.time === undefined ? null : time ? { n: +time[1], d: +time[2] } : { n: asked.time, d: "?" } }), ctx = null, timers = [], playing = false, sheet = $("sheet"), drawn = [], own = [], part = [], sounding = [], kept = "null", alone = window.parent === window, desk = spDesk(), out = null, place = null, now = null, taps = [];          // desk: the switches and the mixer; place: where Play goes on (32nds), or null; now: { at, t }: the last step of the music and its time
   if (!state.error && asked.clef !== undefined) state = edClefs(state, String(asked.clef).toLowerCase().split(","));
   if (state.error) { $("wrap").textContent = state.error; return; }
   if (!/Mac|iPhone|iPad/.test(navigator.platform || "")) Array.prototype.forEach.call(document.querySelectorAll(".cmd"), function (b) { b.textContent = b.textContent.replace("Cmd", "Ctrl").replace("Option", "Alt"); });
   function draw() {
-    var shown = edShown(state); fitStaff(); drawn = engrave(shown.score, function (i) { return sounding.indexOf(i) >= 0; }); own = shown.own; part = shown.part; if (!playing) mark(shown.cursor);
-    $("write").setAttribute("aria-pressed", String(state.on)); $("play").disabled = $("copy").disabled = edEmpty(state); $("play").textContent = playing ? "■ Stop" : "▶ Play"; sheet.className = state.part % 2 ? "second" : "";
+    var shown = edShown(state); fitStaff(); drawn = engrave(shown.score, function (i) { return sounding.indexOf(i) >= 0; }); own = shown.own; part = shown.part; if (!playing || desk.loop && state.sel) mark(shown.cursor); sweep();
+    $("write").setAttribute("aria-pressed", String(state.on)); $("play").disabled = $("copy").disabled = edEmpty(state); $("start").disabled = edEmpty(state); $("play").textContent = playing ? "■ Stop" : "▶ Play"; if (document.activeElement !== $("tempo")) $("tempo").value = state.tempo; panel(); sheet.className = state.part % 2 ? "second" : "";
     $("grand").setAttribute("aria-pressed", String(state.clefs.length > 1));
     Array.prototype.forEach.call(document.querySelectorAll("[data-clef]"), function (b) { b.disabled = state.low; b.setAttribute("aria-pressed", String(state.clefs[state.part >> 1] === b.getAttribute("data-clef"))); });
     Array.prototype.forEach.call(document.querySelectorAll("[data-voice]"), function (b) { b.disabled = state.low; b.setAttribute("aria-pressed", String(!state.low && state.part % 2 === +b.getAttribute("data-voice") - 1)); });
@@ -1191,32 +1233,78 @@
     drawn.forEach(function (d, i) { if (own[i] < lo || own[i] > hi || part[i] !== state.part) return; d.g.setAttribute("class", d.g.getAttribute("class") + " chosen"); if (!first || first.system !== d.system) { done(); first = d; } before = d; }); done();
   }
   function say(text, shown) { $("sr").textContent = text; $("msg").textContent = shown || state.typing ? text : state.on ? (state.low ? "Writing drums: " : state.part % 2 ? "Writing voice 2: " : "Writing: ") + SR_NAMES[edLen(state)] + (state.sign === null ? "" : { "1": ", sharp", "-1": ", flat", "0": ", natural" }[state.sign]) : !edPlain(state) || state.part ? text : "Click the score, then press N to write."; }
-  function audio() { if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); } if (ctx.state === "suspended") ctx.resume(); return ctx; }
+  function audio() { if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); wire(ctx); } if (ctx.state === "suspended") ctx.resume(); return ctx; }
   function strike(c, hits, t) { hits.forEach(function (h) { (h === "kick" ? playKick : h === "snare" ? playSnare : playHihat)(c, t); }); }
-  function hear(midi) { var c = audio(); if (c && midi.length) strike(c, midi, c.currentTime + 0.02); else if (c) pianoVoice(c, pianoBus(c), midiToHz(midi), c.currentTime + 0.02, 0.45, 0.8, 1); }
-  function stop() { timers.forEach(clearTimeout); timers = []; if (ctx) { ctx.close(); ctx = null; } playing = false; sounding = []; }
-  // The score in its own rhythm, as on the locked page, from what is chosen or from the start: all staves and voices together (srSounds); a chord sounds softer than the notes; the drums are the Rhythm box's.
-  function play() {
-    stop(); playing = true; var c = audio(), t0 = c ? c.currentTime + 0.05 : 0, unit = 7.5 / state.tempo, total = edData(state).notes.reduce(function (t, n) { return t + (n.staff || n.voice ? 0 : srLength(n.length)); }, 0), from = state.sel ? edTime(state, Math.min(state.sel[0], state.sel[1])) : 0, all;
-    if (from >= total) from = 0; all = srSounds(edShown(state).score, from, total); function sound(level) { return function (n) { if (c) pianoVoice(c, pianoBus(c), midiToHz(n[2]), t0 + (n[0] - from) * unit, n[1] * unit, 0.8, level); }; }
-    all.chords.forEach(sound(0.5)); all.drums.forEach(function (d) { if (c) strike(c, [d[1]], t0 + (d[0] - from) * unit); }); all.lines.forEach(function (l) { l.notes.forEach(sound(1)); });
-    all.steps.forEach(function (p) { timers.push(schedule(function () { sounding = p.on; draw(); }, Math.round((p.at - from) * unit * 1000))); });
-    timers.push(schedule(function () { stop(); draw(); say("The end."); }, Math.round((total - from) * unit * 1000))); draw(); say("Playing.");
+  function hear(midi) { var c = audio(); if (c && midi.length) strike(c, midi, c.currentTime + 0.02); else if (c) pianoVoice(c, out[state.part < 2 ? "upper" : "lower"], midiToHz(midi), c.currentTime + 0.02, 0.45, 0.8, 1); }
+  function stop() { timers.forEach(clearTimeout); timers = []; if (ctx) { ctx.close(); ctx = null; } playing = false; sounding = []; now = null; }
+  // The mixer's way: every strip has a gain; the staves and the chord names go through the piano's own limiter, the clicks too, the drums beside it; all go through the master.
+  function strips() { return SP_STRIPS.filter(function (k) { return k === "upper" || k === "master" || (k === "lower" ? state.clefs.length > 1 : k === "chords" ? state.chords.length : state.low || state.lists[4].length); }); }
+  function wire(c) {
+    var bus = pianoBus(c); out = {}; SP_STRIPS.concat("clicks").forEach(function (k) { out[k] = c.createGain(); out[k].gain.value = k === "clicks" ? 1 : spGain(desk, k, strips()); });
+    if (bus.disconnect) { bus.disconnect(); bus.connect(out.master); } ["upper", "lower", "chords", "clicks"].forEach(function (k) { out[k].connect(bus); }); out.drums.connect(out.master); out.master.connect(c.destination);
   }
-  function toggle() { if (playing) { stop(); draw(); say("Stopped."); } else if (!edEmpty(state)) play(); else say("Nothing to play yet.", true); }
+  masterGain = function (c) { var g = c.createGain(); g.gain.value = volume; g.connect(out.drums); return g; };          // the Rhythm box's voices go to the strip of the drums
+  function levels() { if (ctx) SP_STRIPS.forEach(function (k) { out[k].gain.setTargetAtTime(spGain(desk, k, strips()), ctx.currentTime, 0.01); }); }
+  function tick(c, t, loud) { var o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.value = loud === 1 ? 1600 : 1100; g.gain.setValueAtTime(0.25 * loud, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.05); o.connect(g); g.connect(out.clicks); o.start(t); o.stop(t + 0.06); }
+  // The score in its own rhythm, as on the locked page, from where it was stopped, else from what is chosen, else from the start: all staves and voices together (srSounds); a chord sounds softer than the notes; the drums are the Rhythm box's.
+  // on: go on at once, without a count-in (another tempo or another switch while it plays). With Loop the chosen range, or everything, comes again and again: each time a second of music or more is laid out, half a second ahead.
+  function play(on) {
+    var score = edShown(state).score, unit = 7.5 / state.tempo, total = edData(state).notes.reduce(function (t, n) { return t + (n.staff || n.voice ? 0 : srLength(n.length)); }, 0), lo = state.sel ? edTime(state, Math.min(state.sel[0], state.sel[1])) : 0, a = 0, b = total, from, c, t0, lead;
+    if (desk.loop && state.sel) { a = lo; b = Math.min(total, edTime(state, Math.min(Math.max(state.sel[0], state.sel[1]) + 1, state.notes.length))); if (a >= b) { a = 0; b = total; } }
+    from = place !== null ? place : lo; if (from < a || from >= b) from = a; stop(); playing = true; c = audio(); t0 = c ? c.currentTime + 0.05 : 0; lead = desk.count && !on ? edBar(state) : 0; now = { at: from, t: lead * unit, from: a, to: b };
+    var began = Date.now(); clock = function () { return c ? c.currentTime - t0 + 0.05 : (Date.now() - began) / 1000; };
+    function later(fn, p, since) { timers.push(schedule(fn, Math.max(0, Math.round((p * unit - since) * 1000)))); }
+    // The music from lo up to hi, p after the start of it all.
+    function lay(p, lo, hi, since) {
+      var all = srSounds(score, lo, hi); function at(t) { return t0 + (p + t - lo) * unit; } function sound(strip, level) { return function (n) { if (c) pianoVoice(c, out[strip], midiToHz(n[2]), at(n[0]), Math.min(n[1], hi - n[0]) * unit, 0.8, level); }; }
+      all.chords.forEach(sound("chords", 0.5)); all.drums.forEach(function (d) { if (c) strike(c, [d[1]], at(d[0])); }); all.lines.forEach(function (l) { l.notes.forEach(sound(l.staff ? "lower" : "upper", 1)); }); if (c && desk.click) spClicks(state.time, lo, hi).forEach(function (k) { tick(c, at(k[0]), k[1]); });
+      all.steps.forEach(function (s) { later(function () { sounding = s.on; now.at = s.at; now.t = (p + s.at - lo) * unit; draw(); follow(); }, p + s.at - lo, since); });
+    }
+    function again(p, since) { for (var i = 0, n = Math.max(1, Math.ceil(1 / ((b - a) * unit))); i < n; i++, p += b - a) lay(p, a, b, since); timers.push(schedule(function () { again(p, clock()); }, Math.max(0, Math.round((p * unit - since - 0.5) * 1000)))); }
+    if (c && lead) spClicks(state.time, 0, lead).forEach(function (k) { tick(c, t0 + k[0] * unit, k[1]); });
+    lay(lead, from, b, 0); if (desk.loop) again(lead + b - from, 0); else later(function () { stop(); place = null; draw(); say("The end."); }, lead + total - from, 0);
+    draw(); say(lead ? "Count-in: one bar, then the music." : desk.loop ? "Playing again and again: " + edPlace(state, a) + " to the end of " + edPlace(state, b - 1) + "." : "Playing."); if (!window.__schedule) run();
+  }
+  // The line: while it plays it moves on between the steps; stopped, it stands where Play goes on.
+  var clock = null;
+  function sweep() { if (playing) playhead(drawn, Math.min(now.to, now.at + Math.max(0, clock() - now.t) / (7.5 / state.tempo))); else if (place !== null) playhead(drawn, place); }
+  function run() { if (playing) { sweep(); requestAnimationFrame(run); } }
+  // A score higher than the frame: the line of music that plays is brought into view.
+  function follow() { var r = $("playhead").getBoundingClientRect(), page = document.documentElement; if (page.scrollHeight > window.innerHeight && (r.top < 0 || r.bottom > window.innerHeight)) window.scrollTo(0, Math.max(0, r.top + window.scrollY - 24)); }
+  function toggle() { if (playing) { place = now.at; stop(); draw(); say("Stopped: " + edPlace(state, place) + ". Space goes on from there.", true); } else if (!edEmpty(state)) play(); else say("Nothing to play yet.", true); }
+  function change(fn) { var was = playing; if (was) place = now.at; fn(); if (was) play(true); else draw(); keep(); }
+  function tempo(v) { var r = edTempo(state, v); change(function () { state = r.state; }); $("tempo").value = state.tempo; say(r.say, true); }
+  function tap() { taps.push(Date.now()); var v = spTap(taps, edBeat(state)); if (v === null) say("Tap again, on every beat.", true); else tempo(v); }
+  // The mixer's strips. It is built again only when another strip comes or goes: a slider that is held stays the same one.
+  var built = "";
+  function panel() {
+    var box = $("mixer"), list = strips(), names = { upper: state.clefs.length > 1 ? "Upper staff" : "Staff", lower: "Lower staff", chords: "Chords", drums: "Drums", master: "Master" }, key = list.join() + names.upper; $("faders").setAttribute("aria-pressed", String(!box.hidden)); ["loop", "count", "click"].forEach(function (k) { $(k).setAttribute("aria-pressed", String(desk[k])); });
+    if (key !== built) {
+      built = key; box.textContent = "";
+      list.forEach(function (k) {
+        var row = document.createElement("div"), name = document.createElement("span"), r = document.createElement("input"), o = document.createElement("output"), s = desk.strips[k]; row.className = "strip"; row.setAttribute("data-strip", k); name.textContent = names[k]; r.type = "range"; r.min = SP_OFF; r.max = 0; r.step = 1; r.value = s.db; r.setAttribute("aria-label", names[k] + ", volume in decibels");
+        r.addEventListener("input", function () { desk.strips[k].db = +r.value; levels(); panel(); keep(); }); [name, r, o].forEach(function (e) { row.appendChild(e); });
+        ["mute", "solo"].forEach(function (w) { if (k === "master" && w === "solo") return; var b = document.createElement("button"); b.type = "button"; b.textContent = w.charAt(0).toUpperCase(); b.setAttribute("data-do", w); b.setAttribute("aria-label", names[k] + ", " + w); b.addEventListener("click", function (e) { var t = desk.strips[k]; t[w] = !t[w]; levels(); panel(); keep(); say(names[k] + (w === "mute" ? t.mute ? ": mute." : ": heard again." : t.solo ? ": only this one is heard." : ": no solo."), true); back(e); }); row.appendChild(b); });
+        box.appendChild(row);
+      });
+      var p = document.createElement("p"); p.textContent = "M mute · S solo: only this one is heard"; box.appendChild(p);
+    }
+    list.forEach(function (k) { var row = box.querySelector("[data-strip=" + k + "]"), s = desk.strips[k]; row.querySelector("input").value = s.db; row.querySelector("output").textContent = spDb(s.db); Array.prototype.forEach.call(row.querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", String(s[b.getAttribute("data-do")])); }); });
+  }
+  function mixer() { $("mixer").hidden = !$("mixer").hidden; panel(); }
   function press(e) { return act(edKey(state, e)); }
   function act(r) {
     if (!r) return false;
-    if (playing) stop(); if (!r.no) $("box").hidden = true; state = r.state; draw(); say(r.say, r.no); keep(); if (r.sound !== null) hear(r.sound); return true;
+    if (playing) stop(); place = null; if (!r.no) $("box").hidden = true; state = r.state; draw(); say(r.say, r.no); keep(); if (r.sound !== null) hear(r.sound); return true;
   }
   // The page's host (the plugin): it is told every change of the score, and gives the score back when the page is built again.
   function tell(m) { if (!alone) window.parent.postMessage(m, "*"); }
-  function keep() { var k = edPlain(state) ? null : edKeep(state), t = JSON.stringify(k); if (t !== kept) { kept = t; tell({ type: "widget-state", key: "score", state: k }); } }
+  function keep() { var k = edPlain(state) ? null : edKeep(state), t; if (k && JSON.stringify(desk) !== JSON.stringify(spDesk())) k.desk = desk; t = JSON.stringify(k); if (t !== kept) { kept = t; tell({ type: "widget-state", key: "score", state: k }); } }
   window.addEventListener("message", function (e) {
     var m = e.data, was; if (alone || e.source !== window.parent || !m) return;
     if (m.type === "widget-file") { say(m.ok ? m.name + " is ready to save." : "The file could not be made.", true); return; }
     if (m.type !== "widget-state" || m.key !== "score") return; $("files").hidden = m.files !== true; was = m.state && kept === "null" && edPlain(state) ? edBack(state, m.state) : null;          // what is written here already is never replaced
-    if (was) { state = was; kept = JSON.stringify(edKeep(state)); draw(); say("Your score is back.", true); }
+    if (was) { state = was; desk = spDeskOf(m.state.desk); keep(); draw(); say("Your score is back.", true); }
   });
   function save(kind) {
     var name = "score." + kind, data = edData(state), body = kind === "mid" ? new Uint8Array(sfMidi(data)) : sfXml(data), a; if (!alone) { tell({ type: "widget-file", name: name, body: body }); return; }
@@ -1224,6 +1312,9 @@
   }
   document.addEventListener("keydown", function (e) {
     var on = e.target && e.target.tagName; if (on === "TEXTAREA") return;
+    if (e.key === "F10") { e.preventDefault(); mixer(); return; }
+    if (on === "INPUT") { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); if (e.key === "Escape") $("tempo").value = state.tempo; e.target.blur(); sheet.focus(); return; } if (e.target.type !== "range" || e.key !== " ") return; }          // a number is typed, a slider moved: those keys are theirs
+    if (e.key.toLowerCase() === "t" && e.shiftKey && !state.typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); if (!e.repeat) tap(); return; }
     if (e.key === " " && !state.typing && !e.metaKey && !e.ctrlKey && !e.altKey) { if (on === "BUTTON") return; e.preventDefault(); if (!e.repeat) toggle(); return; }          // on a button that Tab reached, Space presses the button
     var digit = e.altKey && /^Digit(\d)$/.exec(e.code || "");          // with Option a Mac gives another sign for the 1
     if (press({ key: digit ? digit[1] : e.key, cmd: e.metaKey || e.ctrlKey, shift: e.shiftKey && !/^[+]$/.test(e.key), alt: e.altKey })) e.preventDefault();
@@ -1236,10 +1327,15 @@
   Array.prototype.forEach.call(document.querySelectorAll("[data-voice]"), function (b) { b.addEventListener("click", function (e) { if (state.typing) press({ key: "Escape" }); press({ key: b.getAttribute("data-voice"), cmd: true, alt: true }); back(e); }); });
   sheet.addEventListener("click", function (e) {
     if (state.on || state.typing || edEmpty(state)) return; var r = staff.getBoundingClientRect(), size = r.width ? ST.width / r.width : 1, i = edHit(drawn, (e.clientX - r.left) * size, (e.clientY - r.top) * size); if (i < 0) return;
-    if (playing) stop(); var turn = part[i] !== state.part; if (turn) state = edGo(state, part[i]).state; r = edChoose(state, own[i] < 0 ? state.notes.length : own[i], e.shiftKey && !turn); state = r.state; draw(); say(r.say); if (r.sound !== null) hear(r.sound);
+    if (playing) stop(); place = null; var turn = part[i] !== state.part; if (turn) state = edGo(state, part[i]).state; r = edChoose(state, own[i] < 0 ? state.notes.length : own[i], e.shiftKey && !turn); state = r.state; draw(); say(r.say); if (r.sound !== null) hear(r.sound);
   });
   Array.prototype.forEach.call(document.querySelectorAll("[data-file]"), function (b) { b.addEventListener("click", function (e) { save(b.getAttribute("data-file")); back(e); }); });
   $("play").addEventListener("click", function (e) { toggle(); back(e); });
+  $("start").addEventListener("click", function (e) { if (playing) { now.at = 0; change(function () {}); } else { place = 0; draw(); } say("At the start.", true); back(e); });
+  [["loop", "Loop"], ["count", "Count-in"], ["click", "Metronome"]].forEach(function (w) { $(w[0]).addEventListener("click", function (e) { function turn() { desk[w[0]] = !desk[w[0]]; } if (w[0] === "count") { turn(); draw(); keep(); } else change(turn); say(w[1] + (desk[w[0]] ? " is on" + (w[0] === "loop" && state.sel && state.sel[0] < state.notes.length ? ": what is chosen comes again and again." : ".") : " is off."), true); back(e); }); });
+  $("tempo").addEventListener("change", function () { tempo($("tempo").value); });
+  $("tap").addEventListener("click", function (e) { tap(); back(e); });
+  $("faders").addEventListener("click", function (e) { mixer(); back(e); });
   $("copy").addEventListener("click", function () {
     var t = $("text"), ok = false; $("box").hidden = false; t.value = edText(state); t.focus(); t.select(); try { ok = document.execCommand("copy") === true; } catch (_) {} t.scrollTop = 0;
     $("copied").textContent = ok ? "Copied: the score as text." + (alone || $("files").hidden ? "" : " In a music vault the command New score from clipboard makes a note of it.") : "The text is selected: press Cmd+C or Ctrl+C to copy it."; $("sr").textContent = $("copied").textContent; if (ok) sheet.focus();
