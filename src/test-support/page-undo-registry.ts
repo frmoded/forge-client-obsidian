@@ -110,4 +110,5 @@ register('1303', 1303, (await import('./undo-1303.ts')).undo1303);             /
 register('1303a', 1303, (await import('./undo-1303a.ts')).undo1303a);             // the interval widget under 280 px (interval_widget.html), and the scrollbar of the circle's history (circle_history_timeline.html)
 register('1304', 1304, (await import('./undo-1304.ts')).undo1304);             // the interval widget (interval_widget.html): settings from the embed line, a tab alone, Two notes and Whole steps and half steps
 register('1307', 1307, (await import('./undo-1307.ts')).undo1307);             // the locked score (score_show.html): chord names over the staff (the reader and the engraver it shares with the score editor)
+register('1307a', 1307, (await import('./undo-1307a.ts')).undo1307a);             // the locked score (score_show.html): the reader and the engraver it shares with the score editor know a drum staff
 register('1309', 1309, (await import('./undo-1309.ts')).undo1309);             // the wheel (circle_of_fifths.html): the ring of diminished chords, asked for with #ring=diminished
