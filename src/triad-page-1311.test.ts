@@ -14,9 +14,10 @@ import { TRIAD_FILES, buildTriadGadget } from '../scripts/dev/make-triad-gadgets
 import { TRIAD_PAGE, TRIAD_TABS, buildTriadPage, needed, statements } from '../scripts/dev/make-triad-page.mjs';
 import { TRIAD_PLAYER_FILES, buildTriadPlayer } from '../scripts/dev/make-triad-player.mjs';
 import { partition, readVault } from '../scripts/dev/make-widget-partition.mjs';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 import { audioStub } from './test-support/web-audio-stub.ts';
 
-const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), read = (f: string): string => fs.readFileSync(path.join(VAULT, f), 'utf8'), page = (): string => read(TRIAD_PAGE), IDS = Object.keys(TRIAD_TABS), oldOf = (id: string): string => (TRIAD_TABS as any)[id][1];
+const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), read = (f: string): string => fs.readFileSync(pagePath(path.join(VAULT, f)), 'utf8'), page = (): string => read(TRIAD_PAGE), IDS = Object.keys(TRIAD_TABS), oldOf = (id: string): string => (TRIAD_TABS as any)[id][1];
 function open(html: string, hash = ''): any {
   const errors: string[] = [], win: any = new Window({ url: `http://localhost/${hash}` }); win.console.error = (...a: unknown[]) => { errors.push(a.map(String).join(' ')); }; win.addEventListener('error', (e: any) => errors.push(String(e.message ?? e)));
   const stub = audioStub(); let closed = 0; (stub.Ctx.prototype as any).close = () => { closed++; }; win.AudioContext = stub.Ctx; win.Float32Array = Float32Array; win.__schedule = () => 1; win.setTimeout = () => 1;

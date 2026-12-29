@@ -10,6 +10,7 @@ import { INSTRUMENTS, neckInlays, type Instrument } from './guitar-core.ts';
 import { mountScaleBlock } from './scale-explorer-dom.ts';
 import { parseScaleExplorerSource } from './scale-explorer-core.ts';
 import { TRIAD_LEGEND, triadOfDegree, triadReadout } from './triad-mode-core.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const SVG = 'http://www.w3.org/2000/svg';
 function mount(source: string) {
@@ -45,7 +46,7 @@ test('1117 the plan IS what the vault\'s own widgets draw (the bundled copies): 
   const dir = 'assets/vaults/music-theory/music_instruments/resources/html';
   // 2026-12-16-1161: the mandolin's two lines that read the old mandolin widget went with it; the instruments widget's mandolin plan is pinned in src/instruments-widget-1157.test.ts
   for (const name of ['guitar', 'lute']) {
-    const h = fs.readFileSync(`${dir}/${name}_fretboard.html`, 'utf8');
+    const h = fs.readFileSync(pagePath(`${dir}/${name}_fretboard.html`), 'utf8');
     assert.match(h, /\[3, 5, 7, 9\]\.forEach\(function \(f\) \{\s*\/\/ single inlay dots\s*el\("circle", \{ cx: posX\(f\), cy: \(stringY\(2\) \+ stringY\(3\)\) \/ 2, r: 5/, `${name}: singles at 3 5 7 9 between courses 2 and 3`);
     assert.match(h, /\[1\.5, 3\.5\]\.forEach\(function \(i\) \{\s*\/\/ double inlay at the octave\s*el\("circle", \{ cx: posX\(12\), cy: TOP \+ i \* GAP, r: 5/, `${name}: the double dot at 12`);
   }

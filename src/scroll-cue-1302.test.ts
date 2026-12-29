@@ -5,8 +5,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
-const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), raw = (f: string): string => fs.readFileSync(path.join(BUNDLE, f), 'utf8');
-const SCROLLS = fs.readdirSync(BUNDLE, { recursive: true }).map(String).filter((f) => f.endsWith('.html') && /\.scroller \{ overflow-x: auto;/.test(raw(f))).sort();
+import { RETIRED, pagePath } from '../scripts/dev/retired-pages.mjs';
+
+const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), raw = (f: string): string => fs.readFileSync(pagePath(path.join(BUNDLE, f)), 'utf8');
+/** The pages of the vault, and the kept copies of the ones 1320 retired (the rule holds for both). */
+const SCROLLS = [...fs.readdirSync(BUNDLE, { recursive: true }).map(String), ...RETIRED].filter((f) => f.endsWith('.html') && /\.scroller \{ overflow-x: auto;/.test(raw(f))).sort();
 /** Their drawing is a grid that fits by itself, not a keyboard. */
 const GRIDS = ['music_instruments/resources/html/rhythm_box.html', 'music_instruments/resources/html/rhythm_show.html'];
 
