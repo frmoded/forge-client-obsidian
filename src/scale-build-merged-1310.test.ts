@@ -32,5 +32,14 @@ for (const [old, page, hash, count] of PAIRS) test(`1310: ${old} is ${page}.html
 });
 test('1310: without settings the first set; a set that is not there is refused in one sentence', () => {
   assert.equal(seen(open(read('scale_build_one'))), seen(open(read('scale_build_major')))); assert.equal(seen(open(read('scale_build_chosen'))), seen(open(read('scale_build_modes_and_minor'))));
-  for (const [page, hash, want] of [['scale_build_one', '#scale=toString', 'There is no scale "toString" here. Write scale=major or scale=natural_minor.'], ['scale_build_chosen', '#scales', 'There is no set "" here. Write scales=modes_and_minor, scales=other or scales=common.']] as const) { const p = open(read(page), hash); assert.equal(p.d.querySelector('.wrap').textContent, want); assert.deepEqual(p.errors, []); }
+  for (const [page, hash, want] of [['scale_build_one', '#scale=toString', 'There is no scale "toString" here. Write scale=major or scale=natural_minor.'], ['scale_build_chosen', '#scales', 'There is no set "" here. Write scales=modes_and_minor, scales=other, scales=common or scales=all.']] as const) { const p = open(read(page), hash); assert.equal(p.d.querySelector('.wrap').textContent, want); assert.deepEqual(p.errors, []); }
+});
+test('1313: `#scales=all` offers every scale of the Scales player, so every scale the note `building scales` promises: each opens, is built to its end and is drawn', () => {
+  const player = [...read('scale_player').matchAll(/^    \{ id: "(\w+)", +name: /gm)].map((m) => m[1]!); assert.equal(player.length, 17);
+  const p = open(read('scale_build_chosen'), '#scales=all'), ids = [...p.d.querySelectorAll('#scale option')].map((o: any) => o.value); assert.deepEqual([...ids].sort(), [...player].sort());
+  for (const [set, count] of [['modes_and_minor', 10], ['other', 6], ['common', 7]] as const) { const o = [...open(read('scale_build_chosen'), `#scales=${set}`).d.querySelectorAll('#scale option')].map((x: any) => x.value); assert.equal(o.length, count); for (const id of o) assert.ok(ids.includes(id), `${set}: ${id}`); }
+  for (const id of ids) {
+    const s = p.d.getElementById('scale'); s.value = id; s.dispatchEvent(new p.win.Event('change', { bubbles: true })); p.d.getElementById('random') ?? assert.fail('no Random'); const before = p.d.getElementById('staff').innerHTML;
+    for (const k of p.d.querySelectorAll('.key')) k.dispatchEvent(new p.win.MouseEvent('click', { bubbles: true })); assert.notEqual(p.d.getElementById('staff').innerHTML, before, id); assert.deepEqual(p.errors, [], id);
+  }
 });

@@ -50,11 +50,11 @@ const FILES = [
   { file: 'scale_build_other_scales.html', title: 'Exercise: build pentatonic, blues and symmetric scales', scales: ['major_pentatonic', 'minor_pentatonic', 'blues', 'whole_tone', 'diminished_wh', 'diminished_hw'], template: 'full' },
   { file: 'scale_ear_build_the_scale.html', title: 'Exercise: build a scale', scales: ['major', 'natural_minor', 'harmonic_minor', 'dorian', 'mixolydian', 'major_pentatonic', 'minor_pentatonic'], template: 'full' },
 ];
-// 2026-12-28-1310: two pages whose embed line names their scales: scale_build_one.html#scale=natural_minor (the simple template) and scale_build_chosen.html#scales=other (the full one). Each set is one of the five pages above, which stay until the notes are switched.
+// 2026-12-28-1310: two pages whose embed line names their scales: scale_build_one.html#scale=natural_minor (the simple template) and scale_build_chosen.html#scales=other (the full one). Each set is one of the five pages above, which stay until the notes are switched; `all` (1313) is every scale of the chapter, in the order of the Scales player.
 const scalesOf = (file) => FILES.find((f) => f.file === file).scales;
 FILES.push(
   { file: 'scale_build_one.html', title: 'Exercise: build a scale', setting: 'scale', sets: { major: scalesOf('scale_build_major.html'), natural_minor: scalesOf('scale_build_natural_minor.html') }, template: 'simple', countWrongTaps: false, showStepChips: false },
-  { file: 'scale_build_chosen.html', title: 'Exercise: build a chosen scale', setting: 'scales', sets: { modes_and_minor: scalesOf('scale_build_modes_and_minor.html'), other: scalesOf('scale_build_other_scales.html'), common: scalesOf('scale_ear_build_the_scale.html') }, template: 'full' },
+  { file: 'scale_build_chosen.html', title: 'Exercise: build a chosen scale', setting: 'scales', sets: { modes_and_minor: scalesOf('scale_build_modes_and_minor.html'), other: scalesOf('scale_build_other_scales.html'), common: scalesOf('scale_ear_build_the_scale.html'), all: [...new Set(['major', 'natural_minor', 'harmonic_minor', 'melodic_minor', ...scalesOf('scale_build_modes_and_minor.html'), ...scalesOf('scale_build_other_scales.html')])] }, template: 'full' },
 );
 const listOf = (scales) => `[${scales.map((s) => JSON.stringify(s)).join(', ')}]`;
 /** The page's scales: a list, or the set its embed line names (the first when it names none; a set that is not there is one sentence in place of the page). */
