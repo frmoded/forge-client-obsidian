@@ -1,0 +1,10 @@
+{
+  "id": "music-widgets",
+  "name": "Music widgets",
+  "version": "0.1.0",
+  "minAppVersion": "1.7.2",
+  "description": "Draws the interactive widgets of the music theory notes (html-embed blocks). Nothing else.",
+  "author": "Oded Fuhrmann",
+  "authorUrl": "https://github.com/frmoded",
+  "isDesktopOnly": true
+}
