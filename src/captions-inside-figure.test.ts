@@ -131,7 +131,8 @@ test('a figure with a PANEL gives the caption a left inset of 12 px (the caption
 test('captions.json: every key is a file of the vault, a gadget or an image, with a title and a line; sorted keys', () => {
   assert.ok(Object.keys(captions).length >= 19);
   // 2026-12-09-1132 (deliberate): an image (the Coltrane and Diletsky pictures) has an entry too, so a key may end .jpg or .png
-  for (const [k, v] of Object.entries(captions)) { assert.ok(fs.existsSync(path.join(VAULT, k)), `${k} exists`); assert.match(k, /\.(html|svg|jpg|png)$/); assert.ok(v.title.trim() && v.line.trim(), k); assert.doesNotMatch(v.line, /\.$/, `${k}: no final full stop (the seed dropped it)`); }
+  for (const [k, v] of Object.entries(captions)) { assert.ok(fs.existsSync(path.join(VAULT, k.split('#')[0]!)), `${k} exists`); assert.match(k, /\.(html(#\S+)?|svg|jpg|png)$/);          // 2026-12-29-1318 (deliberate): a page may stand with settings
+    assert.ok(v.title.trim() && v.line.trim(), k); assert.doesNotMatch(v.line, /\.$/, `${k}: no final full stop (the seed dropped it)`); }
   assert.deepEqual(Object.keys(captions), [...Object.keys(captions)].sort(), 'the keys are sorted: a diff of the file reads');
 });
 test('the committed figures carry exactly what the script writes (apply-captions --check, which now means: NO baked caption), through the real command', () => {

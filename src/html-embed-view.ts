@@ -194,7 +194,7 @@ async function renderHtmlEmbed(
   followWidgetState(iframe);          // 2026-12-15-1157: a widget that asks for its remembered state is answered; one that never asks is untouched
   if (music) {
     followFrameContent(iframe, host, el);
-    const node = drawFigureCaption(el.ownerDocument, captionFor(await captions.get(), parsed.path, BUNDLED_VAULT_NAMES), parsed.caption);
+    const node = drawFigureCaption(el.ownerDocument, captionFor(await captions.get(), parsed.path, BUNDLED_VAULT_NAMES, parsed.hash), parsed.caption);
     if (node) host.appendChild(node);
   }
 }

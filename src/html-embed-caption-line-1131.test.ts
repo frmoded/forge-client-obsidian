@@ -45,6 +45,6 @@ test('the gadget\'s html is never rewritten to carry a caption any more: the 113
 
 test('the embed view draws the line under the frame, as text, and a caption that cannot be used is shown as an error, not dropped', () => {
   const v = fs.readFileSync(path.join(ROOT, 'src/html-embed-view.ts'), 'utf8');
-  assert.match(v, /drawFigureCaption\(el\.ownerDocument, captionFor\(await captions\.get\(\), parsed\.path, BUNDLED_VAULT_NAMES\), parsed\.caption\)/); assert.match(v, /parsed\.captionError/); assert.match(v, /html-embed: caption/);
+  assert.match(v, /drawFigureCaption\(el\.ownerDocument, captionFor\(await captions\.get\(\), parsed\.path, BUNDLED_VAULT_NAMES, parsed\.hash\), parsed\.caption\)/); assert.match(v, /parsed\.captionError/); assert.match(v, /html-embed: caption/);
   assert.doesNotMatch(v, /embedHtmlFor|withEmbedCaption/);
 });

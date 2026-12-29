@@ -47,7 +47,7 @@ test('applyCaptionsTo takes a baked caption out of every listed .html and .svg, 
 for (const [name, root] of [['the bundled library', BUNDLE], ['the live vault', LIVE]] as const) {
   test(`${name}: captions.json names a file that exists for every entry, carries the two history pictures' captions (driver, 1132), and every html/svg entry's file is clean`, { skip: !fs.existsSync(root) && 'vault not checked out here' }, () => {
     const caps = readCaptions(root);
-    for (const k of Object.keys(caps)) assert.ok(fs.existsSync(path.join(root, k)), `${k} is in captions.json but not on disk`);
+    for (const k of Object.keys(caps)) assert.ok(fs.existsSync(path.join(root, k.split('#')[0]!)), `${k} is in captions.json but not on disk`);          // 1318: a page may stand with settings
     assert.deepEqual(caps['circle_of_fifths/resources/images/coltrane_circle.jpg'], { title: "Coltrane's circle of fifths", line: "Hand-drawn, as it circulates, with the American Jazz Music Society's mark in the corner" });
     assert.deepEqual(caps['circle_of_fifths/resources/images/diletsky_circle.jpg'], { title: "Diletsky's circle of fifths", line: 'Idea grammatikii musikiyskoy, Moscow, 1679 (Wikimedia Commons, public domain)' });
     assert.deepEqual(applyCaptionsTo(root, { check: true }).changed, []);
