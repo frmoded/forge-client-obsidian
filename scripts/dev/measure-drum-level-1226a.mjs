@@ -32,7 +32,7 @@ async function render(file, mode) {
     const press = (sel) => page.ev(`(function () { var e = document.querySelector(${JSON.stringify(sel)}); e.dispatchEvent(new MouseEvent('click', { bubbles: true })); return 1; })()`);
     for (const [ring, k] of [['major', 0], ['major', 11], ['major', 1], ['major', 0]]) await press(`#cs-wheel g.seg.${ring}[data-sector="${k}"]`);
     const tempo = await page.ev(`document.getElementById('cs-tempo').value`), block = await page.ev(`document.querySelector('.cmp[data-k="block"]').getAttribute('aria-pressed')`);
-    const bars = await page.ev(`[...document.querySelectorAll('.cell .sym')].map(function (e) { return e.textContent; }).join(' ')`);
+    const bars = await page.ev(`[...document.querySelectorAll('.cell .sym, .cell .symbol')].map(function (e) { return e.textContent; }).join(' ')`);
     if (mode === 'kit') {
       const code = JSON.stringify(/<script>([\s\S]*?)<\/script>/.exec(html.slice(html.indexOf('<body')))[1]);
       return { tempo, block, bars, ...(await page.ev(`(async function () {

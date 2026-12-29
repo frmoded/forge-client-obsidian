@@ -1,0 +1,170 @@
+[
+ {
+  "name": "board, key 0",
+  "old": "circle_of_fifths/resources/html/circle_to_score.html",
+  "new": "circle_of_fifths/resources/html/circle_to_score.html",
+  "steps": [
+   "set('#cs-key', '0'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 0], ['major', 1], ['major', 2], ['major', 3], ['major', 4], ['major', 5], ['major', 6], ['major', 7]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '0'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 8], ['major', 9], ['major', 10], ['major', 11], ['minor', 0], ['minor', 1], ['minor', 2], ['minor', 3]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '0'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['minor', 4], ['minor', 5], ['minor', 6], ['minor', 7], ['minor', 8], ['minor', 9], ['minor', 10], ['minor', 11]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"4\"]')); [['major', 0], ['major', 11], ['major', 1], ['minor', 0]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })"
+  ]
+ },
+ {
+  "name": "board, key 1",
+  "old": "circle_of_fifths/resources/html/circle_to_score.html",
+  "new": "circle_of_fifths/resources/html/circle_to_score.html",
+  "steps": [
+   "set('#cs-key', '1'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 0], ['major', 1], ['major', 2], ['major', 3], ['major', 4], ['major', 5], ['major', 6], ['major', 7]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '1'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 8], ['major', 9], ['major', 10], ['major', 11], ['minor', 0], ['minor', 1], ['minor', 2], ['minor', 3]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '1'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['minor', 4], ['minor', 5], ['minor', 6], ['minor', 7], ['minor', 8], ['minor', 9], ['minor', 10], ['minor', 11]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"4\"]')); [['major', 0], ['major', 11], ['major', 1], ['minor', 0]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })"
+  ]
+ },
+ {
+  "name": "board, key 2",
+  "old": "circle_of_fifths/resources/html/circle_to_score.html",
+  "new": "circle_of_fifths/resources/html/circle_to_score.html",
+  "steps": [
+   "set('#cs-key', '2'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 0], ['major', 1], ['major', 2], ['major', 3], ['major', 4], ['major', 5], ['major', 6], ['major', 7]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '2'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 8], ['major', 9], ['major', 10], ['major', 11], ['minor', 0], ['minor', 1], ['minor', 2], ['minor', 3]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '2'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['minor', 4], ['minor', 5], ['minor', 6], ['minor', 7], ['minor', 8], ['minor', 9], ['minor', 10], ['minor', 11]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"4\"]')); [['major', 0], ['major', 11], ['major', 1], ['minor', 0]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })"
+  ]
+ },
+ {
+  "name": "board, key 3",
+  "old": "circle_of_fifths/resources/html/circle_to_score.html",
+  "new": "circle_of_fifths/resources/html/circle_to_score.html",
+  "steps": [
+   "set('#cs-key', '3'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 0], ['major', 1], ['major', 2], ['major', 3], ['major', 4], ['major', 5], ['major', 6], ['major', 7]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '3'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 8], ['major', 9], ['major', 10], ['major', 11], ['minor', 0], ['minor', 1], ['minor', 2], ['minor', 3]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '3'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['minor', 4], ['minor', 5], ['minor', 6], ['minor', 7], ['minor', 8], ['minor', 9], ['minor', 10], ['minor', 11]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"4\"]')); [['major', 0], ['major', 11], ['major', 1], ['minor', 0]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })"
+  ]
+ },
+ {
+  "name": "board, key 4",
+  "old": "circle_of_fifths/resources/html/circle_to_score.html",
+  "new": "circle_of_fifths/resources/html/circle_to_score.html",
+  "steps": [
+   "set('#cs-key', '4'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 0], ['major', 1], ['major', 2], ['major', 3], ['major', 4], ['major', 5], ['major', 6], ['major', 7]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '4'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 8], ['major', 9], ['major', 10], ['major', 11], ['minor', 0], ['minor', 1], ['minor', 2], ['minor', 3]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '4'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['minor', 4], ['minor', 5], ['minor', 6], ['minor', 7], ['minor', 8], ['minor', 9], ['minor', 10], ['minor', 11]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"4\"]')); [['major', 0], ['major', 11], ['major', 1], ['minor', 0]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })"
+  ]
+ },
+ {
+  "name": "board, key 5",
+  "old": "circle_of_fifths/resources/html/circle_to_score.html",
+  "new": "circle_of_fifths/resources/html/circle_to_score.html",
+  "steps": [
+   "set('#cs-key', '5'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 0], ['major', 1], ['major', 2], ['major', 3], ['major', 4], ['major', 5], ['major', 6], ['major', 7]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '5'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 8], ['major', 9], ['major', 10], ['major', 11], ['minor', 0], ['minor', 1], ['minor', 2], ['minor', 3]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '5'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['minor', 4], ['minor', 5], ['minor', 6], ['minor', 7], ['minor', 8], ['minor', 9], ['minor', 10], ['minor', 11]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"4\"]')); [['major', 0], ['major', 11], ['major', 1], ['minor', 0]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })"
+  ]
+ },
+ {
+  "name": "board, key 6",
+  "old": "circle_of_fifths/resources/html/circle_to_score.html",
+  "new": "circle_of_fifths/resources/html/circle_to_score.html",
+  "steps": [
+   "set('#cs-key', '6'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 0], ['major', 1], ['major', 2], ['major', 3], ['major', 4], ['major', 5], ['major', 6], ['major', 7]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '6'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 8], ['major', 9], ['major', 10], ['major', 11], ['minor', 0], ['minor', 1], ['minor', 2], ['minor', 3]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '6'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['minor', 4], ['minor', 5], ['minor', 6], ['minor', 7], ['minor', 8], ['minor', 9], ['minor', 10], ['minor', 11]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"4\"]')); [['major', 0], ['major', 11], ['major', 1], ['minor', 0]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })"
+  ]
+ },
+ {
+  "name": "board, key 6g",
+  "old": "circle_of_fifths/resources/html/circle_to_score.html",
+  "new": "circle_of_fifths/resources/html/circle_to_score.html",
+  "steps": [
+   "set('#cs-key', '6g'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 0], ['major', 1], ['major', 2], ['major', 3], ['major', 4], ['major', 5], ['major', 6], ['major', 7]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '6g'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 8], ['major', 9], ['major', 10], ['major', 11], ['minor', 0], ['minor', 1], ['minor', 2], ['minor', 3]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '6g'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['minor', 4], ['minor', 5], ['minor', 6], ['minor', 7], ['minor', 8], ['minor', 9], ['minor', 10], ['minor', 11]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"4\"]')); [['major', 0], ['major', 11], ['major', 1], ['minor', 0]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })"
+  ]
+ },
+ {
+  "name": "board, key 7",
+  "old": "circle_of_fifths/resources/html/circle_to_score.html",
+  "new": "circle_of_fifths/resources/html/circle_to_score.html",
+  "steps": [
+   "set('#cs-key', '7'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 0], ['major', 1], ['major', 2], ['major', 3], ['major', 4], ['major', 5], ['major', 6], ['major', 7]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '7'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 8], ['major', 9], ['major', 10], ['major', 11], ['minor', 0], ['minor', 1], ['minor', 2], ['minor', 3]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '7'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['minor', 4], ['minor', 5], ['minor', 6], ['minor', 7], ['minor', 8], ['minor', 9], ['minor', 10], ['minor', 11]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"4\"]')); [['major', 0], ['major', 11], ['major', 1], ['minor', 0]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })"
+  ]
+ },
+ {
+  "name": "board, key 8",
+  "old": "circle_of_fifths/resources/html/circle_to_score.html",
+  "new": "circle_of_fifths/resources/html/circle_to_score.html",
+  "steps": [
+   "set('#cs-key', '8'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 0], ['major', 1], ['major', 2], ['major', 3], ['major', 4], ['major', 5], ['major', 6], ['major', 7]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '8'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 8], ['major', 9], ['major', 10], ['major', 11], ['minor', 0], ['minor', 1], ['minor', 2], ['minor', 3]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '8'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['minor', 4], ['minor', 5], ['minor', 6], ['minor', 7], ['minor', 8], ['minor', 9], ['minor', 10], ['minor', 11]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"4\"]')); [['major', 0], ['major', 11], ['major', 1], ['minor', 0]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })"
+  ]
+ },
+ {
+  "name": "board, key 9",
+  "old": "circle_of_fifths/resources/html/circle_to_score.html",
+  "new": "circle_of_fifths/resources/html/circle_to_score.html",
+  "steps": [
+   "set('#cs-key', '9'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 0], ['major', 1], ['major', 2], ['major', 3], ['major', 4], ['major', 5], ['major', 6], ['major', 7]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '9'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 8], ['major', 9], ['major', 10], ['major', 11], ['minor', 0], ['minor', 1], ['minor', 2], ['minor', 3]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '9'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['minor', 4], ['minor', 5], ['minor', 6], ['minor', 7], ['minor', 8], ['minor', 9], ['minor', 10], ['minor', 11]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"4\"]')); [['major', 0], ['major', 11], ['major', 1], ['minor', 0]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })"
+  ]
+ },
+ {
+  "name": "board, key 10",
+  "old": "circle_of_fifths/resources/html/circle_to_score.html",
+  "new": "circle_of_fifths/resources/html/circle_to_score.html",
+  "steps": [
+   "set('#cs-key', '10'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 0], ['major', 1], ['major', 2], ['major', 3], ['major', 4], ['major', 5], ['major', 6], ['major', 7]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '10'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 8], ['major', 9], ['major', 10], ['major', 11], ['minor', 0], ['minor', 1], ['minor', 2], ['minor', 3]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '10'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['minor', 4], ['minor', 5], ['minor', 6], ['minor', 7], ['minor', 8], ['minor', 9], ['minor', 10], ['minor', 11]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"4\"]')); [['major', 0], ['major', 11], ['major', 1], ['minor', 0]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })"
+  ]
+ },
+ {
+  "name": "board, key 11",
+  "old": "circle_of_fifths/resources/html/circle_to_score.html",
+  "new": "circle_of_fifths/resources/html/circle_to_score.html",
+  "steps": [
+   "set('#cs-key', '11'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 0], ['major', 1], ['major', 2], ['major', 3], ['major', 4], ['major', 5], ['major', 6], ['major', 7]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '11'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 8], ['major', 9], ['major', 10], ['major', 11], ['minor', 0], ['minor', 1], ['minor', 2], ['minor', 3]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "set('#cs-key', '11'); if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['minor', 4], ['minor', 5], ['minor', 6], ['minor', 7], ['minor', 8], ['minor', 9], ['minor', 10], ['minor', 11]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"4\"]')); [['major', 0], ['major', 11], ['major', 1], ['minor', 0]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })"
+  ]
+ },
+ {
+  "name": "board, the question and its answer, a chosen bar, no drums, no score",
+  "old": "circle_of_fifths/resources/html/circle_to_score.html",
+  "new": "circle_of_fifths/resources/html/circle_to_score.html",
+  "steps": [
+   "set('#cs-key', '6g'); tap($('#cs-ask'))",
+   "if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"1\"]')); [['major', 6], ['minor', 8], ['major', 2]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "tap($('#cs-show'))",
+   "tap($('#cs-show')); tap($('#cs-ask'))",
+   "if (!$('#cs-clear').disabled) tap($('#cs-clear')); tap($('.len[data-n=\"2\"]')); [['major', 6], ['major', 7], ['major', 8], ['major', 9], ['major', 10], ['major', 11]].forEach(function (s) { tap($('#cs-wheel g.seg[data-ring=\"' + s[0] + '\"][data-sector=\"' + s[1] + '\"]')); })",
+   "tap($$('button.bar')[1])",
+   "tap($$('button.bar')[1]); tap($$('button').filter(function (b) { return b.textContent === 'Drums'; })[0])",
+   "tap($$('button').filter(function (b) { return b.textContent === 'Score'; })[0])"
+  ]
+ },
+ {
+  "name": "chords of a key",
+  "old": "chord_progressions/resources/html/chords_of_a_key.html",
+  "new": "chord_progressions/resources/html/chords_of_a_key.html"
+ },
+ {
+  "name": "the Triad widget, tab Key",
+  "old": "triads/resources/html/triad_page.html#tab=key&locked",
+  "new": "triads/resources/html/triad_page.html#tab=key&locked"
+ }
+]

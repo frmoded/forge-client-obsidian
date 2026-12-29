@@ -77,23 +77,23 @@ const answer = (p: Page, id: string): void => { for (const s of g.csAskSeats(g.c
 
 test('1240.8 without `ask` the host\'s board has no trace of it; the page itself asks; idle, the ask is one button and nothing else', () => {
   const off = open('  mount($("app"), {});'); assert.equal($$(off, '#cs-ask, #cs-panel, #cs-check').length, 0); assert.deepEqual(off.errors, []);
-  const p = open(); assert.equal(txt(p, '#cs-ask'), 'Ask me'); assert.equal($(p, '#cs-ask').getAttribute('aria-pressed'), 'false'); assert.equal($(p, '#cs-panel').hidden, true); tap(p, { ring: 'major', sector: 0 }); assert.deepEqual(texts(p, '.num'), ['I']);
+  const p = open(); assert.equal(txt(p, '#cs-ask'), 'Ask me'); assert.equal($(p, '#cs-ask').getAttribute('aria-pressed'), 'false'); assert.equal($(p, '#cs-panel').hidden, true); tap(p, { ring: 'major', sector: 0 }); assert.deepEqual(texts(p, '.numeral'), ['I']);
   assert.deepEqual(p.errors, []);
 });
 
 test('1240.9 a whole ask in every key by touches: the picker names the key, the numerals are question marks until the answer is right, then the lane shows them', () => {
   for (const id of IDS) {
     const p = open(); ask(p, id); assert.equal($(p, '#cs-panel').hidden, false); assert.equal($(p, '#cs-key').value, id); assert.equal(txt(p, '#cs-q'), g.csAskWords(g.csKey(id))); assert.equal($(p, '#cs-check').disabled, true); assert.equal(txt(p, '#cs-result'), '');
-    answer(p, id); assert.deepEqual(texts(p, '.sym').join(' '), ORACLE[id][1]); assert.deepEqual(texts(p, '.num'), Array(6).fill('?')); assert.ok($$(p, 'button.bar').every((b) => !/, (I|ii|iii|IV|V|vi),/.test(b.getAttribute('aria-label')))); assert.ok(!/ (I|ii|iii|IV|V|vi),/.test(txt(p, '#cs-sr')), txt(p, '#cs-sr')); assert.equal($$(p, '.sco').length, 6);
-    click(p, $(p, '#cs-check')); assert.equal(txt(p, '#cs-result'), g.csAskCheck(g.csAskBars(g.csKey(id)), g.csKey(id)).text); assert.ok($(p, '#cs-result').classList.contains('ok')); assert.deepEqual(texts(p, '.num'), ['I', 'ii', 'iii', 'IV', 'V', 'vi']); assert.deepEqual(p.errors, []);
+    answer(p, id); assert.deepEqual(texts(p, '.symbol').join(' '), ORACLE[id][1]); assert.deepEqual(texts(p, '.numeral'), Array(6).fill('?')); assert.ok($$(p, 'button.bar').every((b) => !/, (I|ii|iii|IV|V|vi),/.test(b.getAttribute('aria-label')))); assert.ok(!/ (I|ii|iii|IV|V|vi),/.test(txt(p, '#cs-sr')), txt(p, '#cs-sr')); assert.equal($$(p, '.sco').length, 6);
+    click(p, $(p, '#cs-check')); assert.equal(txt(p, '#cs-result'), g.csAskCheck(g.csAskBars(g.csKey(id)), g.csKey(id)).text); assert.ok($(p, '#cs-result').classList.contains('ok')); assert.deepEqual(texts(p, '.numeral'), ['I', 'ii', 'iii', 'IV', 'V', 'vi']); assert.deepEqual(p.errors, []);
   }
 });
 
 test('1240.10 a wrong answer says its sentence and keeps the numerals hidden; an edit takes the sentence away; a free retry is right', () => {
   const p = open(); ask(p, '2'); const s = g.csAskSeats(g.csKey('2')); for (const x of [s[0], s[1], { ring: 'major', sector: 6 }, s[3], s[4], s[5]]) tap(p, x);
-  click(p, $(p, '#cs-check')); assert.equal(txt(p, '#cs-result'), 'Place 3 should be the chord on F sharp, minor (iii); you have F sharp major.'); assert.ok($(p, '#cs-result').classList.contains('no')); assert.deepEqual(texts(p, '.num'), Array(6).fill('?'));
+  click(p, $(p, '#cs-check')); assert.equal(txt(p, '#cs-result'), 'Place 3 should be the chord on F sharp, minor (iii); you have F sharp major.'); assert.ok($(p, '#cs-result').classList.contains('no')); assert.deepEqual(texts(p, '.numeral'), Array(6).fill('?'));
   click(p, $$(p, 'button.bar')[2]); tap(p, s[2]); assert.equal(txt(p, '#cs-result'), ''); assert.equal($(p, '#cs-result').className.includes('no'), false); click(p, $(p, '#cs-check')); assert.match(txt(p, '#cs-result'), /^Correct/);
-  click(p, $(p, '#cs-undo')); assert.equal(txt(p, '#cs-result'), ''); assert.deepEqual(texts(p, '.num'), Array(6).fill('?'), 'undo opens the question again');
+  click(p, $(p, '#cs-undo')); assert.equal(txt(p, '#cs-result'), ''); assert.deepEqual(texts(p, '.numeral'), Array(6).fill('?'), 'undo opens the question again');
 });
 
 test('1240.11 six places: a seventh touch is refused with a word; Clear empties them', () => {
@@ -103,10 +103,10 @@ test('1240.11 six places: a seventh touch is refused with a word; Clear empties 
 
 test('1240.12 Show answer: six ghost bars with their numerals and notes, which can be heard and not edited; the learner\'s bars come back, by the button or by a touch', () => {
   const p = open(); ask(p, '9'); tap(p, { ring: 'major', sector: 0 }); const b = $(p, '#cs-show'); click(p, b); assert.equal(b.getAttribute('aria-pressed'), 'true');
-  assert.equal(texts(p, '.cell.ghost .sym').join(' '), ORACLE[9][1]); assert.deepEqual(texts(p, '.num'), ['I', 'ii', 'iii', 'IV', 'V', 'vi']); assert.ok($$(p, 'button.bar').every((x) => x.disabled)); assert.equal($$(p, '.sco.ghost').length, 6); assert.equal($(p, '#cs-check').disabled, true); assert.deepEqual(plain(p.win.__api.bars()).length, 1, 'the API still gives the learner\'s bars');
+  assert.equal(texts(p, '.cell.ghost .symbol').join(' '), ORACLE[9][1]); assert.deepEqual(texts(p, '.numeral'), ['I', 'ii', 'iii', 'IV', 'V', 'vi']); assert.ok($$(p, 'button.bar').every((x) => x.disabled)); assert.equal($$(p, '.sco.ghost').length, 6); assert.equal($(p, '#cs-check').disabled, true); assert.deepEqual(plain(p.win.__api.bars()).length, 1, 'the API still gives the learner\'s bars');
   assert.equal(txt(p, '#cs-result'), 'The answer: E flat major, F minor, G minor, A flat major, B flat major, C minor. The seventh chord, vii° (D diminished), has no seat on the wheel.');
   click(p, $(p, '#cs-play')); assert.ok(p.osc.length >= 6 * 8, `${p.osc.length} voices: the six bars sound`); click(p, $(p, '#cs-stop'));
-  click(p, b); assert.deepEqual(texts(p, '.sym').length, 1); assert.equal($$(p, '.ghost').length, 0); assert.equal(txt(p, '#cs-result'), ''); click(p, b); tap(p, { ring: 'major', sector: 9 }); assert.equal($$(p, 'button.bar').length, 2); assert.equal($$(p, '.ghost').length, 0); assert.deepEqual(p.errors, []);
+  click(p, b); assert.deepEqual(texts(p, '.symbol').length, 1); assert.equal($$(p, '.ghost').length, 0); assert.equal(txt(p, '#cs-result'), ''); click(p, b); tap(p, { ring: 'major', sector: 9 }); assert.equal($$(p, 'button.bar').length, 2); assert.equal($$(p, '.ghost').length, 0); assert.deepEqual(p.errors, []);
 });
 
 test('1240.13 Next key asks another key and empties the strip; the picker asks the key it is set to', () => {
@@ -117,7 +117,7 @@ test('1240.13 Next key asks another key and empties the strip; the picker asks t
 test('1240.14 the board comes back when the ask ends: its bars, its key, its history; setBars by the host ends the ask too', () => {
   const p = open(); for (const k of [0, 11, 1]) tap(p, { ring: 'major', sector: k }); setKey(p, '3'); const before = $(p, '#cs-strip').innerHTML; click(p, $(p, '#cs-ask')); assert.equal($$(p, 'button.bar').length, 0); assert.equal($(p, '#cs-undo').disabled, true); tap(p, { ring: 'minor', sector: 3 }); click(p, $(p, '#cs-next')); assert.notEqual($(p, '#cs-key').value, '3'); tap(p, { ring: 'minor', sector: 3 });
   click(p, $(p, '#cs-ask')); assert.equal($(p, '#cs-ask').getAttribute('aria-pressed'), 'false'); assert.equal($(p, '#cs-panel').hidden, true); assert.equal($(p, '#cs-key').value, '3'); assert.equal($(p, '#cs-strip').innerHTML, before); click(p, $(p, '#cs-undo')); assert.equal($$(p, 'button.bar').length, 2);
-  click(p, $(p, '#cs-ask')); p.win.__api.setBars([{ seat: { ring: 'major', sector: 5 }, beats: 2 }]); assert.equal($(p, '#cs-panel').hidden, true); assert.equal($$(p, 'button.bar').length, 1); assert.notEqual($$(p, '.num')[0].textContent, '?');
+  click(p, $(p, '#cs-ask')); p.win.__api.setBars([{ seat: { ring: 'major', sector: 5 }, beats: 2 }]); assert.equal($(p, '#cs-panel').hidden, true); assert.equal($$(p, 'button.bar').length, 1); assert.notEqual($$(p, '.numeral')[0].textContent, '?');
 });
 
 test('1240.15 the question and the result are live regions with words; no aria-label or title in the panel; while a question is open Play sounds the learner\'s bars', () => {

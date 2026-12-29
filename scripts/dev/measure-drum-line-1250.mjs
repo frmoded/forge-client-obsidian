@@ -46,7 +46,9 @@ const a = await load(PAGE), b = await load(BEFORE);
         hats.sort((x, y) => x[0] - y[0]); for (let q = 1; q < hats.length; q++) low('hats', hats[q][0] - hats[q - 1][1], where); }
       // (2026-12-23-1253: a long name's mark for narrow frames is not a difference)
       // what stood there before: the bars, the lanes, the clef lines and the chord staff, the same text and the same place in their row
-      const PIECES = `(function () { return JSON.stringify([].map.call(document.querySelectorAll('.srow, .kline, .scrow'), function (e) { var r = e.getBoundingClientRect(); return [e.outerHTML.split('"sym long"').join('"sym"'), r.left, r.width, r.height]; })); })()`; if ((await a.ev(PIECES)) !== (await b.ev(PIECES))) changed.push(`${where}: a piece moved`);
+      const PIECES = `(function () { return JSON.stringify([].map.call(document.querySelectorAll('.srow, .kline, .scrow'), function (e) { var r = e.getBoundingClientRect(); var box = function (x) { if (!x) return null; var q = x.getBoundingClientRect(), s = getComputedStyle(x), t = document.createRange(); t.selectNodeContents(x); var i = t.getBoundingClientRect(); return [x.textContent, q.left, q.top - r.top, q.width, q.height, i.left, i.width, s.fontSize, s.fontWeight, s.color, s.opacity, s.textAlign]; };
+        return [e.classList.contains('srow') ? [].map.call(e.querySelectorAll('.cell'), function (c) { return [c.className, c.getAttribute('style'), box(c.querySelector('.symbol, .sym')), box(c.querySelector('.numeral, .num')), c.querySelector('button').outerHTML, box(c.querySelector('button'))]; }) : e.outerHTML, r.left, r.width, r.height]; })); })()`;          // 2026-12-29-1321 (deliberate): the lane is the score block's, with class names of its own: each name and numeral is compared by its words, place, size and colour, not by its markup
+      if ((await a.ev(PIECES)) !== (await b.ev(PIECES))) changed.push(`${where}: a piece moved`);
     } }
   const R2 = (x) => Math.round(x * 100) / 100, n = (k) => [R2(worst[k]), at[k] ?? 'everywhere'];
   say('the bar lines of the two staves stand on each other (0 px)', lines > 0 && worst.barLine <= 0.02, { lines, worst: n('barLine') });

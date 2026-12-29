@@ -51,7 +51,7 @@ test('1248.3 every row of the score has its clef and the whole signature: in its
 
 test('1248.4 the chord of a one-beat bar stands in the middle with its signs, and moves left only when its heads would reach the bar line; a chord without signs and a longer bar are as they were', () => {
   const p = board(), at = (beats: number, key: string, sector: number): any => { p.key(key); p.b.setBars([{ seat: { ring: 'minor', sector }, beats }]); return p.doc.querySelector('.sco .chord').parentNode; };
-  const flat = at(1, '7', 1); assert.equal(p.doc.querySelector('.cell .sym').textContent, 'F♭m'); assert.equal(flat.getAttribute('class'), 'fit'); assert.equal(flat.parentNode.getAttribute('x'), '50%', 'the middle, also in a browser that does not know the rule');
+  const flat = at(1, '7', 1); assert.equal(p.doc.querySelector('.cell .symbol').textContent, 'F♭m'); assert.equal(flat.getAttribute('class'), 'fit'); assert.equal(flat.parentNode.getAttribute('x'), '50%', 'the middle, also in a browser that does not know the rule');
   const m = /^transform-box: view-box; transform: translateX\(min\(0px, calc\(50% - ([\d.]+)px\)\)\)$/.exec(flat.getAttribute('style') ?? ''); assert.ok(m, flat.getAttribute('style')); assert.ok(+m[1] >= (14.5 + 5.6 + 1) * 0.8 && +m[1] < 19, `${m[1]} px hold the shift, half a head and a gap; no move at a 38 px beat`);
   assert.equal(at(2, '7', 1).tagName.toLowerCase(), 'svg'); assert.equal(at(4, '7', 1).tagName.toLowerCase(), 'svg'); assert.equal(at(1, '0', 0).tagName.toLowerCase(), 'svg', 'A minor in C needs no sign'); assert.deepEqual(p.errors, []);
 });

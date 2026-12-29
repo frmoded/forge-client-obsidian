@@ -36,7 +36,7 @@ const tap = (p: Page, ring: string, sector: number): void => click(p, seatEl(p, 
 const sectorOf: Record<string, number> = { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, 'F♯': 6, 'D♭': 7, 'A♭': 8, 'E♭': 9, 'B♭': 10, F: 11 };
 const drawCFGC = (p: Page): void => { for (const k of ['C', 'F', 'G', 'C']) tap(p, 'major', sectorOf[k]); };
 /** G-flat major's own I, V and vi on the wheel (the seat that says F-sharp or G-flat, its neighbour, and the sixth minor seat): with the key set to G-flat the lane says G♭, D♭, E♭m. */
-const drawKeyOfGFlat = (p: Page): void => { const before = $$(p, 'button.bar').length; tap(p, 'major', 6); tap(p, 'major', 7); tap(p, 'minor', 6); setKey(p, '6g'); assert.deepEqual(lane(p, 'sym').slice(before), ['G♭', 'D♭', 'E♭m']); assert.deepEqual(lane(p, 'num').slice(before), ['I', 'V', 'vi']); };
+const drawKeyOfGFlat = (p: Page): void => { const before = $$(p, 'button.bar').length; tap(p, 'major', 6); tap(p, 'major', 7); tap(p, 'minor', 6); setKey(p, '6g'); assert.deepEqual(lane(p, 'symbol').slice(before), ['G♭', 'D♭', 'E♭m']); assert.deepEqual(lane(p, 'numeral').slice(before), ['I', 'V', 'vi']); };
 const lane = (p: Page, cls: string): string[] => $$(p, `.cell .${cls}`).map((e) => e.textContent);
 const names = (p: Page): string[] => $$(p, 'button.bar').map((b) => b.getAttribute('aria-label'));
 const spans = (p: Page): string[] => $$(p, '.cell').map((c) => c.style.gridColumn);
@@ -65,16 +65,16 @@ test('1221.p1 the first render: the keys, the tempo, the wheel with its 24 named
 
 test('1221.p2 touching C, F, G, C draws four bars; the lead-sheet lane says the chord symbol and the Roman numeral above each bar, in the bar\'s own cell (so as wide as the bar); the bar says it in words', () => {
   const p = open(); drawCFGC(p);
-  assert.deepEqual(lane(p, 'sym'), ['C', 'F', 'G', 'C']); assert.deepEqual(lane(p, 'num'), ['I', 'IV', 'V', 'I']);
+  assert.deepEqual(lane(p, 'symbol'), ['C', 'F', 'G', 'C']); assert.deepEqual(lane(p, 'numeral'), ['I', 'IV', 'V', 'I']);
   assert.deepEqual(names(p), ['Bar 1: C major, I, 4 beats', 'Bar 2: F major, IV, 4 beats', 'Bar 3: G major, V, 4 beats', 'Bar 4: C major, I, 4 beats']);
   assert.equal($(p, '#readout').textContent, '4 bars, 16 beats, in C major: C – F – G – C');
   assert.deepEqual(spans(p), ['span 4', 'span 4', 'span 4', 'span 4']); assert.equal($$(p, '.srow').length, 2, 'eight beats to a row');
-  for (const cell of $$(p, '.cell')) { assert.equal(cell.querySelectorAll('.sym').length, 1); assert.equal(cell.querySelectorAll('.num').length, 1); assert.equal(cell.querySelectorAll('button.bar').length, 1); assert.equal(cell.querySelector('.sym').getAttribute('aria-hidden'), 'true'); }
+  for (const cell of $$(p, '.cell')) { assert.equal(cell.querySelectorAll('.symbol').length, 1); assert.equal(cell.querySelectorAll('.numeral').length, 1); assert.equal(cell.querySelectorAll('button.bar').length, 1); assert.equal(cell.querySelector('.symbol').parentNode.getAttribute('aria-hidden'), 'true'); }
   assert.equal($$(p, '#cs-wheel .mark').length, 4); assert.deepEqual($$(p, '#cs-wheel .mark text').map((t) => t.textContent), ['1', '2', '3', '4']); assert.ok($$(p, '#cs-wheel .move').length >= 2, 'lines join the marks');
   assert.equal($(p, '.empty'), null); assert.equal($(p, '#cs-play').disabled, false); assert.equal($(p, '#cs-clear').disabled, false); assert.equal($(p, '#cs-undo').disabled, false);
   assert.equal($(p, '#cs-sr').textContent, 'Bar 4 added: C major, I, 4 beats.'); assert.deepEqual(p.errors, []);
   // the minor ring: the relative minors; A minor (inner sector 0) is vi in C
-  tap(p, 'minor', 0); assert.deepEqual(lane(p, 'sym').slice(-1), ['Am']); assert.deepEqual(lane(p, 'num').slice(-1), ['vi']);
+  tap(p, 'minor', 0); assert.deepEqual(lane(p, 'symbol').slice(-1), ['Am']); assert.deepEqual(lane(p, 'numeral').slice(-1), ['vi']);
 });
 
 test('1221.p3 lengths 1, 2 and 4: a new bar takes the chosen length; with a bar selected a length changes that bar; the lane and the bar change width together, and the rows follow', () => {
@@ -82,24 +82,24 @@ test('1221.p3 lengths 1, 2 and 4: a new bar takes the chosen length; with a bar 
   assert.deepEqual(spans(p), ['span 1', 'span 1', 'span 1', 'span 1']); assert.equal($$(p, '.srow').length, 1); assert.equal($(p, '#readout').textContent, '4 bars, 4 beats, in C major: C – F – G – C');
   click(p, $$(p, 'button.bar')[1]); assert.equal($$(p, 'button.bar')[1].getAttribute('aria-pressed'), 'true'); assert.equal($$(p, '.len')[0].getAttribute('aria-pressed'), 'true');
   click(p, $$(p, '.len')[2]); assert.deepEqual(spans(p), ['span 1', 'span 4', 'span 1', 'span 1']); assert.equal(names(p)[1], 'Bar 2: F major, IV, 4 beats, selected'); assert.equal($(p, '#cs-sr').textContent, 'Bar 2 is 4 beats.');
-  assert.deepEqual(lane(p, 'sym'), ['C', 'F', 'G', 'C'], 'the lane stays with its bars'); assert.equal($$(p, '.srow').length, 1, '1 + 4 + 1 + 1 = 7 beats: one row');
+  assert.deepEqual(lane(p, 'symbol'), ['C', 'F', 'G', 'C'], 'the lane stays with its bars'); assert.equal($$(p, '.srow').length, 1, '1 + 4 + 1 + 1 = 7 beats: one row');
   click(p, $$(p, 'button.bar')[2]); click(p, $$(p, '.len')[2]); assert.deepEqual(spans(p), ['span 1', 'span 4', 'span 4', 'span 1']); assert.equal($$(p, '.srow').length, 2, '1 + 4 + 4 does not fit a row of eight: the third bar starts a new row');
-  assert.deepEqual($$(p, '.srow').map((r) => r.querySelectorAll('.cell').length), [2, 2]); assert.deepEqual(lane(p, 'num'), ['I', 'IV', 'V', 'I'], 'the lane follows the rows');
+  assert.deepEqual($$(p, '.srow').map((r) => r.querySelectorAll('.cell').length), [2, 2]); assert.deepEqual(lane(p, 'numeral'), ['I', 'IV', 'V', 'I'], 'the lane follows the rows');
 });
 
 test('1221.p4 select, replace, remove, move and undo: the lane follows the strip when bars change order', () => {
   const p = open(); drawCFGC(p);
   click(p, $$(p, 'button.bar')[0]);                                    // select bar 1: the next touch replaces it
-  tap(p, 'major', sectorOf.D); assert.deepEqual(lane(p, 'sym'), ['D', 'F', 'G', 'C']); assert.deepEqual(lane(p, 'num'), ['II', 'IV', 'V', 'I']); assert.equal($(p, '#cs-sr').textContent, 'Bar 1 is now D major, II.');
-  assert.equal($$(p, 'button.bar')[0].getAttribute('aria-pressed'), 'true', 'the replaced bar stays selected'); tap(p, 'major', sectorOf.A); assert.deepEqual(lane(p, 'sym'), ['A', 'F', 'G', 'C'], 'a second touch replaces it again');
+  tap(p, 'major', sectorOf.D); assert.deepEqual(lane(p, 'symbol'), ['D', 'F', 'G', 'C']); assert.deepEqual(lane(p, 'numeral'), ['II', 'IV', 'V', 'I']); assert.equal($(p, '#cs-sr').textContent, 'Bar 1 is now D major, II.');
+  assert.equal($$(p, 'button.bar')[0].getAttribute('aria-pressed'), 'true', 'the replaced bar stays selected'); tap(p, 'major', sectorOf.A); assert.deepEqual(lane(p, 'symbol'), ['A', 'F', 'G', 'C'], 'a second touch replaces it again');
   click(p, $$(p, 'button.bar')[0]); assert.equal($$(p, 'button.bar').filter((b) => b.getAttribute('aria-pressed') === 'true').length, 0, 'select again to let go');
-  press(p, $$(p, 'button.bar')[0], 'ArrowRight', { altKey: true }); assert.deepEqual(lane(p, 'sym'), ['F', 'A', 'G', 'C']); assert.deepEqual(lane(p, 'num'), ['IV', 'VI', 'V', 'I']); assert.equal($(p, '#cs-sr').textContent, 'Bar moved to place 2.');
-  press(p, $$(p, 'button.bar')[3], 'ArrowLeft', { altKey: true }); assert.deepEqual(lane(p, 'sym'), ['F', 'A', 'C', 'G']);
-  press(p, $$(p, 'button.bar')[1], 'Delete'); assert.deepEqual(lane(p, 'sym'), ['F', 'C', 'G']); assert.equal($(p, '#cs-sr').textContent, 'Bar 2 removed.');
-  click(p, $$(p, 'button.bar')[2]); click(p, $(p, '#cs-del')); assert.deepEqual(lane(p, 'sym'), ['F', 'C']);
-  click(p, $(p, '#cs-undo')); assert.deepEqual(lane(p, 'sym'), ['F', 'C', 'G']); click(p, $(p, '#cs-undo')); assert.deepEqual(lane(p, 'sym'), ['F', 'A', 'C', 'G']); assert.equal($(p, '#cs-sr').textContent, 'Undone.');
-  for (let i = 0; i < 20; i++) click(p, $(p, '#cs-undo')); assert.deepEqual(lane(p, 'sym'), [], 'undo goes back to the empty board, then stops'); assert.equal($(p, '#cs-undo').disabled, true);
-  drawCFGC(p); click(p, $(p, '#cs-clear')); assert.deepEqual(lane(p, 'sym'), []); assert.equal($(p, '.empty') !== null, true); click(p, $(p, '#cs-undo')); assert.deepEqual(lane(p, 'sym'), ['C', 'F', 'G', 'C'], 'Clear is one step of the history');
+  press(p, $$(p, 'button.bar')[0], 'ArrowRight', { altKey: true }); assert.deepEqual(lane(p, 'symbol'), ['F', 'A', 'G', 'C']); assert.deepEqual(lane(p, 'numeral'), ['IV', 'VI', 'V', 'I']); assert.equal($(p, '#cs-sr').textContent, 'Bar moved to place 2.');
+  press(p, $$(p, 'button.bar')[3], 'ArrowLeft', { altKey: true }); assert.deepEqual(lane(p, 'symbol'), ['F', 'A', 'C', 'G']);
+  press(p, $$(p, 'button.bar')[1], 'Delete'); assert.deepEqual(lane(p, 'symbol'), ['F', 'C', 'G']); assert.equal($(p, '#cs-sr').textContent, 'Bar 2 removed.');
+  click(p, $$(p, 'button.bar')[2]); click(p, $(p, '#cs-del')); assert.deepEqual(lane(p, 'symbol'), ['F', 'C']);
+  click(p, $(p, '#cs-undo')); assert.deepEqual(lane(p, 'symbol'), ['F', 'C', 'G']); click(p, $(p, '#cs-undo')); assert.deepEqual(lane(p, 'symbol'), ['F', 'A', 'C', 'G']); assert.equal($(p, '#cs-sr').textContent, 'Undone.');
+  for (let i = 0; i < 20; i++) click(p, $(p, '#cs-undo')); assert.deepEqual(lane(p, 'symbol'), [], 'undo goes back to the empty board, then stops'); assert.equal($(p, '#cs-undo').disabled, true);
+  drawCFGC(p); click(p, $(p, '#cs-clear')); assert.deepEqual(lane(p, 'symbol'), []); assert.equal($(p, '.empty') !== null, true); click(p, $(p, '#cs-undo')); assert.deepEqual(lane(p, 'symbol'), ['C', 'F', 'G', 'C'], 'Clear is one step of the history');
   // arrows move between bars
   const bars = $$(p, 'button.bar'); bars[0].focus(); press(p, bars[0], 'ArrowRight'); assert.equal(p.doc.activeElement, $$(p, 'button.bar')[1]); press(p, $$(p, 'button.bar')[1], 'ArrowLeft'); assert.equal(p.doc.activeElement, $$(p, 'button.bar')[0]);
   assert.deepEqual(p.errors, []);
@@ -112,10 +112,10 @@ test('1221.p5 the board holds eight bars; the ninth touch says so and adds nothi
 
 test('1221.p6 the key picker re-spells the lane: G major, F-sharp major and G-flat major each say their own chords and numerals; the bar names follow; the key\'s own seat is marked', () => {
   const p = open(); drawCFGC(p);
-  setKey(p, '1'); assert.deepEqual(lane(p, 'sym'), ['C', 'F', 'G', 'C']); assert.deepEqual(lane(p, 'num'), ['IV', '♭VII', 'I', 'IV']); assert.equal(names(p)[1], 'Bar 2: F major, flat VII, 4 beats'); assert.equal($(p, '#readout').textContent, '4 bars, 16 beats, in G major: C – F – G – C');
+  setKey(p, '1'); assert.deepEqual(lane(p, 'symbol'), ['C', 'F', 'G', 'C']); assert.deepEqual(lane(p, 'numeral'), ['IV', '♭VII', 'I', 'IV']); assert.equal(names(p)[1], 'Bar 2: F major, flat VII, 4 beats'); assert.equal($(p, '#readout').textContent, '4 bars, 16 beats, in G major: C – F – G – C');
   assert.ok(seatEl(p, 'major', 1).getAttribute('class').includes('tonic')); assert.ok(!seatEl(p, 'major', 0).getAttribute('class').includes('tonic')); assert.equal($(p, '#cs-sr').textContent, 'Key of G major.');
-  setKey(p, '6'); assert.deepEqual(lane(p, 'num'), ['♯IV', 'VII', '♭II', '♯IV']); assert.deepEqual(lane(p, 'sym'), ['B♯', 'E♯', 'G', 'B♯'], 'in F-sharp major C is the raised fourth degree: B-sharp');
-  setKey(p, '6g'); assert.deepEqual(lane(p, 'num'), ['♯IV', 'VII', '♭II', '♯IV']); assert.deepEqual(lane(p, 'sym'), ['C', 'F', 'A♭♭', 'C'], 'in G-flat major the lowered second degree is A double flat: the rule answer');
+  setKey(p, '6'); assert.deepEqual(lane(p, 'numeral'), ['♯IV', 'VII', '♭II', '♯IV']); assert.deepEqual(lane(p, 'symbol'), ['B♯', 'E♯', 'G', 'B♯'], 'in F-sharp major C is the raised fourth degree: B-sharp');
+  setKey(p, '6g'); assert.deepEqual(lane(p, 'numeral'), ['♯IV', 'VII', '♭II', '♯IV']); assert.deepEqual(lane(p, 'symbol'), ['C', 'F', 'A♭♭', 'C'], 'in G-flat major the lowered second degree is A double flat: the rule answer');
   assert.ok(seatEl(p, 'major', 6).getAttribute('class').includes('tonic')); assert.equal($(p, '#cs-key').value, '6g'); assert.equal($(p, '#cs-sr').textContent, 'Key of G flat major.');
   assert.equal(names(p)[2], 'Bar 3: A double flat major, flat II, 4 beats'); assert.equal(names(p)[0], 'Bar 1: C major, sharp IV, 4 beats');
   drawKeyOfGFlat(p); assert.deepEqual(p.errors, []);
@@ -124,9 +124,9 @@ test('1221.p6 the key picker re-spells the lane: G major, F-sharp major and G-fl
 test('1221.p7 drawing across the wheel: press a seat and move through more seats and each seat entered is a bar; a plain press is one bar; the click that ends a drag adds nothing', () => {
   const p = open();
   ptr(p, 'pointerdown', at('major', 0)); ptr(p, 'pointermove', at('major', 0)); assert.equal($$(p, 'button.bar').length, 0, 'nothing is drawn until the pointer leaves the seat');
-  ptr(p, 'pointermove', at('major', 11)); assert.deepEqual(lane(p, 'sym'), ['C', 'F']); ptr(p, 'pointermove', at('major', 11)); ptr(p, 'pointermove', { clientX: 150, clientY: 150 }); ptr(p, 'pointermove', at('minor', 11)); assert.deepEqual(lane(p, 'sym'), ['C', 'F', 'Dm']);
-  ptr(p, 'pointerup', at('minor', 11)); click(p, seatEl(p, 'minor', 11)); assert.deepEqual(lane(p, 'sym'), ['C', 'F', 'Dm'], 'the click after a drag is swallowed');
-  const q = open(); ptr(q, 'pointerdown', at('major', 1)); ptr(q, 'pointerup', at('major', 1)); click(q, seatEl(q, 'major', 1)); assert.deepEqual(lane(q, 'sym'), ['G'], 'a press without a move is a click');
+  ptr(p, 'pointermove', at('major', 11)); assert.deepEqual(lane(p, 'symbol'), ['C', 'F']); ptr(p, 'pointermove', at('major', 11)); ptr(p, 'pointermove', { clientX: 150, clientY: 150 }); ptr(p, 'pointermove', at('minor', 11)); assert.deepEqual(lane(p, 'symbol'), ['C', 'F', 'Dm']);
+  ptr(p, 'pointerup', at('minor', 11)); click(p, seatEl(p, 'minor', 11)); assert.deepEqual(lane(p, 'symbol'), ['C', 'F', 'Dm'], 'the click after a drag is swallowed');
+  const q = open(); ptr(q, 'pointerdown', at('major', 1)); ptr(q, 'pointerup', at('major', 1)); click(q, seatEl(q, 'major', 1)); assert.deepEqual(lane(q, 'symbol'), ['G'], 'a press without a move is a click');
   assert.deepEqual(p.errors, []);
 });
 
@@ -161,7 +161,7 @@ test('1221.p10 the config: CircleScore.mount(root, { key, bars, lengths, tempo, 
   const bars = [{ seat: { ring: 'major', sector: 6 }, beats: 2 }, { seat: { ring: 'major', sector: 7 }, beats: 2 }, { seat: { ring: 'minor', sector: 6 }, beats: 4 }];
   const p = open({ key: '6g', bars, lengths: [2, 4], tempo: 140, comping: 'arpeggio', lanes: { symbols: true, numerals: false, drums: true }, play: true });
   assert.equal($(p, '#cs-key').value, '6g'); assert.equal($(p, '#cs-tempo').value, '140'); assert.deepEqual($$(p, '.len').map((b) => b.textContent), ['2', '4']); assert.equal($$(p, '.cmp')[1].getAttribute('aria-pressed'), 'true');
-  assert.deepEqual(lane(p, 'sym'), ['G♭', 'D♭', 'E♭m'], 'in G-flat: the chords spelled by the key'); assert.deepEqual(lane(p, 'num'), [], 'the numerals lane is off'); assert.equal($$(p, '.bar i.nm').length, 3, 'the numeral then sits in the bar'); assert.deepEqual($$(p, '.bar i.nm').map((e) => e.textContent), ['I', 'V', 'vi']);
+  assert.deepEqual(lane(p, 'symbol'), ['G♭', 'D♭', 'E♭m'], 'in G-flat: the chords spelled by the key'); assert.deepEqual(lane(p, 'numeral'), [], 'the numerals lane is off'); assert.equal($$(p, '.bar i.nm').length, 3, 'the numeral then sits in the bar'); assert.deepEqual($$(p, '.bar i.nm').map((e) => e.textContent), ['I', 'V', 'vi']);
   assert.equal($$(p, '.drm').length, $$(p, 'button.bar').length, 'the drum lane is built (1222): lanes.drums true gives a lane under every bar');
   assert.deepEqual($$(p, '.len').map((b) => b.getAttribute('aria-pressed')), ['false', 'true'], 'new bars are four beats when four is offered');
   // the API
@@ -171,7 +171,7 @@ test('1221.p10 the config: CircleScore.mount(root, { key, bars, lengths, tempo, 
   const seen: any[] = []; const off = api2.onChange((b: any) => seen.push(b));
   api2.setBars([...bars, { seat: { ring: 'major', sector: 12 }, beats: 4 }, { seat: { ring: 'major', sector: 3 }, beats: 3 }, null, { seat: { ring: 'aug', sector: 1 }, beats: 1 }]);
   assert.deepEqual(JSON.parse(JSON.stringify(api2.bars())), bars, 'a bar that is not a seat of the wheel or has no allowed length is left out'); assert.equal(seen.length, 1); assert.deepEqual(JSON.parse(JSON.stringify(seen[0])), bars);
-  assert.deepEqual(lane(r, 'sym'), ['F♯', 'D♭', 'E♭m']); const got = api2.bars(); got[0].beats = 1; got[0].seat.sector = 5; assert.equal(api2.bars()[0].beats, 2, 'bars() hands out a copy');
+  assert.deepEqual(lane(r, 'symbol'), ['F♯', 'D♭', 'E♭m']); const got = api2.bars(); got[0].beats = 1; got[0].seat.sector = 5; assert.equal(api2.bars()[0].beats, 2, 'bars() hands out a copy');
   tap(r, 'major', 3); assert.equal(seen.length, 2); assert.equal(api2.bars().length, 4); click(r, $(r, '#cs-undo')); assert.equal(seen.length, 3); assert.equal(api2.bars().length, 3);
   off(); tap(r, 'major', 3); assert.equal(seen.length, 3, 'onChange returns the way to stop listening'); api2.setBars([]); assert.deepEqual(JSON.parse(JSON.stringify(api2.bars())), []); assert.equal($(r, '.empty') !== null, true);
   const np = open({ play: false }); assert.equal($(np, '#cs-play'), null); assert.equal($(np, '#cs-stop'), null); assert.deepEqual(np.errors, []); assert.deepEqual(r.errors, []);

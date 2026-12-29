@@ -714,10 +714,10 @@ const COVER_1221 = `(function () {
 })()`;
 const CLIP_1221 = `(function () {
   var bad = [], texts = 0, cells = Array.prototype.slice.call(document.querySelectorAll('.cell')), misaligned = [], widths = [], unit = null, off = 0;
-  Array.prototype.forEach.call(document.querySelectorAll('.sym, .num, .bar b, .bar i.nm'), function (e) { texts++; if (e.scrollWidth > e.clientWidth + 0.5) bad.push(e.className + ':' + e.textContent + ' ' + e.scrollWidth + '>' + e.clientWidth); });
+  Array.prototype.forEach.call(document.querySelectorAll('.sym, .symbol, .num, .numeral, .bar b, .bar i.nm'), function (e) { texts++; if (e.scrollWidth > e.clientWidth + 0.5) bad.push(e.className + ':' + e.textContent + ' ' + e.scrollWidth + '>' + e.clientWidth); });
   cells.forEach(function (c) {
     var bar = c.querySelector('.bar'), b = bar.getBoundingClientRect(), n = +c.style.gridColumn.replace('span ', ''), cw = c.getBoundingClientRect().width;
-    ['.sym', '.num'].forEach(function (s) { var l = c.querySelector(s); if (!l) return; var r = l.getBoundingClientRect(); if (Math.abs(r.left - b.left) > 0.5 || Math.abs(r.width - b.width) > 0.5) misaligned.push(s + ' ' + l.textContent); });
+    ['.sym, .symbol', '.num, .numeral'].forEach(function (s) { var l = c.querySelector(s); if (!l) return; var r = l.getBoundingClientRect(); if (Math.abs(r.left - b.left) > 0.5 || Math.abs(r.width - b.width) > 0.5) misaligned.push(s + ' ' + l.textContent); });
     if (unit === null) unit = (cw - (n - 1) * 6) / n; else off = Math.max(off, Math.abs(cw - (n * unit + (n - 1) * 6)));
     widths.push(Math.round(cw * 10) / 10);
   });
@@ -747,7 +747,7 @@ for (const f of ['circle_to_score'].filter((x) => !only || only.split(',').some(
     const tap = async (ring, k) => { await g.press(`#cs-wheel g.seg.${ring}[data-sector="${k}"]`); };
     const setKey = async (id) => { await g.probe(`(function () { var s = document.getElementById('cs-key'); s.value = ${sel(id)}; s.dispatchEvent(new Event('change', { bubbles: true })); return s.value; })()`); await sleep(60); };
     const realKey = async (name, code) => { await g.page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: name, code: name, windowsVirtualKeyCode: code }); await g.page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code: name, windowsVirtualKeyCode: code }); await sleep(80); };
-    const bars = () => g.probe(`document.querySelectorAll('button.bar').length`), syms = () => g.probe(`Array.prototype.map.call(document.querySelectorAll('.sym'), function (e) { return e.textContent; }).join(' ')`), nums = () => g.probe(`Array.prototype.map.call(document.querySelectorAll('.num'), function (e) { return e.textContent; }).join(' ')`);
+    const bars = () => g.probe(`document.querySelectorAll('button.bar').length`), syms = () => g.probe(`Array.prototype.map.call(document.querySelectorAll('.sym, .symbol'), function (e) { return e.textContent; }).join(' ')`), nums = () => g.probe(`Array.prototype.map.call(document.querySelectorAll('.num, .numeral'), function (e) { return e.textContent; }).join(' ')`);
     const clear = async () => { await g.press('#cs-clear'); await sleep(60); };
     verdict[`${tag}_loadsWithoutErrors`] = (await g.errs()).length === 0;
     await state('fresh'); R.check(`${tag}_freshBarsIs0`, await bars(), (v) => v === 0, { atLeast: 0 });

@@ -32,7 +32,7 @@ const setWidth = async (page, w) => { await page.send('Emulation.setDeviceMetric
     const r = JSON.parse(await page.ev(`(function () { var out = [], X = function (e) { return e.getBoundingClientRect(); };
       ${JSON.stringify(KEYS)}.forEach(function (k) { window.__key(k); for (var at = 0; at < 24; at += 8) {
         var bars = []; for (var i = 0; i < 8; i++) bars.push({ seat: { ring: at + i < 12 ? 'major' : 'minor', sector: (at + i) % 12 }, beats: 1 }); window.__b.setBars(bars);
-        [].forEach.call(document.querySelectorAll('.sco'), function (s, i) { var b = X(s.querySelector('.barline')), line = b.left + b.width / 2, prev = X(s).left - 6, sym = document.querySelectorAll('.cell .sym')[i].textContent, hs = [].map.call(s.querySelectorAll('.chord .head'), X), as = [].map.call(s.querySelectorAll('.chord .acc'), X);
+        [].forEach.call(document.querySelectorAll('.sco'), function (s, i) { var b = X(s.querySelector('.barline')), line = b.left + b.width / 2, prev = X(s).left - 6, sym = document.querySelectorAll('.cell .sym, .cell .symbol')[i].textContent, hs = [].map.call(s.querySelectorAll('.chord .head'), X), as = [].map.call(s.querySelectorAll('.chord .acc'), X);
           out.push([k + ' ' + sym, Math.max.apply(null, hs.map(function (h) { return h.right; })) - line, prev - Math.min.apply(null, hs.map(function (h) { return h.left; })), as.length ? Math.max.apply(null, as.map(function (h) { return h.right; })) - line : -99, as.length ? Math.max(prev, 0) - Math.min.apply(null, as.map(function (h) { return h.left; })) : -99]); }); } });
       return JSON.stringify(out); })()`));
     chords = r.length; let c = 0, m = -99, sl = -99;

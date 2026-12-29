@@ -76,7 +76,7 @@ test('1226.4 the pointer follows the bigger box: a mark dragged onto a seat land
 });
 
 test('1226.5 the circle-to-score widget: a draw across the seats puts the chords it passes into the strip, at the seats the finger is on (the same conversion)', () => {
-  const { win, doc } = pageAt('circle_of_fifths/resources/html/circle_to_score.html'), wheel = doc.getElementById('cs-wheel'), syms = (): string[] => [...doc.querySelectorAll('.cell .sym')].map((e: any) => e.textContent);
+  const { win, doc } = pageAt('circle_of_fifths/resources/html/circle_to_score.html'), wheel = doc.getElementById('cs-wheel'), syms = (): string[] => [...doc.querySelectorAll('.cell .symbol')].map((e: any) => e.textContent);
   fire(win, wheel, 'pointerdown', wheelPoint('major', 0)); fire(win, wheel, 'pointermove', wheelPoint('major', 0)); fire(win, wheel, 'pointermove', wheelPoint('major', 11)); fire(win, wheel, 'pointermove', wheelPoint('minor', 11)); fire(win, wheel, 'pointerup', wheelPoint('minor', 11));
   assert.deepEqual(syms(), ['C', 'F', 'Dm']);
 });
