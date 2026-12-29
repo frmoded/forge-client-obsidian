@@ -55,7 +55,7 @@ const text = (s: any): string => M.edData(s).notes.map((n: any) => `${n.rest ? '
 
 test('1316, the score editor: 1, 2 and 8 are a 64th, a 32nd and a breve, Shift and the dot two dots, the notes go down to C 2', () => {
   assert.equal(text(type('n 1 c 2 c 8 c').s), 'C5:1/64 C5:1/32 C5:2/1'); assert.equal(type('n 2').say, 'Next: 32nd.'); assert.equal(type('n 5 >').say, 'Next: double dotted quarter.'); assert.equal(text(type('n 5 > c').s), 'C5:7/16'); assert.equal(text(type('n 5 : > c').s), 'C5:1/4', 'again: no dot'); assert.equal(text(type('n 5 . > c').s), 'C5:7/16'); assert.equal(text(type('n 5 > . c').s), 'C5:3/8');
-  assert.equal(text(type('n 5 c d Escape ArrowRight >').s), 'C5:7/16 r:1/16'); assert.equal(text(type('n 5 c Escape ArrowRight > >').s), 'C5:1/4 r:3/16'); assert.equal(type('n 2 >').no, true); assert.equal(type('n 2 >').say, 'That length has no sign of its own.');
+  /* 1320d: > over a chosen note is a hairpin, as in MuseScore Studio; the other sign that Shift and the dot give still is two dots */ assert.equal(text(type('n 5 c d Escape ArrowRight :').s), 'C5:7/16 r:1/16'); assert.equal(text(type('n 5 c Escape ArrowRight : :').s), 'C5:1/4 r:3/16'); assert.equal(type('n 2 >').no, true); assert.equal(type('n 2 >').say, 'That length has no sign of its own.');
   let s = type('n 5 c').s; for (let i = 0; i < 3; i++) s = M.edKey(s, { key: 'ArrowDown', cmd: true }).state; assert.equal(text(s), 'C2:1/4'); assert.equal(M.edKey(s, event('ArrowDown')).say, 'The notes here go from C 2 to G 6.');
 });
 

@@ -4,6 +4,8 @@
   function spClicks(time, from, to) {
     var step = 32 / time.d, bar = step * time.n, beat = time.d === 8 ? 12 : step, out = []; for (var t = Math.ceil(from / step) * step; t < to; t += step) out.push([t, t % bar === 0 ? 1 : t % bar % beat === 0 ? 0.6 : 0.3]); return out;
   }
+  /** The same over the bars of a whole score, whose time may change (1320d). */
+  function spBars(grid, from, to) { return grid.reduce(function (out, g, i) { var end = Math.min(to, grid[i + 1] ? grid[i + 1].at : to), a = Math.max(from, g.at); return a < end ? out.concat(spClicks(g.time, a - g.at, end - g.at).map(function (c) { return [c[0] + g.at, c[1]]; })) : out; }, []); }
   /** Quarters a minute from the times (ms) at which the beat was tapped, the last eight at the most; a pause of more than two seconds starts again; null: one tap says nothing. beat: its length. */
   function spTap(taps, beat) {
     for (var i = taps.length - 1; i > 0 && i > taps.length - 8 && taps[i] - taps[i - 1] <= 2000;) i--; var n = taps.length - 1 - i; return n > 0 && taps[taps.length - 1] > taps[i] ? Math.round(60000 * n / (taps[taps.length - 1] - taps[i]) * beat / 8) : null;

@@ -13,14 +13,15 @@
   svg { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; -webkit-user-select: none; }
   .row { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 4px; } .group { display: inline-flex; } .group button { border-radius: 0; margin-left: -1px; } .group button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .group button:last-child { border-radius: 0 6px 6px 0; } .group[hidden] { display: none; }
   button { font: inherit; color: var(--ink); background: var(--btn); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 8px; height: 30px; cursor: pointer; } button[aria-pressed="true"] { background: var(--pick); } button:disabled { opacity: 0.5; cursor: default; }
-  button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; position: relative; z-index: 1; }
+  button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; position: relative; z-index: 1; }
   #sheet { border: 1px solid var(--line); border-radius: 6px; padding: 2px; margin: 0 -3px; cursor: text; } #sheet:focus { outline: 2px solid var(--accent); outline-offset: 0; }
   #msg { min-height: 18px; margin: 4px 0; } #keys { color: var(--muted); font-size: 12px; line-height: 17px; margin: 4px 0 0; } #keys b { color: var(--ink); font-weight: 600; }
   textarea { display: block; width: 100%; height: 96px; margin: 4px 0 0; font: 12px/16px ui-monospace, Menlo, Consolas, monospace; color: var(--ink); background: var(--btn); border: 1px solid var(--axis); border-radius: 6px; padding: 4px; }
   .staffline, .ledger { stroke: var(--line); stroke-width: 1; } #staff path { fill: var(--ink); } #cursor { fill: var(--cursor); opacity: 0.55; } .choice { fill: var(--choice); } .chosen { --ink: var(--chosen); } .second #cursor { fill: var(--second-cursor); } .second .chosen { --ink: var(--second); }
   .head { fill: var(--head); stroke: var(--ink); stroke-width: 1.4; } .acc { fill: var(--ink); font-size: 14px; } .stem, .barline { stroke: var(--ink); } .head.solid { fill: var(--ink); } .sounding .head { fill: var(--sounding); } .cross { stroke: var(--ink); } .sounding .cross { stroke: var(--sounding); } #playhead { stroke: var(--chosen); stroke-width: 2; opacity: 0.8; }
   .tempo { display: inline-flex; align-items: center; gap: 4px; } input { font: inherit; color: var(--ink); } #tempo { width: 54px; height: 30px; background: var(--btn); border: 1px solid var(--axis); border-radius: 6px; padding: 2px 4px; }
-  #mixer { border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; margin: 0 0 4px; } #mixer[hidden] { display: none; } .strip { display: flex; align-items: center; gap: 4px; height: 32px; } .strip span { flex: 0 0 76px; } .strip input { flex: 1 1 40px; min-width: 0; margin: 0; accent-color: var(--chosen); } .strip output { flex: 0 0 44px; text-align: right; white-space: nowrap; } .strip button { flex: 0 0 28px; padding: 4px 0; } #mixer p { margin: 0; color: var(--muted); font-size: 12px; }
+  .strip { display: flex; align-items: center; gap: 4px; height: 32px; } .strip span { flex: 0 0 76px; } .strip input { flex: 1 1 40px; min-width: 0; margin: 0; accent-color: var(--chosen); } .strip output { flex: 0 0 44px; text-align: right; white-space: nowrap; } .strip button { flex: 0 0 28px; padding: 4px 0; } .panel p { margin: 0; color: var(--muted); font-size: 12px; }
+  .panel { border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px 0; margin: 0 0 4px; } .panel[hidden] { display: none; } .panel label { display: inline-flex; align-items: center; gap: 4px; } select { font: inherit; color: var(--ink); background: var(--btn); border: 1px solid var(--axis); border-radius: 6px; height: 30px; padding: 0 2px; max-width: 200px; } select:disabled { opacity: 0.5; } .dyn { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; }
   @media (max-width: 250px) { .strip { flex-wrap: wrap; height: auto; margin-bottom: 4px; } .strip span { flex-basis: 100%; } .strip input { height: 28px; } }          /* no room for the name beside the slider */
   @media (max-width: 330px) { #msg { min-height: 36px; } }          /* what is chosen takes two lines there: the page must not jump */
   .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -34,16 +35,23 @@
 <span class="group" role="group" aria-label="Sign of the next note"><button type="button" data-key="+" aria-label="sharp">♯</button><button type="button" data-key="=" aria-label="natural">♮</button><button type="button" data-key="-" aria-label="flat">♭</button></span>
 </div>
 <div class="row"><button type="button" id="play" disabled>▶ Play</button><button type="button" id="start" aria-label="Back to the start" disabled>|◀</button><button type="button" id="loop" aria-pressed="false">Loop</button><button type="button" id="count" aria-pressed="false">Count-in</button><button type="button" id="click" aria-pressed="false">Metronome</button>
-<label class="tempo">♩ = <input type="number" id="tempo" min="40" max="240" step="1" aria-label="Tempo: quarters in a minute"></label><button type="button" id="tap">Tap</button><button type="button" id="faders" aria-pressed="false">Mixer</button><button type="button" id="copy" disabled>Copy as score</button>
+<label class="tempo">♩ = <input type="number" id="tempo" min="40" max="240" step="1" aria-label="Tempo: quarters in a minute"></label><button type="button" id="tap">Tap</button><button type="button" id="faders" aria-pressed="false">Mixer</button><button type="button" id="palettes" aria-pressed="false">Palettes</button><button type="button" id="settings" aria-pressed="false">Properties</button><button type="button" id="copy" disabled>Copy as score</button>
 <span class="group" id="files" role="group" aria-label="Save the score as a file" hidden><button type="button" data-file="musicxml" disabled>MusicXML</button><button type="button" data-file="mid" disabled>MIDI</button></span></div>
 <div class="row" id="staves"><span class="group" role="group" aria-label="Clef of this staff"><button type="button" data-clef="treble">Treble</button><button type="button" data-clef="bass">Bass</button><button type="button" data-clef="alto">Alto</button><button type="button" data-clef="tenor">Tenor</button></span>
 <button type="button" id="grand" aria-pressed="false">Grand staff</button>
 <span class="group" role="group" aria-label="Voice"><button type="button" data-voice="1">Voice 1</button><button type="button" data-voice="2">2</button></span></div>
-<div id="mixer" role="group" aria-label="Mixer" hidden></div>
+<div id="mixer" class="panel" role="group" aria-label="Mixer" hidden></div>
+<div id="palette" class="panel" role="group" aria-label="Palettes" hidden>
+<div class="row"><label>Key <select data-set="key"></select></label><label>Time <select data-set="time"></select></label></div>
+<div class="row"><span class="group dyn" role="group" aria-label="Dynamics"><button type="button" data-dyn="pp">pp</button><button type="button" data-dyn="p">p</button><button type="button" data-dyn="mp">mp</button><button type="button" data-dyn="mf">mf</button><button type="button" data-dyn="f">f</button><button type="button" data-dyn="ff">ff</button></span><button type="button" data-hairpin="&lt;">Louder <b>&lt;</b></button><button type="button" data-hairpin="&gt;">Softer <b>&gt;</b></button><button type="button" data-do="slur">Slur <b>S</b></button><button type="button" data-do="tie">Tie <b>T</b></button></div>
+<p>Key and time: from the bar of the chosen note on. Dynamics also with <b class="cmd">Cmd D</b>.</p></div>
+<div id="props" class="panel" role="group" aria-label="Properties" hidden><p id="who"></p>
+<div class="row"><label>Length <select data-set="length"></select></label><label>Voice <select data-set="voice"></select></label><label>Sign <select data-set="sign"></select></label><label>Dynamic <select data-set="dyn"></select></label></div>
+<div class="row"><label>Key <select data-set="key"></select></label><label>Time <select data-set="time"></select></label></div></div>
 <div id="sheet" tabindex="0" role="group" aria-label="The score. Press N to write."><svg id="staff" role="img"></svg></div>
 <div id="msg"></div>
 <div id="box" hidden><textarea id="text" readonly aria-label="The score as text"></textarea><div id="copied"></div></div>
-<div id="keys"><b>N</b> write · <b>1</b> to <b>8</b> length · <b>.</b> dot, with <b>Shift</b> two · <b>A</b> to <b>G</b> note · <b>0</b> rest · <b>+ − =</b> sharp, flat, natural · <b>↑ ↓</b> half step · <b class="cmd">Cmd ↑ ↓</b> octave · <b>T</b> tie · <b>Backspace</b> remove · <b>Space</b> play, stop · <b>F10</b> mixer · <b>Shift T</b> tap the tempo · <b class="cmd">Cmd Z</b> undo, with Shift redo<br><b>Esc</b>, then <b>← →</b> choose a note (<b class="cmd">Cmd</b>: a bar, <b>Shift</b>: a range): <b>1</b> to <b>8</b>, <b>.</b>, <b>W</b>, <b>Q</b> another length · <b>↑ ↓</b> · <b>Backspace</b> a rest · <b>R</b> again · <b class="cmd">Cmd C, X, V</b> copy, cut, paste · <b class="cmd">Cmd K</b> chord name<br><b>I</b> a second staff · <b class="cmd">Option ↑ ↓</b> from staff to staff, <b class="cmd">Cmd Shift ↑ ↓</b> with the chosen note · <b class="cmd">Cmd Option 1, 2</b> voice<br><b class="cmd">Option ↓</b> the drum staff, <b class="cmd">Option ↑</b> back: <b>K</b> kick · <b>S</b> snare · <b>H</b> hi-hat, with <b>Shift</b> added to the last one</div>
+<div id="keys"><b>N</b> write · <b>1</b> to <b>8</b> length · <b>.</b> dot, with <b>Shift</b> two · <b>A</b> to <b>G</b> note · <b>0</b> rest · <b>+ − =</b> sharp, flat, natural · <b>↑ ↓</b> half step · <b class="cmd">Cmd ↑ ↓</b> octave · <b>T</b> tie · <b>Backspace</b> remove · <b>Space</b> play, stop · <b>F10</b> mixer · <b>F9</b> palettes · <b>F8</b> properties · <b>Shift T</b> tap the tempo · <b class="cmd">Cmd Z</b> undo, with Shift redo<br><b>Esc</b>, then <b>← →</b> choose a note (<b class="cmd">Cmd</b>: a bar, <b>Shift</b>: a range): <b>1</b> to <b>8</b>, <b>.</b>, <b>W</b>, <b>Q</b> another length · <b>↑ ↓</b> · <b>Backspace</b> a rest · <b>R</b> again · <b>S</b> slur, <b>Shift → ←</b> longer, shorter · <b>&lt; &gt;</b> louder, softer · <b class="cmd">Cmd D</b> dynamic (<b>p</b>, <b>mf</b> …) · <b class="cmd">Cmd C, X, V</b> copy, cut, paste · <b class="cmd">Cmd K</b> chord name<br><b>I</b> a second staff · <b class="cmd">Option ↑ ↓</b> from staff to staff, <b class="cmd">Cmd Shift ↑ ↓</b> with the chosen note · <b class="cmd">Cmd Option 1, 2</b> voice<br><b class="cmd">Option ↓</b> the drum staff, <b class="cmd">Option ↑</b> back: <b>K</b> kick · <b>S</b> snare · <b>H</b> hi-hat, with <b>Shift</b> added to the last one</div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
 </div>
 <script>
@@ -52,6 +60,7 @@
   // 2026-12-25-1300, 2026-12-28-1307, 2026-12-28-1307a, 2026-12-29-1320b (goal e, stages e2 to e4): WRITE A SCORE with the keyboard and repair it: one staff or a grand staff, two voices on each, a drum staff under them, the keys of MuseScore Studio, on the score reader and engraver of the locked page (score_show.html). The score lives in the page; "Copy as score" gives it as e1's plain data.
   // 2026-12-29-1320a (stage e6): inside Obsidian the plugin keeps the score while the page is away, and saves it as MusicXML or MIDI; opened alone the page saves the files itself. On the website nobody answers, and those two buttons do not show.
   // 2026-12-29-1320c (stage e5): Play goes on where it was stopped, a line moves over the staves, the tempo is a number or tapped, a bar of clicks before the music, a metronome, a loop over what is chosen, and a mixer (volume, mute, solo for each staff, the chord names and the drums, and a master).
+  // 2026-12-29-1320d (stage e7): another key or time from a bar on, dynamics and hairpins that are heard, slurs; the palettes (F9) with all of these, the properties (F8) of the note that is chosen and its bar.
   // Settings after the `#` of the embed line, all optional: score_edit.html#key=G&time=3/4&tempo=90&clef=bass (none: C major, 4/4, 100, a treble clef); clef=treble,bass is a grand staff.
   var BASE = 60, LOW = 60, HIGH = 84, A4_HZ = 440, STEP_SECONDS = 0.45, NOTE_LEN = 0.7;                 // the strip is C4..C6; a scale sits on the tonic's pitch class in the octave from C4 (so the staff and the strip agree)
   function midiToHz(m) { return A4_HZ * Math.pow(2, (m - 69) / 12); }
@@ -219,11 +228,16 @@
   // A score may have the lane's list too, `chords`, beside its notes (1307): chord names over the staff, one after the other from the start, { rest: true, beats: 2 } where there is none; a beat is a quarter there too, and 1.5 is allowed (6/8).
   // And `drums` (1307a), beside its notes too: { hits: ["kick", "hihat"], length: "1/8" } or { rest: true, length: "1/8" }, one after the other from the start; the names are those of a bar note (kick, snare, hihat). They end with the notes at the latest.
   // More staves and voices (1320b): `clef`: "treble" (none said), "bass", "alto" or "tenor", or a list of them, one a staff from the top; a note may say its `staff` (1 to 4, none: 1) and its `voice` (1 or 2, none: 1). The entries of one voice of one staff stand one after the other from the start, whatever stands between them in the list. Drums may stand alone: no notes, one staff.
+  // Marks around the notes (1320d): an entry may say `dyn`: "pp" to "ff", the loudness from there on, on its staff; `hairpin`: "<" or ">", on every entry under it, so that neighbours with the same one are under one; `slur`: true, on every note but the last one under it: slurred into the next, as a tie is held into it.
+  // `changes`: another key or time from a bar on (bars counted from 1, bar 2 at the least, in order): [{ bar: 3, key: "D major", time: { n: 3, d: 4 } }], one of the two or both. One after the last bar is not there.
+  // grid: where the bars are: a list of stretches with one time and one key. srBarOf(grid, k): bar k (from 0): { k, at, size, time, fifths, fresh }, fresh: what changes there, { key, time }, or null; srBarAt(grid, t): the bar the time t is in.
+  // srLoud(score): a function (staff, t): how loud a note there is, in steps from mf (pp -3 to ff 2); srGain: how much of the sound that is.
   // srRead(o): { time, fifths, minor, tempo, bars, staves, names, drums } or { error: one plain sentence }. bars: a list of entries { at, len, notes, tie, rest, whole }: at and len in 32nds of a whole note from the start of the bar; an entry that goes over a bar line, or has no sign of its own (5/8), is cut in pieces that are tied; the last bar is filled with rests. notes: { l, a, pc, midi } from low to high. names: { at, len, text, notes }, at from the start of the score. drums: null, or bars as those of the notes, each entry with `hits` for its notes; a hit is not tied: where its length is cut, a rest follows. staves: [{ clef, voices: [bars] or [bars, bars of the second voice] }] from the top, the drums not among them; `bars` are those of the first voice of the first one. A bar of a second voice with no note in it is `quiet`: it is not drawn.
   // srParts(score): every line of music in the order it is drawn and counted: [{ staff, voice, clef, bars }], a quiet bar as []; the drums last ({ drums: true }).
   var SR_TIMES = ["2/2", "4/2", "2/4", "3/4", "4/4", "3/8", "6/8", "9/8", "12/8"], SR_SIGNS = [64, 48, 32, 28, 24, 16, 14, 12, 8, 7, 6, 4, 3, 2, 1.5, 1, 0.5], SR_NAMES = { 64: "breve", 28: "double dotted half", 14: "double dotted quarter", 7: "double dotted eighth", 1.5: "dotted 32nd", 1: "32nd", 0.5: "64th", 48: "dotted whole", 32: "whole", 24: "dotted half", 16: "half", 12: "dotted quarter", 8: "quarter", 6: "dotted eighth", 4: "eighth", 3: "dotted sixteenth", 2: "sixteenth" };
   var SR_PC = [0, 2, 4, 5, 7, 9, 11], SR_FIFTHS = [0, 2, 4, -1, 1, 3, 5], SR_KINDS = { "": [4, 7], m: [3, 7], dim: [3, 6], aug: [4, 8] }, SR_DRUMS = { kick: "kick", snare: "snare", hihat: "hi-hat" };
   var SR_CLEFS = { treble: 0, bass: 12, alto: 6, tenor: 8 };          // how much further up a note stands than with a treble clef, in half spaces
+  var SR_DYNS = ["pp", "p", "mp", "mf", "f", "ff"], SR_DYN_WORDS = { pp: "pianissimo", p: "piano", mp: "mezzo piano", mf: "mezzo forte", f: "forte", ff: "fortissimo" };
   function srLength(t) { var m = /^(\d+)\/(\d+)$/.exec(String(t).trim()), n = m && +m[2] ? 32 * m[1] / m[2] : 0; return n > 0 && 2 * n % 1 === 0 ? n : 0; }
   function srDots(len) { return len % 7 ? 2 * len % 3 ? 0 : 1 : 2; }          // 1316: how many dots a sign of this length has
   function srPlain(len) { return [len, len / 1.5, len / 1.75][srDots(len)]; }
@@ -238,12 +252,30 @@
   }
   function srNoChord(t) { return "there is no chord \"" + t + "\" here: write a letter with # or b, then nothing, m, dim or aug."; }
   function srCut(room, here, time, rest) { var three = time.d === 8 && here % 12 === 0 && room >= 12; return SR_SIGNS.filter(function (s) { return s <= room && (s % 7 || s === room && !rest && time.d !== 8) && (s === room || room - s >= 2 || room % 1) && (!three || s === room || s % 12 === 0); })[0] || room; }
-  function srRead(o) {
-    var time = o.time || { n: 4, d: 4 }, name = time.n + "/" + time.d, bar = 32 * time.n / time.d, key = /^([A-G])([#b♯♭]?)(m| major| minor|)$/.exec(String(o.key === undefined ? "C major" : o.key).trim()), lane = Array.isArray(o.chords) && !Array.isArray(o.notes), list = lane ? o.chords : o.notes, error = null, fifths, minor, clefs = o.clef === undefined ? [] : [].concat(o.clef), rows = [], alone = !lane && !Array.isArray(o.notes) && Array.isArray(o.drums) && o.drums.length > 0;
-    if (SR_TIMES.indexOf(name) < 0) return { error: "There is no time signature \"" + name + "\" here. There are: " + SR_TIMES.join(", ") + "." };
-    if (!key) return { error: "There is no key \"" + o.key + "\": write a letter from A to G, with # or b, then m for minor (G, Bb, F#m)." };
+  function srTime(t) { var name = t.n + "/" + t.d; return SR_TIMES.indexOf(name) < 0 ? "There is no time signature \"" + name + "\" here. There are: " + SR_TIMES.join(", ") + "." : null; }
+  function srKey(t) {          // { name, minor, fifths } or { error }
+    var key = /^([A-G])([#b♯♭]?)(m| major| minor|)$/.exec(String(t).trim()), minor, fifths; if (!key) return { error: "There is no key \"" + t + "\": write a letter from A to G, with # or b, then m for minor (G, Bb, F#m)." };
     minor = key[3] === "m" || key[3] === " minor"; fifths = SR_FIFTHS["CDEFGAB".indexOf(key[1])] + (key[2] ? (/[#♯]/.test(key[2]) ? 7 : -7) : 0) - (minor ? 3 : 0);
-    if (Math.abs(fifths) > 7) return { error: "The key \"" + o.key + "\" would need more than seven signs: choose its other name." };
+    if (Math.abs(fifths) > 7) return { error: "The key \"" + t + "\" would need more than seven signs: choose its other name." };
+    return { name: key[1] + (key[2] ? (/[#♯]/.test(key[2]) ? "♯" : "♭") : ""), minor: minor, fifths: fifths };
+  }
+  function srGrid(time, key, changes) {          // or { error }
+    var error = srTime(time), k = srKey(key), out; if (error || k.error) return { error: error || k.error }; out = [{ k: 0, at: 0, size: 32 * time.n / time.d, time: time, key: k, fifths: k.fifths, fresh: null }];
+    (changes || []).forEach(function (c, i) {
+      if (error) return; c = c || {}; var last = out[out.length - 1], bar = c.bar - 1, t = c.time || last.time, who = "Change " + (i + 1); k = c.key === undefined ? last.key : srKey(c.key);
+      if (!(bar >= 1) || bar % 1 || bar <= last.k) error = who + " must say its bar: 2 at the least, and one after the other."; else if (c.key === undefined && !c.time) error = who + " must say a key or a time."; else error = k.error || srTime(t);
+      if (!error) out.push({ k: bar, at: last.at + (bar - last.k) * last.size, size: 32 * t.n / t.d, time: t, key: k, fifths: k.fifths, fresh: { key: k.name !== last.key.name || k.minor !== last.key.minor, time: t.n !== last.time.n || t.d !== last.time.d } });
+    }); return error ? { error: error } : out;
+  }
+  function srBarOf(grid, k) { for (var i = grid.length - 1; i && grid[i].k > k;) i--; var g = grid[i]; return { k: k, at: g.at + (k - g.k) * g.size, size: g.size, time: g.time, key: g.key, fifths: g.fifths, fresh: g.k === k ? g.fresh : null }; }
+  function srBarAt(grid, t) { for (var i = grid.length - 1; i && grid[i].at > t;) i--; return srBarOf(grid, grid[i].k + Math.floor((t - grid[i].at) / grid[i].size)); }
+  function srUp(grid, t) { var g = srBarAt(grid, t); return g.at === t ? t : g.at + g.size; }          // the bar line at or after a time
+  function srMark(e, who, next) {          // what is wrong with the marks of an entry, or null
+    return e.dyn !== undefined && (e.rest || SR_DYNS.indexOf(e.dyn) < 0) ? who + (e.rest ? " is a rest: a dynamic stands under a note." : ": there is no dynamic \"" + e.dyn + "\" here: write pp, p, mp, mf, f or ff.") : e.hairpin !== undefined && e.hairpin !== "<" && e.hairpin !== ">" ? who + ": a hairpin is written \"<\" or \">\"." : e.slur && (e.rest || !next || next.rest) ? who + " has a slur, but no note comes right after it." : null;
+  }
+  function srRead(o) {
+    var time = o.time || { n: 4, d: 4 }, grid = srGrid(time, o.key === undefined ? "C major" : o.key, o.changes), lane = Array.isArray(o.chords) && !Array.isArray(o.notes), list = lane ? o.chords : o.notes, error = null, clefs = o.clef === undefined ? [] : [].concat(o.clef), rows = [], alone = !lane && !Array.isArray(o.notes) && Array.isArray(o.drums) && o.drums.length > 0;
+    if (grid.error) return { error: grid.error };
     for (var c = 0; c < clefs.length; c++) if (!SR_CLEFS.hasOwnProperty(clefs[c])) return { error: "There is no clef \"" + clefs[c] + "\" here. There are: " + Object.keys(SR_CLEFS).join(", ") + "." };
     if (clefs.length > 4) return { error: "A score has four staves at the most, and the drums." };
     if (alone) list = []; else if (!Array.isArray(list) || !list.length) return { error: "The score has no notes." };
@@ -256,24 +288,23 @@
       else if (notes.some(function (n) { return Math.abs(n.a) > 2; })) error = who + " needs a sharp or flat past the double one: choose its other name.";
       else if (voice !== 1 && voice !== 2) error = who + " is in voice " + voice + ": a staff has two voices here, 1 and 2.";
       else if ([1, 2, 3, 4].indexOf(on) < 0) error = who + " is on staff " + on + ": a score has four staves at the most.";
-      else row(on, voice).push({ who: i, len: len, tie: !!e.tie && !e.rest, rest: !!e.rest, notes: notes.sort(function (p, q) { return p.midi - q.midi; }) });
+      else row(on, voice).push({ who: i, len: len, tie: !!e.tie && !e.rest, dyn: e.dyn, slur: e.slur, hairpin: e.hairpin, rest: !!e.rest, notes: notes.sort(function (p, q) { return p.midi - q.midi; }) });
     });
     if (error) return { error: error };
     if (!alone) for (c = Math.max(rows.length, clefs.length); c > 0; c--) row(c, 1);
-    rows.forEach(function (v) { v.forEach(function (flat) { flat.forEach(function (e, k) { var next = flat[k + 1]; if (!error && e.tie && (!next || next.rest || !e.notes.some(function (n) { return next.notes.some(function (q) { return q.midi === n.midi; }); }))) error = "Note " + (e.who + 1) + " is tied, but the next one has none of its pitches."; }); }); });
+    rows.forEach(function (v) { v.forEach(function (flat) { flat.forEach(function (e, k) { var next = flat[k + 1]; if (!error && e.tie && (!next || next.rest || !e.notes.some(function (n) { return next.notes.some(function (q) { return q.midi === n.midi; }); }))) error = "Note " + (e.who + 1) + " is tied, but the next one has none of its pitches."; if (!error) error = srMark(e, "Note " + (e.who + 1), next); }); }); });
     if (error) return { error: error };
     function lay(e, bars, at) {
       for (var left = e.len; left > 0;) {
-        var b = Math.floor(at / bar), here = at % bar, room = Math.min(left, bar - here), len = e.rest && room === bar ? bar : srCut(room, here, time, e.rest);
-        (bars[b] = bars[b] || []).push({ at: here, len: len, notes: e.notes, rest: e.rest, tie: !e.rest && (e.tie || len < left), whole: e.rest && len === bar });
-        at += len; left -= len;
+        var g = srBarAt(grid, at), here = at - g.at, room = Math.min(left, g.size - here), len = e.rest && room === g.size ? g.size : srCut(room, here, g.time, e.rest), x = { at: here, len: len, notes: e.notes, rest: e.rest, tie: !e.rest && (e.tie || len < left), whole: e.rest && len === g.size };
+        if (e.dyn && left === e.len) x.dyn = e.dyn; if (e.slur) x.slur = true; if (e.hairpin) x.hairpin = e.hairpin; (bars[g.k] = bars[g.k] || []).push(x); at += len; left -= len;
       }
       return at;
     }
-    function fill(bars, at) { for (var last = bars[bars.length - 1]; at % bar;) { var h = at % bar, s = SR_SIGNS.filter(function (v) { return (time.d === 8 ? v === 12 || srDots(v) < 1 && v <= 12 - h % 12 : srDots(v) < 1) && v <= bar - h && h % v === 0; })[0]; last.push({ at: h, len: s, notes: [], rest: true, tie: false, whole: false }); at += s; } return at; }
+    function fill(bars, at) { for (var last = bars[bars.length - 1], g = srBarAt(grid, at), bar = g.size; at > g.at && at < g.at + bar;) { var h = at - g.at, s = SR_SIGNS.filter(function (v) { return (g.time.d === 8 ? v === 12 || srDots(v) < 1 && v <= 12 - h % 12 : srDots(v) < 1) && v <= bar - h && h % v === 0; })[0]; last.push({ at: h, len: s, notes: [], rest: true, tie: false, whole: false }); at += s; } return at; }
     var end = 0, ends, staves = rows.map(function (v, i) { return { clef: clefs[i] || (i === 1 ? "bass" : "treble"), voices: v.map(function (flat) { var bars = [], at = 0; flat.forEach(function (e) { at = lay(e, bars, at); }); bars.end = fill(bars, at); end = Math.max(end, bars.end); return bars; }) }; });
     staves.forEach(function (t) { t.voices.forEach(function (bars, v) { if (bars.end < end) lay({ len: end - bars.end, notes: [], rest: true }, bars, bars.end); delete bars.end; if (v) bars.forEach(function (b) { b.quiet = b.every(function (e) { return e.rest; }); }); }); });
-    var names = [], from = 0, drums = Array.isArray(o.drums) && o.drums.length ? [] : null; if (alone) { ends = o.drums.reduce(function (t, d) { return t + srLength((d || {}).length); }, 0); end = Math.ceil(ends / bar) * bar; }
+    var names = [], from = 0, drums = Array.isArray(o.drums) && o.drums.length ? [] : null; if (alone) { ends = o.drums.reduce(function (t, d) { return t + srLength((d || {}).length); }, 0); end = srUp(grid, ends); }
     if (!lane && Array.isArray(o.chords)) o.chords.forEach(function (c, i) {
       if (error) return; c = c || {}; var len = 8 * c.beats, notes = c.rest ? [] : srChord(c.chord), who = "Chord " + (i + 1);
       if (!(len >= 4) || len % 4) error = who + " has no length that can be read: write beats, such as 4 or 1.5."; else if (!notes) error = who + ": " + srNoChord(c.chord); else if (!c.rest && from >= end) error = who + " stands after the last bar.";
@@ -281,14 +312,14 @@
     });
     from = 0;
     if (drums) o.drums.forEach(function (d, i) {
-      if (error) return; d = d || {}; var len = srLength(d.length), hits = d.rest ? [] : [].concat(d.hits), who = "Drums " + (i + 1), piece;
+      if (error) return; d = d || {}; var len = srLength(d.length), hits = d.rest ? [] : [].concat(d.hits), who = "Drums " + (i + 1), piece, g = srBarAt(grid, from);
       if (!len) error = who + " has no length that can be read: write a part of a whole note, such as 1/8."; else if (!d.rest && (!hits.length || hits.some(function (h, k) { return !SR_DRUMS.hasOwnProperty(h) || hits.indexOf(h) < k; }))) error = who + ": there is no such hit here: write kick, snare or hihat, each once.";
-      else if (from + len > end) error = who + " goes on after the last bar.";
-      else { piece = Math.min(len, bar - from % bar); piece = hits.length ? srCut(piece, from % bar, time) : 0; if (piece) from = lay({ len: piece, notes: hits, rest: false, tie: false }, drums, from); if (len > piece) from = lay({ len: len - piece, notes: [], rest: true }, drums, from); }
+      else if (from + len > end) error = who + " goes on after the last bar."; else if (d.slur || srMark(d, who)) error = srMark(d, who) || who + ": a hit has no slur.";
+      else { piece = Math.min(len, g.at + g.size - from); piece = hits.length ? srCut(piece, from - g.at, g.time) : 0; if (piece) from = lay({ len: piece, notes: hits, rest: false, tie: false, dyn: d.dyn, hairpin: d.hairpin }, drums, from); if (len > piece) from = lay({ len: len - piece, notes: [], rest: true, hairpin: d.hairpin }, drums, from); }
     });
     if (error) return { error: error };
     if (drums) { from = fill(drums, from); lay({ len: end - from, notes: [], rest: true }, drums, from); drums.forEach(function (b) { b.forEach(function (e) { e.hits = e.notes; }); }); }
-    return { time: time, fifths: fifths, minor: minor, key: key[1] + (key[2] ? (/[#♯]/.test(key[2]) ? "♯" : "♭") : ""), tempo: o.tempo_bpm || 100, bars: alone ? drums : staves[0].voices[0], staves: staves, names: names, drums: drums };
+    return { time: time, fifths: grid[0].fifths, minor: grid[0].key.minor, key: grid[0].key.name, grid: grid, tempo: o.tempo_bpm || 100, bars: alone ? drums : staves[0].voices[0], staves: staves, names: names, drums: drums };
   }
   function srParts(s) {
     var out = []; s.staves.forEach(function (t, i) { t.voices.forEach(function (bars, v) { out.push({ staff: i, voice: v, clef: t.clef, bars: v ? bars.map(function (b) { return b.quiet ? [] : b; }) : bars }); }); });
@@ -296,11 +327,11 @@
   }
   // srSounds(score, from, to): what Play sounds, from a place on and up to one (none: all of it): { lines: [{ staff, voice, notes: [[at, len, midi]] }], chords: [[at, len, midi]], drums: [[at, hit]], steps: [{ at, on }], end }: a tied note once, for all its parts; a chord an octave under its name. on: which entries (counted as srParts counts them) are lit from there on, one of each line of music.
   function srSounds(s, from, to) {
-    var bar = 32 * s.time.n / s.time.d, n = 0, all = [], now = [], out = { lines: [], chords: [], drums: [], steps: [], end: Math.min(to === undefined ? Infinity : to, s.bars.length * bar) }; from = from || 0;
+    var n = 0, all = [], now = [], out = { lines: [], chords: [], drums: [], steps: [], end: Math.min(to === undefined ? Infinity : to, srBarOf(s.grid, s.bars.length).at) }; from = from || 0;
     srParts(s).forEach(function (p, line) {
       var open = {}, notes = []; if (!p.drums) out.lines.push({ staff: p.staff, voice: p.voice, notes: notes });
-      p.bars.forEach(function (b, k) { b.forEach(function (e) {
-        var i = n++, at = k * bar + e.at, next = {}; if (at < from || at >= out.end) return; all.push({ at: at, line: line, i: i }); if (p.drums) { e.hits.forEach(function (h) { out.drums.push([at, h]); }); return; }
+      p.bars.forEach(function (b, k) { var start = srBarOf(s.grid, k).at; b.forEach(function (e) {
+        var i = n++, at = start + e.at, next = {}; if (at < from || at >= out.end) return; all.push({ at: at, line: line, i: i }); if (p.drums) { e.hits.forEach(function (h) { out.drums.push([at, h]); }); return; }
         e.notes.forEach(function (q) { var on = open[q.midi]; if (on) on[1] += e.len; else notes.push(on = [at, e.len, q.midi]); if (e.tie) next[q.midi] = on; }); open = next;
       }); });
     });
@@ -308,6 +339,22 @@
     all.sort(function (p, q) { return p.at - q.at; }).forEach(function (a) { var last = out.steps[out.steps.length - 1]; now[a.line] = a.i; if (!last || last.at !== a.at) out.steps.push(last = { at: a.at }); last.on = now.filter(function (i) { return i !== undefined; }); });
     return out;
   }
+  function srLoud(s) {
+    var rows = {}; srParts(s).forEach(function (p) {
+      var run = null, list = rows[p.staff] = rows[p.staff] || []; p.bars.forEach(function (b, k) { var start = srBarOf(s.grid, k).at; b.forEach(function (e) {
+        var at = start + e.at; if (e.dyn) list.push({ at: at, level: SR_DYNS.indexOf(e.dyn) - 3 }); if (!e.hairpin) { run = null; return; } if (!run || run.way !== e.hairpin) list.push(run = { at: at, way: e.hairpin }); run.to = at + e.len;
+      }); });
+    });
+    // A hairpin goes to the first mark inside or at the end of it, when that is further in its way; else one step.
+    Object.keys(rows).forEach(function (k) { rows[k].sort(function (a, b) { return a.at - b.at || (a.way ? 1 : -1); }); });
+    return function (staff, t) {
+      var level = 0, list = rows[staff] || []; list.forEach(function (m) {
+        if (m.at > t) return; if (!m.way) { level = m.level; return; } var up = m.way === "<" ? 1 : -1, mark = list.filter(function (q) { return !q.way && q.at > m.at && q.at <= m.to && (q.level - level) * up > 0; })[0], aim = mark ? mark.level : Math.max(-3, Math.min(2, level + up));
+        level += (aim - level) * Math.min(1, (t - m.at) / ((mark ? mark.at : m.to) - m.at));
+      }); return level;
+    };
+  }
+  function srGain(level) { return Math.pow(1 + 16 * level / 90, 2); }          // a MIDI velocity of 90 is mf, 16 a step; the sound goes with its square
   // srBeams(bar, time): which notes of a bar share a beam: lists of indices. Eighths and sixteenths side by side with no rest between them: in 6/8, 9/8, 12/8 and 3/8 by three eighths; else by half a bar of 4/4 (2/4 and 3/4: the bar) when all are eighths, and by the beat when a shorter or a dotted one is among them.
   function srBeams(bar, time) {
     var three = time.d === 8, wide = three ? 12 : time.n === 3 ? 24 : 16, out = [];
@@ -322,12 +369,15 @@
   function srHits(hits) { return hits.map(function (h) { return SR_DRUMS[h]; }).join(" and "); }
   // srWords(score): what a screen reader hears: the time, the key, then every bar with each note or rest and its length.
   function srWords(s) {
-    function entry(e) { return e.rest ? (e.whole ? "whole bar rest" : SR_NAMES[e.len] + " rest") : (e.hits ? srHits(e.hits) : e.notes.map(noteWords).join(" and ")) + " " + SR_NAMES[e.len] + (e.tie ? " tied" : ""); }
-    function said(bars, bar) { return bars.map(function (b, i) { return b.quiet ? "" : bar + (i + 1) + ": " + b.map(entry).join(", "); }).filter(Boolean).join(". ") + "."; }
+    function keyed(k) { return k.name.replace("♯", " sharp").replace("♭", " flat") + (k.minor ? " minor" : " major"); }
+    function entry(e, i, all) { var way = e.hairpin && !(i && all[i - 1].hairpin === e.hairpin); return (e.dyn ? SR_DYN_WORDS[e.dyn] + ", " : "") + (way ? (e.hairpin === "<" ? "getting louder, " : "getting softer, ") : "") + plain(e) + (e.slur ? " slurred" : ""); }
+    function plain(e) { return e.rest ? (e.whole ? "whole bar rest" : SR_NAMES[e.len] + " rest") : (e.hits ? srHits(e.hits) : e.notes.map(noteWords).join(" and ")) + " " + SR_NAMES[e.len] + (e.tie ? " tied" : ""); }
+    function said(bars, bar) { return bars.map(function (b, i) { return b.quiet ? "" : bar + (i + 1) + turn(i) + ": " + b.map(entry).join(", "); }).filter(Boolean).join(". ") + "."; }
+    function turn(i) { var g = srBarOf(s.grid, i), f = g.fresh; return f ? (f.time ? ", " + g.time.n + " " + g.time.d + " time" : "") + (f.key ? ", " + keyed(g.key) : "") : ""; }
     function staff(t) { return t.clef.charAt(0).toUpperCase() + t.clef.slice(1) + " staff"; }
     function voices(t) { var low = t.voices[1] && t.voices[1].some(function (b) { return !b.quiet; }); return said(t.voices[0], "Bar ") + (low ? " Second voice: " + said(t.voices[1], "bar ") : ""); }
-    return (s.staves.length ? staff(s.staves[0]) : "Drum staff") + ", " + s.time.n + " " + s.time.d + " time" + (s.staves.length ? ", " + s.key.replace("♯", " sharp").replace("♭", " flat") + (s.minor ? " minor" : " major") : "") + "." + s.staves.map(function (t, i) { return (i ? " " + staff(t) + ": " : " ") + voices(t); }).join("") +
-      (s.names.length ? " Chords: " + s.names.map(function (c) { var m = /^(.)([#b]?)(.*)$/.exec(c.text); return m[1] + ({ "#": " sharp", b: " flat" }[m[2]] || "") + ({ m: " minor", dim: " diminished", aug: " augmented" }[m[3]] || "") + " over bar " + (Math.floor(c.at * s.time.d / (32 * s.time.n)) + 1); }).join(", ") + "." : "") + (s.drums ? " Drums: " + said(s.drums, "bar ") : "");
+    return (s.staves.length ? staff(s.staves[0]) : "Drum staff") + ", " + s.time.n + " " + s.time.d + " time" + (s.staves.length ? ", " + keyed(s.grid[0].key) : "") + "." + s.staves.map(function (t, i) { return (i ? " " + staff(t) + ": " : " ") + voices(t); }).join("") +
+      (s.names.length ? " Chords: " + s.names.map(function (c) { var m = /^(.)([#b]?)(.*)$/.exec(c.text); return m[1] + ({ "#": " sharp", b: " flat" }[m[2]] || "") + ({ m: " minor", dim: " diminished", aug: " augmented" }[m[3]] || "") + " over bar " + (srBarAt(s.grid, c.at).k + 1); }).join(", ") + "." : "") + (s.drums ? " Drums: " + said(s.drums, "bar ") : "");
   }
   // ==== score reader END ==========================================================================================================================
   function seSplit(hash) {
@@ -339,13 +389,14 @@
     });
     return out;
   }
-  // ==== score editor core BEGIN (2026-12-25-1300, 2026-12-28-1307, 2026-12-28-1307a, 2026-12-29-1320b, 2026-12-29-1320c) =================================================================================
+  // ==== score editor core BEGIN (2026-12-25-1300, 2026-12-28-1307, 2026-12-28-1307a, 2026-12-29-1320b, 2026-12-29-1320c, 2026-12-29-1320d) =================================================================================
   // Pure (goal e, stages e2 and e3): writing and repairing a score with the keys of MuseScore Studio (the checklist e0-musescore-checklist-2026-12-24.md), on the model of e1 (srRead above).
   // The state: { key, time, tempo, fifths, notes, chords, on, at, sel, typing, base, dot, sign, clip, past, future, back }. notes: [{ l, a, midi, len, tie } or { rest: true, len }], len in 32nds of a whole note (a 64th is 0.5). chords: [{ at, text }], at in 32nds from the start.
   // The lines of music (1307a, 1320b): lists[0] and [1] are the first and the second voice of the upper staff, [2] and [3] those of the lower one, [4] is the drum staff. part: which one is worked on; `notes` is always that very list, so whatever a gesture does to one line it does to every other. low: is it the drums? other: the drums, or with them the first line. A hit is { hits: ["kick", "hihat"], len }; `chords` stand over the notes.
   // clefs: one a staff: ["treble"], or two for a grand staff. A second voice or a lower staff may end sooner than the rest: what is missing is drawn as rests, and rests at its end are not kept.
   //   on: writing? at: the note goes before notes[at] (at the end: after the last). sel: [the one chosen first, the one the arrows move], indices of notes, or null; notes.length is the free place after the last. typing: { at, text }, a chord name being typed, or null.
   //   base, dot: the length of the next note (dot: false or 0, 1, 2). sign: 1, 0, -1 for the next note only, else null. clip: what was copied. past, future: the scores before and after, for undo and redo.
+  // changes (1320d): the key and the time from a bar on, as srRead has them: [{ bar, key, time }]; key and time themselves are the first bar's; grid: where the bars are (srGrid). A note's marks are on the note, as its tie is: dyn, hairpin, slur (srRead); so they are copied, cut and undone with it. slur (of the state): writing under a slur? bow: Shift and the arrows make the slur longer or shorter, right after S.
   // edKey(state, { key, cmd, shift, alt }): { state, say, sound, no }: say is what is spoken, sound the pitch or the hits to hear (or null), no is true when the key could do nothing (say tells why); or null: not one of our keys, the browser has it.
   // Every change is one thing: notes are put at a place, over what stands there; what is left of a note that was only partly covered becomes a rest (edPut).
   var ED_LENGTHS = { "1": 0.5, "2": 1, "3": 2, "4": 4, "5": 8, "6": 16, "7": 32, "8": 64 }, ED_MAX_BARS = 32, ED_ORDER = [3, 0, 4, 1, 5, 2, 6], ED_SHARPS = [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [3, 0], [3, 1], [4, 0], [4, 1], [5, 0], [5, 1], [6, 0]], ED_FLATS = [[0, 0], [1, -1], [1, 0], [2, -1], [2, 0], [3, 0], [4, -1], [4, 0], [5, -1], [5, 0], [6, -1], [6, 0]];
@@ -353,19 +404,21 @@
   /** A new, empty score, or { error } in the reader's own words. */
   function edStart(o) {
     var data = { kind: "score", key: o.key === undefined ? "C" : o.key, tempo_bpm: Math.max(40, Math.min(240, +o.tempo || 100)), time: o.time || { n: 4, d: 4 }, notes: [{ rest: true, length: "1/4" }] }, read = srRead(data); if (read.error) return { error: read.error };
-    return edFace({ key: read.key.replace("♯", "#").replace("♭", "b") + (read.minor ? " minor" : " major"), time: read.time, tempo: read.tempo, first: read.tempo, fifths: read.fifths, lists: [[], [], [], [], []], part: 0, clefs: ["treble"], chords: [], on: false, at: 0, sel: null, typing: null, base: 8, dot: false, sign: null, clip: null, past: [], future: [] });
+    var key = edKeyOf(read.grid[0]); return edFace({ asked: { key: key, time: read.time }, key: key, time: read.time, tempo: read.tempo, first: read.tempo, changes: [], slur: false, bow: false, lists: [[], [], [], [], []], part: 0, clefs: ["treble"], chords: [], on: false, at: 0, sel: null, typing: null, base: 8, dot: false, sign: null, clip: null, past: [], future: [] });
   }
-  function edFace(s) { s.notes = s.lists[s.part]; s.low = s.part === 4; s.other = s.lists[s.low ? 0 : 4]; return s; }
-  function edBar(s) { return 32 * s.time.n / s.time.d; }
+  function edFace(s) { s.grid = srGrid(s.time, s.key, s.changes); s.notes = s.lists[s.part]; s.low = s.part === 4; s.other = s.lists[s.low ? 0 : 4]; return s; }
+  /** The bar a time is in: { k, at, size, time, fifths }; without a time the first one. */
+  function edBarAt(s, t) { return srBarAt(s.grid, t || 0); }
+  function edMax(s) { return srBarOf(s.grid, ED_MAX_BARS).at; }
   /** A beat: a quarter, a half in 2/2, three eighths in 3/8 to 12/8. */
-  function edBeat(s) { return s.time.d === 8 ? 12 : 32 / s.time.d; }
+  function edBeat(s, t) { var d = edBarAt(s, t).time.d; return d === 8 ? 12 : 32 / d; }
   function edMelody(s) { return s.lists[0]; }
   function edDrums(s) { return s.lists[4]; }
   /** A line without the rests at its end, but the first one and the drums as they were written. */
   function edTrim(list, part) { var n = list.length; if (part % 4) while (n && list[n - 1].rest) n--; return list.slice(0, n); }
   function edEmpty(s) { return !s.chords.length && s.lists.every(function (l, i) { return !edTrim(l, i).length; }); }
   /** Nothing written, and the staff as it was at the start. */
-  function edPlain(s) { return edEmpty(s) && s.clefs.join() === "treble"; }
+  function edPlain(s) { return edEmpty(s) && s.clefs.join() === "treble" && !s.changes.length && s.key === s.asked.key && s.time === s.asked.time; }
   function edSum(list) { return list.reduce(function (t, n) { return t + n.len; }, 0); }
   function edWords(s, n) { return n.rest ? "Rest" : n.hits ? srHits(n.hits).replace(/^./, function (c) { return c.toUpperCase(); }) : edName(n); }
   function edSound(n) { return n.rest ? null : n.hits || n.midi; }
@@ -384,23 +437,27 @@
   function edLong(len) { return SR_NAMES[len] || edLength(len) + " of a whole"; }
   /** The sign a note on this line or space has where the next note goes when nothing is written before it: the last one on it in this bar, in either voice, else the key's. */
   function edReads(s, step) {
-    var bar = edBar(s), now = edTime(s, s.at), first = s.part - s.part % 2, a = null, from = -1, i = ED_ORDER.indexOf(step % 7);
-    [first, first + 1].forEach(function (p) { var at = 0; s.lists[p].forEach(function (n) { if (!n.rest && Math.floor(at / bar) === Math.floor(now / bar) && (at < now || at === now && p < s.part) && at >= from && edStep(n) === step) { a = n.a; from = at; } at += n.len; }); });
-    return a !== null ? a : s.fifths > 0 && i < s.fifths ? 1 : s.fifths < 0 && 6 - i < -s.fifths ? -1 : 0;
+    var now = edTime(s, s.at), bar = edBarAt(s, now), first = s.part - s.part % 2, a = null, from = -1, i = ED_ORDER.indexOf(step % 7);
+    [first, first + 1].forEach(function (p) { var at = 0; s.lists[p].forEach(function (n) { if (!n.rest && at >= bar.at && (at < now || at === now && p < s.part) && at >= from && edStep(n) === step) { a = n.a; from = at; } at += n.len; }); });
+    return a !== null ? a : i < bar.fifths ? 1 : 6 - i < -bar.fifths ? -1 : 0;
   }
   function edOf(o) { var c = {}, k; for (k in o) c[k] = o[k]; return c; }
-  function edCopy(s, change) { var out = edOf(s), k; out.lists = s.lists.map(function (l) { return l.map(edOf); }); out.clefs = s.clefs.slice(); out.chords = s.chords.map(edOf); for (k in change) out[k] = change[k]; return edFace(out); }
-  function edPlace(s, t) { var bar = edBar(s); return "bar " + (Math.floor(t / bar) + 1) + ", beat " + (Math.floor(t % bar / (32 / s.time.d)) + 1); }
+  function edCopy(s, change) { var out = edOf(s), k; out.lists = s.lists.map(function (l) { return l.map(edOf); }); out.clefs = s.clefs.slice(); out.chords = s.chords.map(edOf); out.changes = s.changes.map(edOf); for (k in change) out[k] = change[k]; return edFace(out); }
+  function edPlace(s, t) { var g = edBarAt(s, t); return "bar " + (g.k + 1) + ", beat " + (Math.floor((t - g.at) / (32 / g.time.d)) + 1); }
   /** Puts a list of notes before notes[i], over what stands there. */
   function edPut(notes, i, list) {
-    var need = list.reduce(function (t, n) { return t + n.len; }, 0), k = i; while (need > 0 && k < notes.length) need -= notes[k++].len;
-    notes.splice.apply(notes, [i, k - i].concat(list.map(edOf), need < 0 ? [{ rest: true, len: -need }] : []));
-    notes.forEach(function (n, j) { var next = notes[j + 1]; if (n.tie && (n.rest || !next || next.midi !== n.midi)) delete n.tie; });          // a tie ends where the next note is another one
+    var need = list.reduce(function (t, n) { return t + n.len; }, 0), k = i, rest, end = list[list.length - 1]; while (need > 0 && k < notes.length) need -= notes[k++].len; rest = { rest: true, len: -need }; if (need < 0 && end.hairpin && notes[k - 1].hairpin === end.hairpin) rest.hairpin = end.hairpin;
+    notes.splice.apply(notes, [i, k - i].concat(list.map(edOf), need < 0 ? [rest] : []));
+    notes.forEach(function (n, j) { var next = notes[j + 1]; if (n.tie && (n.rest || !next || next.midi !== n.midi)) delete n.tie; if (n.slur && (n.rest || !next || next.rest)) delete n.slur; });          // a tie ends where the next note is another one
   }
-  function edScore(s) { return JSON.stringify([s.lists.map(edTrim), s.clefs, s.chords]); }
-  function edWas(s) { return { lists: s.lists, part: s.part, clefs: s.clefs, chords: s.chords, tempo: s.tempo, sel: s.sel, at: s.at }; }
-  function edKey(s, e) {
-    var r = edDo(s, e); if (!r || r.no || r.kept || edScore(r.state) === edScore(s)) return r;
+  /** What stays where a note was: a rest, under the same hairpin. */
+  function edSilent(n) { var o = { rest: true, len: n.len }; if (n.hairpin) o.hairpin = n.hairpin; return o; }
+  function edScore(s) { return JSON.stringify([s.lists.map(edTrim), s.clefs, s.chords, s.key, s.time, s.changes]); }
+  function edWas(s) { return { lists: s.lists, part: s.part, clefs: s.clefs, chords: s.chords, tempo: s.tempo, key: s.key, time: s.time, changes: s.changes, sel: s.sel, at: s.at }; }
+  function edKey(s, e) { return edPast(s, edDo(s, e)); }
+  /** One step more to undo, when the score is another one. */
+  function edPast(s, r) {
+    if (!r || r.no || r.kept || edScore(r.state) === edScore(s)) return r;
     r.state.past = s.past.concat([edWas(s)]); r.state.future = []; return r;
   }
   function edDone(next, say, sound) { return { state: next, say: say, sound: sound === undefined ? null : sound, no: false }; }
@@ -410,17 +467,18 @@
     var n = s.notes.length, a = extend && s.sel ? Math.min(s.sel[0], n - 1) : i, next, lo, hi; if (extend) i = Math.min(i, n - 1); next = edCopy(s, { sel: [a, i], at: i }); lo = Math.min(a, i); hi = Math.max(a, i);
     if (i === n) return edDone(next, "The end: " + edPlace(s, edTime(s)) + ".");
     if (lo < hi) return edDone(next, hi - lo + 1 + " chosen: " + edPlace(s, edTime(s, lo)) + " to " + edPlace(s, edTime(s, hi)) + ".");
-    return edDone(next, edWords(s, s.notes[i]) + ", " + edLong(s.notes[i].len) + ", " + edPlace(s, edTime(s, i)) + ".", edSound(s.notes[i]));
+    return edDone(next, edWords(s, s.notes[i]) + ", " + edLong(s.notes[i].len) + ", " + edPlace(s, edTime(s, i)) + edMarks(s.notes[i]) + ".", edSound(s.notes[i]));
   }
+  function edMarks(n) { return (n.dyn ? ", " + SR_DYN_WORDS[n.dyn] : "") + (n.hairpin ? n.hairpin === "<" ? ", getting louder" : ", getting softer" : "") + (n.slur ? ", slurred" : ""); }
   /** Another line of music, at the same place: what is written there, or the free place after it; a second voice gets rests up to there. Back at once, with nothing done there, it is the place one came from (back). */
   function edGo(s, part) {
-    var t = s.on ? edTime(s, s.at) : s.sel ? edTime(s, Math.min(s.sel[0], s.sel[1])) : 0, next = edCopy(s, { part: part, sel: null, sign: null }), n, i = 0, r, was = s.back; next.lists[s.part] = edTrim(next.lists[s.part], s.part); if (part % 2) edPad(s, next.notes, t);
+    var t = s.on ? edTime(s, s.at) : s.sel ? edTime(s, Math.min(s.sel[0], s.sel[1])) : 0, next = edCopy(s, { part: part, sel: null, sign: null, slur: false }), n, i = 0, r, was = s.back; next.lists[s.part] = edTrim(next.lists[s.part], s.part); if (part % 2) edPad(s, next.notes, t);
     n = next.notes.length; while (i < n && edTime(next, i + 1) <= t) i++; if (was && was.part === part && was.on === s.on && was.here === s.at && was.score === edScore(s)) i = Math.min(was.at, n); next.at = i; next.back = { part: s.part, at: s.at, here: i, on: s.on, score: edScore(s) };
     r = s.on ? edDone(next, "The next " + (next.low ? "hit" : "note") + " goes to " + edPlace(next, edTime(next, i)) + ".") : edChoose(next, i); r.say = edPart(next) + r.say; r.kept = true; return r;
   }
   function edPart(s) { return s.low ? "Drums. " : (s.clefs.length < 2 ? s.part ? "" : "Notes. " : s.part < 2 ? "Upper staff. " : "Lower staff. ") + (s.part % 2 ? "Second voice. " : ""); }
   /** Rests at the end of a line, bar by bar, up to the time t. */
-  function edPad(s, list, t) { for (var bar = edBar(s), at = edSum(list), len; at < t; at += len) { len = Math.min(t - at, bar - at % bar); list.push({ rest: true, len: len }); } }
+  function edPad(s, list, t) { for (var at = edSum(list), g, len; at < t; at += len) { g = edBarAt(s, at); len = Math.min(t, g.at + g.size) - at; list.push({ rest: true, len: len }); } }
   /** The staff above or under this one (down): the notes, with a grand staff the lower one, then the drums. */
   function edStaff(s, down) {
     var all = s.clefs.map(function (c, i) { return 2 * i; }).concat([4]), to = all[all.indexOf(s.low ? 4 : s.part - s.part % 2) + (down ? 1 : -1)];
@@ -432,8 +490,8 @@
   }
   /** Another clef for the staff that is worked on: the notes stay what they are and move on the staff. */
   function edClef(s, clef) {
-    var i = s.part >> 1, next, r; if (s.low) return edNo(s, "The drum staff keeps its own clef."); if (s.clefs[i] === clef) return edNo(s, "This staff has the " + clef + " clef already.");
-    next = edCopy(s); next.clefs[i] = clef; r = edDone(next, clef.charAt(0).toUpperCase() + clef.slice(1) + " clef."); r.state.past = s.past.concat([edWas(s)]); r.state.future = []; return r;
+    var i = s.part >> 1, next; if (s.low) return edNo(s, "The drum staff keeps its own clef."); if (s.clefs[i] === clef) return edNo(s, "This staff has the " + clef + " clef already.");
+    next = edCopy(s); next.clefs[i] = clef; return edPast(s, edDone(next, clef.charAt(0).toUpperCase() + clef.slice(1) + " clef."));
   }
   /** The clefs a page starts with, or { error }. */
   function edClefs(s, clefs) { var read = srRead({ clef: clefs, notes: [{ rest: true, length: "1/4" }] }); return read.error ? { error: read.error } : clefs.length > 2 ? { error: "The score editor has two staves at the most, and the drums." } : edCopy(s, { clefs: clefs }); }
@@ -445,12 +503,16 @@
   }
   /** What is chosen goes to the other staff, at the same place in the same voice; rests stay where it was. */
   function edCross(s, up) {
-    var lo, hi, to = s.part + (up ? -2 : 2), at, end, t = 0, next, list, taken, i, wall = false; function no(say) { return edNo(s, say); }
-    if (s.low) return no(ED_DRUMS); if (s.clefs.length < 2) return no("There is one staff: I adds a second one."); if (s.on) return no("Press Esc first, then choose the note."); if (to < 0 || to > 3) return no(up ? "This is the upper staff." : "This is the lower staff.");
+    var to = s.part + (up ? -2 : 2); if (s.low) return edNo(s, ED_DRUMS); if (s.clefs.length < 2) return edNo(s, "There is one staff: I adds a second one."); if (to < 0 || to > 3) return edNo(s, up ? "This is the upper staff." : "This is the lower staff."); return edCarry(s, to);
+  }
+  /** What is chosen goes to another line of notes. */
+  function edCarry(s, to) {
+    var lo, hi, at, end, t = 0, next, list, taken, i, wall = false; function no(say) { return edNo(s, say); }
+    if (s.on) return no("Press Esc first, then choose the note.");
     if (!s.sel || Math.min(s.sel[0], s.sel[1]) === s.notes.length) return no("Choose a note first: the arrows Left and Right."); lo = Math.min(s.sel[0], s.sel[1]); hi = Math.max(s.sel[0], s.sel[1]); while (lo > 0 && s.notes[lo - 1].tie) lo--; while (s.notes[hi].tie) hi++;
     next = edCopy(s); taken = next.notes.slice(lo, hi + 1).map(edOf); if (taken.every(function (n) { return n.rest; })) return no("A rest stays where it is: choose a note."); at = edTime(s, lo); end = edTime(s, hi + 1); list = next.lists[to];
-    list.forEach(function (n) { if (!n.rest && t < end && t + n.len > at) wall = true; t += n.len; }); if (wall) return no("Notes stand there already on the other staff.");
-    for (i = lo; i <= hi; i++) edPut(next.notes, i, [{ rest: true, len: s.notes[i].len }]); next.lists[s.part] = edTrim(next.notes, s.part);
+    list.forEach(function (n) { if (!n.rest && t < end && t + n.len > at) wall = true; t += n.len; }); if (wall) return no("Notes stand there already " + (to % 2 === s.part % 2 ? "on the other staff." : "in the other voice."));
+    for (i = lo; i <= hi; i++) edPut(next.notes, i, [edSilent(s.notes[i])]); next.lists[s.part] = edTrim(next.notes, s.part);
     edPad(s, list, at); for (i = 0, t = 0; i < list.length && t + list[i].len <= at; i++) t += list[i].len; if (t < at) { list.splice(i, 1, { rest: true, len: at - t }, { rest: true, len: t + list[i].len - at }); i++; }
     edPut(list, i, taken); next.part = to; next.sel = [i, i + taken.length - 1]; next.at = i; edFace(next); return edDone(next, "Moved. " + edPart(next) + (taken.length < 2 ? edName(taken[0]) + ", " : "") + edPlace(s, at) + ".");
   }
@@ -462,30 +524,30 @@
   }
   /** The arrows Left and Right, Home and End: what is chosen, or while writing the place of the next note. */
   function edMove(s, k, bars, extend) {
-    var n = s.notes.length, bar = edBar(s), right = k === "ArrowRight" || k === "End", h = s.on ? s.at : s.sel ? s.sel[1] : null, i, t, r, last = s.on ? n : n - 1, wide;
+    var n = s.notes.length, g, right = k === "ArrowRight" || k === "End", h = s.on ? s.at : s.sel ? s.sel[1] : null, i, t, r, last = s.on ? n : n - 1, wide;
     if (!n) return edNo(s, "Nothing is written yet.");
     if (k === "Home" || k === "End") i = right ? last : 0;
     else if (h === null) i = right ? 0 : n - 1;
     else if (right ? h >= (extend ? n - 1 : n) : h === 0) return edNo(s, right ? "That is the end." : "That is the start.");
     else if (!bars) i = h + (right ? 1 : -1);
     else if (right) {
-      t = (Math.floor(edTime(s, extend ? h + 1 : h) / bar) + 1) * bar; for (i = h + 1; i < n && edTime(s, i) < t; i++); if (extend) i = Math.max(h + 1, i - 1);
-      wide = edTotal(s) % bar; if (!extend && i === n && wide) { r = edCopy(s); r.notes.push({ rest: true, len: bar - wide }); s = r; i = n + 1; }          // the rests that fill the last bar are drawn already; to go past them they are written down
-    } else { t = (Math.ceil(edTime(s, h) / bar) - 1) * bar; for (i = 0; edTime(s, i) < t; i++); if (i >= h) i = h - 1; }
+      g = edBarAt(s, edTime(s, extend ? h + 1 : h)); t = g.at + g.size; for (i = h + 1; i < n && edTime(s, i) < t; i++); if (extend) i = Math.max(h + 1, i - 1);
+      wide = srUp(s.grid, edTotal(s)) - edTotal(s); if (!extend && i === n && wide) { r = edCopy(s); r.notes.push({ rest: true, len: wide }); s = r; i = n + 1; }          // the rests that fill the last bar are drawn already; to go past them they are written down
+    } else { t = edBarAt(s, edTime(s, h) - 0.5).at; for (i = 0; edTime(s, i) < t; i++); if (i >= h) i = h - 1; }
     if (!s.on) { r = edChoose(s, i, extend); r.kept = true; return r; }
     r = edDone(edCopy(s, { at: i, sign: null }), "The next note goes to " + edPlace(s, edTime(s, i)) + "."); r.kept = true; return r;
   }
   /** Another length for notes[i]. */
   function edResize(s, i, len) {
     if (len < 0.5) return edNo(s, ED_SHORT + "."); if (len > 64) return edNo(s, ED_LONG + "."); if (!SR_NAMES[len]) return edNo(s, ED_SIGN);
-    if (edTime(s, i) + len > ED_MAX_BARS * edBar(s)) return edNo(s, "The score is full: " + ED_MAX_BARS + " bars.");
+    if (edTime(s, i) + len > edMax(s)) return edNo(s, "The score is full: " + ED_MAX_BARS + " bars.");
     var next = edCopy(s), n = edOf(s.notes[i]); n.len = len; edPut(next.notes, i, [n]); return edDone(next, edWords(s, n) + ", " + edLong(len) + ".");
   }
   /** The notes from lo to hi, and for a range the chord names over them. */
-  function edTake(s, lo, hi) { var from = edTime(s, lo), to = edTime(s, hi + 1); return { low: s.low, notes: s.notes.slice(lo, hi + 1), chords: lo === hi || s.part ? [] : s.chords.filter(function (c) { return c.at >= from && c.at < to; }).map(function (c) { return { at: c.at - from, text: c.text }; }), len: to - from }; }
+  function edTake(s, lo, hi) { var from = edTime(s, lo), to = edTime(s, hi + 1), list = s.notes.slice(lo, hi + 1).map(edOf); delete list[hi - lo].slur; return { low: s.low, notes: list, chords: lo === hi || s.part ? [] : s.chords.filter(function (c) { return c.at >= from && c.at < to; }).map(function (c) { return { at: c.at - from, text: c.text }; }), len: to - from }; }
   /** What was taken, put before notes[i]; it is chosen then, or while writing the next note goes after it. Its names take the place of the names there; with no names of its own it leaves them. */
   function edLay(s, i, clip, say) {
-    var from = edTime(s, i), next = edCopy(s); if (clip.low !== s.low) return edNo(s, clip.low ? "Drums were copied: Option+Down goes to their staff." : "Notes were copied: Option+Up goes to their staff."); if (from + clip.len > ED_MAX_BARS * edBar(s)) return edNo(s, "The score is full: " + ED_MAX_BARS + " bars.");
+    var from = edTime(s, i), next = edCopy(s); if (clip.low !== s.low) return edNo(s, clip.low ? "Drums were copied: Option+Down goes to their staff." : "Notes were copied: Option+Up goes to their staff."); if (from + clip.len > edMax(s)) return edNo(s, "The score is full: " + ED_MAX_BARS + " bars.");
     edPut(next.notes, i, clip.notes); next.at = i + clip.notes.length; if (!s.on) { next.sel = [i, next.at - 1]; next.at = i; }
     if (clip.chords.length) next.chords = next.chords.filter(function (c) { return c.at < from || c.at >= from + clip.len; }).concat(clip.chords.map(function (c) { return { at: c.at + from, text: c.text }; })).sort(function (a, b) { return a.at - b.at; });
     return edDone(next, say + ": " + edPlace(s, from) + ".");
@@ -502,34 +564,101 @@
   }
   /** 1320c: another tempo, in quarters a minute; the notes stay. Changes one after the other are one step to undo. */
   function edTempo(s, bpm) {
-    var asks = +bpm || s.tempo, to = Math.max(40, Math.min(240, Math.round(asks))), last = s.past[s.past.length - 1], more = last && last.tempo !== s.tempo && edScore({ lists: last.lists, clefs: last.clefs, chords: last.chords }) === edScore(s), next, r; if (to === s.tempo) return edNo(s, "Tempo " + to + (asks > 240 ? ": the fastest here." : asks < 40 ? ": the slowest here." : "."));
+    var asks = +bpm || s.tempo, to = Math.max(40, Math.min(240, Math.round(asks))), last = s.past[s.past.length - 1], more = last && last.tempo !== s.tempo && edScore(last) === edScore(s), next, r; if (to === s.tempo) return edNo(s, "Tempo " + to + (asks > 240 ? ": the fastest here." : asks < 40 ? ": the slowest here." : "."));
     next = edCopy(s, { tempo: to }); r = edDone(next, "Tempo " + to + "."); if (!more) next.past = s.past.concat([edWas(s)]); else if (last.tempo === to) next.past = s.past.slice(0, -1); next.future = []; return r;
   }
   function edTurn(s, back) {
     var from = back ? s.past : s.future, to = back ? s.future : s.past, was = from[from.length - 1], now = edWas(s), r; if (!was) return edNo(s, back ? "Nothing to undo." : "Nothing to redo.");
-    r = edDone(edCopy(s, { lists: was.lists, part: was.part, clefs: was.clefs, chords: was.chords, tempo: was.tempo, sel: s.on ? null : was.sel, at: Math.min(was.at, was.lists[was.part].length), past: back ? from.slice(0, -1) : to.concat([now]), future: back ? to.concat([now]) : from.slice(0, -1) }), back ? "Undone." : "Done again."); r.kept = true; return r;
+    r = edDone(edCopy(s, { lists: was.lists, part: was.part, clefs: was.clefs, chords: was.chords, tempo: was.tempo, key: was.key, time: was.time, changes: was.changes, slur: false, sel: s.on ? null : was.sel, at: Math.min(was.at, was.lists[was.part].length), past: back ? from.slice(0, -1) : to.concat([now]), future: back ? to.concat([now]) : from.slice(0, -1) }), back ? "Undone." : "Done again."); r.kept = true; return r;
+  }
+  /** 1320d: what a mark goes on: while writing the last note, else what is chosen: [first, last], or null. */
+  function edAim(s) { var lo = s.sel && Math.min(s.sel[0], s.sel[1]); return s.on ? s.at ? [s.at - 1, s.at - 1] : null : s.sel && lo < s.notes.length ? [lo, Math.min(Math.max(s.sel[0], s.sel[1]), s.notes.length - 1)] : null; }
+  var ED_NONE = "Choose a note first: the arrows Left and Right.";
+  /** Another key ("D major") or time ({ n, d }) from the bar of what is chosen on, from the first one when nothing is. The notes stay what they are and, with another time, come to stand in new bars; a later change stays over its music, at the next bar line. */
+  function edChange(s, key, time) {
+    var g = edBarAt(s, s.on ? edTime(s, s.at) : s.sel ? edTime(s, Math.min(s.sel[0], s.sel[1])) : 0), next = edCopy(s), was = { key: edKeyOf(g), time: g.time }, done = [], mine, from; function same(a, b) { return a.n === b.n && a.d === b.d; }
+    if (g.k >= ED_MAX_BARS) return edNo(s, "The score is full: " + ED_MAX_BARS + " bars."); if (key ? key === was.key : same(time, was.time)) return edNo(s, "Bar " + (g.k + 1) + " has that " + (key ? "key" : "time") + " already.");
+    if (!g.k) { if (key) next.key = key; else next.time = time; } else { mine = next.changes.filter(function (c) { return c.bar === g.k + 1; })[0]; if (!mine) next.changes.push(mine = { bar: g.k + 1 }); if (key) mine.key = key; else mine.time = time; next.changes.sort(function (a, b) { return a.bar - b.bar; }); }
+    from = { key: next.key, time: next.time };
+    next.changes.forEach(function (c) {
+      var at, b, last = done[done.length - 1]; if (time && c.bar > g.k + 1) { at = srBarOf(s.grid, c.bar - 1).at; b = srBarAt(srGrid(next.time, next.key, done), at); c.bar = b.k + (b.at === at ? 1 : 2); }
+      if (last && c.bar <= last.bar) { if (c.key) last.key = from.key = c.key; if (c.time) last.time = from.time = c.time; return; }
+      if (c.key === from.key) delete c.key; if (c.time && same(c.time, from.time)) delete c.time; if (!c.key && !c.time) return; from = { key: c.key || from.key, time: c.time || from.time }; done.push(c);
+    });
+    next.changes = done; edFace(next); if (next.lists.some(function (l) { return edSum(l) > edMax(next); })) return edNo(s, "The score is full: " + ED_MAX_BARS + " bars.");
+    return edDone(next, "From bar " + (g.k + 1) + " on: " + (key || time.n + "/" + time.d) + ".");
+  }
+  function edKeyOf(g) { return g.key.name.replace("♯", "#").replace("♭", "b") + (g.key.minor ? " minor" : " major"); }
+  /** A dynamic under the first note that is meant; the same one again, or none, takes it away. */
+  function edDyn(s, v) {
+    var aim = edAim(s), n = aim && s.notes[aim[0]], next = edCopy(s); if (!n) return edNo(s, ED_NONE); if (n.rest) return edNo(s, "A rest is silent: choose a note for a dynamic."); if (v && v !== "none" && !SR_DYN_WORDS[v]) return edNo(s, "A dynamic is pp, p, mp, mf, f or ff.");
+    if (!SR_DYN_WORDS[v] || n.dyn === v) delete next.notes[aim[0]].dyn; else next.notes[aim[0]].dyn = v; v = next.notes[aim[0]].dyn; return edDone(next, (v ? SR_DYN_WORDS[v].replace(/^./, function (c) { return c.toUpperCase(); }) : "No dynamic") + ", " + edPlace(s, edTime(s, aim[0])) + ".", v ? edSound(n) : null);
+  }
+  /** A hairpin over what is chosen (one note: to the next one); the same again takes it away. */
+  function edHairpin(s, way) {
+    var aim = edAim(s), next = edCopy(s), all = true, i; if (s.on) return edNo(s, "Press Esc first, then choose the notes."); if (!aim) return edNo(s, ED_NONE); if (aim[0] === aim[1] && s.notes[aim[0] + 1]) next.sel = [aim[0], ++aim[1]];
+    for (i = aim[0]; i <= aim[1]; i++) if (s.notes[i].hairpin !== way) all = false; for (i = aim[0]; i <= aim[1]; i++) if (all) delete next.notes[i].hairpin; else next.notes[i].hairpin = way;
+    return edDone(next, all ? "No hairpin." : (way === "<" ? "Getting louder: " : "Getting softer: ") + edPlace(s, edTime(s, aim[0])) + " to " + edPlace(s, edTime(s, aim[1])) + ".");
+  }
+  /** A slur over what is chosen (one note: to the next one), or from the last note on while writing; again takes it away, or ends it. */
+  function edSlur(s) {
+    var aim = edAim(s), next = edCopy(s), all = true, i, last; if (!aim) return edNo(s, s.on ? "A slur needs a note before it." : ED_NONE);
+    if (s.on) { if (s.slur) return edDone(edCopy(s, { slur: false }), "The slur ends here."); if (s.notes[aim[0]].rest) return edNo(s, "A slur needs a note before it."); return edDone(edCopy(s, { slur: true }), "Slur: the next notes are under it, S ends it."); }
+    last = aim[0] === aim[1] ? ++aim[1] : aim[1]; if (!s.notes[last]) return edNo(s, "A slur needs a note after this one."); for (i = aim[0]; i <= last; i++) if (s.notes[i].rest) return edNo(s, "A slur goes from note to note: a rest stands there.");
+    for (i = aim[0]; i < last; i++) if (!s.notes[i].slur) all = false; for (i = aim[0]; i < last; i++) if (all) delete next.notes[i].slur; else next.notes[i].slur = true; next.sel = aim; next.at = last; next.bow = !all; return edDone(next, all ? "No slur." : "Slur to " + edPlace(s, edTime(s, last)) + ". Shift and the arrows change where it ends.");
+  }
+  /** Right after S: the slur ends a note later or earlier. */
+  function edBow(s, right) {
+    var hi = s.sel[1], n = s.notes[hi + (right ? 1 : 0)], next = edCopy(s, { bow: true }); if (right ? !n || n.rest : hi - s.sel[0] < 2) return edDone(next, right ? "The slur ends here: no note comes after it." : "A slur has two notes at the least."); if (right) next.notes[hi].slur = true; else delete next.notes[hi - 1].slur;
+    hi += right ? 1 : -1; next.sel = [s.sel[0], hi]; next.at = hi; return edDone(next, "Slur to " + edPlace(s, edTime(s, hi)) + ".");
+  }
+  /** The chosen note is tied to the next one, when that has its pitch; again takes the tie away. */
+  function edTie(s) {
+    var aim = edAim(s), n = aim && s.notes[aim[1]], q = aim && s.notes[aim[1] + 1], next = edCopy(s); if (!n) return edNo(s, ED_NONE); if (n.rest) return edNo(s, "A tie needs a note."); if (!q || q.midi !== n.midi) return edNo(s, q && !q.rest ? "The next note has another pitch: a slur (S) joins the two." : "No note comes right after this one."); if (n.tie) delete next.notes[aim[1]].tie; else next.notes[aim[1]].tie = true;
+    return edDone(next, n.tie ? "No tie." : edName(n) + " tied.");
+  }
+  /** Another sign for the note that is meant: its letter stays; what it is tied to goes along. */
+  function edAccidental(s, a) {
+    var aim = edAim(s), next = edCopy(s), n = next.notes, lo, hi, i, m; if (s.low) return edNo(s, ED_DRUMS); if (!aim) return edNo(s, ED_NONE); if (aim[0] !== aim[1] || n[aim[0]].rest) return edNo(s, "Choose one note for a sign."); lo = hi = aim[0]; while (lo > 0 && n[lo - 1].tie) lo--; while (n[hi].tie) hi++;
+    m = n[lo].midi - n[lo].a + a; if (m < ED_LOWEST || m > ED_HIGHEST) return edNo(s, "The notes here go from C 2 to G 6."); for (i = lo; i <= hi; i++) { n[i].a = a; n[i].midi = m; } return edDone(next, edName(n[lo]) + ".", m);
+  }
+  /** What the palettes and the properties do: key ("D major"), time ("3/4"), length (32nds), voice, sign (-2 to 2), dyn ("pp" to "ff", "none"), hairpin, slur, tie. */
+  function edSet(s, what, v) {
+    var t, aim = edAim(s), r; if (s.typing) s = edCopy(s, { typing: null });
+    if (what === "time") { t = String(v).split("/"); t = { n: +t[0], d: +t[1] }; }
+    r = what === "key" ? edChange(s, v) : what === "time" ? edChange(s, null, t) : what === "dyn" ? edDyn(s, v) : what === "hairpin" ? edHairpin(s, v) : what === "slur" ? edSlur(s) : what === "tie" ? s.on ? edDo(s, { key: "t" }) : edTie(s) : !aim ? edNo(s, ED_NONE) : what === "sign" ? edAccidental(s, +v)
+      : what === "voice" ? s.low ? edNo(s, "The drums have one voice.") : +v === s.part % 2 + 1 ? edNo(s, "This is voice " + v + " already.") : edCarry(s, s.part - s.part % 2 + +v - 1) : aim[0] !== aim[1] ? edNo(s, "Choose one note to change its length.") : edResize(s, aim[0], +v);
+    return edPast(s, r);
+  }
+  // A dynamic being typed (Cmd+D): the letters p, m and f; Esc, Return or Space end it. None: it goes.
+  function edTypeDyn(s, e) {
+    var k = e.key, t = s.typing, text = t.text; if (e.cmd) return k.toLowerCase() === "z" ? edDone(edCopy(s, { typing: null }), "The dynamic is as it was.") : null;
+    if (k === "Backspace") text = text.slice(0, -1); else if (/^[pmf]$/i.test(k)) text = (text + k.toLowerCase()).slice(0, 3); else if (k === "Escape" || k === "Enter" || k === " ") { if (text && !SR_DYN_WORDS[text]) return edNo(s, "A dynamic is pp, p, mp, mf, f or ff."); s = edCopy(s, { typing: null }); return text === (s.notes[edAim(s)[0]].dyn || "") ? edDone(s, "Dynamic: " + (text || "none") + ".") : edDyn(s, text || "none"); } else return null;
+    return edDone(edCopy(s, { typing: { dyn: true, text: text } }), "Dynamic: " + (text || "none") + ". Esc ends.");
   }
   // A chord name being typed (Cmd+K): Space and ; go on to the next beat, Cmd+Right and Cmd+Left to the next and the last bar, Esc and Return end it. An empty name takes the name away.
   function edType(s, e) {
-    var k = e.key, t = s.typing, bar = edBar(s), go, next;
+    var k = e.key, t = s.typing, g = edBarAt(s, t.at), go, next;
     if (!e.cmd && k.length === 1 && /[A-Za-z0-9#+]/.test(k)) return edDone(edCopy(s, { typing: { at: t.at, text: t.text ? t.text + k.toLowerCase() : k.toUpperCase() } }), "Chord: " + (t.text + k) + ".");
     if (!e.cmd && k === "Backspace") return edDone(edCopy(s, { typing: { at: t.at, text: t.text.slice(0, -1) } }), "Chord: " + (t.text.slice(0, -1) || "none") + ".");
     if (e.cmd && k.toLowerCase() === "z") return edDone(edCopy(s, { typing: null }), "The name is as it was.");
-    if (k === "Escape" || k === "Enter") go = -1; else if (!e.cmd && (k === " " || k === ";")) go = t.at + edBeat(s); else if (e.cmd && k === "ArrowRight") go = (Math.floor(t.at / bar) + 1) * bar; else if (e.cmd && k === "ArrowLeft") go = Math.max(0, Math.ceil(t.at / bar) - 1) * bar; else return null;
-    if (t.text && !srChord(t.text)) return edNo(s, srNoChord(t.text).replace("t", "T")); if (go >= ED_MAX_BARS * bar) return edNo(s, "The score is full: " + ED_MAX_BARS + " bars.");
+    if (k === "Escape" || k === "Enter") go = -1; else if (!e.cmd && (k === " " || k === ";")) go = t.at + edBeat(s, t.at); else if (e.cmd && k === "ArrowRight") go = g.at + g.size; else if (e.cmd && k === "ArrowLeft") go = t.at ? edBarAt(s, t.at - 0.5).at : 0; else return null;
+    if (t.text && !srChord(t.text)) return edNo(s, srNoChord(t.text).replace("t", "T")); if (go >= edMax(s)) return edNo(s, "The score is full: " + ED_MAX_BARS + " bars.");
     next = edCopy(s, { typing: null }); next.chords = next.chords.filter(function (c) { return c.at !== t.at; }).concat(t.text ? [{ at: t.at, text: t.text }] : []).sort(function (a, b) { return a.at - b.at; });
     if (go < 0) return edDone(next, "Chord names are off."); next.typing = edTyping(next, go); return edDone(next, edOver(s, go));
   }
   function edTyping(s, at) { var was = s.chords.filter(function (c) { return c.at === at; })[0]; return { at: at, text: was ? was.text : "" }; }
   function edOver(s, at) { return "Chord, " + edPlace(s, at) + ": Space goes on, Esc ends."; }
   function edDo(s, e) {
+    var bow = s.bow; if (bow) { s = edCopy(s, { bow: false }); if (e.shift && !e.cmd && !e.alt && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return edBow(s, e.key === "ArrowRight"); }
     var k = String(e.key), low = k.toLowerCase(), last = s.notes[s.at - 1], n, m, i, from, lo = s.sel && Math.min(s.sel[0], s.sel[1]), hi = s.sel && Math.max(s.sel[0], s.sel[1]), free = s.sel && lo === s.notes.length, way = k === "ArrowLeft" || k === "ArrowRight";
     function no(say) { return edNo(s, say); }
     function add(note, words, sound, tied) {
-      if (edTime(s, s.at) + note.len > ED_MAX_BARS * edBar(s)) return no("The score is full: " + ED_MAX_BARS + " bars.");
-      var next = edCopy(s, { sign: null, at: s.at + 1 }); if (tied) next.notes[s.at - 1].tie = true; edPut(next.notes, s.at, [note]); return edDone(next, words + ", " + SR_NAMES[note.len] + ", " + edPlace(s, edTime(s, s.at)) + ".", sound);
+      if (edTime(s, s.at) + note.len > edMax(s)) return no("The score is full: " + ED_MAX_BARS + " bars.");
+      var next = edCopy(s, { sign: null, at: s.at + 1 }); if (tied) next.notes[s.at - 1].tie = true; if (s.slur) { if (note.rest || !last || last.rest) next.slur = false; else next.notes[s.at - 1].slur = true; } edPut(next.notes, s.at, [note]); return edDone(next, words + ", " + SR_NAMES[note.len] + ", " + edPlace(s, edTime(s, s.at)) + ".", sound);
     }
-    if (e.alt) return s.typing || e.shift ? null : e.cmd ? /^[1-4]$/.test(k) ? edVoice(s, +k) : null : k === "ArrowUp" || k === "ArrowDown" ? edStaff(s, k === "ArrowDown") : null; if (s.typing) return edType(s, e);
+    if (e.alt) return s.typing || e.shift ? null : e.cmd ? /^[1-4]$/.test(k) ? edVoice(s, +k) : null : k === "ArrowUp" || k === "ArrowDown" ? edStaff(s, k === "ArrowDown") : null; if (s.typing) return s.typing.dyn ? edTypeDyn(s, e) : edType(s, e);
+    if (!e.cmd && (k === "<" || k === ">" && !s.on)) return edHairpin(s, k);
     if (low === "i" && !e.cmd && !e.shift) return edGrand(s); if (e.cmd && e.shift && (k === "ArrowUp" || k === "ArrowDown")) return edCross(s, k === "ArrowUp");
     if (s.low && !e.cmd) {          // the drum staff: K, S and H write a hit, with Shift one is added to the last hit, or to the one that is chosen
       if (ED_HITS[low]) return e.shift ? s.on ? edAdd(s, s.at - 1, ED_HITS[low]) : s.sel && lo === hi ? edAdd(s, lo, ED_HITS[low]) : no("Choose one hit to add a drum to it.") : s.on ? add({ hits: [ED_HITS[low]], len: edLen(s) }, edWords(s, { hits: [ED_HITS[low]] }), [ED_HITS[low]]) : no("Press N to write.");
@@ -539,26 +668,27 @@
       if (low === "z") return edTurn(s, !e.shift);
       if (way || !e.shift && (k === "Home" || k === "End")) return e.shift && s.on ? no("Press Esc first: then Shift and the arrows choose a range.") : edMove(s, k, true, e.shift);
       if (e.shift) return null;
-      if (low === "k") { from = s.on ? edTime(s, s.at) : s.sel ? edTime(s, lo) : 0; from = Math.min(Math.floor(from / edBeat(s)) * edBeat(s), ED_MAX_BARS * edBar(s) - edBeat(s)); return edDone(edCopy(s, { typing: edTyping(s, from) }), edOver(s, from)); }
+      if (low === "k") { from = s.on ? edTime(s, s.at) : s.sel ? edTime(s, lo) : 0; m = edBarAt(s, from); i = edBeat(s, from); from = Math.min(m.at + Math.floor((from - m.at) / i) * i, edMax(s) - i); return edDone(edCopy(s, { typing: edTyping(s, from) }), edOver(s, from)); }
+      if (low === "d") { m = edAim(s); return !m ? no(ED_NONE) : s.notes[m[0]].rest ? no("A rest is silent: choose a note for a dynamic.") : edDone(edCopy(s, { typing: { dyn: true, text: s.notes[m[0]].dyn || "" } }), "Dynamic, " + edPlace(s, edTime(s, m[0])) + ": type pp, p, mp, mf, f or ff, Esc ends."); }
       if (low === "v") return !s.clip ? no("Nothing is copied yet.") : s.on ? edLay(s, s.at, s.clip, "Pasted") : s.sel ? edLay(s, lo, s.clip, "Pasted") : no("Choose a place first: the arrows Left and Right choose a note.");
       if (low === "c" || low === "x") {
-        if (!s.sel) return null; if (free) return no("Nothing stands here yet."); n = edCopy(s, { clip: edTake(s, lo, hi) }); i = hi - lo + 1; if (low === "x") for (m = lo; m <= hi; m++) edPut(n.notes, m, [{ rest: true, len: s.notes[m].len }]);
+        if (!s.sel) return null; if (free) return no("Nothing stands here yet."); n = edCopy(s, { clip: edTake(s, lo, hi) }); i = hi - lo + 1; if (low === "x") for (m = lo; m <= hi; m++) edPut(n.notes, m, [edSilent(s.notes[m])]);
         return edDone(n, (low === "x" ? "Cut: " : "Copied: ") + i + (i === 1 ? " note or rest." : " notes and rests."));
       }
       if (k !== "ArrowUp" && k !== "ArrowDown") return null;
     } else {
-      if (low === "n" && !e.shift) { if (s.on) return edDone(edCopy(s, { on: false, sign: null }), "Writing is off."); i = s.sel ? lo : s.notes.length; return edDone(edCopy(s, { on: true, sign: null, sel: null, at: i }), "Writing. The next note goes to " + edPlace(s, edTime(s, i)) + "."); }
-      if (k === "Escape") return s.on ? edDone(edCopy(s, { on: false, sign: null }), "Writing is off.") : s.sel ? edDone(edCopy(s, { sel: null }), "Nothing is chosen.") : null;
+      if (low === "n" && !e.shift) { if (s.on) return edDone(edCopy(s, { on: false, sign: null, slur: false }), "Writing is off."); i = s.sel ? lo : s.notes.length; return edDone(edCopy(s, { on: true, sign: null, sel: null, at: i }), "Writing. The next note goes to " + edPlace(s, edTime(s, i)) + "."); }
+      if (k === "Escape") return s.on ? edDone(edCopy(s, { on: false, sign: null, slur: false }), "Writing is off.") : s.sel ? edDone(edCopy(s, { sel: null }), "Nothing is chosen.") : null;
       if (way) return e.shift && s.on ? no("Press Esc first: then Shift and the arrows choose a range.") : edMove(s, k, false, e.shift);
     }
     if (!s.on) {
       // what is chosen gets another length, another pitch, goes, or comes again
       if (k === "ArrowUp" || k === "ArrowDown") return e.shift || !s.sel ? null : free ? no("Nothing stands here yet.") : edPitch(s, lo, hi, k === "ArrowUp", e.cmd);
-      if (/^[a-g0+=\-t]$/.test(low) && !e.shift) return no("Press N to write.");
+      if ((low === "s" || low === "t") && !e.shift && s.sel) return low === "s" ? edSlur(s) : edTie(s); if (/^[a-g0+=\-t]$/.test(low) && !e.shift) return no("Press N to write.");
       if (e.shift && !edDotKey(k) || !/^[1-9.>:wqr]$/.test(low) && k !== "Delete" && k !== "Backspace") return null;
       if (!s.sel) return no(s.notes.length ? "Choose a note first: the arrows Left and Right." : "Press N to write."); if (free) return no("Nothing stands here yet.");
       if (low === "r") return edLay(s, hi + 1, edTake(s, lo, hi), "Again");
-      if (k === "Delete" || k === "Backspace") { n = edCopy(s); for (i = lo; i <= hi; i++) edPut(n.notes, i, [{ rest: true, len: s.notes[i].len }]); return edDone(n, lo === hi ? edWords(s, s.notes[lo]) + " removed." : hi - lo + 1 + " removed."); }
+      if (k === "Delete" || k === "Backspace") { n = edCopy(s); for (i = lo; i <= hi; i++) edPut(n.notes, i, [edSilent(s.notes[i])]); return edDone(n, lo === hi ? edWords(s, s.notes[lo]) + " removed." : hi - lo + 1 + " removed."); }
       if (lo !== hi) return no("Choose one note to change its length."); m = s.notes[lo].len;
       if (/[1-9]/.test(k)) return ED_LENGTHS[k] ? edResize(s, lo, ED_LENGTHS[k]) : no(ED_LONG + ": key 8.");
       if (edDotKey(k)) return m === 0.5 ? no(ED_DOT) : edResize(s, lo, edDots(k, m).len);
@@ -577,40 +707,43 @@
         [m, m - 7, m + 7].forEach(function (step) { var c = edTo(step, s.sign === null ? edReads(s, step) : s.sign); if (!n && edInside(c)) n = c; });
         n.len = edLen(s); return add(n, edName(n), n.midi);
       }
+      if (low === "s" && !e.shift) return edSlur(s);
       if (low === "t" && !e.shift) return !last || last.rest ? no("A tie needs a note before it.") : add({ l: last.l, a: last.a, midi: last.midi, len: edLen(s) }, edName(last) + " tied", null, true);
       if (k === "Backspace" || k === "Delete") {          // the note before the cursor: at the end it goes, in the middle a rest stays
-        if (!last) return no("Nothing to remove."); n = edCopy(s, { at: s.at - 1 }); if (s.at === s.notes.length) n.notes.pop(); else edPut(n.notes, s.at - 1, [{ rest: true, len: last.len }]); edPut(n.notes, n.notes.length, []); return edDone(n, edWords(s, last) + " removed.");
+        if (!last) return no("Nothing to remove."); n = edCopy(s, { at: s.at - 1 }); if (s.at === s.notes.length) n.notes.pop(); else edPut(n.notes, s.at - 1, [edSilent(last)]); edPut(n.notes, n.notes.length, []); return edDone(n, edWords(s, last) + " removed.");
       }
       if (k !== "ArrowUp" && k !== "ArrowDown" || e.shift) return null;
     }
     return last ? edPitch(s, s.at - 1, s.at - 1, k === "ArrowUp", e.cmd) : no("Nothing is written yet.");          // while writing the arrows change the note before the cursor
   }
   function edLength(len) { var d = 32; while (len % 1) { len *= 2; d *= 2; } while (d > 1 && len % 2 === 0) { len /= 2; d /= 2; } return len + "/" + d; }
+  function edMarked(o, n) { if (n.tie) o.tie = true; if (n.slur) o.slur = true; if (n.dyn) o.dyn = n.dyn; if (n.hairpin) o.hairpin = n.hairpin; return o; }
   /** One line as e1's plain data; staff and voice are said when they are not the first. */
-  function edRows(list, part) { return list.map(function (n) { var o = n.rest ? { rest: true } : { pitch: "CDEFGAB".charAt(n.l) + ED_SIGN_TEXT[n.a] + edOctave(n) }; o.length = edLength(n.len); if (n.tie) o.tie = true; if (part > 1) o.staff = 2; if (part % 2) o.voice = 2; return o; }); }
+  function edRows(list, part) { return list.map(function (n) { var o = n.rest ? { rest: true } : { pitch: "CDEFGAB".charAt(n.l) + ED_SIGN_TEXT[n.a] + edOctave(n) }; o.length = edLength(n.len); edMarked(o, n); if (part > 1) o.staff = 2; if (part % 2) o.voice = 2; return o; }); }
   /** The score as e1's plain data: what "Copy as score" gives and srRead reads. The chord names are the lane note's list, beats of a quarter; the first line is filled with rests up to the bar where the last one ends (and up to `upto`). whole: with the rests at the end of the other lines, for the drawing. */
   function edData(s, upto, whole) {
-    var bar = edBar(s), hits = edDrums(s), end = edSum(edMelody(s)), more = [1, 2, 3].map(function (p) { return whole ? s.lists[p] : edTrim(s.lists[p], p); }), to = Math.max.apply(null, [end, s.chords.length ? s.chords[s.chords.length - 1].at + 1 : 0, edSum(hits), upto || 0].concat(more.map(edSum))), list = edRows(edMelody(s), 0), out;
-    if (to > end) for (to = Math.ceil(to / bar) * bar; end < to; end += bar - end % bar) list.push({ rest: true, length: edLength(bar - end % bar) });
+    var hits = edDrums(s), end = edSum(edMelody(s)), more = [1, 2, 3].map(function (p) { return whole ? s.lists[p] : edTrim(s.lists[p], p); }), to = Math.max.apply(null, [end, s.chords.length ? s.chords[s.chords.length - 1].at + 1 : 0, edSum(hits), upto || 0].concat(more.map(edSum))), list = edRows(edMelody(s), 0), i, out;
+    if (to > end) for (to = srUp(s.grid, to); end < to; end = i) { i = edBarAt(s, end); i = i.at + i.size; list.push({ rest: true, length: edLength(i - end) }); }
     more.forEach(function (l, i) { list = list.concat(edRows(l, i + 1)); });
-    out = { kind: "score", key: s.key, tempo_bpm: s.tempo, time: { n: s.time.n, d: s.time.d } }; if (s.clefs.join() !== "treble") out.clef = s.clefs.length > 1 ? s.clefs.slice() : s.clefs[0]; out.notes = list;
-    if (hits.length) out.drums = hits.map(function (n) { return n.rest ? { rest: true, length: edLength(n.len) } : { hits: n.hits.slice(), length: edLength(n.len) }; });
+    out = { kind: "score", key: s.key, tempo_bpm: s.tempo, time: { n: s.time.n, d: s.time.d } }; if (s.clefs.join() !== "treble") out.clef = s.clefs.length > 1 ? s.clefs.slice() : s.clefs[0]; i = s.changes.filter(function (c) { return whole || srBarOf(s.grid, c.bar - 1).at < end; }).map(edOf); if (i.length) out.changes = i; out.notes = list;
+    if (hits.length) out.drums = hits.map(function (n) { return edMarked(n.rest ? { rest: true, length: edLength(n.len) } : { hits: n.hits.slice(), length: edLength(n.len) }, n); });
     if (s.chords.length) {
-      end = Math.ceil(end / bar) * bar; out.chords = s.chords[0].at ? [{ rest: true, beats: s.chords[0].at / 8 }] : [];
+      end = srUp(s.grid, end); out.chords = s.chords[0].at ? [{ rest: true, beats: s.chords[0].at / 8 }] : [];
       s.chords.forEach(function (c, i) { out.chords.push({ chord: c.text, beats: ((s.chords[i + 1] ? s.chords[i + 1].at : end) - c.at) / 8 }); });
     }
     return out;
   }
-  function edText(s) { var d = edData(s); function rows(name, list) { return "  \"" + name + "\": [\n" + list.map(function (n) { return "    " + JSON.stringify(n); }).join(",\n") + "\n  ]"; } return "{\n  \"kind\": \"score\",\n  \"key\": " + JSON.stringify(d.key) + ",\n  \"tempo_bpm\": " + d.tempo_bpm + ",\n  \"time\": " + JSON.stringify(d.time) + ",\n" + (d.clef ? "  \"clef\": " + JSON.stringify(d.clef) + ",\n" : "") + rows("notes", d.notes) + (d.drums ? ",\n" + rows("drums", d.drums) : "") + (d.chords ? ",\n" + rows("chords", d.chords) : "") + "\n}\n"; }
+  function edText(s) { var d = edData(s); function rows(name, list) { return "  \"" + name + "\": [\n" + list.map(function (n) { return "    " + JSON.stringify(n); }).join(",\n") + "\n  ]"; } return "{\n  \"kind\": \"score\",\n  \"key\": " + JSON.stringify(d.key) + ",\n  \"tempo_bpm\": " + d.tempo_bpm + ",\n  \"time\": " + JSON.stringify(d.time) + ",\n" + (d.clef ? "  \"clef\": " + JSON.stringify(d.clef) + ",\n" : "") + (d.changes ? rows("changes", d.changes) + ",\n" : "") + rows("notes", d.notes) + (d.drums ? ",\n" + rows("drums", d.drums) : "") + (d.chords ? ",\n" + rows("chords", d.chords) : "") + "\n}\n"; }
   /** 1320a: what is kept while the page is away (another note, a change between light and dark): the lines of music as they were written, the chord names, the clefs and which line is worked on; not the undo steps. */
   function edKeep(s) {
     var d = edData(s), out = { v: 1, notes: edRows(edMelody(s), 0), drums: (d.drums || []).slice(0, edDrums(s).length), chords: s.chords.map(edOf), low: s.low };
-    if (s.part % 4 || s.clefs.join() !== "treble" || s.lists.some(function (l, i) { return i % 4 && l.length; })) { out.part = s.part; out.clefs = s.clefs.slice(); out.more = [1, 2, 3].map(function (p) { return edRows(edTrim(s.lists[p], p), p); }); } if (s.tempo !== s.first) out.tempo = s.tempo; return out;
+    if (s.part % 4 || s.clefs.join() !== "treble" || s.lists.some(function (l, i) { return i % 4 && l.length; })) { out.part = s.part; out.clefs = s.clefs.slice(); out.more = [1, 2, 3].map(function (p) { return edRows(edTrim(s.lists[p], p), p); }); } if (s.tempo !== s.first) out.tempo = s.tempo; if (s.changes.length || s.key !== s.asked.key || s.time !== s.asked.time) { out.key = s.key; out.time = s.time; out.changes = s.changes.map(edOf); } return out;
   }
   /** The state with what was kept, or null when it is not a score that this page can write. */
   function edBack(s, kept) {
-    var max = ED_MAX_BARS * edBar(s), ok = !!kept && kept.v === 1 && [kept.notes, kept.drums, kept.chords].every(Array.isArray), last = -1, lists, chords, next, clefs = kept && kept.clefs || ["treble"], more = kept && kept.more || [[], [], []], part = kept && kept.part !== undefined ? kept.part : kept && kept.low ? 4 : 0;
-    function row(e, make) { var len = e ? srLength(e.length) : 0, n = !len ? null : e.rest ? { rest: true } : make(e); if (!n) { ok = false; return {}; } n.len = len; return n; }
+    var ok = !!kept && kept.v === 1 && [kept.notes, kept.drums, kept.chords].every(Array.isArray), last = -1, lists, chords, next, clefs = kept && kept.clefs || ["treble"], more = kept && kept.more || [[], [], []], part = kept && kept.part !== undefined ? kept.part : kept && kept.low ? 4 : 0;
+    function row(e, make) { var len = e ? srLength(e.length) : 0, n = !len ? null : e.rest ? { rest: true } : make(e); if (!n) { ok = false; return {}; } n.len = len; ["dyn", "hairpin", "slur"].forEach(function (k) { if (e[k]) n[k] = e[k]; }); return n; }
+    if (ok && kept.changes) { s = edOf(s); s.key = kept.key; s.time = kept.time; if (!Array.isArray(kept.changes) || !s.time || srGrid(s.time, s.key, kept.changes).error) return null; s.key = edKeyOf(srGrid(s.time, s.key)[0]); s.changes = kept.changes.map(edOf); edFace(s); } var max = edMax(s);
     ok = ok && [clefs, more].every(Array.isArray) && more.length === 3 && more.every(Array.isArray) && (clefs.length === 1 || clefs.length === 2) && clefs.every(function (c) { return SR_CLEFS.hasOwnProperty(c); }) && [0, 1, 2, 3, 4].indexOf(part) >= 0 && (clefs.length > 1 || part !== 2 && part !== 3 && !more[1].length && !more[2].length); if (!ok) return null;
     lists = [kept.notes].concat(more).map(function (l) { return l.map(function (e) { return row(e, function () { var p = srPitch(e.pitch), n = p && { l: p.l, a: p.a, midi: p.midi }; if (n && e.tie) n.tie = true; return n; }); }); });
     lists[4] = kept.drums.map(function (e) { return row(e, function () { var hits = Object.keys(SR_DRUMS).filter(function (h) { return [].concat(e.hits).indexOf(h) >= 0; }); return hits.length ? { hits: hits } : null; }); });
@@ -621,15 +754,16 @@
   }
   /** What is drawn: { score (srRead's), own (for each entry the note it is a part of, -1 for the rests that fill up), part (for each entry the line of music it is on, counted as in `lists`), split (how many entries stand before those of the drums), cursor (the entry where the next note goes or the free place that is chosen, else -1) }. There is always a place for it: a full bar gets an empty one after it. The drum staff is there when something is written on it, and while it is worked on; a bar of a second voice too. */
   function edShown(s) {
-    var bar = edBar(s), n = s.notes.length, end = s.on ? s.at === n : !!s.sel && s.sel[1] === n, place = s.on ? edTime(s, s.at) : end ? edTotal(s) : -1, d = edData(s, Math.max(s.typing ? s.typing.at + 1 : 0, s.part && end ? place + 1 : 0), true), len = d.notes.reduce(function (t, x) { return t + (x.staff || x.voice ? 0 : srLength(x.length)); }, 0), cursor = -1, own = [], part = [], split = -1, blank = { rest: true, length: edLength(bar) };
-    if (!len || !s.part && end && place === len && len % bar === 0) d.notes.push(blank); if (s.low && !d.drums) d.drums = [blank];
+    if (s.typing && s.typing.dyn) { var text = s.typing.text, mine; s = edCopy(s, { typing: null }); mine = s.notes[edAim(s)[0]]; if (SR_DYN_WORDS[text]) mine.dyn = text; else delete mine.dyn; }
+    var n = s.notes.length, end = s.on ? s.at === n : !!s.sel && s.sel[1] === n, place = s.on ? edTime(s, s.at) : end ? edTotal(s) : -1, d = edData(s, Math.max(s.typing ? s.typing.at + 1 : 0, s.part && end ? place + 1 : 0), true), len = d.notes.reduce(function (t, x) { return t + (x.staff || x.voice ? 0 : srLength(x.length)); }, 0), cursor = -1, own = [], part = [], split = -1, blank = { rest: true, length: edLength(edBarAt(s).size) };
+    if (!len || !s.part && end && place === len && edBarAt(s, len).at === len) d.notes.push({ rest: true, length: edLength(edBarAt(s, len).size) }); if (s.low && !d.drums) d.drums = [blank];
     if (s.part % 2 && !n) d.notes.push(s.part > 1 ? { rest: true, length: blank.length, staff: 2, voice: 2 } : { rest: true, length: blank.length, voice: 2 });
     var score = srRead(d), from = place >= 0 ? place : s.sel ? edTime(s, Math.min(s.sel[0], s.sel[1])) : -1, to = place >= 0 || !s.sel ? from : edTime(s, Math.max(s.sel[0], s.sel[1]) + 1) - 0.5;
-    if (s.part % 2 && from >= 0) score.staves[s.part >> 1].voices[1].forEach(function (b, k) { if (k >= Math.floor(from / bar) && k <= to / bar) b.quiet = false; });
+    if (s.part % 2 && from >= 0) score.staves[s.part >> 1].voices[1].forEach(function (b, k) { if (k >= edBarAt(s, from).k && k <= edBarAt(s, to).k) b.quiet = false; });
     if (s.typing) score.names = score.names.filter(function (c) { return c.at !== s.typing.at; }).concat([{ at: s.typing.at, len: 0, text: s.typing.text + "_", notes: [], typing: true }]).sort(function (a, b) { return a.at - b.at; });
     srParts(score).forEach(function (p) {
       var id = p.drums ? 4 : 2 * p.staff + p.voice, list = s.lists[id], i = 0, to = list.length ? list[0].len : 0; if (p.drums) split = own.length;
-      p.bars.forEach(function (b, k) { b.forEach(function (e) { var at = k * bar + e.at; while (i < list.length && at >= to) { i++; if (i < list.length) to += list[i].len; } own.push(i < list.length ? i : -1); part.push(id); if (id === s.part && place >= 0 && cursor < 0 && at >= place) cursor = own.length - 1; }); });
+      p.bars.forEach(function (b, k) { var start = srBarOf(s.grid, k).at; b.forEach(function (e) { var at = start + e.at; while (i < list.length && at >= to) { i++; if (i < list.length) to += list[i].len; } own.push(i < list.length ? i : -1); part.push(id); if (id === s.part && place >= 0 && cursor < 0 && at >= place) cursor = own.length - 1; }); });
     });
     return { score: score, own: own, part: part, split: split < 0 ? own.length : split, cursor: cursor };
   }
@@ -648,7 +782,7 @@
   var SF_KEYS = { kick: 36, snare: 38, hihat: 42 }, SF_TICKS = 60;          // ticks of a 32nd: 480 a quarter
   /** The score as a MIDI file, a list of bytes: the tempo, the time and the key; the notes on channel 1, the chords softer on channel 2, the drums on channel 10; a second voice and a lower staff on tracks and channels of their own, from 3 on. */
   function sfMidi(data) {
-    var s = srRead(data), all = sfSounds(data), tempo = Math.round(6e7 / s.tempo);
+    var s = srRead(data), all = sfSounds(data), loud = srLoud(s), tempo = Math.round(6e7 / s.tempo);
     function big(n, size) { var out = []; while (size--) out.push(Math.floor(n / Math.pow(256, size)) % 256); return out; }
     function wait(n) { var out = [n % 128]; while ((n = Math.floor(n / 128))) out.unshift(128 + n % 128); return out; }
     function chars(t) { return t.split("").map(function (c) { return c.charCodeAt(0); }); }
@@ -656,41 +790,53 @@
       var now = 0, body = [0, 255, 3, name.length].concat(chars(name)); events.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).forEach(function (e) { body = body.concat(wait(e[0] - now), e[2]); now = e[0]; });
       body = body.concat(wait(all.end * SF_TICKS - now), [255, 47, 0]); return chars("MTrk").concat(big(body.length, 4), body);
     }
-    function notes(list, channel, loud) { var out = []; list.forEach(function (n) { out.push([n[0] * SF_TICKS, 1, [144 + channel, n[2], loud]], [(n[0] + n[1]) * SF_TICKS, 0, [128 + channel, n[2], 0]]); }); return out; }
-    var tracks = [track("Score", [[0, 0, [255, 81, 3].concat(big(tempo, 3))], [0, 0, [255, 88, 4, s.time.n, Math.log(s.time.d) / Math.LN2, s.time.d === 8 ? 36 : 24, 8]], [0, 0, [255, 89, 2, (s.fifths + 256) % 256, s.minor ? 1 : 0]]])].concat(all.lines.map(function (l, i) { var channel = i ? i + 1 : 0; return i && !l.length ? null : track(i ? "Melody " + (i + 1) : "Melody", [[0, 0, [192 + channel, 0]]].concat(notes(l, channel, 90))); }).filter(Boolean));
-    if (all.chords.length) tracks.push(track("Chords", [[0, 0, [193, 0]]].concat(notes(all.chords, 1, 56))));
-    if (all.drums.length) tracks.push(track("Drums", notes(all.drums.map(function (d) { return [d[0], 1, SF_KEYS[d[1]]]; }), 9, 90)));
+    function notes(list, channel, most, staff) { var out = []; list.forEach(function (n) { out.push([n[0] * SF_TICKS, 1, [144 + channel, n[2], Math.round(most * (1 + 16 * loud(staff, n[0]) / 90))]], [(n[0] + n[1]) * SF_TICKS, 0, [128 + channel, n[2], 0]]); }); return out; }
+    var signs = [[0, 0, [255, 81, 3].concat(big(tempo, 3))]], staffs = srSounds(s).lines.map(function (l) { return l.staff; }); s.grid.forEach(function (g) {
+      if (g.at >= all.end) return; if (!g.fresh || g.fresh.time) signs.push([g.at * SF_TICKS, 0, [255, 88, 4, g.time.n, Math.log(g.time.d) / Math.LN2, g.time.d === 8 ? 36 : 24, 8]]); if (!g.fresh || g.fresh.key) signs.push([g.at * SF_TICKS, 0, [255, 89, 2, (g.fifths + 256) % 256, g.key.minor ? 1 : 0]]);
+    });
+    var tracks = [track("Score", signs)].concat(all.lines.map(function (l, i) { var channel = i ? i + 1 : 0; return i && !l.length ? null : track(i ? "Melody " + (i + 1) : "Melody", [[0, 0, [192 + channel, 0]]].concat(notes(l, channel, 90, staffs[i]))); }).filter(Boolean));
+    if (all.chords.length) tracks.push(track("Chords", [[0, 0, [193, 0]]].concat(notes(all.chords, 1, 56, 0))));
+    if (all.drums.length) tracks.push(track("Drums", notes(all.drums.map(function (d) { return [d[0], 1, SF_KEYS[d[1]]]; }), 9, 90, s.staves.length)));
     return chars("MThd").concat(big(6, 4), big(1, 2), big(tracks.length, 2), big(8 * SF_TICKS, 2), Array.prototype.concat.apply([], tracks));
   }
   var SF_TYPES = { 64: "breve", 32: "whole", 16: "half", 8: "quarter", 4: "eighth", 2: "16th", 1: "32nd", 0.5: "64th" }, SF_KINDS = { "": "major", m: "minor", dim: "diminished", aug: "augmented" }, SF_LINES = { kick: ["F", 4, "BassDrum", "Bass Drum"], snare: ["C", 5, "SnareDrum", "Snare Drum"], hihat: ["G", 5, "HiHat", "Hi-Hat"] };
   /** The score as MusicXML 3.1: the notes with the chord names over them, and the drums as a second part. A length is counted in 64ths. */
   function sfXml(data) {
-    var s = srRead(data), bar = 32 * s.time.n / s.time.d, staves = s.staves.length, staff = 1, voice = 1, clefs = { treble: ["G", 2], bass: ["F", 4], alto: ["C", 3], tenor: ["C", 4] }, out = ['<?xml version="1.0" encoding="UTF-8"?>', '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">', '<score-partwise version="3.1">', "<part-list>", '<score-part id="P1"><part-name>Melody</part-name><score-instrument id="P1-I1"><instrument-name>Piano</instrument-name></score-instrument><midi-instrument id="P1-I1"><midi-channel>1</midi-channel><midi-program>1</midi-program></midi-instrument></score-part>'];
+    var s = srRead(data), bar, at, staves = s.staves.length, staff = 1, voice = 1, clefs = { treble: ["G", 2], bass: ["F", 4], alto: ["C", 3], tenor: ["C", 4] }, out = ['<?xml version="1.0" encoding="UTF-8"?>', '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">', '<score-partwise version="3.1">', "<part-list>", '<score-part id="P1"><part-name>Melody</part-name><score-instrument id="P1-I1"><instrument-name>Piano</instrument-name></score-instrument><midi-instrument id="P1-I1"><midi-channel>1</midi-channel><midi-program>1</midi-program></midi-instrument></score-part>'];
     function length(e) { var dots = ""; for (var i = srDots(e.len); i > 0; i--) dots += "<dot/>"; return "<duration>" + 2 * e.len + "</duration>@<voice>" + voice + "</voice>" + (e.whole ? "" : "<type>" + SF_TYPES[srPlain(e.len)] + "</type>" + dots) + "%" + (staves > 1 ? "<staff>" + staff + "</staff>" : ""); }
     function rest(e) { return "<note><rest" + (e.whole ? ' measure="yes"' : "") + "/>" + length(e).replace("@", "").replace("%", "") + "</note>"; }
-    function head(k, clef, fifths, tempo) { return k ? "" : "<attributes><divisions>16</divisions><key><fifths>" + fifths + "</fifths>" + (s.minor ? "<mode>minor</mode>" : "<mode>major</mode>") + "</key><time><beats>" + s.time.n + "</beats><beat-type>" + s.time.d + "</beat-type></time>" + clef + "</attributes>" + tempo; }
+    function head(k, clef, pitched, tempo) {          // the first bar says everything, a later one what changes there
+      var g = srBarOf(s.grid, k), f = k ? g.fresh : { key: true, time: true }; if (!f) return "";
+      return "<attributes>" + (k ? "" : "<divisions>16</divisions>") + (f.key && (pitched || !k) ? "<key><fifths>" + (pitched ? g.fifths : 0) + "</fifths>" + (g.key.minor ? "<mode>minor</mode>" : "<mode>major</mode>") + "</key>" : "") + (f.time ? "<time><beats>" + g.time.n + "</beats><beat-type>" + g.time.d + "</beat-type></time>" : "") + (k ? "" : clef) + "</attributes>" + (k ? "" : tempo);
+    }
+    // The dynamic and the hairpin that begin at an entry, the hairpin that ends after it, and its slur.
+    function words(x) { return '<direction placement="below"><direction-type>' + x + "</direction-type><voice>" + voice + "</voice>" + (staves > 1 ? "<staff>" + staff + "</staff>" : "") + "</direction>"; }
+    function before(e, was) { return (e.dyn ? words("<dynamics><" + e.dyn + "/></dynamics>") : "") + (e.hairpin && e.hairpin !== was ? words('<wedge type="' + (e.hairpin === "<" ? "crescendo" : "diminuendo") + '"/>') : ""); }
+    function after(e, next) { return e.hairpin && (!next || next.hairpin !== e.hairpin) ? words('<wedge type="stop"/>') : ""; }
+    function next(bars, k, i) { return bars[k][i + 1] || (bars[k + 1] || [])[0]; }
     if (s.drums) out.push('<score-part id="P2"><part-name>Drums</part-name>' + Object.keys(SF_LINES).map(function (h) { return '<score-instrument id="P2-' + h + '"><instrument-name>' + SF_LINES[h][3] + "</instrument-name></score-instrument>"; }).join("") + Object.keys(SF_LINES).map(function (h) { return '<midi-instrument id="P2-' + h + '"><midi-channel>10</midi-channel><midi-unpitched>' + (SF_KEYS[h] + 1) + "</midi-unpitched></midi-instrument>"; }).join("") + "</score-part>");
     out.push("</part-list>", '<part id="P1">'); var parts = srParts(s).filter(function (p) { return !p.drums; });
     s.bars.forEach(function (b, k) {
-      out.push('<measure number="' + (k + 1) + '">' + head(k, (staves > 1 ? "<staves>" + staves + "</staves>" : "") + s.staves.map(function (t, i) { return "<clef" + (staves > 1 ? ' number="' + (i + 1) + '"' : "") + "><sign>" + clefs[t.clef][0] + "</sign><line>" + clefs[t.clef][1] + "</line></clef>"; }).join(""), s.fifths, '<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>' + s.tempo + '</per-minute></metronome></direction-type><sound tempo="' + s.tempo + '"/></direction>'));
-      var names = s.names.filter(function (c) { return c.at >= k * bar && c.at < (k + 1) * bar; });
+      bar = srBarOf(s.grid, k).size; at = srBarOf(s.grid, k).at; out.push('<measure number="' + (k + 1) + '">' + head(k, (staves > 1 ? "<staves>" + staves + "</staves>" : "") + s.staves.map(function (t, i) { return "<clef" + (staves > 1 ? ' number="' + (i + 1) + '"' : "") + "><sign>" + clefs[t.clef][0] + "</sign><line>" + clefs[t.clef][1] + "</line></clef>"; }).join(""), true, '<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>' + s.tempo + '</per-minute></metronome></direction-type><sound tempo="' + s.tempo + '"/></direction>'));
+      var names = s.names.filter(function (c) { return c.at >= at && c.at < at + bar; });
       parts.forEach(function (p, line) { var held = p.held || {}, b = p.bars[k]; if (!b.length) return; staff = p.staff + 1; voice = 4 * p.staff + p.voice + 1; if (line) out.push("<backup><duration>" + 2 * bar + "</duration></backup>"); b.forEach(function (e, i) {
-        if (!line) names.filter(function (c) { var here = c.at - k * bar; return here >= e.at && (here < e.at + e.len || i === b.length - 1); }).forEach(function (c) {
-          var m = /^(.)([#b]?)(.*)$/.exec(c.text), off = 2 * (c.at - k * bar - e.at); out.push("<harmony><root><root-step>" + m[1] + "</root-step>" + (m[2] ? "<root-alter>" + (m[2] === "#" ? 1 : -1) + "</root-alter>" : "") + "</root><kind>" + SF_KINDS[m[3]] + "</kind>" + (off ? "<offset>" + off + "</offset>" : "") + "</harmony>");
+        if (!line) names.filter(function (c) { var here = c.at - at; return here >= e.at && (here < e.at + e.len || i === b.length - 1); }).forEach(function (c) {
+          var m = /^(.)([#b]?)(.*)$/.exec(c.text), off = 2 * (c.at - at - e.at); out.push("<harmony><root><root-step>" + m[1] + "</root-step>" + (m[2] ? "<root-alter>" + (m[2] === "#" ? 1 : -1) + "</root-alter>" : "") + "</root><kind>" + SF_KINDS[m[3]] + "</kind>" + (off ? "<offset>" + off + "</offset>" : "") + "</harmony>");
         });
-        if (e.rest) { out.push(rest(e)); held = {}; return; } var next = {};
+        var follows = next(p.bars, k, i), slur = p.slur, going = {}, bows = ""; out.push(before(e, p.way)); p.way = e.hairpin; if (e.rest) { out.push(rest(e), after(e, follows)); held = {}; return; }
+        p.slur = !!e.slur; if (slur && !e.slur) bows = '<slur type="stop" number="1"/>'; if (!slur && e.slur) bows = '<slur type="start" number="1"/>';
         e.notes.forEach(function (n, j) {
-          var stop = held[n.midi], ties = (stop ? '<tie type="stop"/>' : "") + (e.tie ? '<tie type="start"/>' : ""); if (e.tie) next[n.midi] = true;
-          out.push("<note>" + (j ? "<chord/>" : "") + "<pitch><step>" + "CDEFGAB".charAt(n.l) + "</step>" + (n.a ? "<alter>" + n.a + "</alter>" : "") + "<octave>" + (Math.floor((n.midi - n.a) / 12) - 1) + "</octave></pitch>" + length(e).replace("@", ties).replace("%", "") + (ties ? "<notations>" + ties.replace(/<tie /g, "<tied ") + "</notations>" : "") + "</note>");
-        }); held = next;
+          var stop = held[n.midi], ties = (stop ? '<tie type="stop"/>' : "") + (e.tie ? '<tie type="start"/>' : ""); if (e.tie) going[n.midi] = true;
+          out.push("<note>" + (j ? "<chord/>" : "") + "<pitch><step>" + "CDEFGAB".charAt(n.l) + "</step>" + (n.a ? "<alter>" + n.a + "</alter>" : "") + "<octave>" + (Math.floor((n.midi - n.a) / 12) - 1) + "</octave></pitch>" + length(e).replace("@", ties).replace("%", "") + (ties || bows && !j ? "<notations>" + ties.replace(/<tie /g, "<tied ") + (j ? "" : bows) + "</notations>" : "") + "</note>");
+        }); held = going; out.push(after(e, follows));
       }); p.held = held; }); out.push("</measure>");
     }); out.push("</part>");
     if (s.drums) {
       staves = voice = 1; out.push('<part id="P2">'); s.drums.forEach(function (b, k) {
-        out.push('<measure number="' + (k + 1) + '">' + head(k, "<clef><sign>percussion</sign></clef>", 0, "")); b.forEach(function (e) { if (e.rest) out.push(rest(e)); else e.hits.forEach(function (h, j) { var at = SF_LINES[h]; out.push("<note>" + (j ? "<chord/>" : "") + "<unpitched><display-step>" + at[0] + "</display-step><display-octave>" + at[1] + "</display-octave></unpitched>" + length(e).replace("@", '<instrument id="P2-' + h + '"/>').replace("%", h === "hihat" ? "<notehead>x</notehead>" : "") + "</note>"); }); }); out.push("</measure>");
+        out.push('<measure number="' + (k + 1) + '">' + head(k, "<clef><sign>percussion</sign></clef>", false, "")); b.forEach(function (e, i) { out.push(before(e, s.drums.way)); s.drums.way = e.hairpin; if (e.rest) out.push(rest(e)); else e.hits.forEach(function (h, j) { var at = SF_LINES[h]; out.push("<note>" + (j ? "<chord/>" : "") + "<unpitched><display-step>" + at[0] + "</display-step><display-octave>" + at[1] + "</display-octave></unpitched>" + length(e).replace("@", '<instrument id="P2-' + h + '"/>').replace("%", h === "hihat" ? "<notehead>x</notehead>" : "") + "</note>"); }); out.push(after(e, next(s.drums, k, i))); }); out.push("</measure>");
       }); out.push("</part>");
     }
-    return out.concat("</score-partwise>", "").join("\n");
+    return out.filter(Boolean).concat("</score-partwise>", "").join("\n");
   }
   // ==== score files END ==============================================================================================================================
   // ==== score playback BEGIN (2026-12-29-1320c) =================================================================================================
@@ -699,6 +845,8 @@
   function spClicks(time, from, to) {
     var step = 32 / time.d, bar = step * time.n, beat = time.d === 8 ? 12 : step, out = []; for (var t = Math.ceil(from / step) * step; t < to; t += step) out.push([t, t % bar === 0 ? 1 : t % bar % beat === 0 ? 0.6 : 0.3]); return out;
   }
+  /** The same over the bars of a whole score, whose time may change (1320d). */
+  function spBars(grid, from, to) { return grid.reduce(function (out, g, i) { var end = Math.min(to, grid[i + 1] ? grid[i + 1].at : to), a = Math.max(from, g.at); return a < end ? out.concat(spClicks(g.time, a - g.at, end - g.at).map(function (c) { return [c[0] + g.at, c[1]]; })) : out; }, []); }
   /** Quarters a minute from the times (ms) at which the beat was tapped, the last eight at the most; a pause of more than two seconds starts again; null: one tap says nothing. beat: its length. */
   function spTap(taps, beat) {
     for (var i = taps.length - 1; i > 0 && i > taps.length - 8 && taps[i] - taps[i - 1] <= 2000;) i--; var n = taps.length - 1 - i; return n > 0 && taps[taps.length - 1] > taps[i] ? Math.round(60000 * n / (taps[taps.length - 1] - taps[i]) * beat / 8) : null;
@@ -847,7 +995,7 @@
     var g = c.createGain(); g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
     noise.connect(hp); hp.connect(g); g.connect(mg); noise.start(t); noise.stop(t + 0.07);
   }
-  if (typeof document === "undefined") { module.exports = { seSplit: seSplit, srRead: srRead, srWords: srWords, edStart: edStart, edKey: edKey, edData: edData, edText: edText, edShown: edShown, edTotal: edTotal, edBar: edBar, edHit: edHit, edChoose: edChoose, edStaff: edStaff, edGo: edGo, edClef: edClef, edTempo: edTempo, spClicks: spClicks, spTap: spTap, spDesk: spDesk, spDeskOf: spDeskOf, spGain: spGain, spDb: spDb, edEmpty: edEmpty, srSounds: srSounds, edKeep: edKeep, edBack: edBack, sfSounds: sfSounds, sfMidi: sfMidi, sfXml: sfXml, ED_MAX_BARS: ED_MAX_BARS }; return; }          // node test harness
+  if (typeof document === "undefined") { module.exports = { seSplit: seSplit, srRead: srRead, srWords: srWords, edStart: edStart, edKey: edKey, edData: edData, edText: edText, edShown: edShown, edTotal: edTotal, edBarAt: edBarAt, edHit: edHit, edChoose: edChoose, edStaff: edStaff, edGo: edGo, edClef: edClef, edTempo: edTempo, edSet: edSet, srBarAt: srBarAt, srBarOf: srBarOf, srLoud: srLoud, srGain: srGain, SR_DYNS: SR_DYNS, spBars: spBars, spClicks: spClicks, spTap: spTap, spDesk: spDesk, spDeskOf: spDeskOf, spGain: spGain, spDb: spDb, edEmpty: edEmpty, srSounds: srSounds, edKeep: edKeep, edBack: edBack, sfSounds: sfSounds, sfMidi: sfMidi, sfXml: sfXml, ED_MAX_BARS: ED_MAX_BARS }; return; }          // node test harness
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
   // ==== scale view BEGIN (2026-11-17-2003) =========================================================================================================
   // The SAME block is in scale_player.html and in the five scale exercise widgets (scale_build_major / _natural_minor / _modes_and_minor / _other_scales and scale_ear_build_the_scale; a test pins them identical): the piano strip (C4..C6) and the treble staff. A note given to drawStaff may be `hidden` (not drawn: the exercise has not found it yet) or `ghost` (drawn dashed: the exercise shows what was missed); the player never sets either.
@@ -999,23 +1147,24 @@
   // engrave(score, lit): the whole picture in `staff`: as many bars to a line as fit, each line as wide as the drawing (the last one may end sooner). lit(i): is entry i (counted through the score) sounding?
   // With drums (1307a) a second staff of five lines stands under each line, on the same beats, the bar lines through both: its places are those of every drum book (kick under the lowest line but one, snare in the third space, hi-hat a cross over the top line), its stems go up. Its entries are counted on after the notes', and come after them in what is given back.
   // 1320b: any number of staves, each with its clef; two of them are a grand staff: a brace, and ten spaces from staff to staff. Two voices on a staff: the first one's stems go up, the second's down, their rests step aside, and a head that would touch the other voice's stands next to it. Everything on one beat stands in one column.
+  // 1320d: a key or a time that changes stands after its bar line, or, when a new line of music begins there, at the end of the line above and at the start of its own; naturals only where the new key has no signs. Dynamics and hairpins stand on one line under their staff; a slur bends over (or, with all stems up, under) everything between its ends, over the end of a line in two parts.
   // It gives back where each entry stands, in the drawing's own measure and in srParts' order: { g, system, part, x (its head), left, right, end (where the next begins), top, bottom (of its line), y (its heads) }.
   var SG = { "rest1": "M69 -54c44 -9 49 -10 63 -50c0 -14 -1 -24 -4 -29c-7 -11 -23 -20 -47 -26c6 -3 15 -4 25 -4c18 0 39 7 61 22c18 12 30 26 30 26l61 187c-22 -12 -48 -21 -81 -21c-18 0 -34 3 -46 9c-36 9 -54 29 -54 61c8 34 31 58 68 58c34 0 63 -24 63 -57c0 -11 -4 -21 -10 -30c-4 -5 -16 -12 -39 -18c8 -3 16 -5 24 -5c35 0 71 25 88 45l66 198c-12 -11 -33 -12 -55 -17c-18 -4 -29 -8 -35 -8h-15l-28 2c-10 1 -17 3 -23 6c-37 7 -56 26 -56 59c9 33 33 59 72 59c33 0 53 -21 61 -49c0 -37 -17 -47 -51 -55c5 -4 13 -6 24 -6c14 0 29 3 45 8c47 15 89 43 101 92l18 2l4 -1l-288 -889h-37l106 318c-17 -10 -43 -15 -72 -15c-22 0 -40 3 -52 9c-35 8 -55 23 -55 61c8 35 31 54 68 58z", "rest0.5": "M270 413c40 0 56 -15 65 -47c-1 -39 -13 -49 -50 -57c3 -1 5 -2 7 -2s4 -1 6 -2l14 -1c28 1 57 10 85 26s49 41 63 73h6l7 4l7 -1c-78 -235 -154 -472 -231 -708c-10 -32 -21 -63 -32 -95c-36 -107 -71 -214 -107 -321h-34c36 108 70 218 108 324c-27 -14 -47 -19 -84 -19c-20 0 -34 2 -43 7c-30 6 -55 24 -55 58c0 37 29 57 68 61c41 -8 51 -13 64 -49c0 -39 -16 -45 -51 -56c8 -3 16 -5 23 -5c30 0 60 15 90 46l63 189c-26 -14 -43 -19 -78 -19c-21 0 -34 5 -49 9c-34 9 -53 27 -53 58c0 35 29 55 68 60c41 -8 51 -14 63 -51c0 -15 -1 -25 -5 -30c-6 -9 -22 -17 -45 -25c8 -3 16 -3 25 -3c39 2 65 22 89 46l61 187c-28 -12 -56 -18 -84 -18c-18 0 -32 3 -41 7c-37 7 -56 27 -56 61c10 35 33 54 69 58c45 -5 51 -12 64 -50c0 -37 -15 -44 -48 -55c8 -2 15 -3 23 -3c41 0 67 25 91 50l62 191c-19 -10 -81 -24 -112 -24c-18 0 -34 1 -45 8c-36 8 -54 28 -54 60c0 33 33 58 66 58z", "up1": "M248 -463c4 18 7 38 7 57c0 105 -80 173 -168 200c-11 3 -27 6 -47 9c9 -17 23 -61 53 -88c4 -3 -2 3 61 -56c36 -33 71 -74 94 -122zM206 -748c32 48 49 100 49 149c0 89 -55 168 -168 203c-18 5 -47 9 -87 16v190v190v190h22c8 0 33 -61 71 -95c4 -3 -2 3 61 -56c61 -57 122 -134 122 -235v-6c-1 -59 -10 -80 -19 -91c12 -30 19 -63 19 -99c0 -32 -7 -65 -17 -96c11 -29 17 -60 17 -94c0 -71 -32 -148 -67 -190c-6 -5 -10 -7 -13 -7s-5 2 -5 5l4 10c1 3 6 8 11 16zM247 -270c4 11 8 28 8 54c0 105 -80 173 -168 200c-11 3 -27 6 -47 9c9 -17 23 -61 53 -88c4 -3 -2 3 61 -56c35 -33 70 -72 93 -119z", "up0.5": "M247 -79c4 11 8 28 8 53c0 105 -80 173 -168 200c-11 3 -27 6 -47 9c9 -17 23 -61 53 -88c4 -3 -2 3 61 -56c35 -32 69 -72 93 -118zM248 -463c4 18 7 38 7 57c0 105 -80 173 -168 200c-11 3 -27 6 -47 9c9 -17 23 -61 53 -88c4 -3 -2 3 61 -56c36 -33 71 -74 94 -122zM206 -748c32 48 49 100 49 149c0 89 -55 168 -168 203c-18 5 -47 9 -87 16v190v190v190v190h34c8 0 21 -61 59 -95c4 -3 -2 3 61 -56c61 -57 122 -134 122 -235v-6c-1 -57 -9 -78 -18 -90c12 -29 18 -60 18 -94v-6c-1 -59 -10 -80 -19 -91c12 -30 19 -63 19 -99c0 -32 -7 -65 -17 -96c11 -29 17 -60 17 -94c0 -71 -32 -148 -67 -190c-6 -5 -10 -7 -13 -7s-5 2 -5 5l4 10c1 3 6 8 11 16zM247 -270c4 11 8 28 8 54c0 105 -80 173 -168 200c-11 3 -27 6 -47 9c9 -17 23 -61 53 -88c4 -3 -2 3 61 -56c35 -33 70 -72 93 -119z", rest32: "M0 -115v105c0 9 1 10 10 10h280c9 0 10 -1 10 -10v-105c0 -9 -1 -10 -10 -10h-280c-9 0 -10 1 -10 10z", rest16: "M0 10v105c0 9 1 10 10 10h280c9 0 10 -1 10 -10v-105c0 -9 -1 -10 -10 -10h-280c-9 0 -10 1 -10 10z", rest8: "M107 292c-13 24 -30 49 -52 71c-1 1 0 2 0 3l-2 2c3 3 4 4 6 4c12 0 26 -7 40 -20s44 -40 89 -81c26 -24 28 -29 46 -47c4 -4 8 -9 10 -14c6 -8 8 -16 8 -27c0 -19 -12 -40 -36 -61c-28 -23 -49 -38 -61 -73c-4 -11 -7 -27 -10 -50c13 -43 34 -83 59 -121c31 -47 59 -79 101 -129c-8 0 -26 7 -54 20l-62 29l-21 6l-23 1c-25 0 -45 -10 -60 -30l-4 -14l-1 -12c0 -33 20 -56 39 -78c8 -9 17 -18 26 -26c17 -15 27 -24 28 -30l-3 -3c-11 5 -19 10 -25 15c-9 3 -37 21 -45 26c-24 14 -45 32 -63 51c-19 21 -37 44 -37 71c0 63 27 95 80 95c41 0 86 -18 136 -52c-19 26 -37 48 -55 66c-23 23 -48 44 -73 65c-28 23 -47 40 -58 53s-17 26 -18 39c75 64 113 125 113 183c0 27 -7 48 -18 68z", rest4: "M0 123c7 34 33 56 69 60c29 -3 43 -9 53 -29c4 -8 7 -15 10 -22c0 -21 -1 -25 -11 -35c-5 -8 -18 -14 -40 -20l12 -3l15 -1c44 0 97 26 122 56c10 11 18 26 24 42c7 1 15 2 22 3l-140 -424h-36l111 330c-10 -6 -27 -12 -53 -16l-52 -8h-10l-20 1c-1 0 -8 3 -21 6c-37 9 -55 28 -55 60z", rest2: "M133 -111c0 -33 -21 -50 -52 -55c10 -3 18 -4 25 -4c40 0 69 24 90 47l66 197c-36 -18 -64 -25 -112 -25c-23 0 -38 3 -45 8c-37 7 -55 27 -55 59c8 35 30 54 68 58c45 -6 49 -13 64 -48c0 -3 1 -5 1 -7c0 -27 -25 -46 -52 -49c6 -4 15 -6 26 -6c32 2 62 14 88 29c32 19 44 36 59 71l7 1l10 2h4c-72 -220 -143 -439 -215 -659h-37l108 324c-20 -13 -51 -20 -82 -20c-21 0 -35 4 -43 10c-37 6 -55 26 -55 58c8 35 31 56 68 60c43 -8 48 -13 64 -51z", up4: "M179 -646c15 29 29 55 46 102c18 49 30 108 30 138c0 105 -80 173 -168 200c-18 5 -47 9 -87 16v190h22c8 0 33 -61 71 -95c4 -3 -2 3 61 -56c62 -58 122 -137 122 -241c0 -38 -13 -106 -35 -163c-20 -51 -43 -99 -66 -132c-6 -5 -10 -7 -13 -7s-5 2 -5 5l4 10c1 3 14 25 18 33z", up2: "M206 -748c32 48 49 100 49 149c0 89 -55 168 -168 203c-18 5 -47 9 -87 16v190v190h22c8 0 33 -61 71 -95c4 -3 -2 3 61 -56c62 -58 122 -137 122 -241c0 -32 -7 -65 -17 -96c11 -29 17 -60 17 -94c0 -71 -32 -148 -67 -190c-6 -5 -10 -7 -13 -7s-5 2 -5 5l4 10c1 3 6 8 11 16zM248 -463c4 18 7 38 7 57c0 105 -80 173 -168 200c-11 3 -27 6 -47 9c9 -17 23 -61 53 -88c4 -3 -2 3 61 -56c36 -33 71 -74 94 -122z", down4: "M179 646c-4 8 -17 30 -18 33l-4 10c0 3 2 5 5 5s7 -2 13 -7c23 -33 46 -81 66 -132c22 -57 35 -125 35 -163c0 -104 -60 -183 -122 -241c-63 -59 -57 -53 -61 -56c-38 -34 -63 -95 -71 -95h-22v190c40 7 69 11 87 16c88 27 168 95 168 200c0 30 -12 89 -30 138c-17 47 -31 73 -46 102z", down2: "M216 730c-5 8 -10 13 -11 16l-4 10c0 3 2 5 5 5s7 -2 13 -7c35 -42 57 -101 57 -172c0 -34 -6 -65 -17 -94c10 -31 17 -64 17 -96c0 -104 -60 -183 -122 -241c-63 -59 -57 -53 -61 -56c-38 -34 -63 -95 -71 -95h-22v190v190c40 7 69 11 87 16c116 36 175 111 175 197c0 44 -15 91 -46 137zM248 463c-23 -48 -58 -89 -94 -122c-63 -59 -57 -53 -61 -56c-30 -27 -44 -71 -53 -88c20 3 36 6 47 9c88 27 168 95 168 200c0 19 -3 39 -7 57z", figures: { 1: [316, "M68 -250v36c23 0 40 6 49 18c8 14 12 33 12 57v250l-82 -129l-27 13l107 255h128v-394c0 -24 5 -42 14 -53s25 -17 47 -17v-36h-248z"], 2: [422, "M124 -185c-18 0 -55 -14 -65 -65h-36l-3 30c0 25 6 45 18 63c11 19 22 30 39 43l121 82l37 29c15 11 27 29 38 54c12 24 18 47 18 70c0 40 -19 88 -94 88c-25 0 -32 0 -50 -8c-14 -5 -23 -12 -26 -22c3 -9 7 -15 10 -18l24 -17c12 -7 17 -11 27 -21c5 -7 7 -16 7 -27c0 -12 0 -57 -79 -74c-30 0 -76 26 -76 94c0 66 81 135 197 135c72 0 181 -32 181 -150c0 -53 -32 -95 -113 -133l-91 -41c-26 -11 -45 -23 -57 -37l49 7c84 0 115 -41 148 -41c20 0 33 20 39 61h35c0 -152 -68 -168 -114 -168c-17 0 -65 0 -79 7h10l-28 17c-49 37 -69 40 -87 42z"], 3: [392, "M208 250c97 0 177 -52 177 -116c0 -69 -40 -111 -118 -125c56 -5 125 -44 125 -116c0 -31 -10 -57 -31 -78c-19 -21 -45 -38 -78 -49l-50 -11c-15 -3 -36 -7 -55 -7c-50 0 -86 16 -113 38c-16 10 -23 18 -34 34c-7 13 -11 25 -11 38c0 43 27 83 68 83l3 -2c61 0 75 -42 75 -70c0 -19 -24 -42 -26 -57c7 -17 20 -25 37 -25c44 0 94 29 94 78c0 75 -34 125 -138 125v36c84 0 131 22 131 98c0 54 -37 88 -87 88c-26 0 -43 -7 -51 -22c15 -22 44 -16 44 -70c0 -37 -37 -62 -71 -62c-22 0 -69 15 -69 76c0 79 101 116 178 116z"], 4: [407, "M20 -78c84 97 114 180 134 329h170c-13 -32 -82 -132 -99 -151l-84 -97c-33 -36 -59 -63 -80 -81h162v102l127 123v-225h57v-39h-57v-34c0 -43 19 -65 57 -65v-34h-244v36c48 0 60 26 60 70v27h-203v39z"], 6: [402, "M284 -91c0 37 -28 92 -67 92c-35 0 -65 -54 -65 -111c0 -52 22 -104 68 -104c47 0 64 68 64 123zM230 214c-36 0 -90 -33 -90 -184l2 -36c40 24 81 36 120 36c80 0 140 -48 140 -121c0 -99 -99 -159 -182 -159c-160 0 -200 173 -200 244c0 21 2 43 7 71l10 35c26 85 73 115 98 126c41 19 74 24 103 24c93 0 142 -63 142 -105c0 -58 -52 -72 -73 -72c-33 0 -59 24 -65 35c-3 5 -6 14 -7 25l11 30c6 15 9 27 9 35c0 11 -9 16 -25 16z"], 8: [384, "M195 -214c76 0 88 58 90 68c0 34 -35 60 -57 73l-52 29c-21 10 -32 17 -34 20c-39 -33 -58 -54 -62 -92c5 -23 23 -98 115 -98zM301 135c0 61 -72 76 -113 76c-40 0 -77 -17 -77 -51c3 -21 15 -38 26 -50c17 -15 33 -26 48 -34l65 -28c34 27 51 56 51 87zM176 -250c-57 0 -166 26 -166 132c0 47 30 86 89 116c-33 15 -79 60 -79 119c0 79 85 132 178 132h18c5 0 21 1 28 -1c25 0 126 -30 126 -110c0 -37 -23 -76 -69 -116c43 -25 83 -71 83 -119c0 -101 -118 -153 -208 -153z"], 9: [405, "M139 107c0 -51 22 -104 66 -104c38 0 64 48 64 110c0 50 -31 100 -64 100c-40 0 -66 -56 -66 -106zM114 -74c40 0 72 -27 72 -65c0 -8 -3 -19 -9 -34l-7 -16l-5 -15c2 -8 12 -12 31 -12c56 0 84 73 84 219c-32 -24 -71 -36 -119 -36c-29 0 -56 6 -79 20c-51 26 -57 78 -62 108c0 64 56 155 188 155c158 0 197 -151 197 -237c0 -145 -92 -263 -207 -263c-109 0 -155 68 -155 101c0 46 33 75 71 75z"] } };
   // The clefs besides the treble one (that one is the block's own): where each stands, how much wider than it, and its outline. A second voice's or a first one's rests, by length: where they stand, how far they reach up and down.
   var SG_CLEFS = { treble: { at: 2, wide: 0 }, bass: { at: 6, wide: 0.19, d: "M582 -120c0 32 26 58 58 58s58 -26 58 -58s-26 -58 -58 -58s-58 26 -58 58zM582 120c0 32 26 58 58 58s58 -26 58 -58s-26 -58 -58 -58s-58 26 -58 58zM158 96c51 0 73 -14 88 -49l16 -39c0 -17 -2 -30 -7 -40c-3 -11 -10 -21 -19 -31c-17 -18 -49 -43 -84 -43 c-55 0 -77 13 -112 44c-24 21 -35 55 -35 100c0 46 14 81 32 112c30 52 71 79 137 93l36 6l26 2c154 0 235 -68 274 -182c11 -32 18 -68 18 -107c0 -103 -26 -182 -68 -250c-89 -145 -234 -230 -412 -288l-30 -5c-9 0 -14 3 -14 8c3 10 5 11 10 16c35 15 70 30 96 44l78 43 c96 57 162 136 197 258c9 33 17 60 22 100c3 22 5 35 6 39c-7 69 -16 115 -23 140s-4 22 -16 40c-8 12 -19 23 -31 34c-24 21 -62 44 -118 44c-48 0 -84 -8 -113 -28c-28 -19 -42 -44 -42 -73v-16c2 -5 3 -9 4 -11c24 22 52 39 84 39z" }, alto: { at: 4, wide: -0.16, d: "M175 502h43v-456c10 5 18 12 37 29c16 19 22 27 27 38s8 24 14 49c3 22 5 43 5 62c7 -34 31 -54 73 -60c73 18 99 61 100 165c0 46 -10 78 -31 100c-18 23 -41 35 -69 35c-40 0 -65 -32 -66 -84c6 12 11 16 39 24c5 0 2 1 16 -4l17 -10l10 -14l7 -18 c-4 -32 -23 -48 -56 -48c-51 0 -77 33 -77 98c10 35 16 47 30 61c9 9 15 14 23 17c3 3 22 9 27 11l34 3l35 2c123 0 192 -64 192 -178l1 -33c0 -52 -20 -97 -60 -134c-18 -15 -42 -28 -74 -39c-30 -9 -63 -13 -101 -13l-93 -88v-34l93 -88c38 0 71 -4 101 -13 c32 -11 56 -24 74 -39c40 -37 60 -82 60 -134l-3 -33c0 -115 -68 -178 -190 -178l-35 2l-34 3c-5 2 -24 8 -27 11c-26 11 -40 32 -53 78c0 65 26 98 77 98c33 0 52 -16 56 -48l-7 -18l-10 -14l-17 -10c-14 -5 -11 -4 -16 -4c-28 8 -33 12 -39 24c1 -52 26 -84 66 -84 c28 0 51 12 69 35c21 22 31 54 31 100c-1 104 -27 147 -100 165c-42 -6 -66 -26 -73 -60c0 19 -2 40 -5 62c-6 25 -9 38 -14 49s-11 19 -27 38c-19 17 -27 24 -37 29v-456h-43v1004zM0 502h118v-1004h-118v1004z" } }; SG_CLEFS.tenor = { at: 6, wide: -0.16, d: SG_CLEFS.alto.d };
   var SG_KEYS = { bass: [[6, 3, 7, 4, 1, 5, 2], [2, 5, 1, 4, 0, 3, -1]], alto: [[7, 4, 8, 5, 2, 6, 3], [3, 6, 2, 5, 1, 4, 0]], tenor: [[2, 6, 3, 7, 4, 8, 5], [5, 8, 4, 7, 3, 6, 2]] }, SG_RESTS = { 64: [6, 2, 2, 0], 32: [6, 2, 0, 1], 16: [6, 2, 1, 0], 8: [8, 0, 3, 3], 4: [6, 2, 1.5, 2], 2: [8, 2, 1.6, 3.8], 1: [8, 0, 3.5, 3.8], 0.5: [10, 0, 3.4, 5.7] };
   var SG_AFTER = { 64: 13.4, 28: 8.2, 14: 5.4, 7: 3.6, 48: 9.5, 32: 7.4, 24: 7.4, 16: 5.8, 12: 4.9, 8: 3.8, 6: 3.4, 4: 2.6, 3: 2.4, 2: 1.9, 1.5: 2.3, 1: 1.9, 0.5: 1.9 }, SG_SHARPS = [8, 5, 9, 6, 3, 7, 4], SG_FLATS = [4, 7, 3, 6, 2, 5, 1], SG_DRUMS = { kick: 1, snare: 5, hihat: 9 };
+  var SG_LETTERS = { p: [1.2, "M23 124h-23c22 43 43 76 62 101s45 37 76 38c6 0 12 -4 18 -13c7 -7 10 -16 10 -27l24 14l25 13c12 5 24 7 37 7c24 0 43 -9 58 -28s22 -44 23 -77c0 -14 -1 -27 -3 -38s-5 -21 -10 -29s-11 -17 -19 -27c-14 -18 -30 -32 -47 -42s-35 -15 -54 -15c-9 0 -20 3 -33 10c-5 3 -10 7 -15 10s-9 8 -13 14l-56 -158l-3 -4c3 -7 7 -10 12 -11h32v-29h-173v29h21c4 0 9 2 14 5c4 4 7 9 9 14l119 331v6l-3 10l-6 3c-9 0 -17 -4 -25 -12s-16 -18 -23 -31l-11 -17l-10 -20zM197 201c-12 -21 -22 -45 -29 -72c-7 -30 -10 -51 -10 -62c0 -24 7 -36 22 -36c13 0 23 2 31 7s15 11 21 20c10 17 15 26 16 28c5 11 8 26 10 44s3 31 4 39c0 7 -1 13 -2 18s-3 9 -6 14c-5 9 -15 14 -28 14c-14 0 -24 -5 -29 -14z"], m: [1.61, "M337 262c21 0 43 -14 43 -35v-7l-63 -183c0 -13 4 -20 12 -21c8 0 17 5 26 15s15 16 16 17c4 7 19 32 20 35l14 41h23l-24 -63c-8 -22 -31 -45 -44 -58s-29 -20 -46 -21c-18 0 -34 5 -49 14l-16 15c-3 7 -5 12 -5 17c20 63 44 124 65 186c0 7 -5 12 -15 13c-16 0 -31 -15 -44 -45l-64 -182h-71l77 214c0 9 -6 13 -17 13c-9 0 -17 -4 -22 -11s-12 -19 -20 -34l-64 -182h-69l77 210v4c0 10 -5 12 -12 16c-25 0 -52 -47 -66 -73c-5 -9 -12 -23 -21 -42h-22c19 39 40 76 64 107c21 27 47 40 79 40c21 0 31 -19 34 -41c19 17 34 27 45 32c11 6 24 9 39 9c21 0 32 -19 35 -41c22 17 49 41 85 41z"], f: [0.92, "M-91 -179c-2 -3 -3 -5 -2 -7s4 -3 11 -4c19 0 34 14 47 41c7 14 13 30 20 48s12 35 15 52l14 61l44 208h-58v38h70c7 21 13 36 18 47c7 18 15 33 22 44c21 30 42 53 65 69s48 24 75 24c9 0 17 -1 23 -3s12 -7 19 -16c5 -7 8 -13 9 -19l4 -16c0 -15 -1 -25 -2 -32s-5 -16 -11 -28c-3 -6 -9 -13 -18 -21c-4 -3 -8 -5 -13 -6s-10 -1 -17 0c-6 1 -10 5 -13 11s-5 13 -6 20c0 12 2 23 7 32s12 17 22 24l14 10c0 9 -6 14 -18 16h-6c-11 0 -20 -2 -28 -8c-9 -7 -19 -21 -29 -43c-5 -12 -10 -30 -17 -53s-11 -40 -14 -50h77v-40h-85c-12 -69 -29 -137 -51 -206c-18 -55 -35 -99 -52 -131c-13 -26 -27 -47 -41 -63c-25 -29 -50 -43 -76 -43c-25 0 -43 10 -56 29c-10 15 -15 33 -15 54c0 17 4 33 12 48c5 7 10 13 17 17s13 6 20 6c9 0 16 -4 21 -12s9 -15 11 -22s3 -12 3 -17c0 -9 -2 -17 -7 -24s-9 -14 -14 -21s-8 -12 -11 -14z"] };          // a dynamic, letter by letter: how far on the next one stands, and its outline
   function sgSign(a) { return a === 0 ? "♮" : signOf(a); }
   function sgWidth(a) { return { "♯": 0.79, "♭": 0.79, "♮": 0.63, "×": 1.03, "♭♭": 1.4 }[sgSign(a)]; }
   function sgSigns(clef, fifths) { return (SG_KEYS[clef] || [SG_SHARPS, SG_FLATS])[fifths > 0 ? 0 : 1].slice(0, Math.abs(fifths)); }
   // sgPlan(score): per bar its lines of music ({ part, staff, list, beams, least }) with all that does not depend on the line they come to stand on: signs (the key and the bar remember), stem, beams, and how much room each needs (before, after).
   function sgPlan(s) {
-    var keyed = [0, 0, 0, 0, 0, 0, 0], n = 0, size = 32 * s.time.n / s.time.d, parts = srParts(s); parts.forEach(function (p) { p.held = []; p.n = n; n += p.bars.reduce(function (t, b) { return t + b.length; }, 0); });
-    sgSigns("treble", s.fifths).forEach(function (p) { keyed[(p + 2) % 7] = s.fifths > 0 ? 1 : -1; });
+    var keyed, n = 0, time, parts = srParts(s); parts.forEach(function (p) { p.held = []; p.n = n; n += p.bars.reduce(function (t, b) { return t + b.length; }, 0); });
     function fresh(e, i) { return { e: e, index: i, off: 0, heads: [], left: 0, right: e.rest ? (e.whole ? 1.2 : srPlain(e.len) < 1 ? 1.8 : srPlain(e.len) < 2 ? 1.4 : 1.1) : e.len >= 32 ? 1.62 : 1.26 }; }
     // The beams of a bar, and the room each entry needs. up: the way of all stems, undefined: each as its heads stand.
     function ready(b, up) {
-      var list = b.list; b.beams = srBeams(list.map(function (o) { return o.e; }), s.time).map(function (run) { return run.map(function (i) { return list[i]; }); });
+      var list = b.list; b.beams = srBeams(list.map(function (o) { return o.e; }), time).map(function (run) { return run.map(function (i) { return list[i]; }); });
       b.beams.forEach(function (run) { var low = Math.min.apply(null, run.map(function (o) { return o.low; })), high = Math.max.apply(null, run.map(function (o) { return o.high; })); run.forEach(function (o) { o.up = up === undefined ? low + high < 8 : up; o.beamed = true; }); });
       list.forEach(function (o) { var L = o.e.len; o.right += o.off; if (L < 8 && !o.beamed && !o.e.rest && o.up) o.right += srDots(L) ? 0.9 : 0.95; if (!o.e.whole) o.right += [0, 0.7, 1.45][srDots(L)] + (o.beside && srDots(L) ? 1.156 : 0); });
       b.least = list.map(function (o, i) { var next = list[i + 1]; return Math.max(SG_AFTER[o.e.len] || 6, o.right + 0.35 + (next ? next.left : 0.5)); });
@@ -1027,7 +1176,9 @@
       else a.off = gap === 0 ? wide : gap === 1 ? 0.92 : 0.3;
     }
     return s.bars.map(function (bar, at) {
-      var start = size * at, b = { lines: [] }, cols = [];
+      var here = srBarOf(s.grid, at), was = at && srBarOf(s.grid, at - 1).fifths, start = here.at, size = here.size, b = { lines: [], fifths: here.fifths, time: time = here.time, turn: null }, cols = [];
+      keyed = [0, 0, 0, 0, 0, 0, 0]; sgSigns("treble", b.fifths).forEach(function (p) { keyed[(p + 2) % 7] = b.fifths > 0 ? 1 : -1; });
+      if (here.fresh) b.turn = { signs: !s.staves.length || was === b.fifths ? 0 : Math.abs(b.fifths || was), of: b.fifths || was, a: b.fifths ? b.fifths / Math.abs(b.fifths) : 0, time: here.fresh.time };          // what stands at its beginning: signs, or the naturals of the signs before
       s.staves.concat(s.drums ? [null] : []).forEach(function (t, staff) {
         var lines = parts.filter(function (p) { return p.staff === staff && p.bars[at].length; }).map(function (p) { return { part: parts.indexOf(p), staff: staff, voice: p.voice, list: p.bars[at].map(function (e) { return fresh(e, p.n++); }) }; }), two = lines.length > 1, known = {}, times = [], all = [];
         if (!t) {
@@ -1084,19 +1235,23 @@
   // How far into a bar the time t (from its start) stands, in spaces.
   function sgSpot(b, t) { for (var x = 0, i = 0; i < b.cells.length; i++) { var l = b.cells[i]; if (t < l.at + l.len) return x + l.w * (t - l.at) / l.len; x += l.w; } return x; }
   function engrave(score, lit) {
-    var u = 2 * ST.half, W = ST.width / u, plan = sgPlan(score), pitched = score.staves.length, signs = pitched ? Math.abs(score.fifths) : 0, clefs = score.staves.map(function (t) { return t.clef; }).concat(score.drums ? [null] : []), braced = pitched === 2, pad = braced ? 1.5 : 0, extra = Math.max.apply(null, clefs.map(function (c) { return c ? SG_CLEFS[c].wide : pitched ? -1 : -1.2; })), time = [String(score.time.n).split(""), [String(score.time.d)]], rows = [], lines = [], top = 0.6; W -= pad;
+    var u = 2 * ST.half, W = ST.width / u, plan = sgPlan(score), parts = srParts(score), pitched = score.staves.length, clefs = score.staves.map(function (t) { return t.clef; }).concat(score.drums ? [null] : []), braced = pitched === 2, pad = braced ? 1.5 : 0, extra = Math.max.apply(null, clefs.map(function (c) { return c ? SG_CLEFS[c].wide : pitched ? -1 : -1.2; })), rows = [], lines = parts.map(function () { return []; }), top = 0.6; W -= pad;
     function sum(list) { return list.reduce(function (a, b) { return a + b; }, 0); }
     function wide(figures) { return sum(figures.map(function (f) { return SG.figures[f][0]; })) / 250; }
-    var timeWidth = Math.max(wide(time[0]), wide(time[1])), noteAt = function (first) { return (signs ? 3.98 + signs : 3.3) + extra + (first ? 0.75 + timeWidth : 0) + 1.6; }, need = function (b, first) { return (first ? 0 : 1.05) + b.left + sum(b.lines[0].least); };
+    function figures(t) { return [String(t.n).split(""), [String(t.d)]]; }
+    function across(t) { var f = figures(t); return Math.max(wide(f[0]), wide(f[1])); }
+    function timed(b) { return b === plan[0] || !!b.turn && b.turn.time; }
+    function lead(b) { return b && b.turn ? (b.turn.signs ? b.turn.signs + 0.3 : 0) + (b.turn.time ? across(b.time) + 0.6 : 0) : 0; }          // the room a change takes
+    var noteAt = function (b) { var signs = pitched ? Math.abs(b.fifths) : 0; return (signs ? 3.98 + signs : 3.3) + extra + (timed(b) ? 0.75 + across(b.time) : 0) + 1.6; }, need = function (b, first) { return (first ? 0 : 1.05) + b.left + sum(b.lines[0].least); };
     // A bar that has no room on a line of its own: the whole drawing gets as much smaller as it takes.
-    var most = Math.max.apply(null, plan.map(function (b, i) { return noteAt(i === 0) + need(b, true); })); if (most > W) { sizeStaff(ST.half * (W + pad) / (most + pad)); if (FIT) FIT = { half: 0, at: ST.half }; u = 2 * ST.half; W = ST.width / u - pad; }
-    plan.forEach(function (b) {
-      var row = rows[rows.length - 1]; if (!row || row.start + row.need + need(b, false) > W) { row = { start: noteAt(!rows.length), need: 0, bars: [] }; rows.push(row); }
+    var most = Math.max.apply(null, plan.map(function (b, i) { return noteAt(b) + need(b, true) + lead(plan[i + 1]); })); if (most > W) { sizeStaff(ST.half * (W + pad) / (most + pad)); if (FIT) FIT = { half: 0, at: ST.half }; u = 2 * ST.half; W = ST.width / u - pad; }
+    plan.forEach(function (b, i) {
+      var row = rows[rows.length - 1]; if (!row || row.start + row.fixed + row.need + lead(b) + need(b, false) + lead(plan[i + 1]) > W) { if (row) row.next = b; row = { start: noteAt(b), need: 0, fixed: 0, bars: [] }; rows.push(row); } else row.fixed += lead(b);
       row.need += need(b, !row.bars.length); row.bars.push(b);
     });
     while (staff.firstChild) staff.removeChild(staff.firstChild);
     rows.forEach(function (row, r) {
-      var g = el("g", { "class": "system" }, staff), ruled = el("g", {}, g), stretch = (W - row.start) / row.need, hi = 10, lo = -3, x = row.start; if (r === rows.length - 1) stretch = Math.min(stretch, 1.25); row.g = g; row.stretch = stretch;
+      var g = el("g", { "class": "system" }, staff), ruled = el("g", {}, g), tail = lead(row.next), stretch = (W - row.start - row.fixed - tail) / row.need, hi = 10, lo = -3, x = row.start; if (r === rows.length - 1) stretch = Math.min(stretch, 1.25); row.g = g; row.stretch = stretch;
       // From here x is in spaces from the left end of the lines (a brace stands before it), a position (pos) in half spaces from the bottom line, as everywhere in the block.
       function X(v) { return +((v + pad) * u).toFixed(2); }
       function Z(v) { return +(v * u).toFixed(2); }          // a length
@@ -1107,27 +1262,64 @@
       function shape(cls, d, at, pos, parent) { return filled("path", cls, { d: outline(d, u / 250), transform: "translate(" + X(at) + " " + Y(pos) + ")" }, parent); }
       function mark(cls, a, right, pos, parent) { if (STYLE.shapes) { signAt(cls, sgSign(a), X(right), Y(pos), parent); return; } el("text", { "class": cls, x: X(right - 0.4), y: Y(pos) + STYLE.signDy, "text-anchor": "middle" }, parent).textContent = sgSign(a); }
       function dot(at, pos, parent) { filled("circle", "dot", { cx: X(at), cy: Y(pos), r: Z(0.2) }, parent); }
-      function stem(o, end) { rule("stem", o.stemX, o.up ? o.low + 0.3 : o.high - 0.3, o.stemX, end, o.g); seen(end); }
+      function stem(o, end) { rule("stem", o.stemX, o.up ? o.low + 0.3 : o.high - 0.3, o.stemX, end, o.g); seen(end); o.tip = end; }
       // The beginning of a staff: its clef (no clef: the drums' two bars), the signs of the key, and on the first line the time.
       function begin(clef, into) {
         var c = SG_CLEFS[clef]; if (!c) [1.25, 2.05].forEach(function (at) { filled("rect", "clef", { x: X(at - (pitched ? 0 : 0.75)), y: Y(6), width: Z(0.45), height: Z(2) }, into); }); else if (c.d) shape("clef", c.d, 0.5, c.at, into);
         else if (STYLE.shapes) shape("clef", STYLE.shapes.clef, 0.5, 2, into); else el("path", { "class": "clef", d: CLEF_D, transform: "translate(" + X(0.5) + " " + Y(2) + ") scale(" + CLEF_SCALE + " " + -CLEF_SCALE + ")" }, into);
-        if (c) sgSigns(clef, score.fifths).forEach(function (p, k) { mark("acc sig", score.fifths > 0 ? 1 : -1, 4.87 + extra + k, p, into); }); meter(into);
+        var b = row.bars[0]; if (c) sgSigns(clef, b.fifths).forEach(function (p, k) { mark("acc sig", b.fifths > 0 ? 1 : -1, 4.87 + extra + k, p, into); }); if (timed(b)) meter(b.time, row.start - 1.6 - across(b.time), into);
       }
-      function meter(into) { if (!r) time.forEach(function (figures, k) { var at = row.start - 1.6 - timeWidth + (timeWidth - wide(figures)) / 2; figures.forEach(function (f) { shape("time", SG.figures[f][1], at, k ? 2 : 6, into); at += SG.figures[f][0] / 250; }); }); }
+      function meter(t, from, into) { figures(t).forEach(function (list, k) { var at = from + (across(t) - wide(list)) / 2; list.forEach(function (f) { shape("time", SG.figures[f][1], at, k ? 2 : 6, into); at += SG.figures[f][0] / 250; }); }); }
+      // What changes at a bar of this line, and at the first one of the next.
+      function turns(clef, into) {
+        row.bars.slice(1).concat(row.next || []).forEach(function (b) {
+          var t = b.turn, at = b === row.next ? row.end : b.from - lead(b); if (!t) return; if (clef && t.signs) sgSigns(clef, t.of).forEach(function (p, k) { mark("acc sig", t.a, at + 1.3 + k, p, into); }); if (t.time) meter(b.time, at + 0.5 + (t.signs ? t.signs + 0.3 : 0), into);
+        });
+      }
       begin(clefs[0], g);
       // The entries of a bar take their places from x on; where the last one ends is given back.
       function seat(part, x, from, into) {
-        var all = lines[part.part] = lines[part.part] || [];
+        var all = lines[part.part];
         part.list.forEach(function (o, i) { o.from = x; o.x = x + o.off; o.row = r; o.sys = into; o.line = part.part; o.g = el("g", { "class": "entry" + (lit && lit(o.index) ? " sounding" : ""), "data-index": o.index }, into); all.push(o); x += part.least[i] * stretch; o.to = x; });
         if (part.list[0].e.whole) part.list[0].x = (from + x) / 2 - 0.6; return x;
       }
       function on(b, staff) { return b.lines.filter(function (l) { return l.staff === staff; }); }
       row.bars.forEach(function (b, bi) {
-        b.from = x; b.start = x + ((bi ? 1.05 : 0) + b.left) * stretch; on(b, 0).forEach(function (l) { x = b.end = seat(l, b.start, b.from, g); }); rule("barline", x, 0, x, 8, g);
+        if (bi) x += lead(b); b.from = x; b.start = x + ((bi ? 1.05 : 0) + b.left) * stretch; on(b, 0).forEach(function (l) { x = b.end = seat(l, b.start, b.from, g); }); rule("barline", x, 0, x, 8, g);
       });
-      for (var p = 0; p <= 8; p += 2) rule("staffline", 0, p, x, p, ruled);
-      row.end = x; row.X = X; row.Y = Y;
+      for (var p = 0; p <= 8; p += 2) rule("staffline", 0, p, x + tail, p, ruled);
+      row.end = x; row.X = X; row.Y = Y; turns(clefs[0], g);
+      // The marks of a staff, when its notes stand: the slurs, then under all of it the dynamics and the hairpins, on one line.
+      function marks(staff, into) {
+        var under = [], spots = [], base;
+        lines.forEach(function (all, part) {
+          if (parts[part].staff !== staff) return; var from = 0, i, j, a; while (from < all.length && all[from].row < r) from++;
+          for (i = from && all[from - 1].e.slur ? from - 1 : from; i < all.length; i = Math.max(j, i + 1)) { j = i; while (all[j] && all[j].e.slur) j++; if (j > i) bow(all.slice(Math.max(i, from), j + 1), i < from, j >= all.length); }
+          for (i = from; i < all.length; i++) if (all[i].e.dyn && spots.indexOf(all[i].e.at + r + all[i].from) < 0) { spots.push(all[i].e.at + r + all[i].from); under.push(all[i]); }
+          for (i = from; i < all.length; i = j) { a = all[i].e.hairpin; j = i + 1; if (!a) continue; while (all[j] && all[j].e.hairpin === a) j++; under.push({ way: a, a: all[i], z: all[j - 1], next: all[j], before: i === from && from > 0 && all[from - 1].e.hairpin === a, after: j === all.length && goes(all[j - 1], part) }); }
+        });
+        if (!under.length) return; base = lo - 3.2; seen(base - 1.6);
+        function wideOf(d) { return d.split("").reduce(function (t, c) { return t + SG_LETTERS[c][0]; }, 0); }
+        function left(o) { return o.x + (o.w || 1.2) / 2 - wideOf(o.e.dyn) / 2; }
+        under.forEach(function (o) {
+          if (!o.way) { var at = left(o), all = el("g", { "class": "dynam", "data-dyn": o.e.dyn }, o.g); o.e.dyn.split("").forEach(function (c) { shape("letter", SG_LETTERS[c][1], at, base, all); at += SG_LETTERS[c][0]; }); return; }
+          var x1 = o.a.e.dyn ? left(o.a) + wideOf(o.a.e.dyn) + 0.7 : o.a.x, x2 = Math.max(x1 + 1.2, o.next && o.next.e.dyn ? left(o.next) - 0.9 : Math.min(o.z.to - 0.4, row.end - 0.3)), wide = [o.before ? 0.5 : 0, o.after ? 0.5 : 1]; if (o.way === ">") wide = [1 - wide[0], 1 - wide[1]];
+          el("path", { "class": "hairpin", "data-way": o.way, d: [1, -1].map(function (d) { return "M" + X(x1) + " " + Y(base + 1 + 1.3 * d * wide[0]) + "L" + X(x2) + " " + Y(base + 1 + 1.3 * d * wide[1]); }).join(""), style: "fill:none;stroke:var(--ink);stroke-width:" + Z(0.14) }, into);
+        });
+      }
+      function goes(o, part) { var bars = parts[part].bars, k = plan.indexOf(row.next); return k > 0 && !!bars[k][0] && bars[k][0].hairpin === o.e.hairpin; }
+      // A slur over these notes; open: it comes from the line above, or goes on to the next one.
+      function bow(list, before, after) {
+        var notes = list.filter(function (o) { return !o.e.rest; }), first = notes[0], last = notes[notes.length - 1], d = first.two ? first.voice ? -1 : 1 : notes.some(function (o) { return !o.up; }) ? 1 : -1;
+        function edge(o) { var tip = o.tip === undefined || o.up !== (d > 0) ? null : o.tip, e = d > 0 ? o.high : o.low; return (tip === null ? e : d > 0 ? Math.max(tip, e) : Math.min(tip, e)) + d * (tip === null ? 1.7 : 0.9); }
+        function mid(o) { return o.x + 0.63; }
+        var x1 = before ? row.start - 1.4 : mid(first), x2 = after ? Math.max(row.end - 0.3, x1 + 1) : mid(last), y1 = edge(first), y2 = edge(last), w = x2 - x1, h = Math.max(1.6, Math.min(4, w * 0.22));
+        notes.forEach(function (o) { var t = (mid(o) - x1) / w, k = 3 * t * (1 - t); if (t > 0.06 && t < 0.94) h = Math.max(h, Math.min(16, (edge(o) - y1 - (y2 - y1) * t * t * (3 - 2 * t)) * d / k)); });
+        function at(x, y) { return X(x) + " " + Y(y); }
+        el("path", { "class": "slur", d: "M" + at(x1, y1) + "C" + at(x1 + w / 4, y1 + d * h) + " " + at(x2 - w / 4, y2 + d * h) + " " + at(x2, y2) + "C" + at(x2 - w / 4, y2 + d * (h + 0.6)) + " " + at(x1 + w / 4, y1 + d * (h + 0.6)) + " " + at(x1, y1), style: "fill:var(--ink);stroke:none" }, into(first));
+        [y1, y2, (y1 + y2) / 2 + d * (0.75 * h + 0.6)].forEach(seen);
+      }
+      function into(o) { return o.sys; }
       function strokes(b, into) {
         b.list.forEach(function (o) {
           var e = o.e, L = e.len, dotted = e.whole ? 0 : srDots(L), plain = e.whole ? 32 : srPlain(L), kind = L >= 32 ? "whole" : L >= 16 ? "half" : "quarter", flagged = !e.rest && L < 8 && !o.beamed, spots = [];
@@ -1173,13 +1365,13 @@
         var w = 0.52, h = 1, i = 0.24, k = 0.46, a = function (x, y) { return X(at + x) + " " + Y(pos + y); }, open = L >= 16;
         el("path", { "class": "head cross", "data-len": L, "data-pos": pos, d: open ? "M" + a(-i - 0.14, 0) + "L" + a(0, k + 0.28) + "L" + a(i + 0.14, 0) + "L" + a(0, -k - 0.28) + "Z" + [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(function (q) { return "M" + a(q[0] * w, q[1] * h) + "L" + a(q[0] * 0.2, q[1] * 0.38); }).join("") : "M" + a(-w, h) + "L" + a(w, -h) + "M" + a(-w, -h) + "L" + a(w, h), style: "fill:none;stroke-width:" + Z(0.2) }, into);
       }
-      row.bars.forEach(function (b) { on(b, 0).forEach(function (l) { strokes(l, g); }); });
+      row.bars.forEach(function (b) { on(b, 0).forEach(function (l) { strokes(l, g); }); }); marks(0, g);
       var over = hi + 1.6; row.bars.forEach(function (b) { b.names.forEach(function (c) { seen(over + 3.2); el("text", { "class": "chord" + (c.typing ? " typing" : ""), x: X(b.start + sgSpot(b, c.at) * stretch), y: Y(over), style: "font-size:" + Z(1.9) + "px;font-weight:600;stroke:none;fill:var(" + (c.typing ? "--accent" : "--ink") + ")" }, g).textContent = c.text; }); });
       // The staves under the first one, each in a group of its own, as far down as what is lowest on the one above and highest on this one need it: a space and a half between them, seven and a half from line to line at the least, ten in a grand staff.
       var first = hi, was = lo, total = 0, tops = [], joined = [0].concat(row.bars.map(function (b) { return b.end; })); row.shift = [0];
       clefs.slice(1).forEach(function (clef, i) {
-        var under = el("g", { "class": clef ? "lower" : "drums" }, g), down, before = total; hi = 10; lo = -3; for (p = 0; p <= 8; p += 2) rule("staffline", 0, p, x, p, under);
-        begin(clef, under); row.bars.forEach(function (b) { on(b, i + 1).forEach(function (l) { seat(l, b.start, b.from, under); }); }); row.bars.forEach(function (b) { on(b, i + 1).forEach(function (l) { strokes(l, under); }); });
+        var under = el("g", { "class": clef ? "lower" : "drums" }, g), down, before = total; hi = 10; lo = -3; for (p = 0; p <= 8; p += 2) rule("staffline", 0, p, x + tail, p, under);
+        begin(clef, under); turns(clef, under); row.bars.forEach(function (b) { on(b, i + 1).forEach(function (l) { seat(l, b.start, b.from, under); }); }); row.bars.forEach(function (b) { on(b, i + 1).forEach(function (l) { strokes(l, under); }); }); marks(i + 1, under);
         down = Math.max(clef && braced ? 20 : 15, hi - was + 1.5); total += down; under.setAttribute("transform", "translate(0 " + Z(total / 2) + ")"); tops.push((was - before + hi - total) / 2); row.shift.push(total); was = lo;
         if (clef && braced) { var t = total, half = (8 + t) / 2, q = function (at, v) { return X(at) + " " + Y(8 - half + v * half); }; [1, -1].forEach(function (d) { el("path", { "class": "brace", d: "M" + q(-0.4, d) + "C" + q(-2.4, 0.565 * d) + " " + q(0.1, 0.145 * d) + " " + q(-1.4, 0) + "C" + q(0.45, 0.145 * d) + " " + q(-2.05, 0.565 * d) + " " + q(-0.4, d), style: "fill:var(--ink);stroke:var(--ink);stroke-width:" + Z(0.1) }, g); }); }
       });
@@ -1198,16 +1390,20 @@
       });
     }); });
     staff.setAttribute("viewBox", "0 0 " + ST.width + " " + (top * u).toFixed(2)); nameIt(staff, "staff-name", srWords(score));
-    var parts = srParts(score), size = 32 * score.time.n / score.time.d, out;
-    out = [].concat.apply([], lines).map(function (o) { var row = rows[o.row], k = parts[o.line].staff; return { g: o.g, system: o.sys, part: o.line, x: row.X(o.from + o.off), left: row.X(o.from - o.left - 0.4), right: row.X(o.e.whole ? o.to - 0.4 : Math.min(o.to - 0.2, o.from + o.right + 0.4)), end: row.X(o.to), top: row.edges[k], bottom: row.edges[k + 1], y: row.y + (8 + row.shift[k] - (o.mid === undefined ? 4 : o.mid)) * ST.half }; });
+    var out = [].concat.apply([], lines).map(function (o) { var row = rows[o.row], k = parts[o.line].staff; return { g: o.g, system: o.sys, part: o.line, x: row.X(o.from + o.off), left: row.X(o.from - o.left - 0.4), right: row.X(o.e.whole ? o.to - 0.4 : Math.min(o.to - 0.2, o.from + o.right + 0.4)), end: row.X(o.to), top: row.edges[k], bottom: row.edges[k + 1], y: row.y + (8 + row.shift[k] - (o.mid === undefined ? 4 : o.mid)) * ST.half }; });
     // Where a time stands (32nds from the start), for the line that moves while the score plays (1320c).
-    out.spot = function (t) { var k = Math.min(Math.floor(t / size), plan.length - 1), row = rows.filter(function (q) { return q.bars.indexOf(plan[k]) >= 0; })[0]; return { system: row.g, x: row.X(plan[k].start + sgSpot(plan[k], t - k * size) * row.stretch), top: row.Y(10), bottom: row.Y(-2 - row.shift[row.shift.length - 1]) }; };
+    out.spot = function (t) { var at = srBarAt(score.grid, t), k = Math.min(at.k, plan.length - 1), row = rows.filter(function (q) { return q.bars.indexOf(plan[k]) >= 0; })[0]; return { system: row.g, x: row.X(plan[k].start + sgSpot(plan[k], t - srBarOf(score.grid, k).at) * row.stretch), top: row.Y(10), bottom: row.Y(-2 - row.shift[row.shift.length - 1]) }; };
     return out;
   }
   // The moving line of a score that plays: at the time t of what engrave gave back; true when it went to another system.
   function playhead(drawn, t) {
     var p = drawn.spot(t), l = $("playhead"), turned = !l || l.parentNode !== p.system; if (turned) { if (l) l.parentNode.removeChild(l); l = el("line", { id: "playhead" }, p.system); }
     l.setAttribute("x1", p.x); l.setAttribute("x2", p.x); l.setAttribute("y1", p.top); l.setAttribute("y2", p.bottom); return turned;
+  }
+  // The last stop before the loudspeaker (1320d): with everything at ff the staves, the chords and the drums together would pass full scale; what is over 0.8 is bent, what is under it is as it was.
+  function softTop(c) {
+    if (!c.createWaveShaper) return c.destination; var g = c.createGain(), w = c.createWaveShaper(), curve = new Float32Array(4001); for (var i = 0; i <= 4000; i++) { var x = (i - 2000) / 500, a = Math.abs(x); curve[i] = (x < 0 ? -1 : 1) * (a <= 0.8 ? a : 0.8 + 0.18 * (1 - Math.exp((0.8 - a) / 0.18))); }
+    g.gain.value = 0.25; w.curve = curve; g.connect(w); w.connect(c.destination); return g;
   }
   // ==== score engraver END ========================================================================================================================
   var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); };
@@ -1217,7 +1413,7 @@
   if (!/Mac|iPhone|iPad/.test(navigator.platform || "")) Array.prototype.forEach.call(document.querySelectorAll(".cmd"), function (b) { b.textContent = b.textContent.replace("Cmd", "Ctrl").replace("Option", "Alt"); });
   function draw() {
     var shown = edShown(state); fitStaff(); drawn = engrave(shown.score, function (i) { return sounding.indexOf(i) >= 0; }); own = shown.own; part = shown.part; if (!playing || desk.loop && state.sel) mark(shown.cursor); sweep();
-    $("write").setAttribute("aria-pressed", String(state.on)); $("play").disabled = $("copy").disabled = edEmpty(state); $("start").disabled = edEmpty(state); $("play").textContent = playing ? "■ Stop" : "▶ Play"; if (document.activeElement !== $("tempo")) $("tempo").value = state.tempo; panel(); sheet.className = state.part % 2 ? "second" : "";
+    $("write").setAttribute("aria-pressed", String(state.on)); $("play").disabled = $("copy").disabled = edEmpty(state); $("start").disabled = edEmpty(state); $("play").textContent = playing ? "■ Stop" : "▶ Play"; if (document.activeElement !== $("tempo")) $("tempo").value = state.tempo; panel(); choices(); sheet.className = state.part % 2 ? "second" : "";
     $("grand").setAttribute("aria-pressed", String(state.clefs.length > 1));
     Array.prototype.forEach.call(document.querySelectorAll("[data-clef]"), function (b) { b.disabled = state.low; b.setAttribute("aria-pressed", String(state.clefs[state.part >> 1] === b.getAttribute("data-clef"))); });
     Array.prototype.forEach.call(document.querySelectorAll("[data-voice]"), function (b) { b.disabled = state.low; b.setAttribute("aria-pressed", String(!state.low && state.part % 2 === +b.getAttribute("data-voice") - 1)); });
@@ -1234,14 +1430,16 @@
   }
   function say(text, shown) { $("sr").textContent = text; $("msg").textContent = shown || state.typing ? text : state.on ? (state.low ? "Writing drums: " : state.part % 2 ? "Writing voice 2: " : "Writing: ") + SR_NAMES[edLen(state)] + (state.sign === null ? "" : { "1": ", sharp", "-1": ", flat", "0": ", natural" }[state.sign]) : !edPlain(state) || state.part ? text : "Click the score, then press N to write."; }
   function audio() { if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); wire(ctx); } if (ctx.state === "suspended") ctx.resume(); return ctx; }
-  function strike(c, hits, t) { hits.forEach(function (h) { (h === "kick" ? playKick : h === "snare" ? playSnare : playHihat)(c, t); }); }
-  function hear(midi) { var c = audio(); if (c && midi.length) strike(c, midi, c.currentTime + 0.02); else if (c) pianoVoice(c, out[state.part < 2 ? "upper" : "lower"], midiToHz(midi), c.currentTime + 0.02, 0.45, 0.8, 1); }
+  function strike(c, hits, t, gain) { var most = volume; volume *= gain; hits.forEach(function (h) { (h === "kick" ? playKick : h === "snare" ? playSnare : playHihat)(c, t); }); volume = most; }
+  /** How loud the dynamics make a note that is heard while it is written or chosen. */
+  function louder() { var aim = edAim(state); return srGain(srLoud(edShown(state).score)(state.low ? state.clefs.length : state.part >> 1, aim ? edTime(state, aim[0]) : 0)); }
+  function hear(midi) { var c = audio(); if (c && midi.length) strike(c, midi, c.currentTime + 0.02, louder()); else if (c) pianoVoice(c, out[state.part < 2 ? "upper" : "lower"], midiToHz(midi), c.currentTime + 0.02, 0.45, 0.8, louder()); }
   function stop() { timers.forEach(clearTimeout); timers = []; if (ctx) { ctx.close(); ctx = null; } playing = false; sounding = []; now = null; }
   // The mixer's way: every strip has a gain; the staves and the chord names go through the piano's own limiter, the clicks too, the drums beside it; all go through the master.
   function strips() { return SP_STRIPS.filter(function (k) { return k === "upper" || k === "master" || (k === "lower" ? state.clefs.length > 1 : k === "chords" ? state.chords.length : state.low || state.lists[4].length); }); }
   function wire(c) {
     var bus = pianoBus(c); out = {}; SP_STRIPS.concat("clicks").forEach(function (k) { out[k] = c.createGain(); out[k].gain.value = k === "clicks" ? 1 : spGain(desk, k, strips()); });
-    if (bus.disconnect) { bus.disconnect(); bus.connect(out.master); } ["upper", "lower", "chords", "clicks"].forEach(function (k) { out[k].connect(bus); }); out.drums.connect(out.master); out.master.connect(c.destination);
+    if (bus.disconnect) { bus.disconnect(); bus.connect(out.master); } ["upper", "lower", "chords", "clicks"].forEach(function (k) { out[k].connect(bus); }); out.drums.connect(out.master); out.master.connect(softTop(c));
   }
   masterGain = function (c) { var g = c.createGain(); g.gain.value = volume; g.connect(out.drums); return g; };          // the Rhythm box's voices go to the strip of the drums
   function levels() { if (ctx) SP_STRIPS.forEach(function (k) { out[k].gain.setTargetAtTime(spGain(desk, k, strips()), ctx.currentTime, 0.01); }); }
@@ -1249,19 +1447,19 @@
   // The score in its own rhythm, as on the locked page, from where it was stopped, else from what is chosen, else from the start: all staves and voices together (srSounds); a chord sounds softer than the notes; the drums are the Rhythm box's.
   // on: go on at once, without a count-in (another tempo or another switch while it plays). With Loop the chosen range, or everything, comes again and again: each time a second of music or more is laid out, half a second ahead.
   function play(on) {
-    var score = edShown(state).score, unit = 7.5 / state.tempo, total = edData(state).notes.reduce(function (t, n) { return t + (n.staff || n.voice ? 0 : srLength(n.length)); }, 0), lo = state.sel ? edTime(state, Math.min(state.sel[0], state.sel[1])) : 0, a = 0, b = total, from, c, t0, lead;
+    var score = edShown(state).score, loud = srLoud(score), unit = 7.5 / state.tempo, total = edData(state).notes.reduce(function (t, n) { return t + (n.staff || n.voice ? 0 : srLength(n.length)); }, 0), lo = state.sel ? edTime(state, Math.min(state.sel[0], state.sel[1])) : 0, a = 0, b = total, from, c, t0, lead, g;
     if (desk.loop && state.sel) { a = lo; b = Math.min(total, edTime(state, Math.min(Math.max(state.sel[0], state.sel[1]) + 1, state.notes.length))); if (a >= b) { a = 0; b = total; } }
-    from = place !== null ? place : lo; if (from < a || from >= b) from = a; stop(); playing = true; c = audio(); t0 = c ? c.currentTime + 0.05 : 0; lead = desk.count && !on ? edBar(state) : 0; now = { at: from, t: lead * unit, from: a, to: b };
+    from = place !== null ? place : lo; if (from < a || from >= b) from = a; stop(); playing = true; c = audio(); t0 = c ? c.currentTime + 0.05 : 0; g = edBarAt(state, from); lead = desk.count && !on ? g.size : 0; now = { at: from, t: lead * unit, from: a, to: b };
     var began = Date.now(); clock = function () { return c ? c.currentTime - t0 + 0.05 : (Date.now() - began) / 1000; };
     function later(fn, p, since) { timers.push(schedule(fn, Math.max(0, Math.round((p * unit - since) * 1000)))); }
     // The music from lo up to hi, p after the start of it all.
     function lay(p, lo, hi, since) {
-      var all = srSounds(score, lo, hi); function at(t) { return t0 + (p + t - lo) * unit; } function sound(strip, level) { return function (n) { if (c) pianoVoice(c, out[strip], midiToHz(n[2]), at(n[0]), Math.min(n[1], hi - n[0]) * unit, 0.8, level); }; }
-      all.chords.forEach(sound("chords", 0.5)); all.drums.forEach(function (d) { if (c) strike(c, [d[1]], at(d[0])); }); all.lines.forEach(function (l) { l.notes.forEach(sound(l.staff ? "lower" : "upper", 1)); }); if (c && desk.click) spClicks(state.time, lo, hi).forEach(function (k) { tick(c, at(k[0]), k[1]); });
+      var all = srSounds(score, lo, hi); function at(t) { return t0 + (p + t - lo) * unit; } function sound(strip, level, staff) { return function (n) { if (c) pianoVoice(c, out[strip], midiToHz(n[2]), at(n[0]), Math.min(n[1], hi - n[0]) * unit, 0.8, level * srGain(loud(staff, n[0]))); }; }
+      all.chords.forEach(sound("chords", 0.5, 0)); all.drums.forEach(function (d) { if (c) strike(c, [d[1]], at(d[0]), srGain(loud(score.staves.length, d[0]))); }); all.lines.forEach(function (l) { l.notes.forEach(sound(l.staff ? "lower" : "upper", 1, l.staff)); }); if (c && desk.click) spBars(state.grid, lo, hi).forEach(function (k) { tick(c, at(k[0]), k[1]); });
       all.steps.forEach(function (s) { later(function () { sounding = s.on; now.at = s.at; now.t = (p + s.at - lo) * unit; draw(); follow(); }, p + s.at - lo, since); });
     }
     function again(p, since) { for (var i = 0, n = Math.max(1, Math.ceil(1 / ((b - a) * unit))); i < n; i++, p += b - a) lay(p, a, b, since); timers.push(schedule(function () { again(p, clock()); }, Math.max(0, Math.round((p * unit - since - 0.5) * 1000)))); }
-    if (c && lead) spClicks(state.time, 0, lead).forEach(function (k) { tick(c, t0 + k[0] * unit, k[1]); });
+    if (c && lead) spClicks(g.time, 0, lead).forEach(function (k) { tick(c, t0 + k[0] * unit, k[1]); });
     lay(lead, from, b, 0); if (desk.loop) again(lead + b - from, 0); else later(function () { stop(); place = null; draw(); say("The end."); }, lead + total - from, 0);
     draw(); say(lead ? "Count-in: one bar, then the music." : desk.loop ? "Playing again and again: " + edPlace(state, a) + " to the end of " + edPlace(state, b - 1) + "." : "Playing."); if (!window.__schedule) run();
   }
@@ -1274,7 +1472,7 @@
   function toggle() { if (playing) { place = now.at; stop(); draw(); say("Stopped: " + edPlace(state, place) + ". Space goes on from there.", true); } else if (!edEmpty(state)) play(); else say("Nothing to play yet.", true); }
   function change(fn) { var was = playing; if (was) place = now.at; fn(); if (was) play(true); else draw(); keep(); }
   function tempo(v) { var r = edTempo(state, v); change(function () { state = r.state; }); $("tempo").value = state.tempo; say(r.say, true); }
-  function tap() { taps.push(Date.now()); var v = spTap(taps, edBeat(state)); if (v === null) say("Tap again, on every beat.", true); else tempo(v); }
+  function tap() { taps.push(Date.now()); var v = spTap(taps, edBeat(state, place || (state.sel ? edTime(state, Math.min(state.sel[0], state.sel[1])) : 0))); if (v === null) say("Tap again, on every beat.", true); else tempo(v); }
   // The mixer's strips. It is built again only when another strip comes or goes: a slider that is held stays the same one.
   var built = "";
   function panel() {
@@ -1292,6 +1490,24 @@
     list.forEach(function (k) { var row = box.querySelector("[data-strip=" + k + "]"), s = desk.strips[k]; row.querySelector("input").value = s.db; row.querySelector("output").textContent = spDb(s.db); Array.prototype.forEach.call(row.querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", String(s[b.getAttribute("data-do")])); }); });
   }
   function mixer() { $("mixer").hidden = !$("mixer").hidden; panel(); }
+  // The palettes and the properties: what is chosen, or while writing the last note, and its bar. Every control does what a key does, or edSet.
+  var KEYS = [["Cb", "Ab"], ["Gb", "Eb"], ["Db", "Bb"], ["Ab", "F"], ["Eb", "C"], ["Bb", "G"], ["F", "D"], ["C", "A"], ["G", "E"], ["D", "B"], ["A", "F#"], ["E", "C#"], ["B", "G#"], ["F#", "D#"], ["C#", "A#"]], SIGNS = { "-2": "𝄫", "-1": "♭", "0": "♮", "1": "♯", "2": "𝄪" };
+  function controls(what) { return Array.prototype.slice.call(document.querySelectorAll('[data-set="' + what + '"]')); }
+  function fill(what, list) { controls(what).forEach(function (sel) { sel.textContent = ""; list.forEach(function (o) { var e = document.createElement("option"); e.value = o[0]; e.textContent = o[1]; sel.appendChild(e); }); }); }
+  var mode = null;
+  function choices() {
+    var aim = edAim(state), one = aim && aim[0] === aim[1], n = aim && state.notes[aim[0]], g = edBarAt(state, state.on ? edTime(state, state.at) : state.sel ? edTime(state, Math.min(state.sel[0], state.sel[1])) : 0), minor = g.key.minor ? " minor" : " major", sound = !!n && !n.rest;
+    if (mode !== minor) { mode = minor; fill("key", KEYS.map(function (k, i) { var name = k[g.key.minor ? 1 : 0], count = Math.abs(i - 7); return [name + minor, name.replace("#", "♯").replace(/^(.)b/, "$1♭") + minor + (count ? " (" + count + (i < 7 ? "♭" : "♯") + ")" : "")]; })); }
+    function put(what, value, on) { controls(what).forEach(function (sel) { sel.value = value; sel.disabled = !on; if (!on && what !== "voice") sel.selectedIndex = -1; }); }
+    put("key", edKeyOf(g), true); put("time", g.time.n + "/" + g.time.d, true); put("length", n ? String(n.len) : "", one); put("voice", String(state.part % 2 + 1), sound && !state.low && !state.on); put("sign", sound && !state.low ? String(n.a) : "", one && sound && !state.low); put("dyn", sound && n.dyn || "none", sound);
+    $("who").textContent = (!aim ? "Nothing is chosen" : one ? edWords(state, n) : aim[1] - aim[0] + 1 + " chosen") + ". Key and time: from bar " + (g.k + 1) + " on.";
+    [["palettes", "palette"], ["settings", "props"]].forEach(function (w) { $(w[0]).setAttribute("aria-pressed", String(!$(w[1]).hidden)); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-dyn]:not(g)"), function (b) { b.disabled = !sound; b.setAttribute("aria-pressed", String(sound && n.dyn === b.getAttribute("data-dyn"))); });
+    function all(k, v) { return !!aim && state.notes.slice(aim[0], aim[1] + (k === "slur" && !one ? 0 : 1)).every(function (q) { return q[k] === v; }); }
+    Array.prototype.forEach.call(document.querySelectorAll("[data-hairpin]"), function (b) { b.disabled = !aim || state.on; b.setAttribute("aria-pressed", String(all("hairpin", b.getAttribute("data-hairpin")))); });
+    Array.prototype.forEach.call(document.querySelectorAll("#palette [data-do]"), function (b) { var k = b.getAttribute("data-do"); b.disabled = !aim || state.low; b.setAttribute("aria-pressed", String(k === "slur" && state.on ? state.slur : all(k, true))); });
+  }
+  function flap(id) { $(id).hidden = !$(id).hidden; choices(); }
   function press(e) { return act(edKey(state, e)); }
   function act(r) {
     if (!r) return false;
@@ -1312,7 +1528,8 @@
   }
   document.addEventListener("keydown", function (e) {
     var on = e.target && e.target.tagName; if (on === "TEXTAREA") return;
-    if (e.key === "F10") { e.preventDefault(); mixer(); return; }
+    if (e.key === "F10") { e.preventDefault(); mixer(); return; } if (e.key === "F9" || e.key === "F8") { e.preventDefault(); flap(e.key === "F9" ? "palette" : "props"); return; }
+    if (on === "SELECT") { if (e.key === "Escape") sheet.focus(); return; }
     if (on === "INPUT") { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); if (e.key === "Escape") $("tempo").value = state.tempo; e.target.blur(); sheet.focus(); return; } if (e.target.type !== "range" || e.key !== " ") return; }          // a number is typed, a slider moved: those keys are theirs
     if (e.key.toLowerCase() === "t" && e.shiftKey && !state.typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); if (!e.repeat) tap(); return; }
     if (e.key === " " && !state.typing && !e.metaKey && !e.ctrlKey && !e.altKey) { if (on === "BUTTON") return; e.preventDefault(); if (!e.repeat) toggle(); return; }          // on a button that Tab reached, Space presses the button
@@ -1336,6 +1553,10 @@
   $("tempo").addEventListener("change", function () { tempo($("tempo").value); });
   $("tap").addEventListener("click", function (e) { tap(); back(e); });
   $("faders").addEventListener("click", function (e) { mixer(); back(e); });
+  fill("time", SR_TIMES.map(function (t) { return [t, t]; })); fill("voice", [["1", "1"], ["2", "2"]]); fill("sign", [-2, -1, 0, 1, 2].map(function (a) { return [String(a), SIGNS[a]]; })); fill("dyn", [["none", "none"]].concat(SR_DYNS.map(function (d) { return [d, d]; }))); fill("length", SR_SIGNS.map(function (l) { return [String(l), SR_NAMES[l]]; }));
+  Array.prototype.forEach.call(document.querySelectorAll("[data-set]"), function (c) { c.addEventListener("change", function () { act(edSet(state, c.getAttribute("data-set"), c.value)); }); });
+  ["dyn", "hairpin", "do"].forEach(function (k) { Array.prototype.forEach.call(document.querySelectorAll("#palette [data-" + k + "]"), function (b) { b.addEventListener("click", function (e) { var v = b.getAttribute("data-" + k); act(edSet(state, k === "do" ? v : k, v)); back(e); }); }); });
+  $("palettes").addEventListener("click", function (e) { flap("palette"); back(e); }); $("settings").addEventListener("click", function (e) { flap("props"); back(e); });
   $("copy").addEventListener("click", function () {
     var t = $("text"), ok = false; $("box").hidden = false; t.value = edText(state); t.focus(); t.select(); try { ok = document.execCommand("copy") === true; } catch (_) {} t.scrollTop = 0;
     $("copied").textContent = ok ? "Copied: the score as text." + (alone || $("files").hidden ? "" : " In a music vault the command New score from clipboard makes a note of it.") : "The text is selected: press Cmd+C or Ctrl+C to copy it."; $("sr").textContent = $("copied").textContent; if (ok) sheet.focus();

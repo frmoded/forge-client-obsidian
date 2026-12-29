@@ -33,6 +33,7 @@
   //   score_show.html#locked&clef=bass&notes=C3,D3        another clef (1320b): treble (none said), bass, alto, tenor. notes=C5:1/2,D5;E4:1/4,F4,G4:1/2 a second voice after the ;
   //   score_show.html#locked&notes=C5:1/1&notes2=C3:1/1   a grand staff: notes2 is the staff under it (a bass clef, or clef=treble,treble); notes3 and notes4 further ones, one clef each
   //   ...&drums=kick+hihat:1/8,hihat,snare+hihat,hihat    the drum staff under them, or alone: kick, snare, hihat, r. ...&chords=C:4,G:2,r:2 chord names over the score, with their beats (quarters)
+  //   ...&changes=3:D,5:3/4,7:G:6/8                       another key or time from a bar on (1320d). C4:1/4:p a dynamic (pp p mp mf f ff), C4:1/4:cresc or :dim a note under a hairpin, C4:1/4:p+cresc both; C4(:1/4 slurred into the next
   //   ...&play                                            with a Play button; without it there is nothing to press
 @@PRELUDE@@
 @@SCALE_CORE@@
@@ -67,15 +68,17 @@
     if (o.key !== undefined) score.key = o.key === true ? "" : o.key; if (/^\d+$/.test(o.tempo)) score.tempo_bpm = Math.max(40, Math.min(240, +o.tempo));
     function words(t) { return String(t === true ? "" : t).split(",").filter(function (w) { return w.trim(); }).map(function (w) { return w.trim().split(":"); }); }
     if (o.clef !== undefined) score.clef = String(o.clef === true ? "" : o.clef).split(",").map(function (c) { return c.trim().toLowerCase(); });
+    if (o.changes !== undefined) score.changes = words(o.changes).map(function (p) { var c = { bar: +p[0] }; p.slice(1).forEach(function (w) { var t = /^(\d+)\/(\d+)$/.exec(w); if (t) c.time = { n: +t[1], d: +t[2] }; else c.key = w; }); return c; });
+    function marked(e, w) { if (w) w.split("+").forEach(function (m) { if (m === "cresc" || m === "dim") e.hairpin = m === "dim" ? ">" : "<"; else e.dyn = m; }); return e; }
     [o.notes, o.notes2, o.notes3, o.notes4].forEach(function (t, k) {
       if (t !== undefined) String(t === true ? "" : t).split(";").forEach(function (line, v) {
         last = "1/4"; words(line).forEach(function (p) {
-          var name = p[0], tie = /~$/.test(name), e = { length: last = p.length > 1 ? p[1] : last }; if (tie) name = name.slice(0, -1);
-          if (name === "r") e.rest = true; else e.pitch = name.indexOf("+") < 0 ? name : name.split("+"); if (tie) e.tie = true; if (k) e.staff = k + 1; if (v) e.voice = v + 1; (score.notes = score.notes || []).push(e);
+          var name = p[0], slur = /\($/.test(name), tie, e = { length: last = p[1] || last }; if (slur) name = name.slice(0, -1); tie = /~$/.test(name); if (tie) name = name.slice(0, -1);
+          if (name === "r") e.rest = true; else e.pitch = name.indexOf("+") < 0 ? name : name.split("+"); if (tie) e.tie = true; if (slur) e.slur = true; marked(e, p[2]); if (k) e.staff = k + 1; if (v) e.voice = v + 1; (score.notes = score.notes || []).push(e);
         });
       });
     });
-    if (o.drums !== undefined) { last = "1/4"; score.drums = words(o.drums).map(function (p) { last = p.length > 1 ? p[1] : last; return p[0] === "r" ? { rest: true, length: last } : { hits: p[0].split("+"), length: last }; }); }
+    if (o.drums !== undefined) { last = "1/4"; score.drums = words(o.drums).map(function (p) { last = p[1] || last; return marked(p[0] === "r" ? { rest: true, length: last } : { hits: p[0].split("+"), length: last }, p[2]); }); }
     if (o.chords !== undefined) { last = "4"; score.chords = words(o.chords).map(function (p) { last = p.length > 1 ? p[1] : last; return p[0] === "r" ? { rest: true, beats: +last } : { chord: p[0], beats: +last }; }); if (!score.notes) score.notes = []; }
     return score;
   }
@@ -143,8 +146,9 @@
   }
   // The score in its own rhythm, all its staves together.
   function playScore(t0) {
-    var unit = 7.5 / shown.score.tempo, all = srSounds(shown.score); function sound(level) { return function (n) { if (ctx) pianoVoice(ctx, pianoBus(ctx), midiToHz(n[2]), t0 + n[0] * unit, n[1] * unit, 0.8, level); }; }
-    all.lines.forEach(function (l) { l.notes.forEach(sound(1)); }); all.chords.forEach(sound(0.5)); all.drums.forEach(function (d) { if (ctx) (d[1] === "kick" ? playKick : d[1] === "snare" ? playSnare : playHihat)(ctx, t0 + d[0] * unit); });
+    if (ctx) { var top = softTop(ctx), bus = pianoBus(ctx); if (bus.disconnect) { bus.disconnect(); bus.connect(top); } masterGain = function (c) { var g = c.createGain(); g.gain.value = volume; g.connect(top); return g; }; }
+    var unit = 7.5 / shown.score.tempo, all = srSounds(shown.score), loud = srLoud(shown.score), loudest = volume; function sound(level, staff) { return function (n) { if (ctx) pianoVoice(ctx, pianoBus(ctx), midiToHz(n[2]), t0 + n[0] * unit, n[1] * unit, 0.8, level * srGain(loud(staff, n[0]))); }; }
+    all.lines.forEach(function (l) { l.notes.forEach(sound(1, l.staff)); }); all.chords.forEach(sound(0.5, 0)); all.drums.forEach(function (d) { volume = loudest * srGain(loud(shown.score.staves.length, d[0])); if (ctx) (d[1] === "kick" ? playKick : d[1] === "snare" ? playSnare : playHihat)(ctx, t0 + d[0] * unit); }); volume = loudest;
     all.steps.concat([{ at: all.end, on: [] }]).forEach(function (p) { timers.push(schedule(function () { sounding = p.on; now = p.at < all.end ? { at: p.at, t: t0 - 0.05 + p.at * unit } : null; if (!now) $("play").textContent = "▶ Play"; draw(); }, Math.round(p.at * unit * 1000))); });
     last = null; now = { at: 0, t: t0 - 0.05 }; $("play").textContent = "■ Stop"; draw(); if (!window.__schedule) run();
   }

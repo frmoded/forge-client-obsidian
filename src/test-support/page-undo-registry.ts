@@ -118,4 +118,5 @@ register('1316', 1316, (await import('./undo-1316.ts')).undo1316);             /
 register('1317', 1317, (await import('./undo-1317.ts')).undo1317);             // the instruments widget (instruments.html): the piano's tunings, and the examples of the tuning lessons
 register('1320b', 1320, (await import('./undo-1320b.ts')).undo1320b);             // the locked score (score_show.html): staves, clefs, a second voice, drums alone (applied after 1321, which changes no line of it that this step changes)
 register('1320c', 1320, (await import('./undo-1320c.ts')).undo1320c);             // the locked score (score_show.html): the line that moves while a score plays; Play is Stop meanwhile (applied after 1321 too)
+register('1320d', 1320, (await import('./undo-1320d.ts')).undo1320d);             // the locked score (score_show.html): changes of key and time, dynamics, hairpins, slurs
 register('1321', 1321, (await import('./undo-1321.ts')).undo1321);             // the score block's lane() can draw in a box of the page's (every page with the block); the Time board (circle_to_score.html) uses it over its bars
