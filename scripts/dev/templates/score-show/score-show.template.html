@@ -14,7 +14,7 @@
   button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
   .staffline, .ledger { stroke: var(--line); stroke-width: 1; } #staff path { fill: var(--ink); }
   .head { fill: var(--head); stroke: var(--ink); stroke-width: 1.4; } .head.tonic, .head.root { stroke: var(--accent); stroke-width: 2; } .head.pick { fill: var(--pick); } .head.sounding { fill: var(--sounding); }
-  .acc { fill: var(--ink); font-size: 14px; } .stem, .barline { stroke: var(--ink); } .head.solid { fill: var(--ink); } .sounding .head { fill: var(--sounding); }
+  .acc { fill: var(--ink); font-size: 14px; } .stem, .barline { stroke: var(--ink); } .head.solid { fill: var(--ink); } .sounding .head { fill: var(--sounding); } .cross { stroke: var(--ink); } .sounding .cross { stroke: var(--sounding); }
   .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --axis: #8F8F8F; --accent: #FF6B6F; --line: #6B655D; --btn: #2C2C2C; --head: #1E1E1E; --pick: #75560A; --sounding: #3F8F62; } }
 </style>
@@ -30,6 +30,9 @@
   //   score_show.html#locked&key=G&scale=major&chord=V    a chord by its number in a key and one of the seven-note scales
   //   score_show.html#locked&time=3/4&key=G&notes=D5:1/4,G4:1/8,A4,B4,C5,D5:1/4,G4,r        a score (1288): notes, one after the other: a pitch (F#4, Bb3) or r for a rest, then : and how long, a part of a whole note
   //       (1/1 1/2 1/4 1/8 1/16; dotted 3/2 3/4 3/8 3/16 3/32); no length: as the one before. C4+E4+G4:1/2 a chord. C4~:1/4 tied to the next. time: 2/2 2/4 3/4 4/4 3/8 6/8 9/8 12/8 (none: 4/4). key: G, Bb, F#m (none: C). tempo=90: quarters in a minute, for play.
+  //   score_show.html#locked&clef=bass&notes=C3,D3        another clef (1320b): treble (none said), bass, alto, tenor. notes=C5:1/2,D5;E4:1/4,F4,G4:1/2 a second voice after the ;
+  //   score_show.html#locked&notes=C5:1/1&notes2=C3:1/1   a grand staff: notes2 is the staff under it (a bass clef, or clef=treble,treble); notes3 and notes4 further ones, one clef each
+  //   ...&drums=kick+hihat:1/8,hihat,snare+hihat,hihat    the drum staff under them, or alone: kick, snare, hihat, r. ...&chords=C:4,G:2,r:2 chord names over the score, with their beats (quarters)
   //   ...&play                                            with a Play button; without it there is nothing to press
 @@PRELUDE@@
 @@SCALE_CORE@@
@@ -62,17 +65,25 @@
   function seScore(o) {
     var last = "1/4", t = o.time === undefined ? null : /^(\d+)\/(\d+)$/.exec(String(o.time)), score = { kind: "score", time: t ? { n: +t[1], d: +t[2] } : o.time === undefined ? { n: 4, d: 4 } : { n: o.time === true ? "" : o.time, d: "?" } };
     if (o.key !== undefined) score.key = o.key === true ? "" : o.key; if (/^\d+$/.test(o.tempo)) score.tempo_bpm = Math.max(40, Math.min(240, +o.tempo));
-    score.notes = String(o.notes === true ? "" : o.notes).split(",").filter(function (w) { return w.trim(); }).map(function (w) {
-      var p = w.trim().split(":"), name = p[0], tie = /~$/.test(name), e = { length: last = p.length > 1 ? p[1] : last }; if (tie) name = name.slice(0, -1);
-      if (name === "r") e.rest = true; else e.pitch = name.indexOf("+") < 0 ? name : name.split("+"); if (tie) e.tie = true; return e;
+    function words(t) { return String(t === true ? "" : t).split(",").filter(function (w) { return w.trim(); }).map(function (w) { return w.trim().split(":"); }); }
+    if (o.clef !== undefined) score.clef = String(o.clef === true ? "" : o.clef).split(",").map(function (c) { return c.trim().toLowerCase(); });
+    [o.notes, o.notes2, o.notes3, o.notes4].forEach(function (t, k) {
+      if (t !== undefined) String(t === true ? "" : t).split(";").forEach(function (line, v) {
+        last = "1/4"; words(line).forEach(function (p) {
+          var name = p[0], tie = /~$/.test(name), e = { length: last = p.length > 1 ? p[1] : last }; if (tie) name = name.slice(0, -1);
+          if (name === "r") e.rest = true; else e.pitch = name.indexOf("+") < 0 ? name : name.split("+"); if (tie) e.tie = true; if (k) e.staff = k + 1; if (v) e.voice = v + 1; (score.notes = score.notes || []).push(e);
+        });
+      });
     });
+    if (o.drums !== undefined) { last = "1/4"; score.drums = words(o.drums).map(function (p) { last = p.length > 1 ? p[1] : last; return p[0] === "r" ? { rest: true, length: last } : { hits: p[0].split("+"), length: last }; }); }
+    if (o.chords !== undefined) { last = "4"; score.chords = words(o.chords).map(function (p) { last = p.length > 1 ? p[1] : last; return p[0] === "r" ? { rest: true, beats: +last } : { chord: p[0], beats: +last }; }); if (!score.notes) score.notes = []; }
     return score;
   }
   function seText(v) { return typeof v === "string" && v !== ""; }
   function seWhat(o) {
     var key = null, id = null, notes, m, d;
     if (!o.locked) return { error: "Nothing to show yet: the line needs #locked after the page, for example score_show.html#locked&key=C&scale=major" };
-    if (o.notes !== undefined) { var score = srRead(seScore(o)); return score.error ? { error: score.error } : { score: score, words: srWords(score) }; }
+    if (["notes", "notes2", "notes3", "notes4", "drums", "chords"].some(function (n) { return o[n] !== undefined; })) { var score = srRead(seScore(o)); return score.error ? { error: score.error } : { score: score, words: srWords(score) }; }
     if (!seText(o.chord) && !(seText(o.key) && seText(o.scale))) return { error: "Nothing to show yet: name a key and a scale (key=C&scale=major) or a chord (chord=Am)." };
     if (o.key !== undefined) { key = seText(o.key) ? seKey(o.key) : null; if (!key) return { error: "There is no key \"" + (o.key === true ? "" : o.key) + "\": write a letter from A to G, with # or b after it." }; }
     if (o.scale !== undefined) {
@@ -97,15 +108,18 @@
   function seFits(notes) { return notes.every(function (n) { return Math.abs(n.a) <= 2; }); }
   // ==== settings END ============================================================================================================================
 @@PIANO_VOICE@@
-  if (typeof document === "undefined") { module.exports = { seSplit: seSplit, seWhat: seWhat, seScale: seScale, seKey: seKey, seScore: seScore, srRead: srRead, srBeams: srBeams, srWords: srWords, spellScale: spellScale, scTonicSpelling: scTonicSpelling, SC_SCALES: SC_SCALES }; return; }          // node test harness
+  // The Rhythm box's own kick, snare and hi-hat (rhythm_box.html).
+  var volume = 0.4;
+@@DRUM_VOICES@@
+  if (typeof document === "undefined") { module.exports = { seSplit: seSplit, seWhat: seWhat, seScale: seScale, seKey: seKey, seScore: seScore, srRead: srRead, srBeams: srBeams, srParts: srParts, srSounds: srSounds, srWords: srWords, spellScale: spellScale, scTonicSpelling: scTonicSpelling, SC_SCALES: SC_SCALES }; return; }          // node test harness
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
   var LOCKED = true, TOGETHER_LEN = 1.8;
 @@SCALE_VIEW@@
 @@SCORE_ENGRAVER@@
-  var settings = seSplit(location.hash), shown = seWhat(settings), ctx = null, timers = [];
+  var settings = seSplit(location.hash), shown = seWhat(settings), ctx = null, timers = [], sounding = [];
   var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); };
   function draw() {
-    if (shown.score) { engrave(shown.score, function (i) { return i === soundingIndex; }); return; }
+    if (shown.score) { engrave(shown.score, function (i) { return sounding.indexOf(i) >= 0; }); return; }
     if (!shown.chord) { drawStaff(shown.notes, shown.midis); return; }
     base(); var g = el("g", { "class": "chord" }, staff); heads(shown.notes, shown.midis, ST.width / 2, g, "head chordhead pick", true); g.querySelector(".head").classList.add("root");
     nameIt(staff, "staff-name", "Treble staff: " + shown.words);
@@ -122,20 +136,11 @@
     });
     timers.push(schedule(function () { soundingIndex = -1; draw(); }, Math.round(((shown.chord ? 0 : (n - 1) * STEP_SECONDS) + len) * 1000)));
   }
-  // The score in its own rhythm: a tied note sounds once, for as long as all its parts.
+  // The score in its own rhythm, all its staves together.
   function playScore(t0) {
-    var list = [], at = 0, unit = 7.5 / shown.score.tempo, held = [];
-    shown.score.bars.forEach(function (b) { b.forEach(function (e) { list.push(e); }); });
-    list.forEach(function (e, i) {
-      var before = held; held = [];
-      e.notes.forEach(function (n) {
-        function has(list, m) { return list.indexOf(m) >= 0; } if (e.tie) held.push(n.midi); if (has(before, n.midi)) return;
-        for (var len = e.len, k = i; list[k].tie && list[k + 1].notes.some(function (q) { return q.midi === n.midi; }); k++) len += list[k + 1].len;
-        if (ctx) pianoVoice(ctx, pianoBus(ctx), midiToHz(n.midi), t0 + at * unit, len * unit, 0.8, 1);
-      });
-      timers.push(schedule(function () { soundingIndex = i; draw(); }, Math.round(at * unit * 1000))); at += e.len;
-    });
-    timers.push(schedule(function () { soundingIndex = -1; draw(); }, Math.round(at * unit * 1000)));
+    var unit = 7.5 / shown.score.tempo, all = srSounds(shown.score); function sound(level) { return function (n) { if (ctx) pianoVoice(ctx, pianoBus(ctx), midiToHz(n[2]), t0 + n[0] * unit, n[1] * unit, 0.8, level); }; }
+    all.lines.forEach(function (l) { l.notes.forEach(sound(1)); }); all.chords.forEach(sound(0.5)); all.drums.forEach(function (d) { if (ctx) (d[1] === "kick" ? playKick : d[1] === "snare" ? playSnare : playHihat)(ctx, t0 + d[0] * unit); });
+    all.steps.concat([{ at: all.end, on: [] }]).forEach(function (p) { timers.push(schedule(function () { sounding = p.on; draw(); }, Math.round(p.at * unit * 1000))); });
   }
   if (shown.error) { staff.parentNode.removeChild(staff); $("wrap").textContent = shown.error; return; }
   draw();

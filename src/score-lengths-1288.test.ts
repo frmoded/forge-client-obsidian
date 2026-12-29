@@ -52,7 +52,7 @@ test('1288.5 what cannot be read is said in one sentence, and nothing is drawn',
     ['notes=C4:1/7', 'Note 1 has no length that can be read: write a part of a whole note, such as 1/4 (a quarter) or 3/8 (a dotted quarter).'], ['notes=C4~,D4', 'Note 1 is tied, but the next one has none of its pitches.'], ['notes=C4~', 'Note 1 is tied, but the next one has none of its pitches.'],
   ];
   for (const [words, error] of says) { assert.equal(of(words).error, error, words); const { d } = show(words); assert.ok(d.getElementById('wrap').textContent.includes(error), words); assert.equal(d.querySelectorAll('.head').length, 0); }
-  assert.equal(core.srRead({ notes: [{ pitch: 'C4', length: '1/4', voice: 2 }] }).error, 'Note 1 is in voice 2: only one voice can be drawn so far.'); assert.equal(core.srRead({ chords: [{ chord: 'C7', beats: 4 }] }).error, 'Chord 1: there is no chord "C7" here: write a letter with # or b, then nothing, m, dim or aug.');
+  assert.equal(core.srRead({ notes: [{ pitch: 'C4', length: '1/4', voice: 3 }] }).error, 'Note 1 is in voice 3: a staff has two voices here, 1 and 2.'); assert.equal(core.srRead({ chords: [{ chord: 'C7', beats: 4 }] }).error, 'Chord 1: there is no chord "C7" here: write a letter with # or b, then nothing, m, dim or aug.');
 });
 
 test('1288.6 the drawing holds what the score holds, in all the compared scores: heads, stems, flags, beams, dots, rests, bar lines, ties; the signs are those of the rule written once more', () => {

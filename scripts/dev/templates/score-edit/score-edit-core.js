@@ -1,7 +1,8 @@
-  // ==== score editor core BEGIN (2026-12-25-1300, 2026-12-28-1307, 2026-12-28-1307a) =================================================================================
+  // ==== score editor core BEGIN (2026-12-25-1300, 2026-12-28-1307, 2026-12-28-1307a, 2026-12-29-1320b) =================================================================================
   // Pure (goal e, stages e2 and e3): writing and repairing a score with the keys of MuseScore Studio (the checklist e0-musescore-checklist-2026-12-24.md), on the model of e1 (srRead above).
   // The state: { key, time, tempo, fifths, notes, chords, on, at, sel, typing, base, dot, sign, clip, past, future, back }. notes: [{ l, a, midi, len, tie } or { rest: true, len }], len in 32nds of a whole note (a 64th is 0.5). chords: [{ at, text }], at in 32nds from the start.
-  // Two staves (1307a): the notes, and the drums under them. `notes` is always the list of the staff that is worked on, `other` the list of the other one, low: is that staff the drums? So whatever a gesture does to notes it does to drums. A hit is { hits: ["kick", "hihat"], len }; `chords` stand over the notes.
+  // The lines of music (1307a, 1320b): lists[0] and [1] are the first and the second voice of the upper staff, [2] and [3] those of the lower one, [4] is the drum staff. part: which one is worked on; `notes` is always that very list, so whatever a gesture does to one line it does to every other. low: is it the drums? other: the drums, or with them the first line. A hit is { hits: ["kick", "hihat"], len }; `chords` stand over the notes.
+  // clefs: one a staff: ["treble"], or two for a grand staff. A second voice or a lower staff may end sooner than the rest: what is missing is drawn as rests, and rests at its end are not kept.
   //   on: writing? at: the note goes before notes[at] (at the end: after the last). sel: [the one chosen first, the one the arrows move], indices of notes, or null; notes.length is the free place after the last. typing: { at, text }, a chord name being typed, or null.
   //   base, dot: the length of the next note (dot: false or 0, 1, 2). sign: 1, 0, -1 for the next note only, else null. clip: what was copied. past, future: the scores before and after, for undo and redo.
   // edKey(state, { key, cmd, shift, alt }): { state, say, sound, no }: say is what is spoken, sound the pitch or the hits to hear (or null), no is true when the key could do nothing (say tells why); or null: not one of our keys, the browser has it.
@@ -11,15 +12,19 @@
   /** A new, empty score, or { error } in the reader's own words. */
   function edStart(o) {
     var data = { kind: "score", key: o.key === undefined ? "C" : o.key, tempo_bpm: Math.max(40, Math.min(240, +o.tempo || 100)), time: o.time || { n: 4, d: 4 }, notes: [{ rest: true, length: "1/4" }] }, read = srRead(data); if (read.error) return { error: read.error };
-    return { key: read.key.replace("♯", "#").replace("♭", "b") + (read.minor ? " minor" : " major"), time: read.time, tempo: read.tempo, fifths: read.fifths, notes: [], other: [], low: false, chords: [], on: false, at: 0, sel: null, typing: null, base: 8, dot: false, sign: null, clip: null, past: [], future: [] };
+    return edFace({ key: read.key.replace("♯", "#").replace("♭", "b") + (read.minor ? " minor" : " major"), time: read.time, tempo: read.tempo, fifths: read.fifths, lists: [[], [], [], [], []], part: 0, clefs: ["treble"], chords: [], on: false, at: 0, sel: null, typing: null, base: 8, dot: false, sign: null, clip: null, past: [], future: [] });
   }
+  function edFace(s) { s.notes = s.lists[s.part]; s.low = s.part === 4; s.other = s.lists[s.low ? 0 : 4]; return s; }
   function edBar(s) { return 32 * s.time.n / s.time.d; }
   /** A beat: a quarter, a half in 2/2, three eighths in 3/8 to 12/8. */
   function edBeat(s) { return s.time.d === 8 ? 12 : 32 / s.time.d; }
-  /** The two staves: the notes and the drums. */
-  function edMelody(s) { return s.low ? s.other : s.notes; }
-  function edDrums(s) { return s.low ? s.notes : s.other; }
-  function edEmpty(s) { return !s.notes.length && !s.other.length && !s.chords.length; }
+  function edMelody(s) { return s.lists[0]; }
+  function edDrums(s) { return s.lists[4]; }
+  /** A line without the rests at its end, but the first one and the drums as they were written. */
+  function edTrim(list, part) { var n = list.length; if (part % 4) while (n && list[n - 1].rest) n--; return list.slice(0, n); }
+  function edEmpty(s) { return !s.chords.length && s.lists.every(function (l, i) { return !edTrim(l, i).length; }); }
+  /** Nothing written, and the staff as it was at the start. */
+  function edPlain(s) { return edEmpty(s) && s.clefs.join() === "treble"; }
   function edSum(list) { return list.reduce(function (t, n) { return t + n.len; }, 0); }
   function edWords(s, n) { return n.rest ? "Rest" : n.hits ? srHits(n.hits).replace(/^./, function (c) { return c.toUpperCase(); }) : edName(n); }
   function edSound(n) { return n.rest ? null : n.hits || n.midi; }
@@ -36,14 +41,14 @@
   function edInside(n) { return n.midi >= ED_LOWEST && n.midi <= ED_HIGHEST; }
   function edName(n) { return n.rest ? "Rest" : noteWords(n) + " " + edOctave(n); }
   function edLong(len) { return SR_NAMES[len] || edLength(len) + " of a whole"; }
-  /** The sign a note on this line or space has where the next note goes when nothing is written before it: the last one on it in this bar, else the key's. */
+  /** The sign a note on this line or space has where the next note goes when nothing is written before it: the last one on it in this bar, in either voice, else the key's. */
   function edReads(s, step) {
-    var bar = edBar(s), here = Math.floor(edTime(s, s.at) / bar), at = 0, a = null, i = ED_ORDER.indexOf(step % 7);
-    s.notes.slice(0, s.at).forEach(function (n) { if (!n.rest && Math.floor(at / bar) === here && edStep(n) === step) a = n.a; at += n.len; });
+    var bar = edBar(s), now = edTime(s, s.at), first = s.part - s.part % 2, a = null, from = -1, i = ED_ORDER.indexOf(step % 7);
+    [first, first + 1].forEach(function (p) { var at = 0; s.lists[p].forEach(function (n) { if (!n.rest && Math.floor(at / bar) === Math.floor(now / bar) && (at < now || at === now && p < s.part) && at >= from && edStep(n) === step) { a = n.a; from = at; } at += n.len; }); });
     return a !== null ? a : s.fifths > 0 && i < s.fifths ? 1 : s.fifths < 0 && 6 - i < -s.fifths ? -1 : 0;
   }
   function edOf(o) { var c = {}, k; for (k in o) c[k] = o[k]; return c; }
-  function edCopy(s, change) { var out = edOf(s), k; out.notes = s.notes.map(edOf); out.other = s.other.map(edOf); out.chords = s.chords.map(edOf); for (k in change) out[k] = change[k]; return out; }
+  function edCopy(s, change) { var out = edOf(s), k; out.lists = s.lists.map(function (l) { return l.map(edOf); }); out.clefs = s.clefs.slice(); out.chords = s.chords.map(edOf); for (k in change) out[k] = change[k]; return edFace(out); }
   function edPlace(s, t) { var bar = edBar(s); return "bar " + (Math.floor(t / bar) + 1) + ", beat " + (Math.floor(t % bar / (32 / s.time.d)) + 1); }
   /** Puts a list of notes before notes[i], over what stands there. */
   function edPut(notes, i, list) {
@@ -51,8 +56,8 @@
     notes.splice.apply(notes, [i, k - i].concat(list.map(edOf), need < 0 ? [{ rest: true, len: -need }] : []));
     notes.forEach(function (n, j) { var next = notes[j + 1]; if (n.tie && (n.rest || !next || next.midi !== n.midi)) delete n.tie; });          // a tie ends where the next note is another one
   }
-  function edScore(s) { return JSON.stringify([edMelody(s), edDrums(s), s.chords]); }
-  function edWas(s) { return { notes: s.notes, other: s.other, low: s.low, chords: s.chords, sel: s.sel, at: s.at }; }
+  function edScore(s) { return JSON.stringify([s.lists.map(edTrim), s.clefs, s.chords]); }
+  function edWas(s) { return { lists: s.lists, part: s.part, clefs: s.clefs, chords: s.chords, sel: s.sel, at: s.at }; }
   function edKey(s, e) {
     var r = edDo(s, e); if (!r || r.no || r.kept || edScore(r.state) === edScore(s)) return r;
     r.state.past = s.past.concat([edWas(s)]); r.state.future = []; return r;
@@ -66,11 +71,47 @@
     if (lo < hi) return edDone(next, hi - lo + 1 + " chosen: " + edPlace(s, edTime(s, lo)) + " to " + edPlace(s, edTime(s, hi)) + ".");
     return edDone(next, edWords(s, s.notes[i]) + ", " + edLong(s.notes[i].len) + ", " + edPlace(s, edTime(s, i)) + ".", edSound(s.notes[i]));
   }
-  /** The other staff, at the same place: what is written there, or the free place after it. Back at once, with nothing done there, it is the place one came from (back). */
-  function edStaff(s, low) {
-    if (low === s.low) return edNo(s, low ? "This is the drum staff: Option+Up goes back to the notes." : "This is the staff of the notes: Option+Down goes to the drums.");
-    var t = s.on ? edTime(s, s.at) : s.sel ? edTime(s, Math.min(s.sel[0], s.sel[1])) : 0, next = edCopy(s, { notes: s.other, other: s.notes, low: low, sel: null, sign: null }), n = next.notes.length, i = 0, r, was = s.back; while (i < n && edTime(next, i + 1) <= t) i++; if (was && was.on === s.on && was.here === s.at && was.score === edScore(s)) i = was.at; next.at = i; next.back = { at: s.at, here: i, on: s.on, score: edScore(s) };
-    r = s.on ? edDone(next, "The next " + (low ? "hit" : "note") + " goes to " + edPlace(next, edTime(next, i)) + ".") : edChoose(next, i); r.say = (low ? "Drums. " : "Notes. ") + r.say; r.kept = true; return r;
+  /** Another line of music, at the same place: what is written there, or the free place after it; a second voice gets rests up to there. Back at once, with nothing done there, it is the place one came from (back). */
+  function edGo(s, part) {
+    var t = s.on ? edTime(s, s.at) : s.sel ? edTime(s, Math.min(s.sel[0], s.sel[1])) : 0, next = edCopy(s, { part: part, sel: null, sign: null }), n, i = 0, r, was = s.back; next.lists[s.part] = edTrim(next.lists[s.part], s.part); if (part % 2) edPad(s, next.notes, t);
+    n = next.notes.length; while (i < n && edTime(next, i + 1) <= t) i++; if (was && was.part === part && was.on === s.on && was.here === s.at && was.score === edScore(s)) i = Math.min(was.at, n); next.at = i; next.back = { part: s.part, at: s.at, here: i, on: s.on, score: edScore(s) };
+    r = s.on ? edDone(next, "The next " + (next.low ? "hit" : "note") + " goes to " + edPlace(next, edTime(next, i)) + ".") : edChoose(next, i); r.say = edPart(next) + r.say; r.kept = true; return r;
+  }
+  function edPart(s) { return s.low ? "Drums. " : (s.clefs.length < 2 ? s.part ? "" : "Notes. " : s.part < 2 ? "Upper staff. " : "Lower staff. ") + (s.part % 2 ? "Second voice. " : ""); }
+  /** Rests at the end of a line, bar by bar, up to the time t. */
+  function edPad(s, list, t) { for (var bar = edBar(s), at = edSum(list), len; at < t; at += len) { len = Math.min(t - at, bar - at % bar); list.push({ rest: true, len: len }); } }
+  /** The staff above or under this one (down): the notes, with a grand staff the lower one, then the drums. */
+  function edStaff(s, down) {
+    var all = s.clefs.map(function (c, i) { return 2 * i; }).concat([4]), to = all[all.indexOf(s.low ? 4 : s.part - s.part % 2) + (down ? 1 : -1)];
+    return to !== undefined ? edGo(s, to) : edNo(s, s.low ? "This is the drum staff: Option+Up goes back to the notes." : s.clefs.length < 2 ? "This is the staff of the notes: Option+Down goes to the drums." : "This is the upper staff: Option+Down goes to the lower one.");
+  }
+  function edVoice(s, v) {
+    if (s.low) return edNo(s, "The drums have one voice."); if (v > 2) return edNo(s, "A staff has two voices here: 1 and 2."); if (s.part % 2 === v - 1) return edNo(s, "This is voice " + v + " already.");
+    var r = edGo(s, s.part - s.part % 2 + v - 1); if (v === 1) r.say = r.say.replace("Notes. ", "First voice. ").replace("staff. ", "staff. First voice. "); return r;
+  }
+  /** Another clef for the staff that is worked on: the notes stay what they are and move on the staff. */
+  function edClef(s, clef) {
+    var i = s.part >> 1, next, r; if (s.low) return edNo(s, "The drum staff keeps its own clef."); if (s.clefs[i] === clef) return edNo(s, "This staff has the " + clef + " clef already.");
+    next = edCopy(s); next.clefs[i] = clef; r = edDone(next, clef.charAt(0).toUpperCase() + clef.slice(1) + " clef."); r.state.past = s.past.concat([edWas(s)]); r.state.future = []; return r;
+  }
+  /** The clefs a page starts with, or { error }. */
+  function edClefs(s, clefs) { var read = srRead({ clef: clefs, notes: [{ rest: true, length: "1/4" }] }); return read.error ? { error: read.error } : clefs.length > 2 ? { error: "The score editor has two staves at the most, and the drums." } : edCopy(s, { clefs: clefs }); }
+  /** A second staff under the first one, with a bass clef: a grand staff; or away again, as long as nothing is written on it. */
+  function edGrand(s) {
+    if (s.clefs.length < 2) return edDone(edCopy(s, { clefs: [s.clefs[0], "bass"] }), "Two staves: Option+Down goes to the lower one.");
+    if (edTrim(s.lists[2], 2).length || edTrim(s.lists[3], 3).length) return edNo(s, "Notes stand on the lower staff: remove them first.");
+    var next = s.part === 2 || s.part === 3 ? edGo(s, 0).state : edCopy(s); next.lists[2] = []; next.lists[3] = []; next.clefs = [s.clefs[0]]; return edDone(edFace(next), "One staff.");
+  }
+  /** What is chosen goes to the other staff, at the same place in the same voice; rests stay where it was. */
+  function edCross(s, up) {
+    var lo, hi, to = s.part + (up ? -2 : 2), at, end, t = 0, next, list, taken, i, wall = false; function no(say) { return edNo(s, say); }
+    if (s.low) return no(ED_DRUMS); if (s.clefs.length < 2) return no("There is one staff: I adds a second one."); if (s.on) return no("Press Esc first, then choose the note."); if (to < 0 || to > 3) return no(up ? "This is the upper staff." : "This is the lower staff.");
+    if (!s.sel || Math.min(s.sel[0], s.sel[1]) === s.notes.length) return no("Choose a note first: the arrows Left and Right."); lo = Math.min(s.sel[0], s.sel[1]); hi = Math.max(s.sel[0], s.sel[1]); while (lo > 0 && s.notes[lo - 1].tie) lo--; while (s.notes[hi].tie) hi++;
+    next = edCopy(s); taken = next.notes.slice(lo, hi + 1).map(edOf); if (taken.every(function (n) { return n.rest; })) return no("A rest stays where it is: choose a note."); at = edTime(s, lo); end = edTime(s, hi + 1); list = next.lists[to];
+    list.forEach(function (n) { if (!n.rest && t < end && t + n.len > at) wall = true; t += n.len; }); if (wall) return no("Notes stand there already on the other staff.");
+    for (i = lo; i <= hi; i++) edPut(next.notes, i, [{ rest: true, len: s.notes[i].len }]); next.lists[s.part] = edTrim(next.notes, s.part);
+    edPad(s, list, at); for (i = 0, t = 0; i < list.length && t + list[i].len <= at; i++) t += list[i].len; if (t < at) { list.splice(i, 1, { rest: true, len: at - t }, { rest: true, len: t + list[i].len - at }); i++; }
+    edPut(list, i, taken); next.part = to; next.sel = [i, i + taken.length - 1]; next.at = i; edFace(next); return edDone(next, "Moved. " + edPart(next) + (taken.length < 2 ? edName(taken[0]) + ", " : "") + edPlace(s, at) + ".");
   }
   /** One drum more in notes[i], or one less when it is there. */
   function edAdd(s, i, hit) {
@@ -100,7 +141,7 @@
     var next = edCopy(s), n = edOf(s.notes[i]); n.len = len; edPut(next.notes, i, [n]); return edDone(next, edWords(s, n) + ", " + edLong(len) + ".");
   }
   /** The notes from lo to hi, and for a range the chord names over them. */
-  function edTake(s, lo, hi) { var from = edTime(s, lo), to = edTime(s, hi + 1); return { low: s.low, notes: s.notes.slice(lo, hi + 1), chords: lo === hi || s.low ? [] : s.chords.filter(function (c) { return c.at >= from && c.at < to; }).map(function (c) { return { at: c.at - from, text: c.text }; }), len: to - from }; }
+  function edTake(s, lo, hi) { var from = edTime(s, lo), to = edTime(s, hi + 1); return { low: s.low, notes: s.notes.slice(lo, hi + 1), chords: lo === hi || s.part ? [] : s.chords.filter(function (c) { return c.at >= from && c.at < to; }).map(function (c) { return { at: c.at - from, text: c.text }; }), len: to - from }; }
   /** What was taken, put before notes[i]; it is chosen then, or while writing the next note goes after it. Its names take the place of the names there; with no names of its own it leaves them. */
   function edLay(s, i, clip, say) {
     var from = edTime(s, i), next = edCopy(s); if (clip.low !== s.low) return edNo(s, clip.low ? "Drums were copied: Option+Down goes to their staff." : "Notes were copied: Option+Up goes to their staff."); if (from + clip.len > ED_MAX_BARS * edBar(s)) return edNo(s, "The score is full: " + ED_MAX_BARS + " bars.");
@@ -120,7 +161,7 @@
   }
   function edTurn(s, back) {
     var from = back ? s.past : s.future, to = back ? s.future : s.past, was = from[from.length - 1], now = edWas(s), r; if (!was) return edNo(s, back ? "Nothing to undo." : "Nothing to redo.");
-    r = edDone(edCopy(s, { notes: was.notes, other: was.other, low: was.low, chords: was.chords, sel: s.on ? null : was.sel, at: Math.min(was.at, was.notes.length), past: back ? from.slice(0, -1) : to.concat([now]), future: back ? to.concat([now]) : from.slice(0, -1) }), back ? "Undone." : "Done again."); r.kept = true; return r;
+    r = edDone(edCopy(s, { lists: was.lists, part: was.part, clefs: was.clefs, chords: was.chords, sel: s.on ? null : was.sel, at: Math.min(was.at, was.lists[was.part].length), past: back ? from.slice(0, -1) : to.concat([now]), future: back ? to.concat([now]) : from.slice(0, -1) }), back ? "Undone." : "Done again."); r.kept = true; return r;
   }
   // A chord name being typed (Cmd+K): Space and ; go on to the next beat, Cmd+Right and Cmd+Left to the next and the last bar, Esc and Return end it. An empty name takes the name away.
   function edType(s, e) {
@@ -142,7 +183,8 @@
       if (edTime(s, s.at) + note.len > ED_MAX_BARS * edBar(s)) return no("The score is full: " + ED_MAX_BARS + " bars.");
       var next = edCopy(s, { sign: null, at: s.at + 1 }); if (tied) next.notes[s.at - 1].tie = true; edPut(next.notes, s.at, [note]); return edDone(next, words + ", " + SR_NAMES[note.len] + ", " + edPlace(s, edTime(s, s.at)) + ".", sound);
     }
-    if (e.alt) return s.typing || e.cmd || e.shift || k !== "ArrowUp" && k !== "ArrowDown" ? null : edStaff(s, k === "ArrowDown"); if (s.typing) return edType(s, e);
+    if (e.alt) return s.typing || e.shift ? null : e.cmd ? /^[1-4]$/.test(k) ? edVoice(s, +k) : null : k === "ArrowUp" || k === "ArrowDown" ? edStaff(s, k === "ArrowDown") : null; if (s.typing) return edType(s, e);
+    if (low === "i" && !e.cmd && !e.shift) return edGrand(s); if (e.cmd && e.shift && (k === "ArrowUp" || k === "ArrowDown")) return edCross(s, k === "ArrowUp");
     if (s.low && !e.cmd) {          // the drum staff: K, S and H write a hit, with Shift one is added to the last hit, or to the one that is chosen
       if (ED_HITS[low]) return e.shift ? s.on ? edAdd(s, s.at - 1, ED_HITS[low]) : s.sel && lo === hi ? edAdd(s, lo, ED_HITS[low]) : no("Choose one hit to add a drum to it.") : s.on ? add({ hits: [ED_HITS[low]], len: edLen(s) }, edWords(s, { hits: [ED_HITS[low]] }), [ED_HITS[low]]) : no("Press N to write.");
       if (/^[a-g+=\-t]$/.test(low) && !e.shift) return no(low === "t" ? "A hit is not tied: it sounds once." : ED_DRUMS);
@@ -184,7 +226,7 @@
       if (k === "+" || k === "-" || k === "=") { i = { "+": 1, "-": -1, "=": 0 }[k]; n = s.sign === i ? null : i; return edDone(edCopy(s, { sign: n }), n === null ? "Next: no sign of its own." : "Next: " + { "1": "sharp", "-1": "flat", "0": "natural" }[n] + "."); }
       if (k === "0") return add({ rest: true, len: edLen(s) }, "Rest");
       if (/^[a-g]$/.test(low) && !e.shift) {          // the nearest note of that name to the one before (to the middle line at the start); where that is off the staff's range, the next one inside
-        from = 34; for (i = s.at - 1; i >= 0; i--) if (!s.notes[i].rest) { from = edStep(s.notes[i]); break; }
+        from = 34 - SR_CLEFS[s.clefs[s.part >> 1]]; for (i = s.at - 1; i >= 0; i--) if (!s.notes[i].rest) { from = edStep(s.notes[i]); break; }
         m = from + ("cdefgab".indexOf(low) - from % 7 + 10) % 7 - 3; n = null;
         [m, m - 7, m + 7].forEach(function (step) { var c = edTo(step, s.sign === null ? edReads(s, step) : s.sign); if (!n && edInside(c)) n = c; });
         n.len = edLen(s); return add(n, edName(n), n.midi);
@@ -198,11 +240,14 @@
     return last ? edPitch(s, s.at - 1, s.at - 1, k === "ArrowUp", e.cmd) : no("Nothing is written yet.");          // while writing the arrows change the note before the cursor
   }
   function edLength(len) { var d = 32; while (len % 1) { len *= 2; d *= 2; } while (d > 1 && len % 2 === 0) { len /= 2; d /= 2; } return len + "/" + d; }
-  /** The score as e1's plain data: what "Copy as score" gives and srRead reads. The chord names are the lane note's list, beats of a quarter; the notes are filled with rests up to the bar of the last name or hit (and up to `upto`). */
-  function edData(s, upto) {
-    var bar = edBar(s), hits = edDrums(s), end = edSum(edMelody(s)), to = Math.max(end, s.chords.length ? s.chords[s.chords.length - 1].at + 1 : 0, edSum(hits), upto || 0), list = edMelody(s).map(function (n) { var o = n.rest ? { rest: true } : { pitch: "CDEFGAB".charAt(n.l) + ED_SIGN_TEXT[n.a] + edOctave(n) }; o.length = edLength(n.len); if (n.tie) o.tie = true; return o; }), out;
+  /** One line as e1's plain data; staff and voice are said when they are not the first. */
+  function edRows(list, part) { return list.map(function (n) { var o = n.rest ? { rest: true } : { pitch: "CDEFGAB".charAt(n.l) + ED_SIGN_TEXT[n.a] + edOctave(n) }; o.length = edLength(n.len); if (n.tie) o.tie = true; if (part > 1) o.staff = 2; if (part % 2) o.voice = 2; return o; }); }
+  /** The score as e1's plain data: what "Copy as score" gives and srRead reads. The chord names are the lane note's list, beats of a quarter; the first line is filled with rests up to the bar where the last one ends (and up to `upto`). whole: with the rests at the end of the other lines, for the drawing. */
+  function edData(s, upto, whole) {
+    var bar = edBar(s), hits = edDrums(s), end = edSum(edMelody(s)), more = [1, 2, 3].map(function (p) { return whole ? s.lists[p] : edTrim(s.lists[p], p); }), to = Math.max.apply(null, [end, s.chords.length ? s.chords[s.chords.length - 1].at + 1 : 0, edSum(hits), upto || 0].concat(more.map(edSum))), list = edRows(edMelody(s), 0), out;
     if (to > end) for (to = Math.ceil(to / bar) * bar; end < to; end += bar - end % bar) list.push({ rest: true, length: edLength(bar - end % bar) });
-    out = { kind: "score", key: s.key, tempo_bpm: s.tempo, time: { n: s.time.n, d: s.time.d }, notes: list };
+    more.forEach(function (l, i) { list = list.concat(edRows(l, i + 1)); });
+    out = { kind: "score", key: s.key, tempo_bpm: s.tempo, time: { n: s.time.n, d: s.time.d } }; if (s.clefs.join() !== "treble") out.clef = s.clefs.length > 1 ? s.clefs.slice() : s.clefs[0]; out.notes = list;
     if (hits.length) out.drums = hits.map(function (n) { return n.rest ? { rest: true, length: edLength(n.len) } : { hits: n.hits.slice(), length: edLength(n.len) }; });
     if (s.chords.length) {
       end = Math.ceil(end / bar) * bar; out.chords = s.chords[0].at ? [{ rest: true, beats: s.chords[0].at / 8 }] : [];
@@ -210,37 +255,43 @@
     }
     return out;
   }
-  function edText(s) { var d = edData(s); function rows(name, list) { return "  \"" + name + "\": [\n" + list.map(function (n) { return "    " + JSON.stringify(n); }).join(",\n") + "\n  ]"; } return "{\n  \"kind\": \"score\",\n  \"key\": " + JSON.stringify(d.key) + ",\n  \"tempo_bpm\": " + d.tempo_bpm + ",\n  \"time\": " + JSON.stringify(d.time) + ",\n" + rows("notes", d.notes) + (d.drums ? ",\n" + rows("drums", d.drums) : "") + (d.chords ? ",\n" + rows("chords", d.chords) : "") + "\n}\n"; }
-  /** 1320a: what is kept while the page is away (another note, a change between light and dark): the two staves as they were written, the chord names and which staff is worked on; not the undo steps. */
-  function edKeep(s) { var d = edData(s); return { v: 1, notes: d.notes.slice(0, edMelody(s).length), drums: (d.drums || []).slice(0, edDrums(s).length), chords: s.chords.map(edOf), low: s.low }; }
+  function edText(s) { var d = edData(s); function rows(name, list) { return "  \"" + name + "\": [\n" + list.map(function (n) { return "    " + JSON.stringify(n); }).join(",\n") + "\n  ]"; } return "{\n  \"kind\": \"score\",\n  \"key\": " + JSON.stringify(d.key) + ",\n  \"tempo_bpm\": " + d.tempo_bpm + ",\n  \"time\": " + JSON.stringify(d.time) + ",\n" + (d.clef ? "  \"clef\": " + JSON.stringify(d.clef) + ",\n" : "") + rows("notes", d.notes) + (d.drums ? ",\n" + rows("drums", d.drums) : "") + (d.chords ? ",\n" + rows("chords", d.chords) : "") + "\n}\n"; }
+  /** 1320a: what is kept while the page is away (another note, a change between light and dark): the lines of music as they were written, the chord names, the clefs and which line is worked on; not the undo steps. */
+  function edKeep(s) {
+    var d = edData(s), out = { v: 1, notes: edRows(edMelody(s), 0), drums: (d.drums || []).slice(0, edDrums(s).length), chords: s.chords.map(edOf), low: s.low };
+    if (s.part % 4 || s.clefs.join() !== "treble" || s.lists.some(function (l, i) { return i % 4 && l.length; })) { out.part = s.part; out.clefs = s.clefs.slice(); out.more = [1, 2, 3].map(function (p) { return edRows(edTrim(s.lists[p], p), p); }); } return out;
+  }
   /** The state with what was kept, or null when it is not a score that this page can write. */
   function edBack(s, kept) {
-    var max = ED_MAX_BARS * edBar(s), ok = !!kept && kept.v === 1 && [kept.notes, kept.drums, kept.chords].every(Array.isArray), last = -1, notes, drums, chords, next;
+    var max = ED_MAX_BARS * edBar(s), ok = !!kept && kept.v === 1 && [kept.notes, kept.drums, kept.chords].every(Array.isArray), last = -1, lists, chords, next, clefs = kept && kept.clefs || ["treble"], more = kept && kept.more || [[], [], []], part = kept && kept.part !== undefined ? kept.part : kept && kept.low ? 4 : 0;
     function row(e, make) { var len = e ? srLength(e.length) : 0, n = !len ? null : e.rest ? { rest: true } : make(e); if (!n) { ok = false; return {}; } n.len = len; return n; }
-    if (!ok) return null;
-    notes = kept.notes.map(function (e) { return row(e, function () { var p = srPitch(e.pitch), n = p && { l: p.l, a: p.a, midi: p.midi }; if (n && e.tie) n.tie = true; return n; }); });
-    drums = kept.drums.map(function (e) { return row(e, function () { var hits = Object.keys(SR_DRUMS).filter(function (h) { return [].concat(e.hits).indexOf(h) >= 0; }); return hits.length ? { hits: hits } : null; }); });
+    ok = ok && [clefs, more].every(Array.isArray) && more.length === 3 && more.every(Array.isArray) && (clefs.length === 1 || clefs.length === 2) && clefs.every(function (c) { return SR_CLEFS.hasOwnProperty(c); }) && [0, 1, 2, 3, 4].indexOf(part) >= 0 && (clefs.length > 1 || part !== 2 && part !== 3 && !more[1].length && !more[2].length); if (!ok) return null;
+    lists = [kept.notes].concat(more).map(function (l) { return l.map(function (e) { return row(e, function () { var p = srPitch(e.pitch), n = p && { l: p.l, a: p.a, midi: p.midi }; if (n && e.tie) n.tie = true; return n; }); }); });
+    lists[4] = kept.drums.map(function (e) { return row(e, function () { var hits = Object.keys(SR_DRUMS).filter(function (h) { return [].concat(e.hits).indexOf(h) >= 0; }); return hits.length ? { hits: hits } : null; }); });
     chords = kept.chords.map(function (c) { if (!c || !(c.at > last) || c.at % 4 || c.at >= max || !srChord(c.text)) { ok = false; return {}; } last = c.at; return { at: c.at, text: String(c.text) }; });
-    if (!ok || edSum(notes) > max || edSum(drums) > max) return null;
-    next = edCopy(s, { notes: kept.low ? drums : notes, other: kept.low ? notes : drums, low: !!kept.low, chords: chords, sel: null, typing: null, on: false }); next.at = next.notes.length;
-    return edEmpty(next) || srRead(edData(next)).error ? null : next;
+    if (!ok || lists.some(function (l) { return edSum(l) > max; })) return null;
+    next = edCopy(s, { lists: lists, part: part, clefs: clefs.slice(), chords: chords, sel: null, typing: null, on: false }); next.at = next.notes.length;
+    return edPlain(next) || srRead(edData(next)).error ? null : next;
   }
-  /** What is drawn: { score (srRead's), own (for each entry the note it is a part of, -1 for the rests that fill up), split (how many entries the staff of the notes has: those of the drums come after them), cursor (the entry where the next note goes or the free place that is chosen, else -1) }. There is always a place for it: a full bar gets an empty one after it. The drum staff is there when something is written on it, and while it is worked on. */
+  /** What is drawn: { score (srRead's), own (for each entry the note it is a part of, -1 for the rests that fill up), part (for each entry the line of music it is on, counted as in `lists`), split (how many entries stand before those of the drums), cursor (the entry where the next note goes or the free place that is chosen, else -1) }. There is always a place for it: a full bar gets an empty one after it. The drum staff is there when something is written on it, and while it is worked on; a bar of a second voice too. */
   function edShown(s) {
-    var bar = edBar(s), n = s.notes.length, end = s.on ? s.at === n : !!s.sel && s.sel[1] === n, place = s.on ? edTime(s, s.at) : end ? edTotal(s) : -1, d = edData(s, Math.max(s.typing ? s.typing.at + 1 : 0, s.low && end ? place + 1 : 0)), len = d.notes.reduce(function (t, x) { return t + srLength(x.length); }, 0), cursor = -1, own = [], split;
-    if (!d.notes.length || end && place === len && len % bar === 0) d.notes.push({ rest: true, length: edLength(bar) }); if (s.low && !d.drums) d.drums = [{ rest: true, length: edLength(bar) }];
-    var score = srRead(d); if (s.typing) score.names = score.names.filter(function (c) { return c.at !== s.typing.at; }).concat([{ at: s.typing.at, len: 0, text: s.typing.text + "_", notes: [], typing: true }]).sort(function (a, b) { return a.at - b.at; });
-    function walk(bars, list, place) {
-      var at = 0, i = 0, n = list.length, to = n ? list[0].len : 0;
-      bars.forEach(function (b) { b.forEach(function (e) { while (i < n && at >= to) { i++; if (i < n) to += list[i].len; } own.push(i < n ? i : -1); if (place >= 0 && cursor < 0 && at >= place) cursor = own.length - 1; at += e.len; }); });
-    }
-    walk(score.bars, edMelody(s), s.low ? -1 : place); split = own.length; if (score.drums) walk(score.drums, edDrums(s), s.low ? place : -1);
-    return { score: score, own: own, split: split, cursor: cursor };
+    var bar = edBar(s), n = s.notes.length, end = s.on ? s.at === n : !!s.sel && s.sel[1] === n, place = s.on ? edTime(s, s.at) : end ? edTotal(s) : -1, d = edData(s, Math.max(s.typing ? s.typing.at + 1 : 0, s.part && end ? place + 1 : 0), true), len = d.notes.reduce(function (t, x) { return t + (x.staff || x.voice ? 0 : srLength(x.length)); }, 0), cursor = -1, own = [], part = [], split = -1, blank = { rest: true, length: edLength(bar) };
+    if (!len || !s.part && end && place === len && len % bar === 0) d.notes.push(blank); if (s.low && !d.drums) d.drums = [blank];
+    if (s.part % 2 && !n) d.notes.push(s.part > 1 ? { rest: true, length: blank.length, staff: 2, voice: 2 } : { rest: true, length: blank.length, voice: 2 });
+    var score = srRead(d), from = place >= 0 ? place : s.sel ? edTime(s, Math.min(s.sel[0], s.sel[1])) : -1, to = place >= 0 || !s.sel ? from : edTime(s, Math.max(s.sel[0], s.sel[1]) + 1) - 0.5;
+    if (s.part % 2 && from >= 0) score.staves[s.part >> 1].voices[1].forEach(function (b, k) { if (k >= Math.floor(from / bar) && k <= to / bar) b.quiet = false; });
+    if (s.typing) score.names = score.names.filter(function (c) { return c.at !== s.typing.at; }).concat([{ at: s.typing.at, len: 0, text: s.typing.text + "_", notes: [], typing: true }]).sort(function (a, b) { return a.at - b.at; });
+    srParts(score).forEach(function (p) {
+      var id = p.drums ? 4 : 2 * p.staff + p.voice, list = s.lists[id], i = 0, to = list.length ? list[0].len : 0; if (p.drums) split = own.length;
+      p.bars.forEach(function (b, k) { b.forEach(function (e) { var at = k * bar + e.at; while (i < list.length && at >= to) { i++; if (i < list.length) to += list[i].len; } own.push(i < list.length ? i : -1); part.push(id); if (id === s.part && place >= 0 && cursor < 0 && at >= place) cursor = own.length - 1; }); });
+    });
+    return { score: score, own: own, part: part, split: split < 0 ? own.length : split, cursor: cursor };
   }
-  /** Which entry is at (x, y)? list: what engrave gives. The line it is on, or the nearest one; on it the last one that begins (with its signs) before x, else the first. */
+  /** Which entry is at (x, y)? list: what engrave gives. The line it is on, or the nearest one; on it the last one that begins (with its signs) before x, else the first; of two voices the one whose note is nearer. */
   function edHit(list, x, y) {
     function far(r) { return y < r.top ? r.top - y : Math.max(0, y - r.bottom); }
-    var near = Math.min.apply(null, list.map(far)), best = -1;
-    list.forEach(function (r, i) { if (best < 0 ? far(r) === near : r.top === list[best].top && r.left <= x) best = i; }); return best;
+    var near = Math.min.apply(null, list.map(far)), top = null, best = {}, out = -1;
+    list.forEach(function (r, i) { if (far(r) !== near || top !== null && r.top !== top) return; top = r.top; var was = best[r.part]; if (was === undefined || r.left <= x) best[r.part] = i; });
+    Object.keys(best).forEach(function (p) { var i = best[p], a = list[i], b = list[out], miss = function (r) { return r.end < x || r.left > x; }; if (!b || miss(b) && !miss(a) || miss(a) === miss(b) && Math.abs(a.y - y) < Math.abs(b.y - y)) out = i; }); return out;
   }
   // ==== score editor core END ====================================================================================================================

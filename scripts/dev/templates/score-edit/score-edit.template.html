@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Write a score with the keyboard</title>
 <style>
-  :root { color-scheme: light; --paper: #FDFCFA; --ink: #2B2B2B; --muted: #555555; --axis: #666666; --accent: #D72027; --line: #A69B91; --btn: #FFFFFF; --head: #FFFFFF; --pick: #F8C54B; --sounding: #9DD9B5; --cursor: #F8C54B; --chosen: #1B62B8; --choice: #CFE0F5; }
+  :root { color-scheme: light; --paper: #FDFCFA; --ink: #2B2B2B; --muted: #555555; --axis: #666666; --accent: #D72027; --line: #A69B91; --btn: #FFFFFF; --head: #FFFFFF; --pick: #F8C54B; --sounding: #9DD9B5; --cursor: #F8C54B; --chosen: #1B62B8; --choice: #CFE0F5; --second: #1F7A35; --second-cursor: #A9DDB5; }
   * { box-sizing: border-box; } html, body { margin: 0; padding: 0; background: var(--paper); }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); font-size: 13px; line-height: 18px; -webkit-text-size-adjust: 100%; }
   .wrap { position: relative; max-width: 468px; margin: 0 auto; padding: 4px; }          /* the staff is 460 px at most, as on the other pages */
@@ -16,11 +16,11 @@
   #sheet { border: 1px solid var(--line); border-radius: 6px; padding: 2px; margin: 0 -3px; cursor: text; } #sheet:focus { outline: 2px solid var(--accent); outline-offset: 0; }
   #msg { min-height: 18px; margin: 4px 0; } #keys { color: var(--muted); font-size: 12px; line-height: 17px; margin: 4px 0 0; } #keys b { color: var(--ink); font-weight: 600; }
   textarea { display: block; width: 100%; height: 96px; margin: 4px 0 0; font: 12px/16px ui-monospace, Menlo, Consolas, monospace; color: var(--ink); background: var(--btn); border: 1px solid var(--axis); border-radius: 6px; padding: 4px; }
-  .staffline, .ledger { stroke: var(--line); stroke-width: 1; } #staff path { fill: var(--ink); } #cursor { fill: var(--cursor); opacity: 0.55; } .choice { fill: var(--choice); } .chosen { --ink: var(--chosen); }
+  .staffline, .ledger { stroke: var(--line); stroke-width: 1; } #staff path { fill: var(--ink); } #cursor { fill: var(--cursor); opacity: 0.55; } .choice { fill: var(--choice); } .chosen { --ink: var(--chosen); } .second #cursor { fill: var(--second-cursor); } .second .chosen { --ink: var(--second); }
   .head { fill: var(--head); stroke: var(--ink); stroke-width: 1.4; } .acc { fill: var(--ink); font-size: 14px; } .stem, .barline { stroke: var(--ink); } .head.solid { fill: var(--ink); } .sounding .head { fill: var(--sounding); } .cross { stroke: var(--ink); } .sounding .cross { stroke: var(--sounding); }
   @media (max-width: 330px) { #msg { min-height: 36px; } }          /* what is chosen takes two lines there: the page must not jump */
   .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-  @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --accent: #FF6B6F; --line: #6B655D; --btn: #2C2C2C; --head: #1E1E1E; --pick: #75560A; --sounding: #3F8F62; --cursor: #75560A; --chosen: #8CBFFF; --choice: #2B415C; } }
+  @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --accent: #FF6B6F; --line: #6B655D; --btn: #2C2C2C; --head: #1E1E1E; --pick: #75560A; --sounding: #3F8F62; --cursor: #75560A; --chosen: #8CBFFF; --choice: #2B415C; --second: #7FD694; --second-cursor: #2F6B3F; } }
 </style>
 </head>
 <body>
@@ -30,18 +30,21 @@
 <span class="group" role="group" aria-label="Sign of the next note"><button type="button" data-key="+" aria-label="sharp">♯</button><button type="button" data-key="=" aria-label="natural">♮</button><button type="button" data-key="-" aria-label="flat">♭</button></span>
 <button type="button" id="play" disabled>▶ Play</button><button type="button" id="copy" disabled>Copy as score</button>
 <span class="group" id="files" role="group" aria-label="Save the score as a file" hidden><button type="button" data-file="musicxml" disabled>MusicXML</button><button type="button" data-file="mid" disabled>MIDI</button></span></div>
+<div class="row" id="staves"><span class="group" role="group" aria-label="Clef of this staff"><button type="button" data-clef="treble">Treble</button><button type="button" data-clef="bass">Bass</button><button type="button" data-clef="alto">Alto</button><button type="button" data-clef="tenor">Tenor</button></span>
+<button type="button" id="grand" aria-pressed="false">Grand staff</button>
+<span class="group" role="group" aria-label="Voice"><button type="button" data-voice="1">Voice 1</button><button type="button" data-voice="2">2</button></span></div>
 <div id="sheet" tabindex="0" role="group" aria-label="The score. Press N to write."><svg id="staff" role="img"></svg></div>
 <div id="msg"></div>
 <div id="box" hidden><textarea id="text" readonly aria-label="The score as text"></textarea><div id="copied"></div></div>
-<div id="keys"><b>N</b> write · <b>1</b> to <b>8</b> length · <b>.</b> dot, with <b>Shift</b> two · <b>A</b> to <b>G</b> note · <b>0</b> rest · <b>+ − =</b> sharp, flat, natural · <b>↑ ↓</b> half step · <b class="cmd">Cmd ↑ ↓</b> octave · <b>T</b> tie · <b>Backspace</b> remove · <b>Space</b> play · <b class="cmd">Cmd Z</b> undo, with Shift redo<br><b>Esc</b>, then <b>← →</b> choose a note (<b class="cmd">Cmd</b>: a bar, <b>Shift</b>: a range): <b>1</b> to <b>8</b>, <b>.</b>, <b>W</b>, <b>Q</b> another length · <b>↑ ↓</b> · <b>Backspace</b> a rest · <b>R</b> again · <b class="cmd">Cmd C, X, V</b> copy, cut, paste · <b class="cmd">Cmd K</b> chord name<br><b class="cmd">Option ↓</b> the drum staff, <b class="cmd">Option ↑</b> back: <b>K</b> kick · <b>S</b> snare · <b>H</b> hi-hat, with <b>Shift</b> added to the last one</div>
+<div id="keys"><b>N</b> write · <b>1</b> to <b>8</b> length · <b>.</b> dot, with <b>Shift</b> two · <b>A</b> to <b>G</b> note · <b>0</b> rest · <b>+ − =</b> sharp, flat, natural · <b>↑ ↓</b> half step · <b class="cmd">Cmd ↑ ↓</b> octave · <b>T</b> tie · <b>Backspace</b> remove · <b>Space</b> play · <b class="cmd">Cmd Z</b> undo, with Shift redo<br><b>Esc</b>, then <b>← →</b> choose a note (<b class="cmd">Cmd</b>: a bar, <b>Shift</b>: a range): <b>1</b> to <b>8</b>, <b>.</b>, <b>W</b>, <b>Q</b> another length · <b>↑ ↓</b> · <b>Backspace</b> a rest · <b>R</b> again · <b class="cmd">Cmd C, X, V</b> copy, cut, paste · <b class="cmd">Cmd K</b> chord name<br><b>I</b> a second staff · <b class="cmd">Option ↑ ↓</b> from staff to staff, <b class="cmd">Cmd Shift ↑ ↓</b> with the chosen note · <b class="cmd">Cmd Option 1, 2</b> voice<br><b class="cmd">Option ↓</b> the drum staff, <b class="cmd">Option ↑</b> back: <b>K</b> kick · <b>S</b> snare · <b>H</b> hi-hat, with <b>Shift</b> added to the last one</div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
 </div>
 <script>
 (function () {
   "use strict";
-  // 2026-12-25-1300, 2026-12-28-1307, 2026-12-28-1307a (goal e, stages e2 and e3): WRITE A SCORE with the keyboard and repair it: one treble staff, one voice, a drum staff under it, the keys of MuseScore Studio, on the score reader and engraver of the locked page (score_show.html). The score lives in the page; "Copy as score" gives it as e1's plain data.
+  // 2026-12-25-1300, 2026-12-28-1307, 2026-12-28-1307a, 2026-12-29-1320b (goal e, stages e2 to e4): WRITE A SCORE with the keyboard and repair it: one staff or a grand staff, two voices on each, a drum staff under them, the keys of MuseScore Studio, on the score reader and engraver of the locked page (score_show.html). The score lives in the page; "Copy as score" gives it as e1's plain data.
   // 2026-12-29-1320a (stage e6): inside Obsidian the plugin keeps the score while the page is away, and saves it as MusicXML or MIDI; opened alone the page saves the files itself. On the website nobody answers, and those two buttons do not show.
-  // Settings after the `#` of the embed line, all optional: score_edit.html#key=G&time=3/4&tempo=90 (none: C major, 4/4, 100).
+  // Settings after the `#` of the embed line, all optional: score_edit.html#key=G&time=3/4&tempo=90&clef=bass (none: C major, 4/4, 100, a treble clef); clef=treble,bass is a grand staff.
 @@PRELUDE@@
 @@SCALE_CORE@@
 @@SPELLING@@
@@ -53,17 +56,21 @@
   // The Rhythm box's own kick, snare and hi-hat (rhythm_box.html), at a volume that leaves the melody in front.
   var volume = 0.4;
 @@DRUM_VOICES@@
-  if (typeof document === "undefined") { module.exports = { seSplit: seSplit, srRead: srRead, srWords: srWords, edStart: edStart, edKey: edKey, edData: edData, edText: edText, edShown: edShown, edTotal: edTotal, edBar: edBar, edHit: edHit, edChoose: edChoose, edStaff: edStaff, edKeep: edKeep, edBack: edBack, sfSounds: sfSounds, sfMidi: sfMidi, sfXml: sfXml, ED_MAX_BARS: ED_MAX_BARS }; return; }          // node test harness
+  if (typeof document === "undefined") { module.exports = { seSplit: seSplit, srRead: srRead, srWords: srWords, edStart: edStart, edKey: edKey, edData: edData, edText: edText, edShown: edShown, edTotal: edTotal, edBar: edBar, edHit: edHit, edChoose: edChoose, edStaff: edStaff, edGo: edGo, edClef: edClef, edEmpty: edEmpty, srSounds: srSounds, edKeep: edKeep, edBack: edBack, sfSounds: sfSounds, sfMidi: sfMidi, sfXml: sfXml, ED_MAX_BARS: ED_MAX_BARS }; return; }          // node test harness
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
 @@SCALE_VIEW@@
 @@SCORE_ENGRAVER@@
   var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); };
-  var asked = seSplit(location.hash), time = /^(\d+)\/(\d+)$/.exec(String(asked.time)), state = edStart({ key: asked.key, tempo: asked.tempo, time: asked.time === undefined ? null : time ? { n: +time[1], d: +time[2] } : { n: asked.time, d: "?" } }), ctx = null, timers = [], playing = false, sheet = $("sheet"), drawn = [], own = [], split = 0, soundingHit = -1, kept = "null", alone = window.parent === window;
+  var asked = seSplit(location.hash), time = /^(\d+)\/(\d+)$/.exec(String(asked.time)), state = edStart({ key: asked.key, tempo: asked.tempo, time: asked.time === undefined ? null : time ? { n: +time[1], d: +time[2] } : { n: asked.time, d: "?" } }), ctx = null, timers = [], playing = false, sheet = $("sheet"), drawn = [], own = [], part = [], sounding = [], kept = "null", alone = window.parent === window;
+  if (!state.error && asked.clef !== undefined) state = edClefs(state, String(asked.clef).toLowerCase().split(","));
   if (state.error) { $("wrap").textContent = state.error; return; }
   if (!/Mac|iPhone|iPad/.test(navigator.platform || "")) Array.prototype.forEach.call(document.querySelectorAll(".cmd"), function (b) { b.textContent = b.textContent.replace("Cmd", "Ctrl").replace("Option", "Alt"); });
   function draw() {
-    var shown = edShown(state); fitStaff(); drawn = engrave(shown.score, function (i) { return i === soundingIndex || i === soundingHit; }); own = shown.own; split = shown.split; if (!playing) mark(shown.cursor);
-    $("write").setAttribute("aria-pressed", String(state.on)); $("play").disabled = $("copy").disabled = edEmpty(state); $("play").textContent = playing ? "■ Stop" : "▶ Play";
+    var shown = edShown(state); fitStaff(); drawn = engrave(shown.score, function (i) { return sounding.indexOf(i) >= 0; }); own = shown.own; part = shown.part; if (!playing) mark(shown.cursor);
+    $("write").setAttribute("aria-pressed", String(state.on)); $("play").disabled = $("copy").disabled = edEmpty(state); $("play").textContent = playing ? "■ Stop" : "▶ Play"; sheet.className = state.part % 2 ? "second" : "";
+    $("grand").setAttribute("aria-pressed", String(state.clefs.length > 1));
+    Array.prototype.forEach.call(document.querySelectorAll("[data-clef]"), function (b) { b.disabled = state.low; b.setAttribute("aria-pressed", String(state.clefs[state.part >> 1] === b.getAttribute("data-clef"))); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-voice]"), function (b) { b.disabled = state.low; b.setAttribute("aria-pressed", String(!state.low && state.part % 2 === +b.getAttribute("data-voice") - 1)); });
     Array.prototype.forEach.call(document.querySelectorAll("[data-file]"), function (b) { b.disabled = edEmpty(state); });
     Array.prototype.forEach.call(document.querySelectorAll(".group [data-key]"), function (b) { var k = b.getAttribute("data-key"); b.setAttribute("aria-pressed", String(state.on && (k === "." ? state.dot > 0 : ED_LENGTHS[k] ? ED_LENGTHS[k] === state.base : state.sign === { "+": 1, "=": 0, "-": -1 }[k]))); });
   }
@@ -73,39 +80,34 @@
     var u = 2 * ST.half, lo, hi, first = null, before = null; function done() { if (first) box(first, first.left, before.right, { "class": "choice" }); }
     if (place >= 0) { box(drawn[place], drawn[place].x - 0.4 * u, drawn[place].x + 1.6 * u, state.on ? { id: "cursor" } : { "class": "choice" }); return; }
     if (!state.sel) return; lo = Math.min(state.sel[0], state.sel[1]); hi = Math.max(state.sel[0], state.sel[1]);
-    drawn.forEach(function (d, i) { if (own[i] < lo || own[i] > hi || i >= split !== state.low) return; d.g.setAttribute("class", d.g.getAttribute("class") + " chosen"); if (!first || first.system !== d.system) { done(); first = d; } before = d; }); done();
+    drawn.forEach(function (d, i) { if (own[i] < lo || own[i] > hi || part[i] !== state.part) return; d.g.setAttribute("class", d.g.getAttribute("class") + " chosen"); if (!first || first.system !== d.system) { done(); first = d; } before = d; }); done();
   }
-  function say(text, shown) { $("sr").textContent = text; $("msg").textContent = shown || state.typing ? text : state.on ? (state.low ? "Writing drums: " : "Writing: ") + SR_NAMES[edLen(state)] + (state.sign === null ? "" : { "1": ", sharp", "-1": ", flat", "0": ", natural" }[state.sign]) : !edEmpty(state) || state.low ? text : "Click the score, then press N to write."; }
+  function say(text, shown) { $("sr").textContent = text; $("msg").textContent = shown || state.typing ? text : state.on ? (state.low ? "Writing drums: " : state.part % 2 ? "Writing voice 2: " : "Writing: ") + SR_NAMES[edLen(state)] + (state.sign === null ? "" : { "1": ", sharp", "-1": ", flat", "0": ", natural" }[state.sign]) : !edPlain(state) || state.part ? text : "Click the score, then press N to write."; }
   function audio() { if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); } if (ctx.state === "suspended") ctx.resume(); return ctx; }
   function strike(c, hits, t) { hits.forEach(function (h) { (h === "kick" ? playKick : h === "snare" ? playSnare : playHihat)(c, t); }); }
   function hear(midi) { var c = audio(); if (c && midi.length) strike(c, midi, c.currentTime + 0.02); else if (c) pianoVoice(c, pianoBus(c), midiToHz(midi), c.currentTime + 0.02, 0.45, 0.8, 1); }
-  function stop() { timers.forEach(clearTimeout); timers = []; if (ctx) { ctx.close(); ctx = null; } playing = false; soundingIndex = soundingHit = -1; }
-  // The score in its own rhythm, as on the locked page, from what is chosen or from the start: a tied note sounds once, for as long as all its parts; a chord sounds an octave under its name, softer, until the next one; the drums are the Rhythm box's.
+  function stop() { timers.forEach(clearTimeout); timers = []; if (ctx) { ctx.close(); ctx = null; } playing = false; sounding = []; }
+  // The score in its own rhythm, as on the locked page, from what is chosen or from the start: all staves and voices together (srSounds); a chord sounds softer than the notes; the drums are the Rhythm box's.
   function play() {
-    stop(); playing = true; var c = audio(), t0 = c ? c.currentTime + 0.05 : 0, list = [], at = 0, unit = 7.5 / state.tempo, held = -1, total = edData(state).notes.reduce(function (t, n) { return t + srLength(n.length); }, 0), score = edShown(state).score, from = state.sel ? edTime(state, Math.min(state.sel[0], state.sel[1])) : 0;
-    if (from >= total) from = 0; function sound(midi, a, len, level) { if (c) pianoVoice(c, pianoBus(c), midiToHz(midi), t0 + (a - from) * unit, len * unit, 0.8, level); }
-    score.names.forEach(function (n) { var a = Math.max(n.at, from), to = n.at + n.len; if (to > a) n.notes.forEach(function (q) { sound(q.midi - 12, a, to - a, 0.5); }); });
-    var hit = 0; (score.drums || []).forEach(function (b, k) { b.forEach(function (e, i) { var a = k * edBar(state) + e.at, index = split + hit++; if (a < from || a >= total) return; if (c) strike(c, e.hits, t0 + (a - from) * unit); timers.push(schedule(function () { soundingHit = index; draw(); }, Math.round((a - from) * unit * 1000))); }); });
-    score.bars.forEach(function (b) { b.forEach(function (e) { list.push(e); }); });
-    list.forEach(function (e, i) {
-      if (at >= total) return; if (at < from) { at += e.len; return; }
-      if (!e.rest && held !== e.notes[0].midi) { for (var len = e.len, k = i; list[k].tie; k++) len += list[k + 1].len; sound(e.notes[0].midi, at, len, 1); }
-      held = e.tie ? e.notes[0].midi : -1; timers.push(schedule(function () { soundingIndex = i; draw(); }, Math.round((at - from) * unit * 1000))); at += e.len;
-    });
-    timers.push(schedule(function () { stop(); draw(); say("The end."); }, Math.round((at - from) * unit * 1000))); draw(); say("Playing.");
+    stop(); playing = true; var c = audio(), t0 = c ? c.currentTime + 0.05 : 0, unit = 7.5 / state.tempo, total = edData(state).notes.reduce(function (t, n) { return t + (n.staff || n.voice ? 0 : srLength(n.length)); }, 0), from = state.sel ? edTime(state, Math.min(state.sel[0], state.sel[1])) : 0, all;
+    if (from >= total) from = 0; all = srSounds(edShown(state).score, from, total); function sound(level) { return function (n) { if (c) pianoVoice(c, pianoBus(c), midiToHz(n[2]), t0 + (n[0] - from) * unit, n[1] * unit, 0.8, level); }; }
+    all.chords.forEach(sound(0.5)); all.drums.forEach(function (d) { if (c) strike(c, [d[1]], t0 + (d[0] - from) * unit); }); all.lines.forEach(function (l) { l.notes.forEach(sound(1)); });
+    all.steps.forEach(function (p) { timers.push(schedule(function () { sounding = p.on; draw(); }, Math.round((p.at - from) * unit * 1000))); });
+    timers.push(schedule(function () { stop(); draw(); say("The end."); }, Math.round((total - from) * unit * 1000))); draw(); say("Playing.");
   }
   function toggle() { if (playing) { stop(); draw(); say("Stopped."); } else if (!edEmpty(state)) play(); else say("Nothing to play yet.", true); }
-  function press(e) {
-    var r = edKey(state, e); if (!r) return false;
+  function press(e) { return act(edKey(state, e)); }
+  function act(r) {
+    if (!r) return false;
     if (playing) stop(); if (!r.no) $("box").hidden = true; state = r.state; draw(); say(r.say, r.no); keep(); if (r.sound !== null) hear(r.sound); return true;
   }
   // The page's host (the plugin): it is told every change of the score, and gives the score back when the page is built again.
   function tell(m) { if (!alone) window.parent.postMessage(m, "*"); }
-  function keep() { var k = edEmpty(state) ? null : edKeep(state), t = JSON.stringify(k); if (t !== kept) { kept = t; tell({ type: "widget-state", key: "score", state: k }); } }
+  function keep() { var k = edPlain(state) ? null : edKeep(state), t = JSON.stringify(k); if (t !== kept) { kept = t; tell({ type: "widget-state", key: "score", state: k }); } }
   window.addEventListener("message", function (e) {
     var m = e.data, was; if (alone || e.source !== window.parent || !m) return;
     if (m.type === "widget-file") { say(m.ok ? m.name + " is ready to save." : "The file could not be made.", true); return; }
-    if (m.type !== "widget-state" || m.key !== "score") return; $("files").hidden = m.files !== true; was = m.state && kept === "null" && edEmpty(state) ? edBack(state, m.state) : null;          // what is written here already is never replaced
+    if (m.type !== "widget-state" || m.key !== "score") return; $("files").hidden = m.files !== true; was = m.state && kept === "null" && edPlain(state) ? edBack(state, m.state) : null;          // what is written here already is never replaced
     if (was) { state = was; kept = JSON.stringify(edKeep(state)); draw(); say("Your score is back.", true); }
   });
   function save(kind) {
@@ -115,14 +117,18 @@
   document.addEventListener("keydown", function (e) {
     var on = e.target && e.target.tagName; if (on === "TEXTAREA") return;
     if (e.key === " " && !state.typing && !e.metaKey && !e.ctrlKey && !e.altKey) { if (on === "BUTTON") return; e.preventDefault(); if (!e.repeat) toggle(); return; }          // on a button that Tab reached, Space presses the button
-    if (press({ key: e.key, cmd: e.metaKey || e.ctrlKey, shift: e.shiftKey && !/^[+]$/.test(e.key), alt: e.altKey })) e.preventDefault();
+    var digit = e.altKey && /^Digit(\d)$/.exec(e.code || "");          // with Option a Mac gives another sign for the 1
+    if (press({ key: digit ? digit[1] : e.key, cmd: e.metaKey || e.ctrlKey, shift: e.shiftKey && !/^[+]$/.test(e.key), alt: e.altKey })) e.preventDefault();
   });
   // A click with the mouse gives the keys back to the score; a button pressed from the keyboard keeps them.
   function back(e) { if (e.detail) sheet.focus(); }
   Array.prototype.forEach.call(document.querySelectorAll("[data-key]"), function (b) { b.addEventListener("click", function (e) { var k = b.getAttribute("data-key"); if (state.typing) press({ key: "Escape" }); if (k !== "n" && !state.on && !(state.sel && /[3-7.]/.test(k))) state = edKey(state, { key: "n" }).state; press({ key: k }); back(e); }); });          // with a note chosen a length changes that note
+  $("grand").addEventListener("click", function (e) { if (state.typing) press({ key: "Escape" }); press({ key: "i" }); back(e); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-clef]"), function (b) { b.addEventListener("click", function (e) { if (state.typing) press({ key: "Escape" }); act(edClef(state, b.getAttribute("data-clef"))); back(e); }); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-voice]"), function (b) { b.addEventListener("click", function (e) { if (state.typing) press({ key: "Escape" }); press({ key: b.getAttribute("data-voice"), cmd: true, alt: true }); back(e); }); });
   sheet.addEventListener("click", function (e) {
     if (state.on || state.typing || edEmpty(state)) return; var r = staff.getBoundingClientRect(), size = r.width ? ST.width / r.width : 1, i = edHit(drawn, (e.clientX - r.left) * size, (e.clientY - r.top) * size); if (i < 0) return;
-    if (playing) stop(); var turn = i >= split !== state.low; if (turn) state = edStaff(state, !state.low).state; r = edChoose(state, own[i] < 0 ? state.notes.length : own[i], e.shiftKey && !turn); state = r.state; draw(); say(r.say); if (r.sound !== null) hear(r.sound);
+    if (playing) stop(); var turn = part[i] !== state.part; if (turn) state = edGo(state, part[i]).state; r = edChoose(state, own[i] < 0 ? state.notes.length : own[i], e.shiftKey && !turn); state = r.state; draw(); say(r.say); if (r.sound !== null) hear(r.sound);
   });
   Array.prototype.forEach.call(document.querySelectorAll("[data-file]"), function (b) { b.addEventListener("click", function (e) { save(b.getAttribute("data-file")); back(e); }); });
   $("play").addEventListener("click", function (e) { toggle(); back(e); });

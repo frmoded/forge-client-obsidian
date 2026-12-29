@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { playerBlocks, scoreViewTemplate, spellingTemplate, withGeneratedHeader } from './gadget-template-core.mjs';
 import { isMain } from './is-main.mjs';
+import { drumVoices } from './make-score-show.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const SCRIPT = 'scripts/dev/make-score-edit.mjs', TEMPLATE = 'scripts/dev/templates/score-edit/score-edit.template.html';
@@ -14,8 +15,6 @@ const ENGRAVE = path.join(ROOT, 'scripts/dev/templates/score-engrave.js');
 const part = (name) => { const m = new RegExp(`  // ==== score ${name} BEGIN[^]*?// ==== score ${name} END =+`).exec(fs.readFileSync(ENGRAVE, 'utf8')); if (!m) throw new Error(`score-engrave.js: no block ${name}`); return m[0]; };
 /** The settings' reader of the locked page. */
 const split = () => { const m = /  function seSplit\(hash\) \{[^]*?\n  \}/.exec(fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/score-show/score-show.template.html'), 'utf8')); if (!m) throw new Error('score-show.template.html: no seSplit'); return m[0]; };
-/** The Rhythm box's own drum sounds: masterGain, playKick, noiseBuffer, playSnare, playHihat. */
-const drumVoices = (vaultRoot) => { const m = /  function masterGain\(c\) \{[^]*?\n(?=  \/\/ World-rhythm voices)/.exec(fs.readFileSync(path.join(vaultRoot, 'music_instruments/resources/html/rhythm_box.html'), 'utf8')); if (!m) throw new Error('rhythm_box.html: no drum voices'); return m[0].replace(/\n$/, ''); };
 export const SCORE_EDIT_FILE = 'scales/resources/html/score_edit.html';
 /** The page's text. Pure apart from reading the template and the Scales player. */
 export function buildScoreEdit(vaultRoot) {

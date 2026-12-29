@@ -8,7 +8,7 @@ import vm from 'node:vm';
 import { Window } from 'happy-dom';
 
 import { pageCore } from '../scripts/dev/score-cases-1288.mjs';
-import { undo1316 } from './test-support/undo-1316.ts';
+import { undoThrough } from './test-support/page-undo-registry.ts';
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { rng } from './test-support/staff-names-1251.ts';
 
@@ -43,7 +43,7 @@ test('1316: beams: two for a sixteenth, three for a 32nd, four for a 64th, joine
 
 test('1316: only what could not be written before is written anew: a length that was cut into tied pieces still is, but for a note of two dots; rests get one dot at the most, three eighths stay together in 6/8', () => {
   assert.deepEqual(bars(of('notes=C5:2/1')), ['C5:32~', 'C5:32']); assert.deepEqual(bars(of('notes=C5:5/8,E5:3/8')), ['C5:16~ C5:4 E5:12']); assert.deepEqual(bars(of('notes=C5:5/32,r:27/32')), ['C5:3~ C5:2 r:24 r:3']); assert.deepEqual(bars(of('notes=r:7/16,C5:9/16')), ['r:12 r:2 C5:16~ C5:2']); assert.deepEqual(bars(of('time=6/8&notes=C5:7/16,r:5/16')), ['C5:12~ C5:2 r:8 r:2']);
-  const was: any = pageCore(undo1316(SHOW)); let same = 0;          // every length in sixteenths, at every place of a bar, against the page of before
+  const was: any = pageCore(undoThrough(SHOW, '1316')); let same = 0;          // every length in sixteenths, at every place of a bar, against the page of before
   for (const time of ['4/4', '3/4', '2/4', '2/2', '3/8', '6/8', '9/8', '12/8']) for (let at = 0; at < 8; at++) for (let len = 1; len <= 24; len++) for (const p of ['C5', 'r']) {
     const line = `#locked&time=${time}&notes=${at ? `D5:${at}/16,` : ''}${p}:${len}/16`, read = (c: any): string[] => bars(plain(c.srRead(c.seScore(c.seSplit(line))))), now = read(core), then = read(was);
     if (now.some((b) => /:(14|28|7)\b/.test(b))) { assert.ok(!/\/8$/.test(time) && !now.some((b) => /r:(14|28|7)\b/.test(b)), line); continue; } assert.deepEqual(now, then, line); same++; }
