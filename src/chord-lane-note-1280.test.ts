@@ -120,7 +120,8 @@ test('[real plugin] 1280.8 boards of three keys become the next notes in progres
 
 test('[real plugin] 1280.9 P3: a vault that is not a music vault has no such command; the code that names it stands after the profile\'s gate; no note and no other page of the vault speaks of a lane\'s copy', async () => {
   const w = await musicTabsWorld(await realMusicPlugin(), {}, { toml: 'name = "plain"\nversion = "0.1.0"\n' }); try { await w.settle(300); assert.equal(w.plugin.commands.get(ID), undefined); } finally { w.done(); }
-  const src = import.meta.dirname, users = fs.readdirSync(src).filter((f) => /\.m?ts$/.test(f) && !f.endsWith('.test.ts') && fs.readFileSync(path.join(src, f), 'utf8').includes("from './lane-clipboard-core.ts'")); assert.deepEqual(users, ['score-first.ts']);
+  const src = import.meta.dirname, users = fs.readdirSync(src).filter((f) => /\.m?ts$/.test(f) && !f.endsWith('.test.ts') && fs.readFileSync(path.join(src, f), 'utf8').includes("from './lane-clipboard-core.ts'")); assert.deepEqual(users, ['score-clipboard-core.ts', 'score-first.ts']);          // 2026-12-29-1320a (deliberate): "New score from clipboard" takes the same ports (a type)
+ 
   const body = fs.readFileSync(path.join(src, 'score-first.ts'), 'utf8'), gate = body.indexOf('if (!newBarAvailable(scoreFirst)) return;'); assert.ok(gate > 0 && body.indexOf('id: LANE_FROM_CLIPBOARD_COMMAND_ID') > gate);
   const files = fs.readdirSync(VAULT, { recursive: true, encoding: 'utf8' }).filter((f) => /\.(html|md)$/.test(f)); assert.deepEqual(files.filter((f) => /Copy as lane|lnRead/.test(fs.readFileSync(path.join(VAULT, f), 'utf8'))), ['circle_of_fifths/resources/html/circle_to_score.html']);
 });

@@ -70,6 +70,7 @@ import { HTML_EMBED_LANGUAGE, parseHtmlEmbedSource } from './html-embed-view-cor
 import { captionFor, drawFigureCaption } from './figure-caption-core.ts';
 import { followFrameContent } from './frame-measure-host.ts';
 import { followWidgetState } from './widget-state-host.ts';
+import { forgetScores } from './widget-score-core.ts';
 import { CAPTIONS_FILE, createCaptionStore, type CaptionStore } from './figure-captions-store.ts';
 import { BUNDLED_VAULT_NAMES } from './bundled-vault-extraction-core.ts';
 import { resolveWidgetFile } from './bundled-widget-lookup.ts';
@@ -116,6 +117,7 @@ export function registerHtmlEmbedProcessor(plugin: HtmlEmbedHostPlugin): void {
   const captions = createCaptionStore(async () => { const r = await resolveWidgetFile(plugin.app, CAPTIONS_FILE); return r.ok ? r.html : null; });
   // 2026-12-02-1084: a widget may ask its note to open one section (`{ openSection: i }`, from that frame only): every other level-2 section is folded (section-fold-core.ts).
   startSectionFolder(plugin);
+  plugin.register(forgetScores);
   try {
     plugin.registerMarkdownCodeBlockProcessor(HTML_EMBED_LANGUAGE, async (source, el, ctx) => {
       await renderHtmlEmbed(plugin, source, el, follower, captions, ctx?.sourcePath ?? '');
@@ -191,7 +193,7 @@ async function renderHtmlEmbed(
   // next theme change, and every remaining one when the plugin unloads.
   follower.add(iframe, html, blobUrl, parsed.path, music, parsed.hash);
   if (bench) followFrameSound(iframe);
-  followWidgetState(iframe);          // 2026-12-15-1157: a widget that asks for its remembered state is answered; one that never asks is untouched
+  followWidgetState(iframe, { scope: JSON.stringify([notePath, parsed.path, parsed.hash]) });          // 2026-12-15-1157: a widget that asks for its remembered state is answered; one that never asks is untouched; 2026-12-29-1320a: the block is named, for the score editor's own score
   if (music) {
     followFrameContent(iframe, host, el);
     const node = drawFigureCaption(el.ownerDocument, captionFor(await captions.get(), parsed.path, BUNDLED_VAULT_NAMES, parsed.hash), parsed.caption);

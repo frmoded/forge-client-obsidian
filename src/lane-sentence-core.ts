@@ -19,12 +19,13 @@ export function readLaneSentence(description: string): LaneSentence | null {
 
 export type LaneScorePlan = { ok: true; recipe: string } | { ok: false; message: string };
 
-/** What the plugin does with a Description: null (not this sentence: as always), the Recipe, or one plain sentence why there is none. `find`: the name of the note a link leads to, or null. */
-export function planLaneScore(description: string, find: (link: string) => string | null): LaneScorePlan | null {
+/** What the plugin does with a Description: null (not this sentence: as always), the Recipe, or one plain sentence why there is none. `find`: the name of the note a link leads to, or null; `isScore`: that note is a score (its front matter says `score: true`). */
+export function planLaneScore(description: string, find: (link: string) => string | null, isScore: (link: string) => boolean = () => false): LaneScorePlan | null {
   const said = readLaneSentence(description);
   if (said === null) return null;
   const lane = find(said.lane), bar = said.drums === null ? null : find(said.drums.bar);
   if (lane === null) return { ok: false, message: noLane(said.lane) };
+  if (isScore(said.lane)) return said.drums === null ? { ok: true, recipe: `Return Call [[score_to_stream]] with data=[[${lane}]].` } : { ok: false, message: `${lane} is a whole score with its own bars: write "Make a score of [[${lane}]]." without drums.` };          // 2026-12-29-1320a
   if (said.drums === null) return { ok: true, recipe: `Return Call [[chord_lane_to_stream]] with data=[[${lane}]].` };
   if (bar === null) return { ok: false, message: noBar(said.drums.bar) };
   if (said.drums.times < 1 || said.drums.times > MOST_TIMES) return { ok: false, message: `A score plays from 1 to ${MOST_TIMES} times, not ${said.drums.times}.` };
@@ -37,7 +38,7 @@ const noBar = (name: string): string => `There is no note named ${name} in this 
 /** 2026-12-24-1286a: a score that was made from the sentence runs, and its lane or bar is gone or has another name: the engine's "name 'lane_001' is not defined" in the words of the Forge press. null = any other failure, or both notes are there. */
 export function scoreNoteMissing(cause: string, noteText: string, find: (link: string) => string | null): string | null {
   if (!/^name '[^']+' is not defined/.test(cause)) return null;
-  const call = new RegExp(String.raw`\[\[chord_lane_to_stream\]\] with data=${LINK}(?:, drums=${LINK})?`).exec(noteText);
+  const call = new RegExp(String.raw`\[\[(?:chord_lane|score)_to_stream\]\] with data=${LINK}(?:, drums=${LINK})?`).exec(noteText);
   if (call === null) return null;
   if (find(call[1].trim()) === null) return noLane(call[1].trim());
   return call[2] !== undefined && find(call[2].trim()) === null ? noBar(call[2].trim()) : null;

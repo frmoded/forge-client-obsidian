@@ -18,7 +18,8 @@ import { loggedNotice } from './logged-notice.ts';
 import { isScoreFirstVault } from './vault-profile-core.ts';
 import { BAR_FOLDER, createNewBar, isFileExistsError, newBarAvailable, scorePanelPlan } from './score-first-core.ts';
 import { BAR_FROM_CLIPBOARD_COMMAND_ID, BAR_FROM_CLIPBOARD_COMMAND_NAME, newBarFromClipboard } from './bar-clipboard-core.ts';
-import { LANE_FROM_CLIPBOARD_COMMAND_ID, LANE_FROM_CLIPBOARD_COMMAND_NAME, PROGRESSION_FOLDER, newLaneFromClipboard } from './lane-clipboard-core.ts';
+import { LANE_FROM_CLIPBOARD_COMMAND_ID, LANE_FROM_CLIPBOARD_COMMAND_NAME, PROGRESSION_FOLDER, newLaneFromClipboard, type LanePorts } from './lane-clipboard-core.ts';
+import { SCORE_FOLDER, SCORE_FROM_CLIPBOARD_COMMAND_ID, SCORE_FROM_CLIPBOARD_COMMAND_NAME, newScoreFromClipboard } from './score-clipboard-core.ts';
 import { messageDelivery } from './score-first-messages-core.ts';
 import { musicEdition } from './music-edition-selected.ts';
 import { refreshLine, refreshNoteLinks, refreshNotice } from './refresh-notes-core.ts';
@@ -311,21 +312,32 @@ export function registerScoreFirst(plugin: Plugin, hooks: ScoreFirstHooks): void
           return true;
         },
       });
+      const clipboardPorts = (folder: string): LanePorts<TFile> => ({
+        read: () => navigator.clipboard.readText(),
+        ensureFolder: async () => { if (app.vault.getAbstractFileByPath(folder) === null) await app.vault.createFolder(folder); },
+        names: () => app.vault.getFiles().filter((f) => f.path.startsWith(`${folder}/`)).map((f) => f.basename),
+        create: (p, content) => app.vault.create(p, content),
+        open: (file) => app.workspace.getLeaf(true).openFile(file),
+        isAlreadyExists: isFileExistsError,
+        notify: (message) => { loggedNotice(message); },
+      });
       // 2026-12-24-1280: the clipboard's chord lane (the Time board's "Copy as lane") becomes the next progressions/lane_NNN.md, a plain note in a tab of its own.
       plugin.addCommand({
         id: LANE_FROM_CLIPBOARD_COMMAND_ID,
         name: LANE_FROM_CLIPBOARD_COMMAND_NAME,
         checkCallback: (checking: boolean) => {
           if (!newBarAvailable(scoreFirst)) return false;
-          if (!checking) void newLaneFromClipboard<TFile>({
-            read: () => navigator.clipboard.readText(),
-            ensureFolder: async () => { if (app.vault.getAbstractFileByPath(PROGRESSION_FOLDER) === null) await app.vault.createFolder(PROGRESSION_FOLDER); },
-            names: () => app.vault.getFiles().filter((f) => f.path.startsWith(`${PROGRESSION_FOLDER}/`)).map((f) => f.basename),
-            create: (p, content) => app.vault.create(p, content),
-            open: (file) => app.workspace.getLeaf(true).openFile(file),
-            isAlreadyExists: isFileExistsError,
-            notify: (message) => { loggedNotice(message); },
-          });
+          if (!checking) void newLaneFromClipboard<TFile>(clipboardPorts(PROGRESSION_FOLDER));
+          return true;
+        },
+      });
+      // 2026-12-29-1320a: the clipboard's score (the score editor's "Copy as score") becomes the next scores/score_NNN.md.
+      plugin.addCommand({
+        id: SCORE_FROM_CLIPBOARD_COMMAND_ID,
+        name: SCORE_FROM_CLIPBOARD_COMMAND_NAME,
+        checkCallback: (checking: boolean) => {
+          if (!newBarAvailable(scoreFirst)) return false;
+          if (!checking) void newScoreFromClipboard<TFile>(clipboardPorts(SCORE_FOLDER));
           return true;
         },
       });

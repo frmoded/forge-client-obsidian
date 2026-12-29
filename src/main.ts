@@ -2859,7 +2859,7 @@ export default class ForgePlugin extends Plugin {
       }
       // 2026-12-24-1281: in a music vault one sentence ("Make a score of [[lane]] with [[bar]] as the drums, N times.") is the Recipe's source by code: no model, no service.
       const bySentence = gesture === 'generate' && messageDelivery.isScoreFirst()
-        ? planLaneScore(stripPlaceholderLines(extractDescription(v2Body) ?? ''), (link) => this.app.metadataCache.getFirstLinkpathDest(link, file.path)?.basename ?? null)
+        ? planLaneScore(stripPlaceholderLines(extractDescription(v2Body) ?? ''), (link) => this.app.metadataCache.getFirstLinkpathDest(link, file.path)?.basename ?? null, (link) => { const to = this.app.metadataCache.getFirstLinkpathDest(link, file.path); return to !== null && this.app.metadataCache.getFileCache(to)?.frontmatter?.score === true; })
         : null;
       if (bySentence !== null) {
         if (bySentence.ok === false) { await this.forgeOutput(`${NOTICE_PREFIX}${file.basename}: ${bySentence.message}`, 'error'); await this.landAfterForge(file, 'rejected'); return; }          // the panel opens: the sentence stands there

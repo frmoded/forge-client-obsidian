@@ -10,7 +10,7 @@
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); font-size: 13px; line-height: 18px; -webkit-text-size-adjust: 100%; }
   .wrap { position: relative; max-width: 468px; margin: 0 auto; padding: 4px; }          /* the staff is 460 px at most, as on the other pages */
   svg { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; -webkit-user-select: none; }
-  .row { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 4px; } .group { display: inline-flex; } .group button { border-radius: 0; margin-left: -1px; } .group button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .group button:last-child { border-radius: 0 6px 6px 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 4px; } .group { display: inline-flex; } .group button { border-radius: 0; margin-left: -1px; } .group button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .group button:last-child { border-radius: 0 6px 6px 0; } .group[hidden] { display: none; }
   button { font: inherit; color: var(--ink); background: var(--btn); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 8px; height: 30px; cursor: pointer; } button[aria-pressed="true"] { background: var(--pick); } button:disabled { opacity: 0.5; cursor: default; }
   button:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; position: relative; z-index: 1; }
   #sheet { border: 1px solid var(--line); border-radius: 6px; padding: 2px; margin: 0 -3px; cursor: text; } #sheet:focus { outline: 2px solid var(--accent); outline-offset: 0; }
@@ -28,7 +28,8 @@
 <div class="row"><button type="button" id="write" data-key="n" aria-pressed="false">Write</button>
 <span class="group" role="group" aria-label="Length of the next note"><button type="button" data-key="3">1/16</button><button type="button" data-key="4">1/8</button><button type="button" data-key="5">1/4</button><button type="button" data-key="6">1/2</button><button type="button" data-key="7">1</button><button type="button" data-key="." aria-label="dotted">.</button></span>
 <span class="group" role="group" aria-label="Sign of the next note"><button type="button" data-key="+" aria-label="sharp">♯</button><button type="button" data-key="=" aria-label="natural">♮</button><button type="button" data-key="-" aria-label="flat">♭</button></span>
-<button type="button" id="play" disabled>▶ Play</button><button type="button" id="copy" disabled>Copy as score</button></div>
+<button type="button" id="play" disabled>▶ Play</button><button type="button" id="copy" disabled>Copy as score</button>
+<span class="group" id="files" role="group" aria-label="Save the score as a file" hidden><button type="button" data-file="musicxml" disabled>MusicXML</button><button type="button" data-file="mid" disabled>MIDI</button></span></div>
 <div id="sheet" tabindex="0" role="group" aria-label="The score. Press N to write."><svg id="staff" role="img"></svg></div>
 <div id="msg"></div>
 <div id="box" hidden><textarea id="text" readonly aria-label="The score as text"></textarea><div id="copied"></div></div>
@@ -39,6 +40,7 @@
 (function () {
   "use strict";
   // 2026-12-25-1300, 2026-12-28-1307, 2026-12-28-1307a (goal e, stages e2 and e3): WRITE A SCORE with the keyboard and repair it: one treble staff, one voice, a drum staff under it, the keys of MuseScore Studio, on the score reader and engraver of the locked page (score_show.html). The score lives in the page; "Copy as score" gives it as e1's plain data.
+  // 2026-12-29-1320a (stage e6): inside Obsidian the plugin keeps the score while the page is away, and saves it as MusicXML or MIDI; opened alone the page saves the files itself. On the website nobody answers, and those two buttons do not show.
   // Settings after the `#` of the embed line, all optional: score_edit.html#key=G&time=3/4&tempo=90 (none: C major, 4/4, 100).
 @@PRELUDE@@
 @@SCALE_CORE@@
@@ -46,22 +48,24 @@
 @@SCORE_READER@@
 @@SPLIT@@
 @@EDIT_CORE@@
+@@SCORE_FILES@@
 @@PIANO_VOICE@@
   // The Rhythm box's own kick, snare and hi-hat (rhythm_box.html), at a volume that leaves the melody in front.
   var volume = 0.4;
 @@DRUM_VOICES@@
-  if (typeof document === "undefined") { module.exports = { seSplit: seSplit, srRead: srRead, srWords: srWords, edStart: edStart, edKey: edKey, edData: edData, edText: edText, edShown: edShown, edTotal: edTotal, edBar: edBar, edHit: edHit, edChoose: edChoose, edStaff: edStaff, ED_MAX_BARS: ED_MAX_BARS }; return; }          // node test harness
+  if (typeof document === "undefined") { module.exports = { seSplit: seSplit, srRead: srRead, srWords: srWords, edStart: edStart, edKey: edKey, edData: edData, edText: edText, edShown: edShown, edTotal: edTotal, edBar: edBar, edHit: edHit, edChoose: edChoose, edStaff: edStaff, edKeep: edKeep, edBack: edBack, sfSounds: sfSounds, sfMidi: sfMidi, sfXml: sfXml, ED_MAX_BARS: ED_MAX_BARS }; return; }          // node test harness
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
 @@SCALE_VIEW@@
 @@SCORE_ENGRAVER@@
   var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); };
-  var asked = seSplit(location.hash), time = /^(\d+)\/(\d+)$/.exec(String(asked.time)), state = edStart({ key: asked.key, tempo: asked.tempo, time: asked.time === undefined ? null : time ? { n: +time[1], d: +time[2] } : { n: asked.time, d: "?" } }), ctx = null, timers = [], playing = false, sheet = $("sheet"), drawn = [], own = [], split = 0, soundingHit = -1;
+  var asked = seSplit(location.hash), time = /^(\d+)\/(\d+)$/.exec(String(asked.time)), state = edStart({ key: asked.key, tempo: asked.tempo, time: asked.time === undefined ? null : time ? { n: +time[1], d: +time[2] } : { n: asked.time, d: "?" } }), ctx = null, timers = [], playing = false, sheet = $("sheet"), drawn = [], own = [], split = 0, soundingHit = -1, kept = "null", alone = window.parent === window;
   if (state.error) { $("wrap").textContent = state.error; return; }
   if (!/Mac|iPhone|iPad/.test(navigator.platform || "")) Array.prototype.forEach.call(document.querySelectorAll(".cmd"), function (b) { b.textContent = b.textContent.replace("Cmd", "Ctrl").replace("Option", "Alt"); });
   function draw() {
     var shown = edShown(state); fitStaff(); drawn = engrave(shown.score, function (i) { return i === soundingIndex || i === soundingHit; }); own = shown.own; split = shown.split; if (!playing) mark(shown.cursor);
     $("write").setAttribute("aria-pressed", String(state.on)); $("play").disabled = $("copy").disabled = edEmpty(state); $("play").textContent = playing ? "■ Stop" : "▶ Play";
-    Array.prototype.forEach.call(document.querySelectorAll(".group button"), function (b) { var k = b.getAttribute("data-key"); b.setAttribute("aria-pressed", String(state.on && (k === "." ? state.dot > 0 : ED_LENGTHS[k] ? ED_LENGTHS[k] === state.base : state.sign === { "+": 1, "=": 0, "-": -1 }[k]))); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-file]"), function (b) { b.disabled = edEmpty(state); });
+    Array.prototype.forEach.call(document.querySelectorAll(".group [data-key]"), function (b) { var k = b.getAttribute("data-key"); b.setAttribute("aria-pressed", String(state.on && (k === "." ? state.dot > 0 : ED_LENGTHS[k] ? ED_LENGTHS[k] === state.base : state.sign === { "+": 1, "=": 0, "-": -1 }[k]))); });
   }
   // The cursor stands where the next note goes; what is chosen has a box on each line it is on, and its notes the colour of the choice; the free place after the last note has a box too.
   function box(at, from, to, attrs) { var u = 2 * ST.half; attrs.x = from.toFixed(2); attrs.width = (to - from).toFixed(2); attrs.y = (-1.2 * u).toFixed(2); attrs.height = (6.4 * u).toFixed(2); attrs.rx = (0.3 * u).toFixed(2); at.system.insertBefore(el("rect", attrs), at.system.firstChild); }
@@ -93,7 +97,20 @@
   function toggle() { if (playing) { stop(); draw(); say("Stopped."); } else if (!edEmpty(state)) play(); else say("Nothing to play yet.", true); }
   function press(e) {
     var r = edKey(state, e); if (!r) return false;
-    if (playing) stop(); if (!r.no) $("box").hidden = true; state = r.state; draw(); say(r.say, r.no); if (r.sound !== null) hear(r.sound); return true;
+    if (playing) stop(); if (!r.no) $("box").hidden = true; state = r.state; draw(); say(r.say, r.no); keep(); if (r.sound !== null) hear(r.sound); return true;
+  }
+  // The page's host (the plugin): it is told every change of the score, and gives the score back when the page is built again.
+  function tell(m) { if (!alone) window.parent.postMessage(m, "*"); }
+  function keep() { var k = edEmpty(state) ? null : edKeep(state), t = JSON.stringify(k); if (t !== kept) { kept = t; tell({ type: "widget-state", key: "score", state: k }); } }
+  window.addEventListener("message", function (e) {
+    var m = e.data, was; if (alone || e.source !== window.parent || !m) return;
+    if (m.type === "widget-file") { say(m.ok ? m.name + " is ready to save." : "The file could not be made.", true); return; }
+    if (m.type !== "widget-state" || m.key !== "score") return; $("files").hidden = m.files !== true; was = m.state && kept === "null" && edEmpty(state) ? edBack(state, m.state) : null;          // what is written here already is never replaced
+    if (was) { state = was; kept = JSON.stringify(edKeep(state)); draw(); say("Your score is back.", true); }
+  });
+  function save(kind) {
+    var name = "score." + kind, data = edData(state), body = kind === "mid" ? new Uint8Array(sfMidi(data)) : sfXml(data), a; if (!alone) { tell({ type: "widget-file", name: name, body: body }); return; }
+    a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([body])); a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000); say(name + " is ready to save.", true);
   }
   document.addEventListener("keydown", function (e) {
     var on = e.target && e.target.tagName; if (on === "TEXTAREA") return;
@@ -107,12 +124,13 @@
     if (state.on || state.typing || edEmpty(state)) return; var r = staff.getBoundingClientRect(), size = r.width ? ST.width / r.width : 1, i = edHit(drawn, (e.clientX - r.left) * size, (e.clientY - r.top) * size); if (i < 0) return;
     if (playing) stop(); var turn = i >= split !== state.low; if (turn) state = edStaff(state, !state.low).state; r = edChoose(state, own[i] < 0 ? state.notes.length : own[i], e.shiftKey && !turn); state = r.state; draw(); say(r.say); if (r.sound !== null) hear(r.sound);
   });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-file]"), function (b) { b.addEventListener("click", function (e) { save(b.getAttribute("data-file")); back(e); }); });
   $("play").addEventListener("click", function (e) { toggle(); back(e); });
   $("copy").addEventListener("click", function () {
     var t = $("text"), ok = false; $("box").hidden = false; t.value = edText(state); t.focus(); t.select(); try { ok = document.execCommand("copy") === true; } catch (_) {} t.scrollTop = 0;
-    $("copied").textContent = ok ? "Copied: the score as text." : "The text is selected: press Cmd+C or Ctrl+C to copy it."; $("sr").textContent = $("copied").textContent; if (ok) sheet.focus();
+    $("copied").textContent = ok ? "Copied: the score as text." + (alone || $("files").hidden ? "" : " In a music vault the command New score from clipboard makes a note of it.") : "The text is selected: press Cmd+C or Ctrl+C to copy it."; $("sr").textContent = $("copied").textContent; if (ok) sheet.focus();
   });
-  draw(); say("");
+  $("files").hidden = !alone; draw(); say(""); tell({ type: "widget-state-get", key: "score" });
 })();
 </script>
 </body>

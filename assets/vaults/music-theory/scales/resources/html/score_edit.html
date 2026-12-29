@@ -11,7 +11,7 @@
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); font-size: 13px; line-height: 18px; -webkit-text-size-adjust: 100%; }
   .wrap { position: relative; max-width: 468px; margin: 0 auto; padding: 4px; }          /* the staff is 460 px at most, as on the other pages */
   svg { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; -webkit-user-select: none; }
-  .row { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 4px; } .group { display: inline-flex; } .group button { border-radius: 0; margin-left: -1px; } .group button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .group button:last-child { border-radius: 0 6px 6px 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 4px; } .group { display: inline-flex; } .group button { border-radius: 0; margin-left: -1px; } .group button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .group button:last-child { border-radius: 0 6px 6px 0; } .group[hidden] { display: none; }
   button { font: inherit; color: var(--ink); background: var(--btn); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 8px; height: 30px; cursor: pointer; } button[aria-pressed="true"] { background: var(--pick); } button:disabled { opacity: 0.5; cursor: default; }
   button:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; position: relative; z-index: 1; }
   #sheet { border: 1px solid var(--line); border-radius: 6px; padding: 2px; margin: 0 -3px; cursor: text; } #sheet:focus { outline: 2px solid var(--accent); outline-offset: 0; }
@@ -29,7 +29,8 @@
 <div class="row"><button type="button" id="write" data-key="n" aria-pressed="false">Write</button>
 <span class="group" role="group" aria-label="Length of the next note"><button type="button" data-key="3">1/16</button><button type="button" data-key="4">1/8</button><button type="button" data-key="5">1/4</button><button type="button" data-key="6">1/2</button><button type="button" data-key="7">1</button><button type="button" data-key="." aria-label="dotted">.</button></span>
 <span class="group" role="group" aria-label="Sign of the next note"><button type="button" data-key="+" aria-label="sharp">♯</button><button type="button" data-key="=" aria-label="natural">♮</button><button type="button" data-key="-" aria-label="flat">♭</button></span>
-<button type="button" id="play" disabled>▶ Play</button><button type="button" id="copy" disabled>Copy as score</button></div>
+<button type="button" id="play" disabled>▶ Play</button><button type="button" id="copy" disabled>Copy as score</button>
+<span class="group" id="files" role="group" aria-label="Save the score as a file" hidden><button type="button" data-file="musicxml" disabled>MusicXML</button><button type="button" data-file="mid" disabled>MIDI</button></span></div>
 <div id="sheet" tabindex="0" role="group" aria-label="The score. Press N to write."><svg id="staff" role="img"></svg></div>
 <div id="msg"></div>
 <div id="box" hidden><textarea id="text" readonly aria-label="The score as text"></textarea><div id="copied"></div></div>
@@ -40,6 +41,7 @@
 (function () {
   "use strict";
   // 2026-12-25-1300, 2026-12-28-1307, 2026-12-28-1307a (goal e, stages e2 and e3): WRITE A SCORE with the keyboard and repair it: one treble staff, one voice, a drum staff under it, the keys of MuseScore Studio, on the score reader and engraver of the locked page (score_show.html). The score lives in the page; "Copy as score" gives it as e1's plain data.
+  // 2026-12-29-1320a (stage e6): inside Obsidian the plugin keeps the score while the page is away, and saves it as MusicXML or MIDI; opened alone the page saves the files itself. On the website nobody answers, and those two buttons do not show.
   // Settings after the `#` of the embed line, all optional: score_edit.html#key=G&time=3/4&tempo=90 (none: C major, 4/4, 100).
   var BASE = 60, LOW = 60, HIGH = 84, A4_HZ = 440, STEP_SECONDS = 0.45, NOTE_LEN = 0.7;                 // the strip is C4..C6; a scale sits on the tonic's pitch class in the octave from C4 (so the staff and the strip agree)
   function midiToHz(m) { return A4_HZ * Math.pow(2, (m - 69) / 12); }
@@ -511,6 +513,20 @@
     return out;
   }
   function edText(s) { var d = edData(s); function rows(name, list) { return "  \"" + name + "\": [\n" + list.map(function (n) { return "    " + JSON.stringify(n); }).join(",\n") + "\n  ]"; } return "{\n  \"kind\": \"score\",\n  \"key\": " + JSON.stringify(d.key) + ",\n  \"tempo_bpm\": " + d.tempo_bpm + ",\n  \"time\": " + JSON.stringify(d.time) + ",\n" + rows("notes", d.notes) + (d.drums ? ",\n" + rows("drums", d.drums) : "") + (d.chords ? ",\n" + rows("chords", d.chords) : "") + "\n}\n"; }
+  /** 1320a: what is kept while the page is away (another note, a change between light and dark): the two staves as they were written, the chord names and which staff is worked on; not the undo steps. */
+  function edKeep(s) { var d = edData(s); return { v: 1, notes: d.notes.slice(0, edMelody(s).length), drums: (d.drums || []).slice(0, edDrums(s).length), chords: s.chords.map(edOf), low: s.low }; }
+  /** The state with what was kept, or null when it is not a score that this page can write. */
+  function edBack(s, kept) {
+    var max = ED_MAX_BARS * edBar(s), ok = !!kept && kept.v === 1 && [kept.notes, kept.drums, kept.chords].every(Array.isArray), last = -1, notes, drums, chords, next;
+    function row(e, make) { var len = e ? srLength(e.length) : 0, n = !len ? null : e.rest ? { rest: true } : make(e); if (!n) { ok = false; return {}; } n.len = len; return n; }
+    if (!ok) return null;
+    notes = kept.notes.map(function (e) { return row(e, function () { var p = srPitch(e.pitch), n = p && { l: p.l, a: p.a, midi: p.midi }; if (n && e.tie) n.tie = true; return n; }); });
+    drums = kept.drums.map(function (e) { return row(e, function () { var hits = Object.keys(SR_DRUMS).filter(function (h) { return [].concat(e.hits).indexOf(h) >= 0; }); return hits.length ? { hits: hits } : null; }); });
+    chords = kept.chords.map(function (c) { if (!c || !(c.at > last) || c.at % 4 || c.at >= max || !srChord(c.text)) { ok = false; return {}; } last = c.at; return { at: c.at, text: String(c.text) }; });
+    if (!ok || edSum(notes) > max || edSum(drums) > max) return null;
+    next = edCopy(s, { notes: kept.low ? drums : notes, other: kept.low ? notes : drums, low: !!kept.low, chords: chords, sel: null, typing: null, on: false }); next.at = next.notes.length;
+    return edEmpty(next) || srRead(edData(next)).error ? null : next;
+  }
   /** What is drawn: { score (srRead's), own (for each entry the note it is a part of, -1 for the rests that fill up), split (how many entries the staff of the notes has: those of the drums come after them), cursor (the entry where the next note goes or the free place that is chosen, else -1) }. There is always a place for it: a full bar gets an empty one after it. The drum staff is there when something is written on it, and while it is worked on. */
   function edShown(s) {
     var bar = edBar(s), n = s.notes.length, end = s.on ? s.at === n : !!s.sel && s.sel[1] === n, place = s.on ? edTime(s, s.at) : end ? edTotal(s) : -1, d = edData(s, Math.max(s.typing ? s.typing.at + 1 : 0, s.low && end ? place + 1 : 0)), len = d.notes.reduce(function (t, x) { return t + srLength(x.length); }, 0), cursor = -1, own = [], split;
@@ -530,6 +546,66 @@
     list.forEach(function (r, i) { if (best < 0 ? far(r) === near : r.top === list[best].top && r.left <= x) best = i; }); return best;
   }
   // ==== score editor core END ====================================================================================================================
+  // ==== score files BEGIN (2026-12-29-1320a) ========================================================================================================
+  // Pure (goal e, stage e6): what a score sounds, and the two files other music programs open: MusicXML and MIDI. A score is e1's plain data (edData), read by srRead; times are in 32nds of a whole note.
+  /** What Play sounds: { melody: [[at, len, midi]], chords: [[at, len, midi]], drums: [[at, hit]], end }: a tied note once, for all its parts; a chord an octave under its name. */
+  function sfSounds(data) {
+    var s = srRead(data), bar = 32 * s.time.n / s.time.d, out = { melody: [], chords: [], drums: [], end: s.bars.length * bar }, open = {};
+    s.bars.forEach(function (b, k) { b.forEach(function (e) {
+      var next = {}, at = k * bar + e.at; e.notes.forEach(function (n) { var on = open[n.midi]; if (on) on[1] += e.len; else out.melody.push(on = [at, e.len, n.midi]); if (e.tie) next[n.midi] = on; }); open = next;
+    }); });
+    s.names.forEach(function (c) { c.notes.forEach(function (n) { out.chords.push([c.at, Math.min(c.len, out.end - c.at), n.midi - 12]); }); });
+    (s.drums || []).forEach(function (b, k) { b.forEach(function (e) { e.hits.forEach(function (h) { out.drums.push([k * bar + e.at, h]); }); }); });
+    return out;
+  }
+  var SF_KEYS = { kick: 36, snare: 38, hihat: 42 }, SF_TICKS = 60;          // ticks of a 32nd: 480 a quarter
+  /** The score as a MIDI file, a list of bytes: the tempo, the time and the key; the notes on channel 1, the chords softer on channel 2, the drums on channel 10. */
+  function sfMidi(data) {
+    var s = srRead(data), all = sfSounds(data), tempo = Math.round(6e7 / s.tempo);
+    function big(n, size) { var out = []; while (size--) out.push(Math.floor(n / Math.pow(256, size)) % 256); return out; }
+    function wait(n) { var out = [n % 128]; while ((n = Math.floor(n / 128))) out.unshift(128 + n % 128); return out; }
+    function chars(t) { return t.split("").map(function (c) { return c.charCodeAt(0); }); }
+    function track(name, events) {          // events: [tick, order, bytes]; at the same moment a note ends before the next begins
+      var now = 0, body = [0, 255, 3, name.length].concat(chars(name)); events.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).forEach(function (e) { body = body.concat(wait(e[0] - now), e[2]); now = e[0]; });
+      body = body.concat(wait(all.end * SF_TICKS - now), [255, 47, 0]); return chars("MTrk").concat(big(body.length, 4), body);
+    }
+    function notes(list, channel, loud) { var out = []; list.forEach(function (n) { out.push([n[0] * SF_TICKS, 1, [144 + channel, n[2], loud]], [(n[0] + n[1]) * SF_TICKS, 0, [128 + channel, n[2], 0]]); }); return out; }
+    var tracks = [track("Score", [[0, 0, [255, 81, 3].concat(big(tempo, 3))], [0, 0, [255, 88, 4, s.time.n, Math.log(s.time.d) / Math.LN2, s.time.d === 8 ? 36 : 24, 8]], [0, 0, [255, 89, 2, (s.fifths + 256) % 256, s.minor ? 1 : 0]]]), track("Melody", [[0, 0, [192, 0]]].concat(notes(all.melody, 0, 90)))];
+    if (all.chords.length) tracks.push(track("Chords", [[0, 0, [193, 0]]].concat(notes(all.chords, 1, 56))));
+    if (all.drums.length) tracks.push(track("Drums", notes(all.drums.map(function (d) { return [d[0], 1, SF_KEYS[d[1]]]; }), 9, 90)));
+    return chars("MThd").concat(big(6, 4), big(1, 2), big(tracks.length, 2), big(8 * SF_TICKS, 2), Array.prototype.concat.apply([], tracks));
+  }
+  var SF_TYPES = { 64: "breve", 32: "whole", 16: "half", 8: "quarter", 4: "eighth", 2: "16th", 1: "32nd", 0.5: "64th" }, SF_KINDS = { "": "major", m: "minor", dim: "diminished", aug: "augmented" }, SF_LINES = { kick: ["F", 4, "BassDrum", "Bass Drum"], snare: ["C", 5, "SnareDrum", "Snare Drum"], hihat: ["G", 5, "HiHat", "Hi-Hat"] };
+  /** The score as MusicXML 3.1: the notes with the chord names over them, and the drums as a second part. A length is counted in 64ths. */
+  function sfXml(data) {
+    var s = srRead(data), bar = 32 * s.time.n / s.time.d, out = ['<?xml version="1.0" encoding="UTF-8"?>', '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">', '<score-partwise version="3.1">', "<part-list>", '<score-part id="P1"><part-name>Melody</part-name><score-instrument id="P1-I1"><instrument-name>Piano</instrument-name></score-instrument><midi-instrument id="P1-I1"><midi-channel>1</midi-channel><midi-program>1</midi-program></midi-instrument></score-part>'];
+    function length(e) { var dots = ""; for (var i = srDots(e.len); i > 0; i--) dots += "<dot/>"; return "<duration>" + 2 * e.len + "</duration>@<voice>1</voice>" + (e.whole ? "" : "<type>" + SF_TYPES[srPlain(e.len)] + "</type>" + dots); }
+    function rest(e) { return "<note><rest" + (e.whole ? ' measure="yes"' : "") + "/>" + length(e).replace("@", "") + "</note>"; }
+    function head(k, clef, fifths, tempo) { return k ? "" : "<attributes><divisions>16</divisions><key><fifths>" + fifths + "</fifths>" + (s.minor ? "<mode>minor</mode>" : "<mode>major</mode>") + "</key><time><beats>" + s.time.n + "</beats><beat-type>" + s.time.d + "</beat-type></time>" + clef + "</attributes>" + tempo; }
+    if (s.drums) out.push('<score-part id="P2"><part-name>Drums</part-name>' + Object.keys(SF_LINES).map(function (h) { return '<score-instrument id="P2-' + h + '"><instrument-name>' + SF_LINES[h][3] + "</instrument-name></score-instrument>"; }).join("") + Object.keys(SF_LINES).map(function (h) { return '<midi-instrument id="P2-' + h + '"><midi-channel>10</midi-channel><midi-unpitched>' + (SF_KEYS[h] + 1) + "</midi-unpitched></midi-instrument>"; }).join("") + "</score-part>");
+    out.push("</part-list>", '<part id="P1">'); var held = {};
+    s.bars.forEach(function (b, k) {
+      out.push('<measure number="' + (k + 1) + '">' + head(k, "<clef><sign>G</sign><line>2</line></clef>", s.fifths, '<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>' + s.tempo + '</per-minute></metronome></direction-type><sound tempo="' + s.tempo + '"/></direction>'));
+      var names = s.names.filter(function (c) { return c.at >= k * bar && c.at < (k + 1) * bar; });
+      b.forEach(function (e, i) {
+        names.filter(function (c) { var here = c.at - k * bar; return here >= e.at && (here < e.at + e.len || i === b.length - 1); }).forEach(function (c) {
+          var m = /^(.)([#b]?)(.*)$/.exec(c.text), off = 2 * (c.at - k * bar - e.at); out.push("<harmony><root><root-step>" + m[1] + "</root-step>" + (m[2] ? "<root-alter>" + (m[2] === "#" ? 1 : -1) + "</root-alter>" : "") + "</root><kind>" + SF_KINDS[m[3]] + "</kind>" + (off ? "<offset>" + off + "</offset>" : "") + "</harmony>");
+        });
+        if (e.rest) { out.push(rest(e)); held = {}; return; } var next = {};
+        e.notes.forEach(function (n, j) {
+          var stop = held[n.midi], ties = (stop ? '<tie type="stop"/>' : "") + (e.tie ? '<tie type="start"/>' : ""); if (e.tie) next[n.midi] = true;
+          out.push("<note>" + (j ? "<chord/>" : "") + "<pitch><step>" + "CDEFGAB".charAt(n.l) + "</step>" + (n.a ? "<alter>" + n.a + "</alter>" : "") + "<octave>" + (Math.floor((n.midi - n.a) / 12) - 1) + "</octave></pitch>" + length(e).replace("@", ties) + (ties ? "<notations>" + ties.replace(/<tie /g, "<tied ") + "</notations>" : "") + "</note>");
+        }); held = next;
+      }); out.push("</measure>");
+    }); out.push("</part>");
+    if (s.drums) {
+      out.push('<part id="P2">'); s.drums.forEach(function (b, k) {
+        out.push('<measure number="' + (k + 1) + '">' + head(k, "<clef><sign>percussion</sign></clef>", 0, "")); b.forEach(function (e) { if (e.rest) out.push(rest(e)); else e.hits.forEach(function (h, j) { var at = SF_LINES[h]; out.push("<note>" + (j ? "<chord/>" : "") + "<unpitched><display-step>" + at[0] + "</display-step><display-octave>" + at[1] + "</display-octave></unpitched>" + length(e).replace("@", '<instrument id="P2-' + h + '"/>') + (h === "hihat" ? "<notehead>x</notehead>" : "") + "</note>"); }); }); out.push("</measure>");
+      }); out.push("</part>");
+    }
+    return out.concat("</score-partwise>", "").join("\n");
+  }
+  // ==== score files END ==============================================================================================================================
   // ==== piano voice BEGIN (2026-11-16-1001) ======================================================================================================
   // The SAME block is in every gadget that plays the piano (a test walks the vault and pins them identical; each gadget is one self-contained file, so it is copied) and in piano_voice_lab.html, where it can be tried with other numbers.
   // A piano-like note by ADDITIVE SYNTHESIS: 10 partials per string with a slight inharmonic stretch (stiff strings: partial n at n*f*sqrt(1 + B*n*n), B from about 0.0003 in the treble to about 0.001
@@ -662,7 +738,7 @@
     var g = c.createGain(); g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
     noise.connect(hp); hp.connect(g); g.connect(mg); noise.start(t); noise.stop(t + 0.07);
   }
-  if (typeof document === "undefined") { module.exports = { seSplit: seSplit, srRead: srRead, srWords: srWords, edStart: edStart, edKey: edKey, edData: edData, edText: edText, edShown: edShown, edTotal: edTotal, edBar: edBar, edHit: edHit, edChoose: edChoose, edStaff: edStaff, ED_MAX_BARS: ED_MAX_BARS }; return; }          // node test harness
+  if (typeof document === "undefined") { module.exports = { seSplit: seSplit, srRead: srRead, srWords: srWords, edStart: edStart, edKey: edKey, edData: edData, edText: edText, edShown: edShown, edTotal: edTotal, edBar: edBar, edHit: edHit, edChoose: edChoose, edStaff: edStaff, edKeep: edKeep, edBack: edBack, sfSounds: sfSounds, sfMidi: sfMidi, sfXml: sfXml, ED_MAX_BARS: ED_MAX_BARS }; return; }          // node test harness
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
   // ==== scale view BEGIN (2026-11-17-2003) =========================================================================================================
   // The SAME block is in scale_player.html and in the five scale exercise widgets (scale_build_major / _natural_minor / _modes_and_minor / _other_scales and scale_ear_build_the_scale; a test pins them identical): the piano strip (C4..C6) and the treble staff. A note given to drawStaff may be `hidden` (not drawn: the exercise has not found it yet) or `ghost` (drawn dashed: the exercise shows what was missed); the player never sets either.
@@ -980,13 +1056,14 @@
   }
   // ==== score engraver END ========================================================================================================================
   var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); };
-  var asked = seSplit(location.hash), time = /^(\d+)\/(\d+)$/.exec(String(asked.time)), state = edStart({ key: asked.key, tempo: asked.tempo, time: asked.time === undefined ? null : time ? { n: +time[1], d: +time[2] } : { n: asked.time, d: "?" } }), ctx = null, timers = [], playing = false, sheet = $("sheet"), drawn = [], own = [], split = 0, soundingHit = -1;
+  var asked = seSplit(location.hash), time = /^(\d+)\/(\d+)$/.exec(String(asked.time)), state = edStart({ key: asked.key, tempo: asked.tempo, time: asked.time === undefined ? null : time ? { n: +time[1], d: +time[2] } : { n: asked.time, d: "?" } }), ctx = null, timers = [], playing = false, sheet = $("sheet"), drawn = [], own = [], split = 0, soundingHit = -1, kept = "null", alone = window.parent === window;
   if (state.error) { $("wrap").textContent = state.error; return; }
   if (!/Mac|iPhone|iPad/.test(navigator.platform || "")) Array.prototype.forEach.call(document.querySelectorAll(".cmd"), function (b) { b.textContent = b.textContent.replace("Cmd", "Ctrl").replace("Option", "Alt"); });
   function draw() {
     var shown = edShown(state); fitStaff(); drawn = engrave(shown.score, function (i) { return i === soundingIndex || i === soundingHit; }); own = shown.own; split = shown.split; if (!playing) mark(shown.cursor);
     $("write").setAttribute("aria-pressed", String(state.on)); $("play").disabled = $("copy").disabled = edEmpty(state); $("play").textContent = playing ? "■ Stop" : "▶ Play";
-    Array.prototype.forEach.call(document.querySelectorAll(".group button"), function (b) { var k = b.getAttribute("data-key"); b.setAttribute("aria-pressed", String(state.on && (k === "." ? state.dot > 0 : ED_LENGTHS[k] ? ED_LENGTHS[k] === state.base : state.sign === { "+": 1, "=": 0, "-": -1 }[k]))); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-file]"), function (b) { b.disabled = edEmpty(state); });
+    Array.prototype.forEach.call(document.querySelectorAll(".group [data-key]"), function (b) { var k = b.getAttribute("data-key"); b.setAttribute("aria-pressed", String(state.on && (k === "." ? state.dot > 0 : ED_LENGTHS[k] ? ED_LENGTHS[k] === state.base : state.sign === { "+": 1, "=": 0, "-": -1 }[k]))); });
   }
   // The cursor stands where the next note goes; what is chosen has a box on each line it is on, and its notes the colour of the choice; the free place after the last note has a box too.
   function box(at, from, to, attrs) { var u = 2 * ST.half; attrs.x = from.toFixed(2); attrs.width = (to - from).toFixed(2); attrs.y = (-1.2 * u).toFixed(2); attrs.height = (6.4 * u).toFixed(2); attrs.rx = (0.3 * u).toFixed(2); at.system.insertBefore(el("rect", attrs), at.system.firstChild); }
@@ -1018,7 +1095,20 @@
   function toggle() { if (playing) { stop(); draw(); say("Stopped."); } else if (!edEmpty(state)) play(); else say("Nothing to play yet.", true); }
   function press(e) {
     var r = edKey(state, e); if (!r) return false;
-    if (playing) stop(); if (!r.no) $("box").hidden = true; state = r.state; draw(); say(r.say, r.no); if (r.sound !== null) hear(r.sound); return true;
+    if (playing) stop(); if (!r.no) $("box").hidden = true; state = r.state; draw(); say(r.say, r.no); keep(); if (r.sound !== null) hear(r.sound); return true;
+  }
+  // The page's host (the plugin): it is told every change of the score, and gives the score back when the page is built again.
+  function tell(m) { if (!alone) window.parent.postMessage(m, "*"); }
+  function keep() { var k = edEmpty(state) ? null : edKeep(state), t = JSON.stringify(k); if (t !== kept) { kept = t; tell({ type: "widget-state", key: "score", state: k }); } }
+  window.addEventListener("message", function (e) {
+    var m = e.data, was; if (alone || e.source !== window.parent || !m) return;
+    if (m.type === "widget-file") { say(m.ok ? m.name + " is ready to save." : "The file could not be made.", true); return; }
+    if (m.type !== "widget-state" || m.key !== "score") return; $("files").hidden = m.files !== true; was = m.state && kept === "null" && edEmpty(state) ? edBack(state, m.state) : null;          // what is written here already is never replaced
+    if (was) { state = was; kept = JSON.stringify(edKeep(state)); draw(); say("Your score is back.", true); }
+  });
+  function save(kind) {
+    var name = "score." + kind, data = edData(state), body = kind === "mid" ? new Uint8Array(sfMidi(data)) : sfXml(data), a; if (!alone) { tell({ type: "widget-file", name: name, body: body }); return; }
+    a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([body])); a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000); say(name + " is ready to save.", true);
   }
   document.addEventListener("keydown", function (e) {
     var on = e.target && e.target.tagName; if (on === "TEXTAREA") return;
@@ -1032,12 +1122,13 @@
     if (state.on || state.typing || edEmpty(state)) return; var r = staff.getBoundingClientRect(), size = r.width ? ST.width / r.width : 1, i = edHit(drawn, (e.clientX - r.left) * size, (e.clientY - r.top) * size); if (i < 0) return;
     if (playing) stop(); var turn = i >= split !== state.low; if (turn) state = edStaff(state, !state.low).state; r = edChoose(state, own[i] < 0 ? state.notes.length : own[i], e.shiftKey && !turn); state = r.state; draw(); say(r.say); if (r.sound !== null) hear(r.sound);
   });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-file]"), function (b) { b.addEventListener("click", function (e) { save(b.getAttribute("data-file")); back(e); }); });
   $("play").addEventListener("click", function (e) { toggle(); back(e); });
   $("copy").addEventListener("click", function () {
     var t = $("text"), ok = false; $("box").hidden = false; t.value = edText(state); t.focus(); t.select(); try { ok = document.execCommand("copy") === true; } catch (_) {} t.scrollTop = 0;
-    $("copied").textContent = ok ? "Copied: the score as text." : "The text is selected: press Cmd+C or Ctrl+C to copy it."; $("sr").textContent = $("copied").textContent; if (ok) sheet.focus();
+    $("copied").textContent = ok ? "Copied: the score as text." + (alone || $("files").hidden ? "" : " In a music vault the command New score from clipboard makes a note of it.") : "The text is selected: press Cmd+C or Ctrl+C to copy it."; $("sr").textContent = $("copied").textContent; if (ok) sheet.focus();
   });
-  draw(); say("");
+  $("files").hidden = !alone; draw(); say(""); tell({ type: "widget-state-get", key: "score" });
 })();
 </script>
 </body>

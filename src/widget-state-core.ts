@@ -5,6 +5,8 @@
 //   widget -> host  { type: 'widget-state', key, state }       the widget's state changed: keep it
 // The host keeps ONE map (this store), the plugin writes it through saveData under one small key. What a key may hold is decided HERE, strictly: anything that does not validate is DROPPED, never repaired.
 
+import { SCORE_KEY, SCORE_MAX_BYTES } from './widget-score-core.ts';
+
 export const WIDGET_STATE_SET = 'widget-state';
 export const WIDGET_STATE_GET = 'widget-state-get';
 /** The most a stored state may take as JSON text (prompt 1157: 4 KB). */
@@ -45,7 +47,7 @@ export function parseWidgetStateMessage(data: unknown): WidgetMessage | null {
     if (type === WIDGET_STATE_GET) return isKey(key) ? { kind: 'get', key } : null;
     if (type === WIDGET_STATE_SET) {
       if (!isKey(key) || !Object.prototype.hasOwnProperty.call(data, 'state')) return null;
-      const n = jsonLength(data.state); if (n === null || n > WIDGET_STATE_MAX_BYTES) return null;
+      const n = jsonLength(data.state); if (n === null || n > (key === SCORE_KEY ? SCORE_MAX_BYTES : WIDGET_STATE_MAX_BYTES)) return null;          // 2026-12-29-1320a: a score is longer, and is never stored (widget-score-core.ts)
       return { kind: 'set', key, state: data.state };
     }
     return null;

@@ -20,5 +20,5 @@ So a written note is a letter plus (optionally) an accidental. And because you c
 ">
 <span>&larr; <a class="internal-link" data-href="note name" href="note name" style="color:#1963D1;">note name</a></span>
 <span>&uarr; <a class="internal-link" data-href="Note notation" href="Note notation" style="color:#1963D1;">Note notation</a></span>
-<span><a class="internal-link" data-href="thirds and fifths" href="thirds and fifths" style="color:#1963D1;">thirds and fifths</a> &rarr;</span>
+<span><a class="internal-link" data-href="clefs" href="clefs" style="color:#1963D1;">clefs</a> &rarr;</span>
 </div>

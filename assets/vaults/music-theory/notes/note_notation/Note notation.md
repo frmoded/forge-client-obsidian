@@ -6,6 +6,7 @@ The fields, roughly in build order:
 - [[semitone]] — the smallest step, 1/12 of an octave; the grid everything is built on
 - [[note name]] — the seven letters A–G (only 7 names for 12 pitch classes)
 - [[accidental]] — sharp / flat / natural; how 7 letters reach all 12 classes
+- [[clefs]] — the sign at the start of a staff that says which line is which note: treble, bass, alto, tenor
 - [[thirds and fifths]] — the two intervals that build triads: how a third and a fifth are counted and named
 
 See [[Music instruments]] for where these pitch classes actually sit on a real instrument — piano, guitar, and the rest — and [[Notes|note]] for the overview.

@@ -211,6 +211,20 @@
     return out;
   }
   function edText(s) { var d = edData(s); function rows(name, list) { return "  \"" + name + "\": [\n" + list.map(function (n) { return "    " + JSON.stringify(n); }).join(",\n") + "\n  ]"; } return "{\n  \"kind\": \"score\",\n  \"key\": " + JSON.stringify(d.key) + ",\n  \"tempo_bpm\": " + d.tempo_bpm + ",\n  \"time\": " + JSON.stringify(d.time) + ",\n" + rows("notes", d.notes) + (d.drums ? ",\n" + rows("drums", d.drums) : "") + (d.chords ? ",\n" + rows("chords", d.chords) : "") + "\n}\n"; }
+  /** 1320a: what is kept while the page is away (another note, a change between light and dark): the two staves as they were written, the chord names and which staff is worked on; not the undo steps. */
+  function edKeep(s) { var d = edData(s); return { v: 1, notes: d.notes.slice(0, edMelody(s).length), drums: (d.drums || []).slice(0, edDrums(s).length), chords: s.chords.map(edOf), low: s.low }; }
+  /** The state with what was kept, or null when it is not a score that this page can write. */
+  function edBack(s, kept) {
+    var max = ED_MAX_BARS * edBar(s), ok = !!kept && kept.v === 1 && [kept.notes, kept.drums, kept.chords].every(Array.isArray), last = -1, notes, drums, chords, next;
+    function row(e, make) { var len = e ? srLength(e.length) : 0, n = !len ? null : e.rest ? { rest: true } : make(e); if (!n) { ok = false; return {}; } n.len = len; return n; }
+    if (!ok) return null;
+    notes = kept.notes.map(function (e) { return row(e, function () { var p = srPitch(e.pitch), n = p && { l: p.l, a: p.a, midi: p.midi }; if (n && e.tie) n.tie = true; return n; }); });
+    drums = kept.drums.map(function (e) { return row(e, function () { var hits = Object.keys(SR_DRUMS).filter(function (h) { return [].concat(e.hits).indexOf(h) >= 0; }); return hits.length ? { hits: hits } : null; }); });
+    chords = kept.chords.map(function (c) { if (!c || !(c.at > last) || c.at % 4 || c.at >= max || !srChord(c.text)) { ok = false; return {}; } last = c.at; return { at: c.at, text: String(c.text) }; });
+    if (!ok || edSum(notes) > max || edSum(drums) > max) return null;
+    next = edCopy(s, { notes: kept.low ? drums : notes, other: kept.low ? notes : drums, low: !!kept.low, chords: chords, sel: null, typing: null, on: false }); next.at = next.notes.length;
+    return edEmpty(next) || srRead(edData(next)).error ? null : next;
+  }
   /** What is drawn: { score (srRead's), own (for each entry the note it is a part of, -1 for the rests that fill up), split (how many entries the staff of the notes has: those of the drums come after them), cursor (the entry where the next note goes or the free place that is chosen, else -1) }. There is always a place for it: a full bar gets an empty one after it. The drum staff is there when something is written on it, and while it is worked on. */
   function edShown(s) {
     var bar = edBar(s), n = s.notes.length, end = s.on ? s.at === n : !!s.sel && s.sel[1] === n, place = s.on ? edTime(s, s.at) : end ? edTotal(s) : -1, d = edData(s, Math.max(s.typing ? s.typing.at + 1 : 0, s.low && end ? place + 1 : 0)), len = d.notes.reduce(function (t, x) { return t + srLength(x.length); }, 0), cursor = -1, own = [], split;
