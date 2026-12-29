@@ -62,10 +62,10 @@ export function readVault(root) {
 }
 
 /** What stands where: [{ note, says, entries: [{ title, picks: [{ page, title, height, hash, caption, taught }] }] }], empty areas left out. Throws on anything it would have to guess.
- * 1314: a page stands once, whatever lines the lessons use it with. Its line is the one the partition shows already (a person chose it), else OWN's, else the first lesson's without `locked`; its teachers are every lesson that shows the page in any line. */
+ * 1314: a page stands once, whatever lines the lessons use it with. Its line is the one the partition shows already (a person chose it), else OWN's, else the first lesson's without `locked`; its teachers are every lesson that shows the page in any line. 1317: a page that became a setting of another one is out as soon as no lesson shows it. */
 export function plan({ pages, captions, shown, written }) {
   const taken = new Set(), out = [], now = chosen(written), old = (page) => [...MERGED].filter(([, line]) => line.page === page).map(([p]) => p);
-  const hidden = (page) => LEFT_OUT.includes(nameOf(page)) || (MERGED.has(page) && !shown[page] && Boolean(shown[MERGED.get(page).page])) || (!shown[page] && old(page).some((p) => shown[p]));
+  const hidden = (page) => LEFT_OUT.includes(nameOf(page)) || (MERGED.has(page) && !shown[page] && [MERGED.get(page).page, ...old(MERGED.get(page).page)].some((p) => shown[p])) || (!shown[page] && old(page).some((p) => shown[p]));
   for (const [note, says, takes] of AREAS) {
     const entries = [];
     for (const page of pages) {

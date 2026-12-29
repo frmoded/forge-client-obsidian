@@ -68,5 +68,5 @@ for (const [page, hash, start] of PAIRS) test(`${page}: the locked page has its 
 
 test('settings without locked: the whole widget, opened at that instrument', () => {
   const p = open('instruments', '#instrument=piano&hold=C4'); assert.deepEqual(p.errors, []); assert.equal(p.win.document.body.classList.contains('locked'), false);
-  assert.equal(p.$('#sw button[aria-pressed="true"]').textContent, 'Piano'); assert.equal(p.$('#tuning').hidden, true); assert.equal(p.$('#bT').textContent, 'Together'); assert.deepEqual(p.held(), ['C4']); assert.deepEqual(p.posts, []);
+  assert.equal(p.$('#sw button[aria-pressed="true"]').textContent, 'Piano'); assert.equal(p.$('#tuning').hidden, false, 'the tunings, since 2026-12-28-1317'); assert.equal(p.$('#bT').textContent, 'Together'); assert.deepEqual(p.held(), ['C4']); assert.deepEqual(p.posts, []);
 });

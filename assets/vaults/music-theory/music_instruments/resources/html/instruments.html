@@ -137,7 +137,7 @@
 
   // --- pure math (no DOM) ------------------------------------------------
   // Standard concert pitch: A4 (MIDI 69) = 440 Hz. The OPEN strings and the note-name labels are 12-tone equal temperament;
-  // the tuning system only moves where each fret lands (the piano's keys are always equal-tempered here).
+  // the tuning system moves where each fret lands, and the pitch of the piano's keys (1317).
   var A4_HZ = 440;
   var STAGGER = 0.2;                             // seconds between arpeggio onsets
   var NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -244,8 +244,8 @@
     },
     piano: {
       name: "Piano", kind: "keys", voice: "piano", unit: "key",
-      low: 48, high: 72, systems: [], defaultSystem: "equal", tuningNote: "",          // C3 .. C5 inclusive (MIDI numbers)
-      lockedSystems: ["equal", "pythagorean", "meantone", "well"],                     // the tuning systems the piano offers when it is locked (1303): as piano_keyboard.html does
+      low: 48, high: 72, systems: ["equal", "pythagorean", "meantone", "well"], defaultSystem: "equal",          // C3 .. C5 inclusive (MIDI numbers); 1317: the four tunings with the switch too, not only when it is locked
+      tuningNote: "Equal temperament: 12 identical semitones. Pythagorean: pure 3:2 fifths from C; the wolf fifth falls between G# and Eb (the D# key is really Eb here). Meantone: fifths narrowed for pure major thirds. Well temperament (Werckmeister III): four fifths narrowed, the rest pure, so every key is usable but each sounds a little different.",
       W: 604, H: 154, minW: 560, maxW: 660,
       summary: "C3 to C5",
       desc: "Piano keyboard, C3 to C5. Click a key to hold it, then play the held notes. Arrow keys move between keys."
@@ -253,6 +253,16 @@
   };
   var INSTRUMENT_ORDER = ["guitar", "lute", "mandolin", "piano"];
   var SYSTEM_LABELS = { roe: "Rule of Eighteen", equal: "Equal temperament", pythagorean: "Pythagorean", meantone: "Meantone (1/4-comma)", well: "Well temperament (Werckmeister III)" };
+  // ---- the examples of the four tuning lessons (1317, from tuning_keyboard.html): the piano keys held, and what the menu calls them ----
+  var EXAMPLES = {
+    scale: [[48, 50, 52, 53, 55, 57, 59, 60], "white keys C3 to C4"],          // in Pythagorean every fifth among them is pure: the wolf needs the sharps
+    fifth: [[48, 55], "C3 and G3"],                                            // pure in Pythagorean, a hair narrow in equal temperament
+    wolf: [[56, 63], "G#3 and D#4"],                                           // the wolf of Pythagorean and of meantone (there further from pure); in equal temperament a fifth like the others
+    triad: [[60, 64, 67], "C4, E4 and G4"],                                    // the major triad whose third meantone makes pure
+    fifth_d_a: [[62, 69], "D4 and A4"],                                        // one of the four fifths Werckmeister III narrows
+    fifth_e_b: [[64, 71], "E4 and B4"]                                         // one of the eight it leaves pure
+  };
+  var EXAMPLE_MENU = { equal: ["scale", "fifth", "wolf"], pythagorean: ["scale", "fifth", "wolf"], meantone: ["scale", "triad", "wolf"], well: ["scale", "fifth_d_a", "fifth_e_b"] };
   // The system an instrument actually sounds and draws: the stored one when it offers it, else its own default. (The state is never corrected.)
   function systemFor(inst, system) { var I = INSTRUMENTS[inst]; return I.systems.indexOf(system) >= 0 ? system : I.defaultSystem; }
 
@@ -353,6 +363,7 @@
   }
   // ---- the settings in the embed line (1303): instruments.html#locked&instrument=piano&hold=C4,E4,G4 ----
   //  instrument    guitar, lute, mandolin or piano          hold    the notes held at the start, by name (a sharp is written %23: C%234)
+  //  tuning        the system it opens with (1317)              example    piano only: the keys of a tuning lesson, held at the start (EXAMPLES)
   //  locked        that instrument alone, as a page of its own: no switch, and nothing remembered from one visit to the next
   function seSplit(hash) {
     var out = {};
@@ -371,15 +382,21 @@
   function inAsk(o) {
     function bad(message) { return { ok: false, message: message }; }
     var keys = Object.keys(o), held = [], names, i, m; if (!keys.length) return null;
-    for (i = 0; i < keys.length; i++) if (["locked", "instrument", "hold"].indexOf(keys[i]) < 0) return bad("There is no setting \"" + keys[i] + "\" here. The settings are: locked, instrument, hold.");
+    for (i = 0; i < keys.length; i++) if (["locked", "instrument", "hold", "tuning", "example"].indexOf(keys[i]) < 0) return bad("There is no setting \"" + keys[i] + "\" here. The settings are: locked, instrument, hold, tuning, example.");
     if (typeof o.instrument !== "string" || !own(INSTRUMENTS, o.instrument)) return bad("This page needs an instrument in its line, like #locked&instrument=piano. The instruments are: " + INSTRUMENT_ORDER.join(", ") + ".");
+    var I = INSTRUMENTS[o.instrument], t = o.tuning === true ? "" : o.tuning, x = o.example === true ? "" : o.example;
+    if (t !== undefined && I.systems.indexOf(t) < 0) return bad("There is no tuning \"" + t + "\" for the " + o.instrument + " here. The tunings are: " + I.systems.join(", ") + ".");
+    if (x !== undefined && I.kind !== "keys") return bad("The examples are for the piano: write instrument=piano, or hold=C4,E4,G4.");
+    if (x !== undefined && !own(EXAMPLES, x)) return bad("There is no example \"" + x + "\" here. The examples are: " + Object.keys(EXAMPLES).join(", ") + ".");
+    if (x !== undefined && o.hold !== undefined) return bad("Write example or hold, not both: each says which keys are held.");
+    if (x !== undefined) held = EXAMPLES[x][0].slice();
     names = typeof o.hold === "string" && o.hold ? o.hold.split(",") : [];
     for (i = 0; i < names.length; i++) {
       m = nameToMidi(names[i].trim()); if (m === null) return bad("\"" + names[i].trim() + "\" is no note: write hold=C4,E4,G4.");
       if (INSTRUMENTS[o.instrument].kind === "keys" ? m < INSTRUMENTS[o.instrument].low || m > INSTRUMENTS[o.instrument].high : !lowestPosition(o.instrument, m)) return bad("The " + o.instrument + " here has no " + names[i].trim() + ".");
       held.push(m);
     }
-    return { ok: true, locked: !!o.locked, instrument: o.instrument, held: sortedHeld(held) };
+    return { ok: true, locked: !!o.locked, instrument: o.instrument, tuning: t, example: x, held: sortedHeld(held) };
   }
   // --- end pure math -----------------------------------------------------
 
@@ -600,7 +617,7 @@
   // A page with settings in its line (1303) starts as its line says, every time: it neither asks nor tells.
   var ASK = inAsk(seSplit(location.hash)), LOCKED = !!(ASK && ASK.locked);
   if (ASK && !ASK.ok) { document.querySelector(".wrap").textContent = ASK.message; return; }
-  if (ASK) { curInst = ASK.instrument; held = new Set(ASK.held); }
+  if (ASK) { curInst = ASK.instrument; held = new Set(ASK.held); if (ASK.tuning) tuningState = ASK.tuning; }
   var framed = window.parent !== window && !ASK;
   function send(msg) { if (!framed) return; try { window.parent.postMessage(msg, "*"); } catch (e) { /* no host: nothing to tell */ } }
   function post() { send({ type: "widget-state", key: STATE_KEY, state: snapshot() }); }
@@ -783,6 +800,10 @@
       I.systems.forEach(function (name) {
         var o = document.createElement("option"); o.value = name; o.textContent = SYSTEM_LABELS[name]; sel.appendChild(o);
       });
+      if (I.kind === "keys" && !LOCKED) {                              // the twelve examples of the tuning lessons (1317): a tuning and the keys held
+        var group = document.createElement("optgroup"); group.label = "Examples"; sel.appendChild(group);
+        I.systems.forEach(function (name) { EXAMPLE_MENU[name].forEach(function (x) { var o = document.createElement("option"); o.value = name + ":" + x; o.textContent = SYSTEM_LABELS[name].replace(/ \(.*/, "") + ": " + EXAMPLES[x][1]; group.appendChild(o); }); });
+      }
       sel.value = systemFor(curInst, tuningState);
       sel.setAttribute("aria-description", I.tuningNote);
     }
@@ -841,7 +862,8 @@
   $("bD").addEventListener("click", function () { play("down"); });
   $("bC").addEventListener("click", function () { if (!held.size) return; held.clear(); render(); post(); });
   $("tuning").addEventListener("change", function (e) {
-    tuningState = e.target.value;
+    var pick = e.target.value.split(":"); tuningState = pick[0];
+    if (pick[1]) { held = new Set(EXAMPLES[pick[1]][0]); controls(); render(); }          // an example: the menu then shows its tuning
     board.updateGeometry(systemFor(curInst, tuningState));
     post();
   });
@@ -849,10 +871,9 @@
   if (LOCKED) {
     document.body.classList.add("locked"); document.querySelector(".wrap").style.maxWidth = INSTRUMENTS[curInst].maxW + "px";
     [["bT", "nT"], ["bU", "nU"], ["bD", "nD"]].forEach(function (p) { $(p[0]).textContent = $(p[1]).textContent; });
-    if (INSTRUMENTS[curInst].lockedSystems) INSTRUMENTS[curInst].systems = INSTRUMENTS[curInst].lockedSystems;
   }
   mount(); controls(); render();
-  if (LOCKED && curInst === "piano" && held.size && ASK.held[0] > INSTRUMENTS.piano.low)      // the lowest held key at the left edge, where the keyboard is wider than its frame
+  if (LOCKED && curInst === "piano" && held.size && !ASK.example && ASK.held[0] > INSTRUMENTS.piano.low)      // the lowest held key at the left edge, where the keyboard is wider than its frame
     $("scroller").scrollLeft = board.pts[ASK.held[0]].getBoundingClientRect().left - board.svg.getBoundingClientRect().left;
   send({ type: "widget-state-get", key: STATE_KEY });       // ask the host what was remembered; no answer = the defaults above stay
 })();

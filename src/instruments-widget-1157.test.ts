@@ -90,7 +90,7 @@ function pitchFailures(g: any): string[] {
   }
   const P = g.INSTRUMENTS.piano;
   eq('piano range', [P.low, P.high], [48, 72]);
-  eq('piano offers no tuning system', [...P.systems], []);
+  eq('piano offers the four tunings (2026-12-28-1317, deliberate: it had none)', [...P.systems], ['equal', 'pythagorean', 'meantone', 'well']);
   eq('nothing held at start (1163: one shared set of pitches)', [...g.defaultState().held], []);
   for (let m = 48; m <= 72; m++) if (Math.abs(g.midiToHz(m, 'equal') - hzEqual(m)) > 1e-9) bad.push(`piano Hz at MIDI ${m}`);
   return bad;
@@ -185,7 +185,7 @@ test('the system an instrument uses: the stored one when it offers it, else its 
   assert.equal(g.systemFor('lute', 'roe'), 'roe'); assert.equal(g.systemFor('lute', 'well'), 'well');
   assert.equal(g.systemFor('mandolin', 'roe'), 'equal'); assert.equal(g.systemFor('mandolin', 'meantone'), 'meantone');
   assert.equal(g.systemFor('guitar', 'pythagorean'), 'equal'); assert.equal(g.systemFor('guitar', 'roe'), 'equal');
-  assert.equal(g.systemFor('piano', 'well'), 'equal');
+  assert.equal(g.systemFor('piano', 'well'), 'well'); assert.equal(g.systemFor('piano', 'roe'), 'equal');          // 2026-12-28-1317 (deliberate): the piano has the four tunings
 });
 
 // ---- the old held-position and play-order behaviour ----------------------------------------------------------------------------------------------------------------------------------------
@@ -449,16 +449,16 @@ test('each instrument draws what its old widget drew: positions (6x13 guitar, 6x
   assert.equal($$(p, '#svg .key').length, 25); assert.equal($$(p, '#svg .key.white').length, 15); assert.equal($$(p, '#svg .key.black').length, 10);
   assert.equal($(p, '#svg').getAttribute('viewBox'), '0 0 604 154');
   assert.deepEqual(pressed(p), [], 'the piano starts with nothing held (1163: one shared set, empty at the start)');
-  assert.equal(selVisible(p), false, 'the piano has no tuning dropdown');
-  assert.equal($$(p, '#tuning option').length, 0);
+  assert.equal(selVisible(p), true, 'the piano has a tuning dropdown since 2026-12-28-1317');
+  assert.equal($$(p, '#tuning option').length, 16, 'four tunings and twelve examples');
   assert.match($(p, '#which').textContent, /^Piano: C3 to C5$/);
 });
 
-test('the tuning dropdown exists only where an instrument offers a choice: visible (and listing exactly its systems) for the lute and the mandolin, hidden for the guitar and the piano', () => {
+test('the tuning dropdown exists only where an instrument offers a choice: visible (and listing exactly its systems) for the lute and the mandolin, hidden for the guitar (the piano has one since 1317)', () => {
   const p = openPage();
   const seen: Record<string, boolean> = {};
   for (const inst of INSTS) { choose(p, inst); seen[inst] = selVisible(p) && $$(p, '#tuning option').length > 0; }
-  assert.deepEqual(seen, { guitar: false, lute: true, mandolin: true, piano: false });
+  assert.deepEqual(seen, { guitar: false, lute: true, mandolin: true, piano: true });
 });
 
 test('the state messages: a click on a position, the switch, the dropdown and Clear each post {type: widget-state, key: instruments, state: {instrument, tuning, held: [midi...]}} with the exact shape; a click that changes nothing posts nothing', () => {

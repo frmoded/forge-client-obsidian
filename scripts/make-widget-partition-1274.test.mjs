@@ -111,9 +111,17 @@ test('1314: each page once: the first lesson\'s line without `locked`, and every
 });
 
 test('1314: an old page is listed while a lesson shows it, and the page that has it as a setting only when a lesson shows that; both may stand for a while', () => {
-  const page = 'tuning/resources/html/tuning_keyboard.html', old = 'tuning/resources/html/piano_keyboard_meantone.html', other = 'tuning/resources/html/piano_keyboard_well.html', captions = Object.fromEntries([old, other].map((x) => [x, { title: nameOf(x), caption: 'c' }])), names = (shown) => plan({ pages: [old, other, page], captions, shown, notes: [] }).flatMap((a) => a.entries.flatMap((e) => e.picks.map((q) => nameOf(q.page))));
-  const a = (hash) => [{ note: 'a.md', height: 392, ...(hash ? { hash } : {}) }], line = '#tuning=meantone&example=scale&locked'; assert.equal(MERGED.get(old).page, page);
-  assert.deepEqual(names({ [old]: a(), [other]: a() }), ['piano_keyboard_meantone', 'piano_keyboard_well'], 'nobody has switched'); assert.deepEqual(names({ [page]: a(line), [other]: a() }), ['piano_keyboard_well', 'tuning_keyboard'], 'one lesson has'); assert.deepEqual(names({ [page]: a(line) }), ['tuning_keyboard'], 'all have');
+  const page = 'music_instruments/resources/html/instruments.html', old = 'tuning/resources/html/piano_keyboard_meantone.html', other = 'tuning/resources/html/piano_keyboard_well.html', captions = Object.fromEntries([old, other, page].map((x) => [x, { title: nameOf(x), caption: 'c' }])), names = (shown) => plan({ pages: [old, other, page], captions, shown, notes: [] }).flatMap((a) => a.entries.flatMap((e) => e.picks.map((q) => nameOf(q.page))));
+  const a = (hash) => [{ note: 'a.md', height: 392, ...(hash ? { hash } : {}) }], line = '#instrument=piano&tuning=meantone&example=scale&locked'; assert.equal(MERGED.get(old).page, page);
+  assert.deepEqual(names({ [old]: a(), [other]: a() }), ['piano_keyboard_meantone', 'piano_keyboard_well'], 'nobody has switched'); assert.deepEqual(names({ [page]: a(line), [other]: a() }), ['piano_keyboard_well', 'instruments'], 'one lesson has'); assert.deepEqual(names({ [page]: a(line) }), ['instruments'], 'all have');
+});
+
+test('1317: once the twelve blocks of the tuning lessons are lines of the Instruments widget, the note `tuning widgets` is gone, its line in `all widgets` too, and Instruments names the four lessons', () => {
+  const page = 'music_instruments/resources/html/instruments.html', keys = 'tuning/resources/html/tuning_keyboard.html', v = readVault(VAULT), switched = structuredClone(v), moved = switched.shown[keys] ?? []; delete switched.shown[keys];
+  const twelve = moved.length ? moved.map((a) => ({ ...a, hash: `#instrument=piano&${a.hash.slice(1)}` })) : []; if (twelve.length) { assert.equal(twelve.length, 12); switched.shown[page] = [...switched.shown[page], ...twelve]; }
+  const now = partition(switched); assert.equal(now[`${FOLDER}/tuning widgets.md`], undefined); assert.doesNotMatch(now[`${FOLDER}/all widgets.md`], /tuning widgets/);
+  const of = (text) => /^Taught in .*$/m.exec(text.slice(text.indexOf(`\n${page}`)))[0]; for (const l of ['equal temperament', 'meantone', 'pythagorean tuning', 'well temperament', 'piano', 'pitch']) assert.ok(of(now[`${FOLDER}/instrument widgets.md`]).includes(`[[${l}]]`), l);
+  assert.deepEqual(embeds(now[`${FOLDER}/instrument widgets.md`]).map((e) => nameOf(e.page)), embeds(partition(v)[`${FOLDER}/instrument widgets.md`]).map((e) => nameOf(e.page)));
 });
 
 test('1314: no page stands twice in the vault\'s showroom, and the counts of the list are the notes\' own', () => {
