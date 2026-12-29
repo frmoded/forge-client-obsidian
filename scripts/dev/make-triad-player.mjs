@@ -18,21 +18,34 @@ export const TRIAD_PLAYER_PAGES = {
   'chord_progressions/resources/html/chords_of_a_key.html': { title: 'The seven chords of a key', tonic: 'Key', has: ['scale', 'chords'], cfg: { mode: 'key', scale: 'major', lane: 'numerals' } },                                                  // `the three jobs of a chord`
 };
 export const TRIAD_PLAYER_FILES = Object.keys(TRIAD_PLAYER_PAGES);
+/** 2026-12-28-1311: the first three are also tabs of the Triad widget (make-triad-page.mjs), which takes them from here as one page that reads its settings from the embed line. It carries what the three need and not what only the seven chords of a key use. */
+export const TRIAD_MODES = { scale: 'triads/resources/html/triad_from_a_scale.html', degree: 'triads/resources/html/triad_from_a_scale_by_degree.html', kinds: 'triads/resources/html/triad_kinds.html' };
+const TAKES_OUT = ['scale', 'instrument', 'degree', 'kinds', 'neck'];
 /** Below `wrap` px the controls stand in two rows (they fit in one from 483, 595 and 548 px, measured in real Chrome; 25 px of room for another font), so the drawings keep the size they have at 360 px: the page is then no taller at 500 px than at 360, and one embed height fits every width. */
 const wrapCss = (page) => (page.wrap ? `  @media (max-width: ${page.wrap - 1}px) { #name, #staff, #inst { max-width: 352px; } }` : '  /* the two dropdowns of this page stand in one row at every width */');
 /** 2026-12-24-1254 (CCQA: the page scrolled sideways in frames from 280 to 294 px): the four kind buttons take 295 px in one row and a 280 px frame has 272; from 303 px up they fit as they are. */
 const kindsCss = (page) => (page.has.includes('kinds') ? '  /* 2026-12-24-1254: the four kinds stand in one row that takes 295 px; under 303 px that is more than the frame has, so they stand closer */\n  @media (max-width: 303px) { #kinds { gap: 4px; } #kinds button { padding: 4px 5px; } }\n' : '');
-const PIECES = ['scale', 'instrument', 'degree', 'plays', 'kinds', 'chords', 'neck'];
+const PIECES = ['scale', 'instrument', 'degree', 'plays', 'kinds', 'chords', 'neck', 'key', 'line'];          // line: only the page of 1311; key: what only the seven chords of a key and the Node tests of the older pages use; those pages carry it all
 /** The page's text. Pure apart from reading the template and the Scales player. */
 export function buildTriadPlayer(vaultRoot, file) {
   const page = TRIAD_PLAYER_PAGES[file]; if (!page) throw new Error(`${file} is not a triad player page`);
+  return build(vaultRoot, file, { ...page, has: [...page.has, 'key'], css: kindsCss(page) + wrapCss(page), config: `  var CFG = ${JSON.stringify(page.cfg)};` });
+}
+/** The three as one page, for the Triad widget. */
+export function buildTriadSettings(vaultRoot) {
+  const wrap = (mode) => `  @media (max-width: ${TRIAD_PLAYER_PAGES[TRIAD_MODES[mode]].wrap - 1}px) { ${['#name', '#staff', '#inst'].map((id) => `[data-mode="${mode}"] ${id}`).join(', ')} { max-width: 352px; } }`;
+  const modes = Object.entries(TRIAD_MODES).map(([mode, file]) => { const p = TRIAD_PLAYER_PAGES[file]; return `      ${mode}: { title: ${JSON.stringify(p.title)}, out: ${JSON.stringify(TAKES_OUT.filter((x) => !p.has.includes(x)))}, cfg: ${JSON.stringify(p.cfg)} }`; }).join(',\n');
+  return build(vaultRoot, 'the three triad tabs', { title: 'Triads', tonic: 'Note', has: ['scale', 'instrument', 'degree', 'plays', 'kinds', 'neck', 'line'], css: kindsCss({ has: ['kinds'] }) + Object.keys(TRIAD_MODES).map(wrap).join('\n'),
+    config: fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/triads/triad-page-line.js'), 'utf8').replace(/\n$/, '').replace('@@MODES@@', () => modes) });
+}
+function build(vaultRoot, file, page) {
   const { block, prelude } = playerBlocks(fs.readFileSync(path.join(vaultRoot, 'scales/resources/html/scale_player.html'), 'utf8'));
   const plucked = () => playerBlocks(fs.readFileSync(path.join(vaultRoot, 'music_instruments/resources/html/guitar_fretboard.html'), 'utf8')).block('plucked voice');   // 2026-12-23-1249: only a page with the Instrument dropdown has it
   let t = fs.readFileSync(path.join(ROOT, TEMPLATE), 'utf8');
   for (const p of PIECES) t = optional(t, p, page.has.includes(p));
   const out = t
-    .replace('@@TITLE@@', () => page.title).replace('@@WRAP_CSS@@', () => kindsCss(page) + wrapCss(page)).replace('@@TONIC_LABEL@@', () => page.tonic)
-    .replace('@@CONFIG@@', () => `  var CFG = ${JSON.stringify(page.cfg)};`)
+    .replace('@@TITLE@@', () => page.title).replace('@@WRAP_CSS@@', () => page.css).replace('@@TONIC_LABEL@@', () => page.tonic)
+    .replace('@@CONFIG@@', () => page.config)
     .replace('@@PRELUDE@@', () => prelude())
     .replace('@@SPELLING@@', () => spellingTemplate())
     .replace('@@PIANO_VOICE@@', () => block('piano voice'))

@@ -15,7 +15,9 @@
   button:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; } button[aria-pressed="true"] { background: var(--highlight); border-color: var(--ink); }
   #name { color: var(--ink); font-size: 16px; font-weight: 600; min-height: 22px; margin: 4px 0 0; } #keyline { font-size: 12px; min-height: 16px; margin: 4px 0 0; }
   #inst { min-height: 60px; margin: 4px 0 0; } 
+<!-- key BEGIN -->
   #chords { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 6px 0 0; } .chip { height: auto; padding: 3px 0; display: flex; flex-direction: column; align-items: center; line-height: 1.25; } .chip .num { font-weight: 600; } .chip .sym { font-size: 12px; } .chip .job { font-size: 10px; min-height: 13px; }
+<!-- key END -->
   .key { cursor: pointer; } .key.white rect { fill: #FFFFFF; stroke: var(--axis); stroke-width: 1; } .key.black rect { fill: #2B2B2B; stroke: #2B2B2B; }
   .key.inkey.white rect { fill: var(--inkey); } .key.inkey.black rect { fill: var(--inkeyb); }
   .key.lit.white rect { fill: #F8C54B; stroke: #2B2B2B; stroke-width: 1.5; } .key.lit.black rect { fill: #B07F00; stroke: #2B2B2B; } .key.tonic rect, .key.lit.tonic rect { stroke: var(--accent); stroke-width: 2.5; } .key.sounding rect { fill: #9DD9B5 !important; }
@@ -70,7 +72,9 @@
 <script>
 (function () {
   "use strict";
+<!-- key BEGIN -->
   // 2026-12-23-1243: THE TRIAD AND CHORD PLAYER. One template, four pages: a triad out of a scale (with and without a scale degree to pick), the four kinds of triad on one root, the seven chords of a key. The settings line below says which one this is; every other line of the script is the same in the four.
+<!-- key END -->
 @@CONFIG@@
 @@PRELUDE@@
 @@SPELLING@@
@@ -82,7 +86,9 @@
   var TP_KINDS = { major: [4, 3], minor: [3, 4], diminished: [3, 3], augmented: [4, 4] }, TP_KIND_IDS = ["major", "minor", "diminished", "augmented"];
   var TP_ROOTS = [[0, 0], [1, -1], [1, 0], [2, -1], [2, 0], [3, 0], [3, 1], [4, 0], [5, -1], [5, 0], [6, -1], [6, 0]];
   var TP_TUNINGS = { guitar: [40, 45, 50, 55, 59, 64], mandolin: [55, 62, 69, 76], lute: [43, 48, 53, 57, 62, 67] }, TP_FRETS = 15;   // guitar-core.ts INSTRUMENT_TUNINGS, GUITAR_FRETS
+<!-- key BEGIN -->
   var TP_JOBS = ["home", "leaving", "", "leaving", "pull", "home", "pull"];                                                            // the note's own table (major): I vi home, IV ii leaving, V vii° pull, iii on the fence
+<!-- key END -->
   function tpSteps(id) { for (var i = 0; i < TP_SCALES.length; i++) if (TP_SCALES[i][0] === id) return TP_SCALES[i][2]; throw new Error("no scale " + id); }
   // The names a tonic can have in this scale: the spelling with the fewest sharps and flats; both when they tie (F sharp and G flat major).
   function tpTonics(id) {
@@ -103,21 +109,27 @@
     var m = tpUp(notes, r - notes[0].pc); if (m[2] > HIGH) m = m.map(function (x) { return x - 12; });
     return { degree: d, notes: notes, midis: m, kind: k };
   }
+<!-- key BEGIN -->
   function tpSymbol(t) { return spNameText(t.notes[0]) + { major: "", minor: "m", diminished: "°", augmented: "+" }[t.kind]; }
   function tpNumeral(t) { var r = ["I", "II", "III", "IV", "V", "VI", "VII"][t.degree]; return t.kind === "major" ? r : t.kind === "augmented" ? r + "+" : r.toLowerCase() + (t.kind === "diminished" ? "°" : ""); }
+<!-- key END -->
   function tpNeck(pcs, tuning) { var out = []; tuning.forEach(function (open, s) { for (var f = 0; f <= TP_FRETS; f++) { var i = pcs.indexOf((open + f) % 12); if (i >= 0) out.push({ string: s, fret: f, midi: open + f, role: i }); } }); return out; }
   // A triad of one kind on a root that keeps its name (hearing triads: only the third moves between major and minor).
   function tpChord(root, kind) { var n = spChord(root, TP_KINDS[kind]); return { degree: 0, notes: n, midis: tpUp(n, BASE), kind: kind }; }
+<!-- key BEGIN -->
   function tpJob(scaleId, d) { return scaleId === "major" ? TP_JOBS[d] : ""; }
+<!-- key END -->
   // ==== triad player core END =======================================================================================================================
 @@PIANO_VOICE@@
 <!-- instrument BEGIN -->
 @@PLUCKED_VOICE@@
 <!-- instrument END -->
+<!-- key BEGIN -->
   if (typeof document === "undefined") {           // node test harness
     module.exports = { TP_SCALES: TP_SCALES, TP_ROOTS: TP_ROOTS, TP_TUNINGS: TP_TUNINGS, tpSteps: tpSteps, tpTonics: tpTonics, tpTriad: tpTriad, tpChord: tpChord, tpSymbol: tpSymbol, tpNumeral: tpNumeral, tpJob: tpJob, tpNeck: tpNeck, spScale: spScale, spTonic: spTonic, spNameText: spNameText };
     return;
   }
+<!-- key END -->
   // ---- the page ---------------------------------------------------------------------------------------------------------------------------------------
   var TOGETHER_LEN = 1.8;
 @@SCALE_VIEW@@
@@ -170,6 +182,7 @@
       el("line", { "class": "bar", x1: 366, y1: yOf(8), x2: 366, y2: yOf(0) }, staff); chordAt(t, 418, " pick");
       words = $("staff-name").textContent + ". The triad: " + t.notes.map(noteWords).join(", ");
     } else if (CFG.mode === "chord") { base(); chordAt(t, 230, " pick"); words = "Treble staff: " + t.notes.map(noteWords).join(", "); }
+<!-- key BEGIN -->
     else {
       base(); var s7 = scaleNow(), gap = (ST.width - ST.left - 6) / 7;
       for (var d = 0; d < 7; d++) chordAt(tpTriad(s7, d), ST.left + gap * d + gap / 2 + 8, d === S.degree ? " pick" : "");
@@ -180,6 +193,7 @@
 <!-- chords END -->
       words = "Treble staff: the seven chords of the key";
     }
+<!-- key END -->
     nameIt(staff, "staff-name", words);
   }
   function drawStrip(t) {
@@ -214,16 +228,22 @@
     drawTheStaff(t); drawStrip(t);
     var neck = CFG.mode === "triad" && S.instrument !== "piano"; strip.style.display = neck ? "none" : "block"; if ($("neck")) $("neck").style.display = neck ? "block" : "none"; if (neck) drawNeck(t);
     var name = t ? spWords(t.notes[0]) + " " + t.kind + ": " + t.notes.map(spNameText).join(" ") : "Press a chord to hear it.";
+<!-- key BEGIN -->
     if (CFG.mode === "key" && t) name = tpNumeral(t) + ", " + name;
+<!-- key END -->
     $("name").textContent = name; $("name").className = CFG.mode === "triad" ? "sr" : "";                                                 // 1126: the triad block draws no key line, a screen reader still hears it
     if ($("kinds")) Array.prototype.forEach.call($("kinds").children, function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-kind") === S.kind ? "true" : "false"); });
+<!-- key BEGIN -->
     var row = $("chords"); if (row) row.textContent = "";
+<!-- key END -->
+<!-- key BEGIN -->
     if (CFG.mode === "key") for (var d = 0; d < 7; d++) (function (c) {
       var b = html("button", "chip"); b.type = "button"; b.setAttribute("data-degree", c.degree); b.setAttribute("aria-pressed", c.degree === S.degree ? "true" : "false");
       b.appendChild(html("span", "num", tpNumeral(c))); b.appendChild(html("span", "sym", tpSymbol(c))); b.appendChild(html("span", "job", tpJob(S.scale, c.degree)));
       b.addEventListener("click", function () { S.degree = c.degree; render(); sound(c.midis, true); var again = document.querySelector('#chords [data-degree="' + c.degree + '"]'); if (again) again.focus(); }); row.appendChild(b);
     })(tpTriad(sc, d));
     if ($("keyline")) $("keyline").textContent = spNameText(S.tonic) + " " + scName + ": " + sc.map(spNameText).join(" ");
+<!-- key END -->
 <!-- chords BEGIN -->
     wheelLink($("keyline"), S.scale === "major" ? spNameText(S.tonic) : "", sc.map(function (n, d) { return tpNumeral(tpTriad(sc, d)); }));
 <!-- chords END -->
@@ -237,6 +257,9 @@
   function on(id, type, fn) { var n = $(id); if (n) n.addEventListener(type, fn); }                       // a page has only the controls its settings ask for
   function fill(id, list, value) { var n = $(id); if (!n) return; list.forEach(function (x) { var o = html("option", "", x[1]); o.value = x[0]; n.appendChild(o); }); n.value = value; }
   S = { tonic: spTonic(0, 0), scale: CFG.scale || "major", degree: CFG.mode === "key" ? null : CFG.degree || 0, kind: CFG.kind || null, instrument: "piano" };
+<!-- line BEGIN -->
+  if (CFG.tonic) S.tonic = spTonic(CFG.tonic[0], CFG.tonic[1]);
+<!-- line END -->
   fill("scale", TP_SCALES, S.scale); fill("instrument", [["piano", "Piano"], ["guitar", "Guitar"], ["mandolin", "Mandolin"], ["lute", "Lute"]], "piano");
   fill("degree", ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th"].map(function (w, i) { return [String(i), w + " degree"]; }), String(S.degree));
   if ($("kinds")) TP_KIND_IDS.forEach(function (k) { var b = html("button", "", k.charAt(0).toUpperCase() + k.slice(1)); b.type = "button"; b.setAttribute("data-kind", k); b.addEventListener("click", function () { S.kind = k; render(); sound(current().midis, true); }); $("kinds").appendChild(b); });

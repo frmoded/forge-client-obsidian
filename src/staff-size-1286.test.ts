@@ -8,7 +8,7 @@ import { openPage } from './test-support/staff-names-1251.ts';
 import { svgWalk } from './test-support/svg-walk-1269.ts';
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const raw = (f: string): string => fs.readFileSync(path.join(BUNDLE, f), 'utf8'), now = (f: string): string => undoTo(raw(f), '1286'), was = (f: string): string => undoThrough(raw(f), '1286');
-const PAGES = fs.readdirSync(BUNDLE, { recursive: true }).map(String).filter((f) => f.endsWith('.html') && !/scales\/resources\/html\/(score_edit|scale_build_one|scale_build_chosen)\.html$/.test(f) && now(f).includes('// ==== scale view BEGIN')).sort();   // 2026-12-25-1300 (deliberate): and the score editor, a page born after this step (score-edit-1300.test.ts); 2026-12-28-1310 (deliberate): and the two merged scale-building pages (scale-build-merged-1310.test.ts), with a size of its own per width
+const PAGES = fs.readdirSync(BUNDLE, { recursive: true }).map(String).filter((f) => f.endsWith('.html') && !/\/(score_edit|scale_build_one|scale_build_chosen|triad_page)\.html$/.test(f) && now(f).includes('// ==== scale view BEGIN')).sort();   // 2026-12-25-1300 (deliberate): and the score editor, a page born after this step (score-edit-1300.test.ts); 2026-12-28-1311 (deliberate): and the merged triad page (triad-page-1311.test.ts); 2026-12-28-1310 (deliberate): and the two merged scale-building pages (scale-build-merged-1310.test.ts), with a size of its own per width
 const SHOW = 'scales/resources/html/score_show.html', PLAYER = 'scales/resources/html/scale_player.html', BOARD = 'circle_of_fifths/resources/html/circle_to_score.html', WRITE = 'scales/resources/html/scale_write_the_scale.html';
 const at = (f: string, word = ''): string => (f === SHOW ? `#locked&chord=F%23dim${word && '&'}` : word && '#') + word;
 
@@ -57,5 +57,5 @@ test('1286.7 the helper drawing that holds the note heads\' outlines is hidden f
 
 test('1286.5 with 1286 taken back every page is the page before; the other pages of the course are untouched by it', () => {
   for (const f of PAGES) { assert.ok(was(f).includes('|| LOOKS.today;'), f); assert.ok(!was(f).includes('sizeStaff'), f); assert.ok(now(f).includes('|| LOOKS.playground;'), f); }
-  for (const f of fs.readdirSync(BUNDLE, { recursive: true }).map(String).filter((x) => x.endsWith('.html') && !PAGES.includes(x) && !/scales\/resources\/html\/(score_edit|scale_build_one|scale_build_chosen)\.html$/.test(x))) assert.equal(now(f), was(f), f);
+  for (const f of fs.readdirSync(BUNDLE, { recursive: true }).map(String).filter((x) => x.endsWith('.html') && !PAGES.includes(x) && !/\/(score_edit|scale_build_one|scale_build_chosen|triad_page)\.html$/.test(x))) assert.equal(now(f), was(f), f);
 });

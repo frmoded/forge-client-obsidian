@@ -20,6 +20,7 @@ export const chosen = (written = {}) => new Map(Object.values(written).flatMap((
 /** The pages no teaching note shows: their frame, and the settings a page needs to show anything (score_show.html is a picture named after the #). */
 export const OWN = {
   guitar_fretboard: { height: 310 },
+  triad_page: { height: 442, hash: '', title: 'Triads', caption: 'Six tabs: the four kinds, a triad from a scale or a degree, the triads of a key, build a triad, name one by ear' },          // 1311: without a line: all six tabs, so its height is the tallest tab's and not a lesson's
   interval_pair: { height: 147, title: 'Two notes', caption: 'Two notes, and the distance between them' },
   interval_widget: { height: 704, title: 'Interval widget', caption: 'Interval widget: Explore, Chart, Trainer and Shift' },
   piano_keyboard_c_major_triad: { height: 303, title: 'C major on the piano', caption: 'Piano keyboard with C, E and G held' },
