@@ -152,7 +152,5 @@ test('1140: the words of the ring: no aria-label and no title on anything new (e
   assert.equal(p.doc.getElementById(p.seat('dim', 6).getAttribute('aria-labelledby')).textContent, 'E sharp diminished or F diminished, the seventh chord of F sharp major or G flat major');
   const h = read(DIM); assert.doesNotMatch(h, /\stitle="/);
   const ring = h.slice(h.indexOf('// ==== circle dim ring BEGIN'), h.indexOf('// ==== circle dim ring END')); assert.doesNotMatch(ring, /aria-label"|title/);
-  const caps = JSON.parse(fs.readFileSync(path.join(VAULT, 'captions.json'), 'utf8')) as Record<string, { title: string; line: string }>;
-  const cap = caps[`circle_of_fifths/resources/html/${DIM}`]; assert.ok(cap, 'the vault has its caption');
-  assert.ok(!h.includes(cap.line), 'not baked in (1132)'); assert.match(h, new RegExp(`<title>${cap.title}</title>`));
+  assert.match(h, /<title>The circle of fifths with the diminished chords<\/title>/);          // 2026-12-29-1320 (deliberate): the page is retired and has no captions.json entry; its caption is the wheel's with #ring=diminished (figure-titles-1318)
 });

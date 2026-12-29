@@ -9,16 +9,17 @@ import { test } from 'node:test';
 import { Window } from 'happy-dom';
 
 import { audioStub } from './test-support/web-audio-stub.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const DIR = path.join(ROOT, 'assets/vaults/music-theory/music_instruments/resources/html');
 const FILES = ['piano_voice_demo.html', 'piano_keyboard.html', 'interval_widget.html', 'interval_pair.html', 'tune_shifter.html'] as const       // 2026-11-16-1101: interval_ear.html was deleted (the three split ear gadgets carry the block: ear-gadgets-split.test.ts and the vault walk of piano-voice-lab.test.ts hold them);
 // 2026-12-24-1293 (deliberate): the comparison demo left the vault (the driver: "I prefer the new piano"); its copy in test/fixtures/removed-pages/ is what scripts/dev/measure-piano-voice.mjs renders, so its block is still held to the gadgets'.
-const html = Object.fromEntries(FILES.map((f) => [f, fs.readFileSync(path.join(f === 'piano_voice_demo.html' ? path.join(ROOT, 'test/fixtures/removed-pages') : DIR, f), 'utf8')])) as Record<(typeof FILES)[number], string>;
+const html = Object.fromEntries(FILES.map((f) => [f, fs.readFileSync(pagePath(path.join(f === 'piano_voice_demo.html' ? path.join(ROOT, 'test/fixtures/removed-pages') : DIR, f)), 'utf8')])) as Record<(typeof FILES)[number], string>;
 // 2026-11-15-1221: the 13 other piano gadgets (the C major triad keyboard and the 12 tuning-teaching variants) carry the same block, read from their own folders
 const VAULT_ROOT = path.join(ROOT, 'assets/vaults/music-theory');
 const VARIANTS = ['music_instruments/resources/html/piano_keyboard_c_major_triad.html', ...['equal', 'pythagorean', 'meantone', 'well'].flatMap((t) => ['', '_good', '_bad'].map((s) => `tuning/resources/html/piano_keyboard_${t}${s}.html`))];
-const variantHtml = Object.fromEntries(VARIANTS.map((f) => [f, fs.readFileSync(path.join(VAULT_ROOT, f), 'utf8')])) as Record<string, string>;
+const variantHtml = Object.fromEntries(VARIANTS.map((f) => [f, fs.readFileSync(pagePath(path.join(VAULT_ROOT, f)), 'utf8')])) as Record<string, string>;
 const BEGIN = '// ==== piano voice BEGIN', END = '// ==== piano voice END';
 const blockOf = (h: string): string => { const a = h.indexOf(BEGIN), b = h.indexOf(END); assert.ok(a > 0 && b > a, 'the block is there'); return h.slice(a, h.indexOf('\n', b)); };
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];

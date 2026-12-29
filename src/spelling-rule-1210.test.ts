@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { test } from 'node:test';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const BUNDLE = path.join(ROOT, 'assets/vaults/music-theory');
@@ -21,7 +22,7 @@ const loadRule = (): any => {
 };
 /** A page's script as the inventory's spell.mjs loaded it: module.exports plus `__ev`, which evaluates a name inside the page's own scope. */
 const loadPage = (rel: string): any => {
-  const html = fs.readFileSync(path.join(BUNDLE, rel), 'utf8');
+  const html = fs.readFileSync(pagePath(path.join(BUNDLE, rel)), 'utf8');
   const s = /<script>([\s\S]*?)<\/script>/.exec(html)![1].replace('module.exports = {', 'module.exports = { __ev: function (n) { return eval(n); },');
   const mod: any = { exports: {} }; vm.runInNewContext(s, { module: mod, Math, Float32Array, window: undefined }); return mod.exports;
 };

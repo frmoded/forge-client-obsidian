@@ -17,6 +17,7 @@ import { audioStub } from './test-support/web-audio-stub.ts';
 import { EXERCISE_DIR } from './test-support/scale-exercise-dir.ts';
 import { pureOf, seeded } from './test-support/interval-ear-core-checks.ts';
 import { staffName } from './test-support/staff-names-1251.ts';   // 2026-12-23-1251 (deliberate): the staff's name is a hidden text it points at, no longer an aria-label; the words are the same
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const DIR = EXERCISE_DIR;                                   // the bundled vault, or the vault source when SCALE_EXERCISE_VAULT is set (src/test-support/scale-exercise-dir.ts)
@@ -29,7 +30,7 @@ const FILES: Array<[string, string[], string]> = [
 ];
 // the pure core runs in a vm context: its arrays are of another realm, so compare by value
 const same = (a: unknown, b: unknown, m?: string): void => assert.equal(JSON.stringify(a), JSON.stringify(b), m);
-const read = (f: string): string => fs.readFileSync(path.join(DIR, f), 'utf8');
+const read = (f: string): string => fs.readFileSync(pagePath(path.join(DIR, f)), 'utf8');
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
 const block = (h: string, name: string): string => { const a = h.indexOf(`  // ==== ${name} BEGIN`), e = h.indexOf(`  // ==== ${name} END`); assert.ok(a > 0 && e > a, `no "${name}" block`); return h.slice(a, h.indexOf('\n', e)); };
 const player = read('scale_player.html');

@@ -9,10 +9,10 @@ One switch flips between piano, guitar, lute and mandolin; click notes to hold t
 
 ```html-embed
 music_instruments/resources/html/instruments.html
-414
+524
 ```
 
-Taught in [[fretted instruments]], [[piano]], [[pitch]].
+Taught in [[fretted instruments]], [[piano]], [[pitch]], [[equal temperament]], [[meantone]], [[pythagorean tuning]], [[well temperament]].
 
 ## Lute fretboard
 

@@ -15,8 +15,9 @@ import { parseScaleExplorerSource, scaleNotes, SCALE_TYPES, tonicNamesFor, type 
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
 import { nameOf, openPage } from './test-support/staff-names-1251.ts';
 import { audioStub as stub } from './test-support/web-audio-stub.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
-const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), read = (p: string): string => fs.readFileSync(path.join(VAULT, p), 'utf8');
+const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), read = (p: string): string => fs.readFileSync(pagePath(path.join(VAULT, p)), 'utf8');
 const PAGE = buildChordExplorer(VAULT), g: any = pureOf(/<script>([\s\S]*?)<\/script>/.exec(PAGE)![1]!), plain = (s: string): string => s.replace(/♯/g, '#').replace(/♭/g, 'b').replace(/×/g, '##');
 /** The page's word for each scale of the block, and the highest key of its strip (E6): a chord that would pass it stands an octave lower. */
 const ID: Record<ScaleType, string> = { major: 'major', dorian: 'dorian', phrygian: 'phrygian', lydian: 'lydian', mixolydian: 'mixolydian', 'natural minor': 'minor', locrian: 'locrian', 'harmonic minor': 'harmonic', 'melodic minor': 'melodic' };

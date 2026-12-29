@@ -6,9 +6,10 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { openPage, rng } from './test-support/staff-names-1251.ts';
+import { RETIRED, pagePath } from '../scripts/dev/retired-pages.mjs';
 
-const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), raw = (f: string): string => fs.readFileSync(path.join(BUNDLE, f), 'utf8');
-const PAGES = fs.readdirSync(BUNDLE, { recursive: true }).map(String).filter((f) => f.endsWith('.html') && raw(f).includes('// ==== scale view BEGIN')).sort(), name = (f: string): string => path.basename(f, '.html');
+const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), raw = (f: string): string => fs.readFileSync(pagePath(path.join(BUNDLE, f)), 'utf8');
+const PAGES = [...fs.readdirSync(BUNDLE, { recursive: true }).map(String), ...RETIRED].filter((f) => f.endsWith('.html') && raw(f).includes('// ==== scale view BEGIN')).sort(), name = (f: string): string => path.basename(f, '.html');
 /** The three pages whose staff has a size of its own at every width: the Time board (28.8 px whatever the frame), write the scale (a big staff) and the Tune Shifter (a small one, for 64 notes). */
 const OWN = ['circle_to_score', 'scale_write_the_scale', 'tune_shifter'];
 const HASH: Record<string, string> = { score_show: '#locked&chord=F%23dim', chord_explorer: '#free&key=C&scale=major&diatonic' };

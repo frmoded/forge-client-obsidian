@@ -6,12 +6,12 @@ This particular member of the well-temperament family is **Werckmeister III**, p
 
 ## The tuning
 
-Below, C3 to C4, naturals only, tuned to Werckmeister III. Press **Play ascending**. Nothing sounds obviously broken. That's the point — every key is usable now. Nothing sounds identical either. That's also the point.
+Below, C3 to C4, naturals only, tuned to Werckmeister III. Press **Up**. Nothing sounds obviously broken. That's the point — every key is usable now. Nothing sounds identical either. That's also the point.
 
 ```html-embed
-tuning/resources/html/tuning_keyboard.html#tuning=well&example=scale&locked
-392
-caption: The white keys C3 to C4 are held and tuned to Werckmeister III; press Play ascending and listen
+music_instruments/resources/html/instruments.html#instrument=piano&tuning=well&example=scale&locked
+379
+caption: The white keys C3 to C4 are held and tuned to Werckmeister III; press Up and listen
 ```
 
 <div style="
@@ -87,22 +87,22 @@ Read the second row and you can see the color: every note sits a little flat of 
 
 ## Do the good
 
-Below, E4 and B4 start held — one of the eight fifths Werckmeister never touched. Play together, then flip to Equal. This one's exactly as pure as Pythagorean's best, because it literally is one of those pure fifths, untouched, hiding in plain sight in a system built to compromise. Every key still gets *something* to stand on.
+Below, E4 and B4 start held — one of the eight fifths Werckmeister never touched. Press **Together**, then flip to Equal. This one's exactly as pure as Pythagorean's best, because it literally is one of those pure fifths, untouched, hiding in plain sight in a system built to compromise. Every key still gets *something* to stand on.
 
 ```html-embed
-tuning/resources/html/tuning_keyboard.html#tuning=well&example=fifth_e_b&locked
-409
-caption: E4 and B4 are held and tuned to Werckmeister III; press Play together, then switch to Equal and play the same two keys
+music_instruments/resources/html/instruments.html#instrument=piano&tuning=well&example=fifth_e_b&locked
+379
+caption: E4 and B4 are held and tuned to Werckmeister III; press Together, then switch to Equal and play the same two keys
 ```
 
 ## Do the bad
 
-Below, D4 and A4 start held instead — one of the four fifths that got shaved. Play together, then flip back to that E4–B4 pair from above. Same instrument, same moment in history, two fifths, two different personalities. That's not a bug. That's the entire idea, and it's also the entire cost: nothing here sounds quite like anything else.
+Below, D4 and A4 start held instead — one of the four fifths that got shaved. Press **Together**, then flip back to that E4–B4 pair from above. Same instrument, same moment in history, two fifths, two different personalities. That's not a bug. That's the entire idea, and it's also the entire cost: nothing here sounds quite like anything else.
 
 ```html-embed
-tuning/resources/html/tuning_keyboard.html#tuning=well&example=fifth_d_a&locked
-409
-caption: D4 and A4 are held and tuned to Werckmeister III; press Play together, then hold E4 and B4 and compare the two fifths
+music_instruments/resources/html/instruments.html#instrument=piano&tuning=well&example=fifth_d_a&locked
+379
+caption: D4 and A4 are held and tuned to Werckmeister III; press Together, then hold E4 and B4 and compare the two fifths
 ```
 
 ## History

@@ -10,10 +10,11 @@ import { Window } from 'happy-dom';
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { pureOf, seeded } from './test-support/interval-ear-core-checks.ts';
 import { TRIAD_FILES, buildTriadGadget } from '../scripts/dev/make-triad-gadgets.mjs';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const FILE = 'triads/resources/html/triad_build_the_triads_of_a_key.html';
-const read = (): string => fs.readFileSync(path.join(BUNDLE, FILE), 'utf8');
+const read = (): string => fs.readFileSync(pagePath(path.join(BUNDLE, FILE)), 'utf8');
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
 const g = (): any => pureOf(scriptOf(read()));
 const plain = (x: unknown): unknown => JSON.parse(JSON.stringify(x));
@@ -23,9 +24,9 @@ test('the bundle copy is exactly what the generator writes; the shared blocks ar
   const f = TRIAD_FILES.find((x: { file: string }) => x.file === FILE);
   assert.ok(f, 'listed in TRIAD_FILES');
   assert.equal(read(), buildTriadGadget(BUNDLE, f), 'regenerate: node scripts/dev/make-triad-gadgets.mjs --also assets/vaults/music-theory');
-  const player = fs.readFileSync(path.join(BUNDLE, 'scales/resources/html/scale_player.html'), 'utf8');
+  const player = fs.readFileSync(pagePath(path.join(BUNDLE, 'scales/resources/html/scale_player.html')), 'utf8');
   for (const b of ['scale core', 'scale view', 'piano voice']) assert.equal(blockOf(read(), b), blockOf(player, b), b);
-  const circle = fs.readFileSync(path.join(BUNDLE, 'circle_of_fifths/resources/html/circle_exercise_key_to_signature.html'), 'utf8');
+  const circle = fs.readFileSync(pagePath(path.join(BUNDLE, 'circle_of_fifths/resources/html/circle_exercise_key_to_signature.html')), 'utf8');
   for (const b of ['circle core']) assert.equal(blockOf(read(), b), blockOf(circle, b), b);
   assert.equal(read().includes('// ==== circle staff BEGIN'), false, '2026-12-22-1228: the circle staff block is the score block\'s signature(), no page carries it');
 });

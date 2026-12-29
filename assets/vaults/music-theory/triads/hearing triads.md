@@ -10,7 +10,6 @@ The trick for major against minor: listen to the middle note. Root and fifth are
 ```html-embed
 triads/resources/html/triad_page.html#tab=kinds&locked
 258
-caption: The four kinds of triad: flip between major and minor on the same root, then try the other two
 ```
 
 Now play it by ear. The widget plays a triad on the yellow root; you name it: major, minor, diminished or augmented. Three levels, a score for each.
@@ -18,7 +17,6 @@ Now play it by ear. The widget plays a triad on the yellow root; you name it: ma
 ```html-embed
 triads/resources/html/triad_page.html#tab=ear&locked
 320
-caption: Play and name the triad: you hear one; name its kind: major, minor, diminished or augmented
 ```
 
 Then the listening task. Three rounds, no peeking until you've said your answer out loud.

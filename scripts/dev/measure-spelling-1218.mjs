@@ -13,6 +13,7 @@ import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
 import { finishMeasure, trackProbe } from './probe-errors-core.mjs';
 import { SPELLING_DUMP } from './spelling-dump-1218.mjs';
+import { pagePath } from './retired-pages.mjs';
 const probeErrors = [];
 countVerdicts(() => verdict);
 
@@ -42,7 +43,7 @@ const INSTRUMENT = `<script>(function () {
 const seededRandom = (seed) => `<script>window.__earRandom = (function (a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })(${seed}); if (${MATH}) Math.random = window.__earRandom;</script>
 `;
 async function mount(name, width, scheme) {
-  let html = fs.readFileSync(path.join(VAULT, dirOf(name), 'resources/html', name + '.html'), 'utf8');
+  let html = fs.readFileSync(pagePath(path.join(VAULT, dirOf(name), 'resources/html', name + '.html')), 'utf8');
   const m = /<script>([\s\S]*?)<\/script>/.exec(html); const tail = m[1].lastIndexOf('})();'); if (tail < 0) throw new Error(`${name}: the page script does not end with })();`);
   html = html.replace(m[0], '<script>' + m[1].slice(0, tail) + SPELLING_DUMP + m[1].slice(tail) + '</script>');   // the dump runs INSIDE the page's closure (as in happy-dom) and leaves window.__spelling
   const served = html.replace('<script>', INSTRUMENT + seededRandom(SEED) + '<script>');

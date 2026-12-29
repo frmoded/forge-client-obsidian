@@ -10,10 +10,11 @@ import { Window } from 'happy-dom';
 import { gadgetSha } from './test-support/gadget-shas.ts';
 import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';
 import { audioStub } from './test-support/web-audio-stub.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), T = 'triads/resources/html/', M = 'music_instruments/resources/html/';
 const SCALE = T + 'triad_from_a_scale.html', DEGREE = T + 'triad_from_a_scale_by_degree.html', KINDS = T + 'triad_kinds.html', KEY = 'chord_progressions/resources/html/chords_of_a_key.html';
-const read = (f: string): string => fs.readFileSync(path.join(BUNDLE, f), 'utf8'), sha = (t: string): string => crypto.createHash('sha256').update(t).digest('hex');
+const read = (f: string): string => fs.readFileSync(pagePath(path.join(BUNDLE, f)), 'utf8'), sha = (t: string): string => crypto.createHash('sha256').update(t).digest('hex');
 const blockOf = (h: string, name: string): string => { const a = h.indexOf(`  // ==== ${name} BEGIN`), e = h.indexOf(`  // ==== ${name} END`); assert.ok(a > 0 && e > a, `no "${name}" block`); return h.slice(a, h.indexOf('\n', e)); };
 type Note = { voice: string; hz: number; at: number; length: number; level: number };
 /** The page with a line at the top of each voice that notes the call (the voice itself still runs, on the Web Audio stub). */

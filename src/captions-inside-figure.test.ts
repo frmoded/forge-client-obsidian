@@ -17,11 +17,12 @@ import * as C from '../scripts/dev/caption-core.mjs';
 import { readCaptions, applyCaptionsTo } from '../scripts/dev/apply-captions.mjs';
 import { MERGED, sameLine } from '../scripts/dev/make-widget-partition.mjs';
 import { EMBED_CAPTION_MAX } from './html-embed-view-core.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const VAULT = path.join(ROOT, 'assets/vaults/music-theory');
 const captions = readCaptions(VAULT) as Record<string, { title: string; line: string }>;
-const read = (rel: string): string => fs.readFileSync(path.join(VAULT, rel), 'utf8');
+const read = (rel: string): string => fs.readFileSync(pagePath(path.join(VAULT, rel)), 'utf8');
 const GADGETS = Object.keys(captions).filter((f) => f.endsWith('.html')), FIGURES = Object.keys(captions).filter((f) => f.endsWith('.svg'));
 const walkMd = (dir: string): string[] => fs.readdirSync(path.join(VAULT, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walkMd(`${dir}/${e.name}`) : e.name.endsWith('.md') ? [`${dir}/${e.name}`] : []));
 const CHAPTERS = ['intervals', 'scales', 'circle_of_fifths'];
@@ -210,11 +211,8 @@ test('no note of the three chapters keeps the italic line a caption was seeded f
 // 2026-12-18-1195 (deliberate): the four circle exercises leave the list: the wizard embedded them in the new note `practicing the circle` at 284, 597, 509 and 654 (the numbers of 1194; vault cc29d21), synced in this drain. One entry is left, so the control below uses it twice (`b = a`).
 // 2026-12-23-1243 (deliberate): the four pages of the triad and chord player are new and NOT YET embedded (the prompt forbids note edits); a wizard task swaps the four `forge-scale` blocks of `building a triad`, `hearing triads` and `the three jobs of a chord` for them. When those embeds land this list goes red on purpose: the drain that syncs the wizard's commit removes the four entries.
 // 2026-12-28-1314 (deliberate): the wizard's tasks 470 to 472 put the lines of merged-pages.json (1303 to 1310) where 20 old pages stood. An old page may be in no teaching note ONLY when the line that stands for it is in one; both the file and its captions.json entry stay until a prompt retires them.
-const LINES = walkMd('.').filter((n) => !/^\.\/(\.|widgets\/)/.test(n)).flatMap((n) => [...read(n).matchAll(/^```html-embed\n([^\s#]+)(#\S*)?$/gm)].map((m) => ({ page: m[1], hash: m[2] ?? '' })));
-// 2026-12-28-1317 (deliberate): the twelve tuning pages went to the tuning keyboard (1308) and are lines of the Instruments widget now; until the wizard has switched the lessons again, the keyboard's line speaks for the widget's.
-const asInstrument = (l: { page: string; hash: string }): { page: string; hash: string } => (l.page === 'tuning/resources/html/tuning_keyboard.html' ? { page: 'music_instruments/resources/html/instruments.html', hash: `#instrument=piano&${l.hash.slice(1)}` } : l);
-const SWITCHED = [...MERGED].filter(([old, line]) => old in captions && !LINES.some((l) => l.page === old) && LINES.some((l) => sameLine(l, line) || sameLine(asInstrument(l), line))).map(([old]) => old);
-const UNEMBEDDED = ['music_instruments/resources/html/guitar_fretboard.html', ...SWITCHED];          // 2026-12-23-1244 (deliberate): the wizard's TASK cp embedded the four triad and chord pages of 1243, so they leave the list; 2026-12-09-1132 (deliberate): the wizard embedded the three progression-wheel gadgets (jobs, play and reorder, cadences) in the notes this sync carries, so they leave the list;          // 2026-12-09-1130 (deliberate): + the three new progression-wheel gadgets (jobs, play and reorder, cadences) until the wizard embeds them in `the three jobs of a chord`, `what a progression is` and `how a progression ends`; - A progression on the wheel: the wizard's TASK bc embedded it in `walking the circle of fifths` (780), which this sync carries, so its entry would fail the other way. 2026-12-08-1128 (deliberate): - A progression on the wheel is an asset only until the wizard embeds it in `walking the circle of fifths` (the TASK that follows 1128); that commit DELETES this entry (the guard fails the other way, "listed as unembedded but embedded", while it stays) and puts the embed height (775) after the path. 2026-12-04-1103 (deliberate): - Build the triads of a key and Build a triad: the wizard's TASK aq wrote them as html-embed blocks (426, 467; music-theory 2fbb432, 2a86a28). 2026-12-04-1099 (deliberate): - Play and name the triad: the wizard embedded it in `hearing triads` (```html-embed, 320, 36a01fc). Build the triads of a key and Build a triad STAY: `triads of a key` and `four kinds of triad` carry them as `![[...html|426]]` / `![[...html|467]]`, a form no other note uses and no html-embed block reads, so this test still sees them embedded nowhere; they come off when the wizard writes them as ```html-embed blocks.          // 2026-12-03-1092 (deliberate): + Build a triad, until the wizard embeds it in `four kinds of triad`. 2026-12-03-1091 (deliberate): + Build the triads of a key, until the wizard embeds it in `triads/triads of a key`. 2026-12-03-1088 (deliberate): Play and name the triad is built before the wizard embeds it in `hearing triads` (the notes are the wizard's): remove this line when the embed lands (this test then fails until it is removed)          // 2026-12-02-1079 (deliberate): the timeline's line (1077: built before its note embeds it) is removed: the wizard embedded it in `history of the circle` (34e2f76)
+// 2026-12-29-1320 (deliberate): they are retired (scripts/dev/retired-pages.mjs), the files and their captions.json entries gone, so every captioned page is in a note that teaches: the list is empty.
+const UNEMBEDDED: string[] = [];
 function embedProblems(gadgets: string[], heights: Map<string, Set<number>>, unembedded: string[]): string[] {
   const problems = unembedded.filter((f) => !gadgets.includes(f)).map((f) => `${f}: listed as unembedded but not a captioned gadget`);
   for (const f of gadgets) {
@@ -232,14 +230,11 @@ test('every embed of one file carries ONE height (the same in every note), and o
     const lines = read(note).split('\n'); for (let i = 0; i < lines.length; i++) if (lines[i].trim() === '```html-embed') { const set = heights.get(lines[i + 1].trim()) ?? new Set<number>(); set.add(Number(lines[i + 2])); heights.set(lines[i + 1].trim(), set); } }
   assert.ok(GADGETS.length >= 20, `${GADGETS.length} gadgets: the list is not empty`);
   assert.deepEqual(embedProblems(GADGETS, heights, UNEMBEDDED), []);
-  for (const f of UNEMBEDDED) assert.ok(fs.existsSync(path.join(VAULT, f)), `${f} stays in the vault`);
-  assert.ok(SWITCHED.length >= 20, `${SWITCHED.length} pages whose line has taken their place`);
   // the control: the same walk with one more gadget that no list names, and each way a listed line can go stale
-  const [a, b = a] = UNEMBEDDED, extra = 'circle_of_fifths/resources/html/circle_exercise_synthetic.html';
-  assert.deepEqual(embedProblems([...GADGETS, extra], heights, UNEMBEDDED), [`${extra}: embedded nowhere`]);
-  assert.deepEqual(embedProblems(GADGETS, new Map([...heights, [a, new Set([600])]]), UNEMBEDDED), [`${a}: listed as unembedded but embedded`]);
-  assert.deepEqual(embedProblems(GADGETS.filter((f) => f !== b), heights, UNEMBEDDED), [`${b}: listed as unembedded but not a captioned gadget`]);
-  assert.deepEqual(embedProblems(GADGETS, heights, UNEMBEDDED.filter((f) => f !== b)), [`${b}: embedded nowhere`]);          // 2026-12-02-1079: the list holds two again; 2026-12-09-1129: five
+  const a = GADGETS[0], extra = 'circle_of_fifths/resources/html/circle_exercise_synthetic.html';
+  assert.deepEqual(embedProblems([...GADGETS, extra], heights, []), [`${extra}: embedded nowhere`]); assert.deepEqual(embedProblems([...GADGETS, extra], heights, [extra]), []);
+  assert.deepEqual(embedProblems(GADGETS, heights, [a]), [`${a}: listed as unembedded but embedded`]);
+  assert.deepEqual(embedProblems(GADGETS, heights, [extra]), [`${extra}: listed as unembedded but not a captioned gadget`]);
 });
 test('no caption written in a note is longer than the page draws: over the limit the reader sees a red box in place of the widget (2026-12-28-1307a: six were, 124 to 137 characters)', () => {
   let n = 0; const long = walkMd('.').filter((f) => !/^\.\/\./.test(f)).flatMap((f) => [...read(f).matchAll(/^(?:> )?caption: (.+)$/gm)].map((m) => { n++; return [f, m[1].trim().length] as const; })).filter(([, l]) => l > EMBED_CAPTION_MAX);

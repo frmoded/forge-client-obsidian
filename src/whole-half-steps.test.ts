@@ -9,9 +9,10 @@ import { test } from 'node:test';
 import { Window } from 'happy-dom';
 
 import { audioStub } from './test-support/web-audio-stub.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const DIR = path.resolve(import.meta.dirname, '../assets/vaults/music-theory/music_instruments/resources/html');
-const html = fs.readFileSync(path.join(DIR, 'whole_half_steps.html'), 'utf8');
+const html = fs.readFileSync(pagePath(path.join(DIR, 'whole_half_steps.html')), 'utf8');
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
 function pure(): any { const mod: { exports: any } = { exports: {} }; vm.runInNewContext(scriptOf(html), { module: mod, Math, Float32Array }); return mod.exports; }
 const g = pure();

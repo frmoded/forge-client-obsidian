@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isMain } from './is-main.mjs';
+import { pagePath } from './retired-pages.mjs';
 import { withoutGeneratedHeader } from './gadget-template-core.mjs';
 import { CIRCLE_FILES } from './make-circle-gadgets.mjs';
 import { CIRCLE_TO_SCORE_FILE } from './make-circle-to-score.mjs';
@@ -34,7 +35,7 @@ const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 export function tableFrom(root) {
   const files = {};
   for (const f of [...GENERATED_GADGETS].sort()) {
-    const html = fs.readFileSync(path.join(root, f), 'utf8');
+    const html = fs.readFileSync(pagePath(path.join(root, f)), 'utf8');
     files[f] = { whole: sha(html), minusHeader: sha(withoutGeneratedHeader(html)) };
   }
   return files;

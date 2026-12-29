@@ -14,6 +14,7 @@ import { Window } from 'happy-dom';
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { EXERCISE_DIR } from './test-support/scale-exercise-dir.ts';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SIMPLE: Array<[string, string]> = [['scale_build_major.html', 'major'], ['scale_build_natural_minor.html', 'natural_minor']];
@@ -23,7 +24,7 @@ const noMatch = (str: string, re: RegExp, msg: string): void => { const m = re.e
 /** no wrong-tap mark of any kind: no .key.wrong, no cross text */
 const noWrongMarks = (p: { doc: any }, where: string): void => { assert.equal(p.doc.querySelectorAll('.key.wrong').length, 0, `${where}: no .key.wrong`); assert.ok([...p.doc.querySelectorAll('text.mark')].every((t: any) => t.textContent !== '\u00D7'), `${where}: no cross`); };
 const same = (a: unknown, b: unknown, m?: string): void => assert.equal(JSON.stringify(a), JSON.stringify(b), m);
-const read = (f: string): string => fs.readFileSync(path.join(EXERCISE_DIR, f), 'utf8');
+const read = (f: string): string => fs.readFileSync(pagePath(path.join(EXERCISE_DIR, f)), 'utf8');
 /** the page with the two flags turned on (the older behaviour) */
 const flagsOn = (h: string): string => h.replace('var COUNT_WRONG_TAPS = false;', 'var COUNT_WRONG_TAPS = true;').replace('var SHOW_STEP_CHIPS = false;', 'var SHOW_STEP_CHIPS = true;');
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];

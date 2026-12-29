@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { optional, playerBlocks, spellingTemplate, withGeneratedHeader } from './gadget-template-core.mjs';
 import { isMain } from './is-main.mjs';
+import { writePage } from './retired-pages.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const SCRIPT = 'scripts/dev/make-triad-player.mjs', TEMPLATE = 'scripts/dev/templates/triads/triad-player.template.html';
@@ -40,7 +41,7 @@ export function buildTriadSettings(vaultRoot) {
 }
 function build(vaultRoot, file, page) {
   const { block, prelude } = playerBlocks(fs.readFileSync(path.join(vaultRoot, 'scales/resources/html/scale_player.html'), 'utf8'));
-  const plucked = () => playerBlocks(fs.readFileSync(path.join(vaultRoot, 'music_instruments/resources/html/guitar_fretboard.html'), 'utf8')).block('plucked voice');   // 2026-12-23-1249: only a page with the Instrument dropdown has it
+  const plucked = () => playerBlocks(fs.readFileSync(path.join(vaultRoot, 'music_instruments/resources/html/instruments.html'), 'utf8')).block('plucked voice');   // 2026-12-23-1249: only a page with the Instrument dropdown has it. 2026-12-29-1320: from the Instruments widget (the guitar page is retired; the block is the same, byte for byte)
   let t = fs.readFileSync(path.join(ROOT, TEMPLATE), 'utf8');
   for (const p of PIECES) t = optional(t, p, page.has.includes(p));
   const out = t
@@ -62,6 +63,6 @@ if (isMain(import.meta.url)) {
   const vault = expand(take('--vault')[0] ?? '~/projects/music-theory'), also = take('--also').map(expand);
   for (const file of TRIAD_PLAYER_FILES) {
     const text = buildTriadPlayer(vault, file);
-    for (const root of [vault, ...also]) { const out = path.join(root, file); fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, text); console.log(`wrote ${out} (${Buffer.byteLength(text)} bytes)`); }
+    for (const root of [vault, ...also]) console.log(`wrote ${writePage(root, file, text)} (${Buffer.byteLength(text)} bytes)`);
   }
 }

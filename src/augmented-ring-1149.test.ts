@@ -17,6 +17,7 @@ import { Window } from 'happy-dom';
 
 import { pureOf, seeded } from './test-support/interval-ear-core-checks.ts';
 import { undoAll } from './test-support/page-undo-registry.ts';   // 2026-12-20-1219: the older pages come from the undo registry (one ordered list), not from a chain of undoNNNN helpers
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const VAULT = path.join(ROOT, 'assets/vaults/music-theory');
@@ -64,7 +65,7 @@ test('1149 A: no circle or progression page says "outer ring" (the major ring is
     assert.doesNotMatch(said, /outer ring/i, `${f}: what the page says and labels`);
   }
   for (const f of ['progression_on_the_wheel', 'progression_jobs_on_the_wheel', 'progression_play_and_reorder', 'progression_cadences_on_the_wheel', 'progression_free_on_the_wheel']) {
-    const h = fs.readFileSync(path.join(VAULT, 'chord_progressions/resources/html', `${f}.html`), 'utf8');
+    const h = fs.readFileSync(pagePath(path.join(VAULT, 'chord_progressions/resources/html', `${f}.html`)), 'utf8');
     assert.doesNotMatch(h.replace(/<!--[\s\S]*?-->/g, '').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n'), /outer ring/i, `${f}: no live string or label`);
   }
   const caps = JSON.parse(fs.readFileSync(path.join(VAULT, 'captions.json'), 'utf8')) as Record<string, { title: string; line: string }>;

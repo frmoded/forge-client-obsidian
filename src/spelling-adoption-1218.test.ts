@@ -15,13 +15,15 @@ import { spellingTemplate, withRegion, withSpelling } from '../scripts/dev/gadge
 
 import { spellingFacts, sha256 } from './test-support/spelling-facts-1218.ts';
 import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';   // 2026-12-20-1219: the older pages come from the undo registry (src/test-support/page-undo-registry.ts), not from a chain of undoNNNN helpers
+import { RETIRED, pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const BUNDLE = path.join(ROOT, 'assets/vaults/music-theory');
 const TEMPLATE = fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/spelling.js'), 'utf8').replace(/\n$/, '');
 const DIRS: Record<string, string> = {};
 for (const dir of fs.readdirSync(BUNDLE)) { const d = path.join(BUNDLE, dir, 'resources/html'); if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) if (f.endsWith('.html')) DIRS[f.replace(/\.html$/, '')] = dir; }
-const rawOf = (name: string): string => fs.readFileSync(path.join(BUNDLE, DIRS[name], 'resources/html', `${name}.html`), 'utf8');
+for (const rel of RETIRED) DIRS[path.posix.basename(rel, '.html')] ??= rel.split('/')[0]!;          // 2026-12-29-1320 (deliberate): the replaced pages are retired; their kept copies are held to the same standard
+const rawOf = (name: string): string => fs.readFileSync(pagePath(path.join(BUNDLE, DIRS[name], 'resources/html', `${name}.html`)), 'utf8');
 const pageOf = (name: string): string => undoTo(rawOf(name), '1218');   // the page as 1218 left it (a later byte-changing step is taken back by the registry)
 const sixteen = (s: string): string => sha256(s).slice(0, 16);
 const regionOf = (html: string, name: string): string | null => { const a = html.indexOf(`  // ==== ${name} BEGIN`), e = html.indexOf(`  // ==== ${name} END`); return a < 0 ? null : html.slice(a, html.indexOf('\n', e)); };
@@ -177,8 +179,8 @@ test('1218.9 make-scale-exercises.mjs on a vault whose player and ear page have 
     fs.writeFileSync(path.join(dir, 'scale_player.html'), player.replace('SP_MAJOR_TONICS =', 'SP_MAJOR_TONICK ='));
     fs.writeFileSync(path.join(dir, 'scale_ear_name_the_scale.html'), ear.replace('SP_MAJOR_TONICS =', 'SP_MAJOR_TONICK =').replace('function scHeptatonic(', 'function scHeptatonik('));
     execFileSync('node', [path.join(ROOT, 'scripts/dev/make-scale-exercises.mjs'), '--vault', tmp], { stdio: 'pipe' });
-    assert.equal(fs.readFileSync(path.join(dir, 'scale_player.html'), 'utf8'), player, 'the player is back: its spelling block is the template');
-    assert.equal(fs.readFileSync(path.join(dir, 'scale_ear_name_the_scale.html'), 'utf8'), ear, 'the ear page is back: its spelling block is the template and its scale core is the player\'s');
-    for (const f of ['scale_build_major', 'scale_build_natural_minor', 'scale_build_modes_and_minor', 'scale_build_other_scales', 'scale_ear_build_the_scale']) assert.equal(fs.readFileSync(path.join(dir, f + '.html'), 'utf8'), rawOf(f), `${f}: what the bundle has`);
+    assert.equal(fs.readFileSync(pagePath(path.join(dir, 'scale_player.html')), 'utf8'), player, 'the player is back: its spelling block is the template');
+    assert.equal(fs.readFileSync(pagePath(path.join(dir, 'scale_ear_name_the_scale.html')), 'utf8'), ear, 'the ear page is back: its spelling block is the template and its scale core is the player\'s');
+    for (const f of ['scale_build_major', 'scale_build_natural_minor', 'scale_build_modes_and_minor', 'scale_build_other_scales', 'scale_ear_build_the_scale']) assert.equal(fs.readFileSync(pagePath(path.join(dir, f + '.html')), 'utf8'), rawOf(f), `${f}: what the bundle has`);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });

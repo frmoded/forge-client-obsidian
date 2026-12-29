@@ -7,8 +7,9 @@ import { test } from 'node:test';
 import { Window } from 'happy-dom';
 
 import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
-const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), read = (f: string): string => fs.readFileSync(path.join(VAULT, f), 'utf8'), SCORE = 'scales/resources/html/score_show.html', INTERVAL = 'music_instruments/resources/html/interval_widget.html', KEYS = 'tuning/resources/html/tuning_keyboard.html', INSTRUMENTS = 'music_instruments/resources/html/instruments.html', CHOSEN = 'scales/resources/html/scale_build_chosen.html';
+const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), read = (f: string): string => fs.readFileSync(pagePath(path.join(VAULT, f)), 'utf8'), SCORE = 'scales/resources/html/score_show.html', INTERVAL = 'music_instruments/resources/html/interval_widget.html', KEYS = 'tuning/resources/html/tuning_keyboard.html', INSTRUMENTS = 'music_instruments/resources/html/instruments.html', CHOSEN = 'scales/resources/html/scale_build_chosen.html';
 function open(html: string, hash: string): any { const win: any = new Window({ url: `http://localhost/${hash}` }); win.document.write(html.replace(/<script>[\s\S]*?<\/script>/, '')); win.eval(/<script>([\s\S]*?)<\/script>/.exec(html)![1]!); return win.document; }
 const walk = (dir = '.'): string[] => fs.readdirSync(path.join(VAULT, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : e.name.endsWith('.md') ? [path.join(dir, e.name)] : []));
 

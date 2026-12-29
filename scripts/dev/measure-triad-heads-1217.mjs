@@ -12,6 +12,7 @@ import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
 import { finishMeasure, trackProbe } from './probe-errors-core.mjs';
+import { pagePath } from './retired-pages.mjs';
 const probeErrors = [];
 countVerdicts(() => verdict);
 
@@ -37,7 +38,7 @@ const INSTRUMENT = `<script>(function () {
 const seededRandom = (seed) => `<script>window.__earRandom = (function (a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })(${seed});</script>\n`;
 
 async function mount(name, width, scheme) {
-  const served = fs.readFileSync(path.join(VAULT, PAGES[name], 'resources/html', name + '.html'), 'utf8').replace('<script>', INSTRUMENT + seededRandom(SEED) + '<script>');
+  const served = fs.readFileSync(pagePath(path.join(VAULT, PAGES[name], 'resources/html', name + '.html')), 'utf8').replace('<script>', INSTRUMENT + seededRandom(SEED) + '<script>');
   const host = `<!doctype html><html style="color-scheme:${scheme};background:${HOST[scheme]}"><meta charset="utf-8"><body style="margin:0;background:${HOST[scheme]}">
 <iframe id="f" sandbox="allow-scripts" style="width:${width}px;height:1400px;border:0;display:block"></iframe>
 <script>

@@ -8,12 +8,13 @@ import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
 import { finishMeasure } from './probe-errors-core.mjs';
+import { pagePath } from './retired-pages.mjs';
 const arg = (name, must = true) => { const i = process.argv.indexOf(name); if (i < 0) { if (!must) return null; console.error(`missing ${name}`); process.exit(2); } return process.argv[i + 1]; };
 const VAULT = path.resolve(arg('--vault').replace(/^~/, os.homedir())), OUT = path.resolve(arg('--out').replace(/^~/, os.homedir())), ONLY = arg('--only', false); fs.mkdirSync(OUT, { recursive: true });
 const verdict = countVerdicts({}), numbers = {}, errors = [], say = (k, n, ok) => { numbers[k] = n; verdict[k] = !!ok; };
 const PAIRS = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'merged-pages.json'), 'utf8')).filter((p) => !ONLY || p.name.includes(ONLY)), WIDTHS = [216, 252, 280, 296, 360, 484, 684, 700, 900];
 const pages = [...new Set(PAIRS.flatMap((p) => [p.old, p.new].map((x) => x.split('#')[0])))], spy = '<script>window.__err = []; addEventListener("error", function (e) { window.__err.push(e.message); });</script>';
-const page = await openPage({ scrollbars: true, dir: OUT, width: 1000, height: 1500, pageHtml: '<!doctype html><title>x</title>', routes: Object.fromEntries(pages.map((f) => [`GET /${path.basename(f)}`, (q, r) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(fs.readFileSync(path.join(VAULT, f), 'utf8').replace('<script>', `${spy}<script>`)); }])) });
+const page = await openPage({ scrollbars: true, dir: OUT, width: 1000, height: 1500, pageHtml: '<!doctype html><title>x</title>', routes: Object.fromEntries(pages.map((f) => [`GET /${path.basename(f)}`, (q, r) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(fs.readFileSync(pagePath(path.join(VAULT, f)), 'utf8').replace('<script>', `${spy}<script>`)); }])) });
 const src = (x) => `/${path.basename(x.split('#')[0])}${x.includes('#') ? `#${x.split('#').slice(1).join('#')}` : ''}`, NO_MOTION = '*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}';
 /** One frame, the page loaded in it, its steps done: its height and its picture. */
 async function look(which, w, steps) {

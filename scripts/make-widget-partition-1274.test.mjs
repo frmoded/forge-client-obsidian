@@ -24,7 +24,8 @@ test('every page that is not a demo stands in exactly one note, and no demo in a
   // 2026-12-28-1314 (deliberate): and no page that is a setting of another one now, once the lessons use that one (merged-pages.json): 41 pages, 61 before the merges.
   const gone = vault.pages.filter((p) => MERGED.has(p) && !vault.shown[p] && vault.shown[MERGED.get(p).page]), waits = vault.pages.filter((p) => !vault.shown[p] && [...MERGED].some(([old, line]) => line.page === p && vault.shown[old]));
   const wanted = vault.pages.filter((p) => !LEFT_OUT.includes(nameOf(p)) && !gone.includes(p) && !waits.includes(p));
-  assert.ok(wanted.length >= 38, `${wanted.length} pages`); assert.ok(gone.length >= 20);
+  assert.ok(wanted.length >= 37, `${wanted.length} pages`); assert.deepEqual(gone, []);          // 2026-12-29-1320 (deliberate): the replaced pages are retired, none is left in the vault
+ 
   assert.deepEqual(all.map((e) => e.page).sort(), wanted.sort());
   for (const name of LEFT_OUT) assert.ok(vault.pages.some((p) => nameOf(p) === name), `${name} is no page of the vault any more: take it out of LEFT_OUT`);
 });
@@ -47,7 +48,7 @@ test('each height is the teaching note\'s', () => {
     if (!at?.length) continue;          // 1314: the height a person wrote there, or OWN's
     taught++; for (const a of at) assert.equal(e.height, a.height, `${e.page}: ${a.note}`);
   }
-  assert.ok(taught >= 30, `${taught}`);
+  assert.ok(taught >= 29, `${taught}`);          // 2026-12-29-1320 (deliberate): 30 until the replaced pages were retired
 });
 
 test('each page has its caption: its own from captions.json, or the one written in the block', () => {

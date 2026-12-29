@@ -13,6 +13,7 @@ import { test } from 'node:test';
 import { playerBlocks, scoreViewTemplate, withScoreView } from '../scripts/dev/gadget-template-core.mjs';
 import { GENERATED_GADGETS } from '../scripts/dev/update-gadget-shas.mjs';
 import { GADGET_SHAS } from './test-support/gadget-shas.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const BUNDLE = path.join(ROOT, 'assets/vaults/music-theory');
@@ -27,7 +28,7 @@ export const BLOCK_PAGES = [
   'circle_of_fifths/resources/html/circle_exercise_signature_to_key.html',
 ];
 export const STAFF_PAGES = [...BLOCK_PAGES, 'music_instruments/resources/html/tune_shifter.html'];
-const read = (rel: string): string => fs.readFileSync(path.join(BUNDLE, rel), 'utf8');
+const read = (rel: string): string => fs.readFileSync(pagePath(path.join(BUNDLE, rel)), 'utf8');
 const regionOf = (h: string): string => { const a = h.indexOf('  // ==== scale view BEGIN'), e = h.indexOf('  // ==== scale view END'); assert.ok(a >= 0 && e > a); return h.slice(a, h.indexOf('\n', e)); };
 
 test('1209.1 the template is the block, byte for byte (19,717 B, sha1 33b523ad; 18,746 B and 6370a965 until 1302 sized the staff again with its frame, 17,452 B and 0e705730 until 1286 gave the pages the playground look and size, 11,226 B and c42a5296 until 1270 added the playground look, 9,607 B and daee7926 until 1269 put the look in STYLE, 9,310 B and d4eb4ad7 until 1268 added LOCKED, 8,142 B and b1bb89ff until 1263 added lane(), 7,585 B and 2d6a7b90 until 1251 added nameIt(), 6,696 B and ef01ffff until 1228 added signature() and sigWords(), 5,603 B and e44ad431 until 1217 added heads(), 5,373 B and cbe364e1 until 1216 added base()), BEGIN line to END line, no trailing newline', () => {
@@ -80,9 +81,9 @@ test('1209.5 make-scale-exercises.mjs on a vault whose player has a hand-edited 
     fs.copyFileSync(path.join(BUNDLE, 'scales/resources/html/scale_ear_name_the_scale.html'), path.join(dir, 'scale_ear_name_the_scale.html'));   // 2026-12-19-1218: the script also re-writes this hand-owned page (scale core and spelling)
     const player = read(PLAYER); fs.writeFileSync(path.join(dir, 'scale_player.html'), player.replace(regionOf(player), regionOf(player).replace('CLEF_D', 'CLEF_E')));
     execFileSync('node', [path.join(ROOT, 'scripts/dev/make-scale-exercises.mjs'), '--vault', tmp], { stdio: 'pipe' });
-    assert.equal(fs.readFileSync(path.join(dir, 'scale_player.html'), 'utf8'), player, 'the player page is back to the template');
-    assert.equal(fs.readFileSync(path.join(dir, 'scale_ear_name_the_scale.html'), 'utf8'), read('scales/resources/html/scale_ear_name_the_scale.html'), 'the ear page is what the bundle has (1218)');
-    for (const f of ['scale_build_major', 'scale_build_natural_minor', 'scale_build_modes_and_minor', 'scale_build_other_scales', 'scale_ear_build_the_scale']) assert.equal(fs.readFileSync(path.join(dir, f + '.html'), 'utf8'), read(`scales/resources/html/${f}.html`), f);
+    assert.equal(fs.readFileSync(pagePath(path.join(dir, 'scale_player.html')), 'utf8'), player, 'the player page is back to the template');
+    assert.equal(fs.readFileSync(pagePath(path.join(dir, 'scale_ear_name_the_scale.html')), 'utf8'), read('scales/resources/html/scale_ear_name_the_scale.html'), 'the ear page is what the bundle has (1218)');
+    for (const f of ['scale_build_major', 'scale_build_natural_minor', 'scale_build_modes_and_minor', 'scale_build_other_scales', 'scale_ear_build_the_scale']) assert.equal(fs.readFileSync(pagePath(path.join(dir, f + '.html')), 'utf8'), read(`scales/resources/html/${f}.html`), f);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 

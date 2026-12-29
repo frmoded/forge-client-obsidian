@@ -12,9 +12,10 @@ import { Window } from 'happy-dom';
 
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { resolveVaultFile } from './test-support/vault-source.ts';
+import { retiredFile } from '../scripts/dev/retired-pages.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const text = (page: string): string => { const r = resolveVaultFile('music-theory', `music_instruments/resources/html/${page}.html`, { cwd: ROOT, allowDisagreement: true }); assert.ok(r, `${page} is not in the sibling vault or the bundle`); return fs.readFileSync(r.path, 'utf8'); };
+const text = (page: string): string => { const r = resolveVaultFile('music-theory', `music_instruments/resources/html/${page}.html`, { cwd: ROOT, allowDisagreement: true }) ?? retiredFile(`music_instruments/resources/html/${page}.html`); assert.ok(r, `${page} is not in the sibling vault or the bundle`); return fs.readFileSync(r.path, 'utf8'); };
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1]!;
 
 function open(page: string, hash = ''): any {

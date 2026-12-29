@@ -5,7 +5,7 @@ Three plucked instruments, one widget. The guitar, the lute and the mandolin all
 
 ```html-embed
 music_instruments/resources/html/instruments.html
-414
+524
 ```
 
 ## Guitar

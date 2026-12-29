@@ -60,12 +60,12 @@ Taught in [[history of the circle]].
 
 ## Circle of fifths
 
-The wheel itself, diminished chords thrown in on the second one; tap roots in turn and walk a progression around it.
+The wheel itself, with the diminished chords if you choose them in the menu; tap roots in turn and walk a progression around it.
 
 > [!example]+ The circle of fifths
 > ```html-embed
-> circle_of_fifths/resources/html/circle_of_fifths.html
-> 778
+> circle_of_fifths/resources/html/circle_of_fifths.html#menu
+> 732
 > ```
 >
 > Taught in [[walking the circle of fifths]], [[triads and the circle of fifths]].

@@ -8,6 +8,7 @@ import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { finishMeasure } from './probe-errors-core.mjs';
 import { countVerdicts } from './verdict-count.mjs';
+import { pagePath } from './retired-pages.mjs';
 const arg = (name) => { const i = process.argv.indexOf(name); if (i < 0) { console.error(`missing ${name}`); process.exit(2); } return path.resolve(process.argv[i + 1].replace(/^~/, os.homedir())); };
 const VAULT = arg('--vault'), OUT = arg('--out'), WIDTHS = [216, 252, 280, 360, 484, 700, 900], MENU_WIDTHS = [216, 252, 280, 296, 340, 360, 425, 460, 484, 700, 900]; fs.mkdirSync(OUT, { recursive: true });
 const verdict = countVerdicts({}), numbers = {}, errors = [], say = (k, n, ok) => { numbers[k] = n; verdict[k] = !!ok; };
@@ -15,7 +16,7 @@ const SCORE = 'scales/resources/html/score_show.html', KEYS = 'tuning/resources/
 const notes = (dir = '.') => fs.readdirSync(path.join(VAULT, dir), { withFileTypes: true }).flatMap((e) => (e.name.startsWith('.') ? [] : e.isDirectory() ? notes(path.posix.join(dir, e.name)) : e.name.endsWith('.md') ? [path.posix.join(dir, e.name)] : [])).sort();
 const LINES = notes().flatMap((note) => { const l = fs.readFileSync(path.join(VAULT, note), 'utf8').split('\n'); return l.flatMap((x, i) => { const m = /^(?:> )?(\S+\.html)(#\S*)?$/.exec(x); return m && [SCORE, KEYS].includes(m[1]) ? [{ note, line: i + 1, page: m[1], hash: m[2] ?? '', given: Number(l[i + 1].replace(/^> /, '')) }] : []; }); });
 const pages = [...new Set([...LINES.map((x) => x.page), ...MENUS.map((x) => x.split('#')[0])])];
-const page = await openPage({ scrollbars: true, dir: OUT, width: 1000, height: 1000, pageHtml: '<!doctype html><title>x</title>', routes: Object.fromEntries(pages.map((f) => [`GET /${path.basename(f)}`, (q, r) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(fs.readFileSync(path.join(VAULT, f), 'utf8').replace('<script>', '<script>window.__err = []; addEventListener("error", function (e) { window.__err.push(e.message); });</script><script>')); }])) });
+const page = await openPage({ scrollbars: true, dir: OUT, width: 1000, height: 1000, pageHtml: '<!doctype html><title>x</title>', routes: Object.fromEntries(pages.map((f) => [`GET /${path.basename(f)}`, (q, r) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(fs.readFileSync(pagePath(path.join(VAULT, f)), 'utf8').replace('<script>', '<script>window.__err = []; addEventListener("error", function (e) { window.__err.push(e.message); });</script><script>')); }])) });
 const inFrame = async (js) => JSON.parse(await page.ev(`document.querySelector('iframe').contentWindow.eval(${JSON.stringify(`JSON.stringify((function () { var d = document, box = function (n) { return n.getBoundingClientRect(); }; ${js} })())`)})`));
 async function open(src, w) {
   await page.ev(`(function () { document.body.style.margin = 0; document.body.innerHTML = ''; window.__ok = 0; var i = document.createElement('iframe'); i.style.cssText = 'border:0;display:block;height:900px;width:${w}px'; i.onload = function () { window.__ok = 1; }; i.src = ${JSON.stringify(`/${path.basename(src.split('#')[0])}${src.includes('#') ? src.slice(src.indexOf('#')) : ''}`)}; document.body.appendChild(i); })(), 1`);

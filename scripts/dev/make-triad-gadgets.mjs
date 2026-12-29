@@ -8,6 +8,7 @@ import path from 'node:path';
 import { readCaptions, withCaption } from './apply-captions.mjs';
 import { playerBlocks, withGeneratedHeader, withSpelling } from './gadget-template-core.mjs';   // 2026-12-10-1141: the one generator core (player blocks, header)
 import { isMain } from './is-main.mjs';
+import { RETIRED, writePage } from './retired-pages.mjs';
 
 const args = process.argv.slice(2);
 const take = (name) => { const out = []; for (let i = 0; i < args.length; i++) if (args[i] === name) { out.push(args[i + 1]); args.splice(i, 2); i--; } return out; };
@@ -41,12 +42,12 @@ export function buildTriadGadget(vaultRoot, f) {
     .replace('@@TRIAD_EAR_CORE@@', () => earCore());                                              // 2026-12-03-1092: "Play and name the triad"'s spelling core, byte for byte
   const filled = withSpelling(filled0);                                                           // 2026-12-19-1218: the spelling block right after the scale core, or before the triad ear core where there is none
   if (/@@\w+@@/.test(filled)) throw new Error(`${f.file}: a placeholder is left`);
-  const captions = readCaptions(vaultRoot); if (!captions[f.file]) throw new Error(`captions.json has no entry for ${f.file}`);
+  const captions = readCaptions(vaultRoot); if (!captions[f.file] && !RETIRED.includes(f.file)) throw new Error(`captions.json has no entry for ${f.file}`);
   return withGeneratedHeader(withCaption(vaultRoot, f.file, filled, captions), TRIAD_SCRIPT, `scripts/dev/templates/triads/${f.template}`);   // 1141: the header line after the doctype
 }
 if (isMain(import.meta.url)) {
   for (const f of TRIAD_FILES) {
     const text = buildTriadGadget(vault, f);
-    for (const root of [vault, ...also]) { const out = path.join(root, f.file); fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, text); console.log(`wrote ${out}`); }
+    for (const root of [vault, ...also]) console.log(`wrote ${writePage(root, f.file, text)}`);
   }
 }

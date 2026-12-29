@@ -19,12 +19,13 @@ import { Window } from 'happy-dom';
 
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { resolveVaultFile } from './test-support/vault-source.ts';
+import { retiredFile } from '../scripts/dev/retired-pages.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const HTML_DIR = 'music_instruments/resources/html';
 /** A vault file's text; fails (so the test is red, not skipped) when the file is not there. */
 function vaultText(rel: string): string {
-  const r = resolveVaultFile('music-theory', rel, { cwd: ROOT, allowDisagreement: true });
+  const r = resolveVaultFile('music-theory', rel, { cwd: ROOT, allowDisagreement: true }) ?? retiredFile(rel);
   assert.ok(r, `${rel} is not in the sibling vault or the bundle`);
   return fs.readFileSync(r.path, 'utf8');
 }
@@ -675,14 +676,9 @@ test('captions.json has an entry for instruments.html in the same shape and styl
   assert.ok(typeof mine.title === 'string' && mine.title.length > 0 && typeof mine.line === 'string' && mine.line.length > 20);
   assert.doesNotMatch(mine.line, /[.!?]$/, 'no final full stop');
   assert.doesNotMatch(mine.line, /\s$|^\s/);
-  for (const f of Object.values(OLD)) {
-    const e = caps[`${HTML_DIR}/${f}`]; assert.ok(e, `${f} keeps its entry`);
-    assert.deepEqual(Object.keys(e).sort(), ['line', 'title']); assert.doesNotMatch(e.line, /[.!?]$/);
-  }
-  assert.equal(caps[`${HTML_DIR}/guitar_fretboard.html`].line, 'Click positions from the open strings to fret 12 to hold them, then play them together, up or down');
-  assert.equal(caps[`${HTML_DIR}/piano_keyboard.html`].line, 'Click keys from C3 to C5 to hold them, then play them together, up or down; the menu changes the tuning');
-  const order = Object.keys(caps), a = order.indexOf(`${HTML_DIR}/guitar_fretboard.html`), b = order.indexOf(`${HTML_DIR}/instruments.html`);
-  assert.ok(b === a + 1, 'listed in the same (alphabetical) order as the file');
+  // 2026-12-29-1320 (deliberate): the guitar and piano pages are retired and their entries gone; the lute page keeps its own (it stands in two notes)
+  for (const f of [OLD.guitar, OLD.piano]) assert.equal(caps[`${HTML_DIR}/${f}`], undefined, f);
+  const e = caps[`${HTML_DIR}/${OLD.lute}`]; assert.deepEqual(Object.keys(e).sort(), ['line', 'title']); assert.doesNotMatch(e.line, /[.!?]$/);
 });
 
 test('the old widgets are untouched by this step: the guitar and lute files and the piano still carry their own scripts (nothing was moved out of them), and no bundled gadget other than the new one names the state protocol', () => {

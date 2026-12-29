@@ -10,13 +10,14 @@ import { Window } from 'happy-dom';
 
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { coreFailures, pureOf, seeded } from './test-support/interval-ear-core-checks.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const INTERVAL_DIR = path.join(VAULT, 'music_instruments/resources/html'), SCALE_DIR = path.join(VAULT, 'scales/resources/html');
 const INTERVAL = [['interval_ear_one_after_the_other.html', 1, 'Play the second note'], ['interval_ear_both_at_once.html', 2, 'Find the higher note'], ['interval_ear_triads.html', 3, 'Find the triad notes']] as const;
 // 2026-11-17-2003: scale_ear_build_the_scale.html (and the per-note build files) are EXERCISES now, pinned in scale-build-exercise.test.ts; the name-the-scale widget keeps its game here
 const SCALE = [['scale_ear_name_the_scale.html', 1, 'Name the scale']] as const;
-const read = (dir: string, f: string): string => fs.readFileSync(path.join(dir, f), 'utf8');
+const read = (dir: string, f: string): string => fs.readFileSync(pagePath(path.join(dir, f)), 'utf8');
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
 const block = (h: string, a: string, b: string): string => { const i = h.indexOf(a), j = h.indexOf(b); assert.ok(i > 0 && j > i, a); return h.slice(i, h.indexOf('\n', j)); };
 const LEVELS = ['easy', 'medium', 'hard'];
@@ -131,7 +132,7 @@ test('CONTROL: a level that gives game 3 no extra attempt goes red (the build ex
   const damagedPage = (dir: string, file: string, from: string, to: string): string => { const h = read(dir, file); assert.ok(h.includes(from), `premise: ${from}`); return h.replace(from, to); };
   const made: string[] = [];
   const dump = (dir: string, file: string, from: string, to: string) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ear-ctl-')); made.push(d); fs.writeFileSync(path.join(d, file), damagedPage(dir, file, from, to)); return d; };
-  const run = (d: string, file: string) => pureOf(scriptOf(fs.readFileSync(path.join(d, file), 'utf8')));
+  const run = (d: string, file: string) => pureOf(scriptOf(fs.readFileSync(pagePath(path.join(d, file)), 'utf8')));
   try {
     const a = dump(INTERVAL_DIR, INTERVAL[2][0], 'BASE_ATTEMPTS[level] + (game === 3 ? 1 : 0)', 'BASE_ATTEMPTS[level]'); assert.ok(coreFailures(run(a, INTERVAL[2][0])).length > 0, 'game 3 without its extra attempt');
   } finally { for (const d of made) fs.rmSync(d, { recursive: true, force: true }); }       // only the directories this test made, in the system temp folder

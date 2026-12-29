@@ -8,6 +8,7 @@ import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
 import { finishMeasure } from './probe-errors-core.mjs';
+import { pagePath } from './retired-pages.mjs';
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return path.resolve((i > 0 ? process.argv[i + 1] : dflt).replace(/^~/, os.homedir())); };
 const VAULT = arg('--vault', '~/projects/music-theory'), BEFORE = arg('--before', '~/.forge-mem-evidence/1249/before'), OUT = arg('--out', '~/.forge-mem-evidence/1249/measure');
@@ -34,7 +35,7 @@ window.__read = async function () {
   window.__x = x; return { partials: parts, rise: rise, peak: peak, decay: (last - at) * 0.02, centroid: wsum / sum, samples: x.length };
 };</script>`;
 const page = await openPage({ dir: OUT, width: 700, height: 700, pageHtml: '<p>start</p>', routes: Object.fromEntries([['now', VAULT], ['was', BEFORE]].flatMap(([tag, root]) => PAGES.flatMap((f, i) => ['', 'long'].map((long) => {
-  let h = fs.readFileSync(path.join(root, f), 'utf8'); if (long) { const n = h.replace('var TOGETHER_LEN = 1.8;', 'var TOGETHER_LEN = 9;'); if (n === h) throw new Error('TOGETHER_LEN was not found'); h = n; }
+  let h = fs.readFileSync(pagePath(path.join(root, f)), 'utf8'); if (long) { const n = h.replace('var TOGETHER_LEN = 1.8;', 'var TOGETHER_LEN = 9;'); if (n === h) throw new Error('TOGETHER_LEN was not found'); h = n; }
   h = h.replace('<script>', () => HOOK + '<script>'); return [`GET /${tag}${i}${long}.html`, (q, a) => { a.writeHead(200, { 'content-type': 'text/html' }); a.end(h); }]; })))) });
 const origin = await page.ev('location.origin'), json = async (js) => JSON.parse(await page.ev(`(async function () { return JSON.stringify(await (${js})); })()`));
 const load = async (p) => { await page.send('Page.navigate', { url: `${origin}/${p}.html` }); for (let k = 0; k < 80; k++) { await sleep(25); if (await page.ev(`location.pathname === '/${p}.html' && !!window.__tp && document.readyState === 'complete'`)) return; } throw new Error(`${p} did not load`); };

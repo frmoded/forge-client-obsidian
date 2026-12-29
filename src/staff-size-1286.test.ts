@@ -6,9 +6,10 @@ import test from 'node:test';
 import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';
 import { openPage } from './test-support/staff-names-1251.ts';
 import { svgWalk } from './test-support/svg-walk-1269.ts';
+import { RETIRED, pagePath } from '../scripts/dev/retired-pages.mjs';          // 2026-12-29-1320 (deliberate): the replaced pages are retired; their kept copies are held to the same standard
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
-const raw = (f: string): string => fs.readFileSync(path.join(BUNDLE, f), 'utf8'), now = (f: string): string => undoTo(raw(f), '1286'), was = (f: string): string => undoThrough(raw(f), '1286');
-const PAGES = fs.readdirSync(BUNDLE, { recursive: true }).map(String).filter((f) => f.endsWith('.html') && !/\/(score_edit|scale_build_one|scale_build_chosen|triad_page)\.html$/.test(f) && now(f).includes('// ==== scale view BEGIN')).sort();   // 2026-12-25-1300 (deliberate): and the score editor, a page born after this step (score-edit-1300.test.ts); 2026-12-28-1311 (deliberate): and the merged triad page (triad-page-1311.test.ts); 2026-12-28-1310 (deliberate): and the two merged scale-building pages (scale-build-merged-1310.test.ts), with a size of its own per width
+const raw = (f: string): string => fs.readFileSync(pagePath(path.join(BUNDLE, f)), 'utf8'), now = (f: string): string => undoTo(raw(f), '1286'), was = (f: string): string => undoThrough(raw(f), '1286');
+const PAGES = [...fs.readdirSync(BUNDLE, { recursive: true }).map(String), ...RETIRED].filter((f) => f.endsWith('.html') && !/\/(score_edit|scale_build_one|scale_build_chosen|triad_page)\.html$/.test(f) && now(f).includes('// ==== scale view BEGIN')).sort();   // 2026-12-25-1300 (deliberate): and the score editor, a page born after this step (score-edit-1300.test.ts); 2026-12-28-1311 (deliberate): and the merged triad page (triad-page-1311.test.ts); 2026-12-28-1310 (deliberate): and the two merged scale-building pages (scale-build-merged-1310.test.ts), with a size of its own per width
 const SHOW = 'scales/resources/html/score_show.html', PLAYER = 'scales/resources/html/scale_player.html', BOARD = 'circle_of_fifths/resources/html/circle_to_score.html', WRITE = 'scales/resources/html/scale_write_the_scale.html';
 const at = (f: string, word = ''): string => (f === SHOW ? `#locked&chord=F%23dim${word && '&'}` : word && '#') + word;
 

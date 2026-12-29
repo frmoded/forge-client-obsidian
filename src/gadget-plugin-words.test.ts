@@ -5,10 +5,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { pagePath, retiredIn } from '../scripts/dev/retired-pages.mjs';
 
 const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const FILES = ['music_instruments/resources/html/interval_ear_one_after_the_other.html', 'music_instruments/resources/html/interval_ear_both_at_once.html', 'music_instruments/resources/html/interval_ear_triads.html', 'music_instruments/resources/html/tune_shifter.html'];
-const read = (f: string): string => fs.readFileSync(path.join(VAULT, f), 'utf8');
+const read = (f: string): string => fs.readFileSync(pagePath(path.join(VAULT, f)), 'utf8');
 const WORDS = /style_guide|\bforge\b|forge[-_]/i;
 
 test('the four gadgets name neither the plugin nor its style guide, in code, text or comments', () => {
@@ -32,9 +33,9 @@ test('no gadget in the bundled vault names the style-guide file, in a CSS commen
 });
 
 test('the 21 rewordings changed only the comment: every one still opens its palette comment on line 8, and the 14 siblings that shared the same five lines still share them byte for byte', () => {
-  const all = gadgetsIn(VAULT).filter((f) => /\/(music_instruments|tuning)\//.test(f));
-  const palette = all.filter((f) => /^\s*\/\* Palette: /.test(fs.readFileSync(f, 'utf8').split('\n')[7] ?? '')); assert.ok(palette.length >= 21, `non-vacuity: ${palette.length} palette comments`);
-  const groups = new Map<string, number>(); for (const f of palette) { const k = fs.readFileSync(f, 'utf8').split('\n').slice(7, 12).join('\n'); groups.set(k, (groups.get(k) ?? 0) + 1); }
+  const text = (f: string): string => fs.readFileSync(pagePath(f), 'utf8'), all = [...gadgetsIn(VAULT), ...retiredIn(VAULT)].filter((f) => /\/(music_instruments|tuning)\//.test(f));          // 2026-12-29-1320 (deliberate): the replaced pages are retired; their kept copies are held to the same standard
+  const palette = all.filter((f) => /^\s*\/\* Palette: /.test(text(f).split('\n')[7] ?? '')); assert.ok(palette.length >= 21, `non-vacuity: ${palette.length} palette comments`);
+  const groups = new Map<string, number>(); for (const f of palette) { const k = text(f).split('\n').slice(7, 12).join('\n'); groups.set(k, (groups.get(k) ?? 0) + 1); }
   assert.ok(Math.max(...groups.values()) >= 14, `the biggest group of identical comment blocks has ${Math.max(...groups.values())} files`);
 });
 

@@ -21,6 +21,7 @@ import { EXERCISE_DIR, rulesOn } from './test-support/scale-exercise-dir.ts';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
 import { gadgetSha } from './test-support/gadget-shas.ts';
 import { staffName } from './test-support/staff-names-1251.ts';   // 2026-12-23-1251 (deliberate): the staff's name is a hidden text it points at, no longer an aria-label; the words are the same
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const DIR = EXERCISE_DIR;                                   // the bundled vault, or the vault source when SCALE_EXERCISE_VAULT is set
@@ -33,7 +34,7 @@ const FULL_SHA: Record<string, string> = {
 };
 const ALL_FIVE = [...SIMPLE.map((s) => s[0]), ...Object.keys(FULL_SHA)];
 const same = (a: unknown, b: unknown, m?: string): void => assert.equal(JSON.stringify(a), JSON.stringify(b), m);
-const read = (f: string): string => fs.readFileSync(path.join(DIR, f), 'utf8');
+const read = (f: string): string => fs.readFileSync(pagePath(path.join(DIR, f)), 'utf8');
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
 const block = (h: string, name: string): string => { const a = h.indexOf(`  // ==== ${name} BEGIN`), e = h.indexOf(`  // ==== ${name} END`); assert.ok(a > 0 && e > a, `no "${name}" block`); return h.slice(a, h.indexOf('\n', e)); };
 const player = read('scale_player.html');
@@ -317,7 +318,7 @@ test('every tonic of both SIMPLE files: the finished build puts on the staff exa
 });
 
 test('the three FULL build files are pinned (byte for byte: sha-256 of their content without the caption block; 2026-11-19-0938 changed them for the shelf and the word tonic), and the generator still reproduces all five files from the two templates and the player', () => {
-  for (const [f, sha] of Object.entries(FULL_SHA)) assert.equal(crypto.createHash('sha256').update(stripGadgetCaption(fs.readFileSync(path.join(DIR, f), 'utf8'))).digest('hex'), sha, `${f} changed (apart from its caption block, which 2026-11-19-0940 put inside the figure): a deliberate change updates its hash above`);
+  for (const [f, sha] of Object.entries(FULL_SHA)) assert.equal(crypto.createHash('sha256').update(stripGadgetCaption(fs.readFileSync(pagePath(path.join(DIR, f)), 'utf8'))).digest('hex'), sha, `${f} changed (apart from its caption block, which 2026-11-19-0940 put inside the figure): a deliberate change updates its hash above`);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scale-simple-'));
   try {
     fs.mkdirSync(path.join(tmp, 'scales/resources/html'), { recursive: true }); fs.copyFileSync(path.join(DIR, 'scale_player.html'), path.join(tmp, 'scales/resources/html/scale_player.html'));

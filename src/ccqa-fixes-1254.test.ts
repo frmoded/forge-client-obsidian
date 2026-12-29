@@ -9,9 +9,10 @@ import { test } from 'node:test';
 import { TRIAD_PLAYER_FILES, buildTriadPlayer } from '../scripts/dev/make-triad-player.mjs';
 import { openPage, staffName } from './test-support/staff-names-1251.ts';
 import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), KINDS = 'triads/resources/html/triad_kinds.html', KEYS = 'triads/resources/html/triad_build_the_triads_of_a_key.html';
-const page = (f: string): string => undoTo(fs.readFileSync(path.join(BUNDLE, f), 'utf8'), '1254');
+const page = (f: string): string => undoTo(fs.readFileSync(pagePath(path.join(BUNDLE, f)), 'utf8'), '1254');
 const RULE = '@media (max-width: 303px) { #kinds { gap: 4px; } #kinds button { padding: 4px 5px; } }';
 
 test('1254.1 F2: the staff of "the triads of a key" is "Treble staff" on opening and again when a new level empties it; with triads on it, it has their key', () => {
@@ -31,7 +32,7 @@ test('1254.2 F3: the four kind buttons stand closer in a frame of 303 px or less
 });
 
 test('1254.3 the pages are what the generators write, and with 1254 taken back they are the ones music-theory 0.11.243 shipped; no other page of the player changed', () => {
-  const sha = (h: string): string => crypto.createHash('sha256').update(h).digest('hex').slice(0, 16), was = (f: string): string => undoThrough(fs.readFileSync(path.join(BUNDLE, f), 'utf8'), '1254');
+  const sha = (h: string): string => crypto.createHash('sha256').update(h).digest('hex').slice(0, 16), was = (f: string): string => undoThrough(fs.readFileSync(pagePath(path.join(BUNDLE, f)), 'utf8'), '1254');
   assert.equal(page(KINDS), undoTo(buildTriadPlayer(BUNDLE, KINDS), '1254'));
   assert.deepEqual([sha(was(KINDS)), sha(was(KEYS))], ['64ed1132aff33d86', '7f0204851d01d15f']);
   assert.notEqual(page(KINDS), was(KINDS)); assert.notEqual(page(KEYS), was(KEYS));

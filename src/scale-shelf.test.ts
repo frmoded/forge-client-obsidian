@@ -17,6 +17,7 @@ import { audioStub } from './test-support/web-audio-stub.ts';
 import { EXERCISE_DIR, rulesOn } from './test-support/scale-exercise-dir.ts';
 import { pureOf, seeded } from './test-support/interval-ear-core-checks.ts';
 import { staffName } from './test-support/staff-names-1251.ts';   // 2026-12-23-1251 (deliberate): the staff's name is a hidden text it points at, no longer an aria-label; the words are the same
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const DIR = EXERCISE_DIR;                                   // the bundled vault, or the vault source when SCALE_EXERCISE_VAULT is set
 const CAPTIONS = path.join(DIR, '../../../captions.json');
@@ -24,7 +25,7 @@ const SIMPLE = ['scale_build_major.html', 'scale_build_natural_minor.html'];
 const FULL = ['scale_build_modes_and_minor.html', 'scale_build_other_scales.html', 'scale_ear_build_the_scale.html'];
 const FIVE = [...SIMPLE, ...FULL];
 const SIX = [...FIVE, 'scale_player.html'];
-const read = (f: string): string => fs.readFileSync(path.join(DIR, f), 'utf8');
+const read = (f: string): string => fs.readFileSync(pagePath(path.join(DIR, f)), 'utf8');
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
 const same = (a: unknown, b: unknown, m?: string): void => assert.equal(JSON.stringify(a), JSON.stringify(b), m);
 const block = (h: string, name: string): string => { const a = h.indexOf(`  // ==== ${name} BEGIN`), e = h.indexOf(`  // ==== ${name} END`); assert.ok(a > 0 && e > a, `no "${name}" block`); return h.slice(a, h.indexOf('\n', e)); };
@@ -89,7 +90,9 @@ test('the word: "home note" is gone from the six files and from their captions: 
     assert.doesNotMatch(read(f).replace(/Pick a tonic \(home note\)\./g, ''), HOME, `${f}: no home note anywhere else, comments included`);
   }
   const caps = JSON.parse(fs.readFileSync(CAPTIONS, 'utf8'));
-  for (const f of SIX) { const c = caps[`scales/resources/html/${f}`]; assert.ok(c, `${f}: a caption`); assert.doesNotMatch(`${c.title} ${c.line}`, HOME, `${f}: the caption says tonic`); assert.match(c.line, /\btonic\b/i, `${f}: the caption says tonic`); assert.doesNotMatch(c.line, /\.$/, `${f}: no final full stop`); }
+  // 2026-12-29-1320 (deliberate): the five build files are retired; the captions of the two pages that stand for them, one per setting, are held to the same words
+  const NOW = Object.keys(caps).filter((k) => /\/(scale_player|scale_build_one|scale_build_chosen)\.html/.test(k)); assert.equal(NOW.length, 9, NOW.join(', '));
+  for (const f of NOW) { const c = caps[f]; assert.ok(c, `${f}: a caption`); assert.doesNotMatch(`${c.title} ${c.line}`, HOME, `${f}: the caption says tonic`); assert.match(c.line, /\btonic\b/i, `${f}: the caption says tonic`); assert.doesNotMatch(c.line, /\.$/, `${f}: no final full stop`); }
 });
 
 test('the word in the pages: in every state the visible text, the labels, the descriptions and the announcement say "tonic"; "home note" shows ONLY in the first prompt of the two single-scale files (first open and after Reset)', () => {

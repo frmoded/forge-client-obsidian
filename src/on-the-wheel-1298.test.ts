@@ -11,8 +11,9 @@ import { Window } from 'happy-dom';
 
 import { nameOf, openPage } from './test-support/staff-names-1251.ts';
 import { undoThrough } from './test-support/page-undo-registry.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
-const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), read = (p: string): string => fs.readFileSync(path.join(BUNDLE, p), 'utf8');
+const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), read = (p: string): string => fs.readFileSync(pagePath(path.join(BUNDLE, p)), 'utf8');
 const CHORDS = read('chord_progressions/resources/html/chords_of_a_key.html'), QUIZ = read('triads/resources/html/triad_build_the_triads_of_a_key.html'), WHEEL = read('circle_of_fifths/resources/html/wheel_show.html');
 const sha = (t: string): string => crypto.createHash('sha256').update(t).digest('hex');
 const KEYS = ['C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'G♭', 'D♭', 'A♭', 'E♭', 'B♭', 'F'];

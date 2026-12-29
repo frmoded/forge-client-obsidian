@@ -11,6 +11,7 @@ import { scoreViewTemplate } from '../scripts/dev/gadget-template-core.mjs';
 import { regionsRemoved, sha256, staffTranscript } from './test-support/staff-facts-1216.ts';
 import { builderWalk, keyWalk, walkSha } from './test-support/triad-walk-1217.ts';
 import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';   // 2026-12-20-1219: the older pages come from the undo registry (src/test-support/page-undo-registry.ts), not from a chain of undoNNNN helpers
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const BUNDLE = path.join(ROOT, 'assets/vaults/music-theory');
@@ -19,7 +20,7 @@ const PATHS: Record<string, string> = {
   triad_build_a_triad: 'triads', triad_build_the_triads_of_a_key: 'triads',
   scale_build_major: 'scales', scale_build_modes_and_minor: 'scales', scale_build_natural_minor: 'scales', scale_build_other_scales: 'scales', scale_ear_build_the_scale: 'scales', scale_player: 'scales',
 };
-const rawOf = (name: string): string => fs.readFileSync(path.join(BUNDLE, PATHS[name], 'resources/html', `${name}.html`), 'utf8');
+const rawOf = (name: string): string => fs.readFileSync(pagePath(path.join(BUNDLE, PATHS[name], 'resources/html', `${name}.html`)), 'utf8');
 const pageOf = (name: string): string => undoTo(rawOf(name), '1217');   // 2026-12-19-1218: these tests describe the pages as 1217 left them: read with 1218 taken back
 const TRIADS = ['triad_build_a_triad', 'triad_build_the_triads_of_a_key'];
 const OTHERS = Object.keys(PATHS).filter((n) => !TRIADS.includes(n));

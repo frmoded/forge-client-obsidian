@@ -11,6 +11,7 @@ import { Window } from 'happy-dom';
 
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { seeded } from './test-support/interval-ear-core-checks.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const INTERVAL_DIR = path.join(VAULT, 'music_instruments/resources/html'), SCALE_DIR = path.join(VAULT, 'scales/resources/html');
@@ -20,7 +21,7 @@ const FILES: Array<[string, string]> = [
 ];
 // 2026-11-17-2003: the five scale "build" widgets are EXERCISES now (their own labels: Play, New exercise, Random, Reset; scale-build-exercise.test.ts), so the rename of 2002 is pinned here for the four ear widgets that are
 // still questions (the three interval widgets and name-the-scale). The old scale_build_major_and_minor.html was retired and deleted on 2026-11-18 (prompt 1000), once no page embedded it.
-const read = (dir: string, f: string): string => fs.readFileSync(path.join(dir, f), 'utf8');
+const read = (dir: string, f: string): string => fs.readFileSync(pagePath(path.join(dir, f)), 'utf8');
 
 function open(dir: string, file: string) {
   const h = read(dir, file); const stub = audioStub(); const win: any = new Window({ url: 'http://localhost/' });

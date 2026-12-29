@@ -1,10 +1,10 @@
 A **pitch class** is a note's identity independent of octave — essentially [[pitch]] *mod* [[octave]]. Every C, in any register, belongs to pitch class C. The three notes below are all pitch class C:
 
-![[notes/resources/audio/pitch_class.mp3]]
-
-Here they are on the staff:
-
-![[notes/resources/images/pitch_class_score.svg]]
+```html-embed
+scales/resources/html/score_show.html#locked&notes=C3,C4,C5&play
+131
+caption: Pitch class C three times: C3, C4 and C5; Play plays them
+```
 
 Reading the [[octave]] number off the staff: in treble clef, **C4** (middle C) sits one ledger line below the staff — the most common reference point for finding your way around. **C5**, an octave higher, sits inside the staff, in the third space up. **C3**, an octave below middle C, sits several ledger lines further down still — which is exactly why bass clef exists: it moves the staff itself down so low notes like C3 don't need a stack of ledger lines to write. Same three pitch classes, same letter, three different vertical positions — the ledger-line count (or which clef is used at all) is what tells you the octave.
 

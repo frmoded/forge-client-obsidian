@@ -13,6 +13,7 @@ import { scoreViewTemplate } from '../scripts/dev/gadget-template-core.mjs';
 import { regionsRemoved, sha256, staffTranscript } from './test-support/staff-facts-1216.ts';
 import { builderWalk, keyWalk, walkSha } from './test-support/triad-walk-1217.ts';
 import { undoThrough } from './test-support/page-undo-registry.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const BUNDLE = path.join(ROOT, 'assets/vaults/music-theory');
@@ -22,7 +23,7 @@ const PATHS: Record<string, string> = {
   triad_build_a_triad: 'triads', triad_build_the_triads_of_a_key: 'triads',
   scale_build_major: 'scales', scale_build_modes_and_minor: 'scales', scale_build_natural_minor: 'scales', scale_build_other_scales: 'scales', scale_ear_build_the_scale: 'scales', scale_player: 'scales',
 };
-const rawOf = (name: string): string => fs.readFileSync(path.join(BUNDLE, PATHS[name], 'resources/html', `${name}.html`), 'utf8');
+const rawOf = (name: string): string => fs.readFileSync(pagePath(path.join(BUNDLE, PATHS[name], 'resources/html', `${name}.html`)), 'utf8');
 const CIRCLE_STAFF_PAGES = ['circle_exercise_key_to_signature', 'circle_exercise_signature_counts', 'circle_exercise_signature_to_key', 'circle_of_fifths', 'circle_of_fifths_with_diminished', 'triad_build_the_triads_of_a_key'];   // the six that carried the circle staff block
 const CALL_SITES: Record<string, number> = { circle_of_fifths: 1, circle_of_fifths_with_diminished: 1, circle_exercise_signature_to_key: 1, triad_build_the_triads_of_a_key: 1 };                                        // pages that call signature() outside the block
 const sixteen = (s: string): string => sha256(s).slice(0, 16);

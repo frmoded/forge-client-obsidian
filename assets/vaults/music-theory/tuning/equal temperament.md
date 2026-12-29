@@ -4,12 +4,12 @@ Divide the octave into twelve perfectly identical steps and be done with it. No 
 
 ## The tuning
 
-Below, C3 to C4, naturals only, tuned to Equal. Press **Play ascending**. Sounds fine, doesn't it? That's the whole trick.
+Below, C3 to C4, naturals only, tuned to Equal. Press **Up**. Sounds fine, doesn't it? That's the whole trick.
 
 ```html-embed
-tuning/resources/html/tuning_keyboard.html#tuning=equal&example=scale&locked
-392
-caption: The white keys C3 to C4 are held and tuned to Equal; press Play ascending and listen
+music_instruments/resources/html/instruments.html#instrument=piano&tuning=equal&example=scale&locked
+379
+caption: The white keys C3 to C4 are held and tuned to Equal; press Up and listen
 ```
 
 That abandonment of rational lengths is also what makes the [[monochord]] obsolete as a construction tool: it only works because simple ratios mark clean, repeatable points on a string, and equal temperament's positions can be approximated on one but never *constructed* the way a fifth or fourth could.
@@ -20,22 +20,22 @@ That tiny, accumulating drift above — every pure fifth landing a hair sharp of
 
 ## Do the good
 
-Play the wolf. Actually play it — below, G♯3 and D♯4 start held, tuned to Equal. Press **Play together**, then flip to Pythagorean and play the same two keys again. Hear that? The pair every other system in this chapter treats as a monster is, here, just a fifth. Nothing special, nothing sour, nothing to work around. That's the whole sales pitch: no wolves, anywhere, ever, in any key.
+Play the wolf. Actually play it — below, G♯3 and D♯4 start held, tuned to Equal. Press **Together**, then flip to Pythagorean and play the same two keys again. Hear that? The pair every other system in this chapter treats as a monster is, here, just a fifth. Nothing special, nothing sour, nothing to work around. That's the whole sales pitch: no wolves, anywhere, ever, in any key.
 
 ```html-embed
-tuning/resources/html/tuning_keyboard.html#tuning=equal&example=wolf&locked
-409
-caption: G♯3 and D♯4 are held and tuned to Equal; press Play together, then switch to Pythagorean and play the same two keys
+music_instruments/resources/html/instruments.html#instrument=piano&tuning=equal&example=wolf&locked
+379
+caption: G♯3 and D♯4 are held and tuned to Equal; press Together, then switch to Pythagorean and play the same two keys
 ```
 
 ## Do the bad
 
-Here's the bill for that peace of mind. Below, C3 and G3 start held — the best-case fifth, the one every other system gets exactly right. Play together in Equal, then flip to Pythagorean and play it again. Equal's version is close, but it's not *that* fifth; it's a slightly-flat impression of it. There is no key, no interval, anywhere on this instrument, that is ever actually, truly in tune. Equal temperament didn't solve the problem. It just spread the damage so evenly you stopped noticing it.
+Here's the bill for that peace of mind. Below, C3 and G3 start held — the best-case fifth, the one every other system gets exactly right. Press **Together** in Equal, then flip to Pythagorean and play it again. Equal's version is close, but it's not *that* fifth; it's a slightly-flat impression of it. There is no key, no interval, anywhere on this instrument, that is ever actually, truly in tune. Equal temperament didn't solve the problem. It just spread the damage so evenly you stopped noticing it.
 
 ```html-embed
-tuning/resources/html/tuning_keyboard.html#tuning=equal&example=fifth&locked
-392
-caption: C3 and G3 are held and tuned to Equal; press Play together, then switch to Pythagorean and play the same two keys
+music_instruments/resources/html/instruments.html#instrument=piano&tuning=equal&example=fifth&locked
+379
+caption: C3 and G3 are held and tuned to Equal; press Together, then switch to Pythagorean and play the same two keys
 ```
 
 ## History

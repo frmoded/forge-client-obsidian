@@ -10,6 +10,7 @@ import { openPage, sleep } from './cdp.mjs';
 import { TRIAD_PLAYER_FILES } from './make-triad-player.mjs';
 import { finishMeasure } from './probe-errors-core.mjs';
 import { countVerdicts } from './verdict-count.mjs';
+import { pagePath } from './retired-pages.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
 const VAULT = arg('--vault', path.resolve(here, '../../assets/vaults/music-theory')), BEFORE = arg('--before', VAULT), OUT = arg('--out', path.join(os.homedir(), '.forge-mem-evidence/1254/measure'));
@@ -32,7 +33,7 @@ async function walk(page, url) {
   }
   return out;
 }
-const routes = {}; [['b', BEFORE], ['a', VAULT]].forEach(([v, dir]) => FILES.forEach((f, i) => { const h = fs.readFileSync(path.join(dir, f), 'utf8'); routes[`GET /${v}${i}.html`] = (q, a) => { a.writeHead(200, { 'content-type': 'text/html' }); a.end(h); }; }));
+const routes = {}; [['b', BEFORE], ['a', VAULT]].forEach(([v, dir]) => FILES.forEach((f, i) => { const h = fs.readFileSync(pagePath(path.join(dir, f)), 'utf8'); routes[`GET /${v}${i}.html`] = (q, a) => { a.writeHead(200, { 'content-type': 'text/html' }); a.end(h); }; }));
 const page = await openPage({ dir: here, width: LO, height: 900, pageHtml: '<!DOCTYPE html><title>1254</title>', routes }); await page.send('Runtime.enable'); await page.send('Page.enable'); const origin = await page.ev('location.origin');
 for (let i = 0; i < TRIAD_PLAYER_FILES.length; i++) {
   const n = nameOf(FILES[i]), was = await walk(page, `${origin}/b${i}.html`), now = await walk(page, `${origin}/a${i}.html`), most = (l, k) => l.reduce((m, x) => (x[k] > m[k] ? x : m)), last = (l, k) => Math.max(0, ...l.filter((x) => x[k] > 0).map((x) => x.w));

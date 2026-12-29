@@ -11,8 +11,9 @@ import { Window } from 'happy-dom';
 
 import { undoThrough } from './test-support/page-undo-registry.ts';
 import { audioStub } from './test-support/web-audio-stub.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
-const DIR = path.resolve(import.meta.dirname, '../assets/vaults/music-theory/circle_of_fifths/resources/html'), wheel = fs.readFileSync(path.join(DIR, 'circle_of_fifths.html'), 'utf8'), old = fs.readFileSync(path.join(DIR, 'circle_of_fifths_with_diminished.html'), 'utf8');
+const DIR = path.resolve(import.meta.dirname, '../assets/vaults/music-theory/circle_of_fifths/resources/html'), wheel = fs.readFileSync(pagePath(path.join(DIR, 'circle_of_fifths.html')), 'utf8'), old = fs.readFileSync(pagePath(path.join(DIR, 'circle_of_fifths_with_diminished.html')), 'utf8');
 function open(html: string, hash = ''): any {
   const errors: string[] = [], win: any = new Window({ url: `http://localhost/${hash}` }); win.console.error = (...a: unknown[]) => { errors.push(a.map(String).join(' ')); }; win.addEventListener('error', (e: any) => errors.push(String(e.message ?? e)));
   const stub = audioStub(); (stub.Ctx.prototype as any).close = () => {}; win.AudioContext = stub.Ctx; win.Float32Array = Float32Array; win.__schedule = () => 1;

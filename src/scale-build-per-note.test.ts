@@ -9,6 +9,7 @@ import { test } from 'node:test';
 
 import { EXERCISE_DIR } from './test-support/scale-exercise-dir.ts';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const DIR = EXERCISE_DIR;                                   // the bundled vault, or the vault source when SCALE_EXERCISE_VAULT is set (src/test-support/scale-exercise-dir.ts)
 const FILES: { file: string; scales: string[] }[] = [
@@ -18,7 +19,7 @@ const FILES: { file: string; scales: string[] }[] = [
   { file: 'scale_build_other_scales.html', scales: ['major_pentatonic', 'minor_pentatonic', 'blues', 'whole_tone', 'diminished_wh', 'diminished_hw'] },
   { file: 'scale_ear_build_the_scale.html', scales: ['major', 'natural_minor', 'harmonic_minor', 'dorian', 'mixolydian', 'major_pentatonic', 'minor_pentatonic'] },
 ];
-const read = (f: string): string => fs.readFileSync(path.join(DIR, f), 'utf8');
+const read = (f: string): string => fs.readFileSync(pagePath(path.join(DIR, f)), 'utf8');
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
 const same = (got: unknown, want: unknown, why = ''): void => assert.equal(JSON.stringify(got), JSON.stringify(want), why);   // the page's pure core runs in a vm realm: compare by value
 

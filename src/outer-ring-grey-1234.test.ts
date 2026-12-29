@@ -10,10 +10,11 @@ import { test } from 'node:test';
 
 import { names, open } from './test-support/wheel-names-1179.ts';
 import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const CF = 'circle_of_fifths/resources/html/circle_of_fifths.html', DIM = 'circle_of_fifths/resources/html/circle_of_fifths_with_diminished.html';
-const read = (f: string): string => fs.readFileSync(path.join(VAULT, f), 'utf8');
+const read = (f: string): string => fs.readFileSync(pagePath(path.join(VAULT, f)), 'utf8');
 const tabs = (d: any): number => [...d.querySelectorAll('[tabindex]')].filter((e: any) => +e.getAttribute('tabindex') >= 0).length;
 
 test('1234.1 the explorer mounts its wheel with the grey outer ring: twelve seats, a picture only (hidden, no role, no tab stop, no name, no text), the viewBox grown by its margin, the box 348 wide', () => {

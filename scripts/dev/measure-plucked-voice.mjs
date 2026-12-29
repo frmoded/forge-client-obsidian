@@ -11,6 +11,7 @@ import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
 import { finishMeasure, trackProbe } from './probe-errors-core.mjs';   // 2026-12-19-1208: every probe goes through trackProbe, every recorded number through the sentinel rule
+import { pagePath } from './retired-pages.mjs';
 const probeErrors = [];
 countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
@@ -108,7 +109,7 @@ const GADGETS = [
 const pitches = async (served, g, width) => { const m = await mount(served, width); try { if (g.hold) for (const i of [2, 13, 27]) await m.press('.pt', i); for (const sel of g.press) { await m.press(sel); await sleep(200); } const hz = await m.hz(); const errs = await m.errs(); const over = await m.width(); return { hz, errs, over }; } finally { m.page.close(); } };
 for (const g of GADGETS) {
   const name = path.basename(g.file, '.html'); console.error(name);
-  const old = await pitches(GIT(g.file), g, 360), now = await pitches(fs.readFileSync(path.join(VAULT, g.file), 'utf8'), g, 360);
+  const old = await pitches(GIT(g.file), g, 360), now = await pitches(fs.readFileSync(pagePath(path.join(VAULT, g.file)), 'utf8'), g, 360);
   const oldNotes = old.hz;                                                         // one oscillator per note
   const newNotes = now.hz.filter((_, i) => i % g.perNote === 0);                    // the first oscillator of each note is its pitch (string 1, partial 1)
   const sameCount = oldNotes.length === newNotes.length && oldNotes.length > 0 && now.hz.length === oldNotes.length * g.perNote;

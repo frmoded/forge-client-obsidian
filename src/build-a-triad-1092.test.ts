@@ -11,10 +11,11 @@ import { Window } from 'happy-dom';
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { pureOf, seeded } from './test-support/interval-ear-core-checks.ts';
 import { TRIAD_FILES, buildTriadGadget } from '../scripts/dev/make-triad-gadgets.mjs';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const FILE = 'triads/resources/html/triad_build_a_triad.html';
-const read = (): string => fs.readFileSync(path.join(BUNDLE, FILE), 'utf8');
+const read = (): string => fs.readFileSync(pagePath(path.join(BUNDLE, FILE)), 'utf8');
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
 const g = (): any => pureOf(scriptOf(read()));
 const plain = (x: unknown): unknown => JSON.parse(JSON.stringify(x));
@@ -24,9 +25,9 @@ test('the bundle copy is exactly what the generator writes; the triad ear core i
   const f = TRIAD_FILES.find((x: { file: string }) => x.file === FILE);
   assert.ok(f, 'listed in TRIAD_FILES');
   assert.equal(read(), buildTriadGadget(BUNDLE, f), 'regenerate: node scripts/dev/make-triad-gadgets.mjs --also assets/vaults/music-theory');
-  const ear = fs.readFileSync(path.join(BUNDLE, 'triads/resources/html/triad_ear_name_the_triad.html'), 'utf8');
+  const ear = fs.readFileSync(pagePath(path.join(BUNDLE, 'triads/resources/html/triad_ear_name_the_triad.html')), 'utf8');
   assert.equal(blockOf(read(), 'triad ear core'), blockOf(ear, 'triad ear core'));
-  const player = fs.readFileSync(path.join(BUNDLE, 'scales/resources/html/scale_player.html'), 'utf8');
+  const player = fs.readFileSync(pagePath(path.join(BUNDLE, 'scales/resources/html/scale_player.html')), 'utf8');
   for (const b of ['scale view', 'piano voice']) assert.equal(blockOf(read(), b), blockOf(player, b), b);
 });
 

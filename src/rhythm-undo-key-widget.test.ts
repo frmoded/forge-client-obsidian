@@ -15,6 +15,7 @@ import { test } from 'node:test';
 import { buildLoadMessage } from './rhythm-edit-core.ts';
 import { gadgetSha } from './test-support/gadget-shas.ts';
 import { ROCK, WIDGET_FILE, loadWidget, skip, type Harness } from './test-support/rhythm-widget-harness.ts';
+import { RETIRED, pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const UNDO = { type: 'forge-rhythm-undo' };
 const REDO = { type: 'forge-rhythm-redo' };
@@ -173,6 +174,7 @@ const OTHER_WIDGET_SHA256: Record<string, string> = {
 test('P3: every OTHER html widget of the vault (those beside rhythm_box.html; 1293: two demos deleted, the piano lab moved out) is byte for byte what it was before 0996 (sha-256); a new or removed widget is a deliberate move of this table', { skip }, () => {
   const dir = path.dirname(WIDGET_FILE as string);
   const have = fs.readdirSync(dir).filter((n) => n.endsWith('.html') && n !== 'rhythm_box.html').sort();
-  assert.deepEqual(have, Object.keys(OTHER_WIDGET_SHA256).sort(), 'the same set of widgets');
-  for (const n of have) assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(dir, n))).digest('hex'), OTHER_WIDGET_SHA256[n], `${n} is byte for byte what it was`);
+  const gone = Object.keys(OTHER_WIDGET_SHA256).filter((n) => RETIRED.includes(`music_instruments/resources/html/${n}`)); assert.equal(gone.length, 5);          // 2026-12-29-1320 (deliberate): five are retired; their kept copies are held to the same table
+  assert.deepEqual([...have, ...gone].sort(), Object.keys(OTHER_WIDGET_SHA256).sort(), 'the same set of widgets');
+  for (const n of [...have, ...gone]) assert.equal(crypto.createHash('sha256').update(fs.readFileSync(pagePath(path.join(dir, n)))).digest('hex'), OTHER_WIDGET_SHA256[n], `${n} is byte for byte what it was`);
 });

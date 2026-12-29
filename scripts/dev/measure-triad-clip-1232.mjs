@@ -9,6 +9,7 @@ import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
 import { finishMeasure, trackProbe } from './probe-errors-core.mjs';
+import { pagePath } from './retired-pages.mjs';
 const probeErrors = [];
 const verdict = countVerdicts({}), numbers = {};
 
@@ -27,7 +28,7 @@ const INSTRUMENT = `<script>(function () {
 })();</script>
 `;
 async function mount(width, scheme) {
-  const served = fs.readFileSync(path.join(VAULT, FILE), 'utf8').replace('<script>', INSTRUMENT + '<script>');
+  const served = fs.readFileSync(pagePath(path.join(VAULT, FILE)), 'utf8').replace('<script>', INSTRUMENT + '<script>');
   const host = `<!doctype html><html style="color-scheme:${scheme};background:${HOST[scheme]}"><meta charset="utf-8"><body style="margin:0;background:${HOST[scheme]}">
 <iframe id="f" sandbox="allow-scripts" style="width:${width}px;height:1400px;border:0;display:block"></iframe>
 <script>

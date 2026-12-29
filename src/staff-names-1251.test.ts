@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import { scoreViewTemplate } from '../scripts/dev/gadget-template-core.mjs';
 import { nameOf, nameWalk, openPage } from './test-support/staff-names-1251.ts';
 import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';
+import { pagePath, retiredIn } from '../scripts/dev/retired-pages.mjs';
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 /** The 19 pages before 1251 (client da7cd900, vault 59c8347 = 0.11.241): bytes, and the first 16 hex digits of the SHA-256 of the whole file. */
@@ -34,13 +35,13 @@ const BEFORE: Record<string, [number, string]> = {
   'triads/triad_kinds.html': [45469, '1b5d57aacd85e4a5'],
 };
 const fileOf = (p: string): string => path.join(BUNDLE, p.replace('/', '/resources/html/'));
-const raw = (p: string): string => fs.readFileSync(fileOf(p), 'utf8');
+const raw = (p: string): string => fs.readFileSync(pagePath(fileOf(p)), 'utf8');
 const page = (p: string): string => undoTo(raw(p), '1251');
 const PRESSES = 60;
 
 test('1251.1 the 19 pages are all the pages with the score block; on none of them does the staff, or anything on it, carry an aria-label or a title, after any of 60 presses; the block and the pages set none', () => {
   const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
-  assert.deepEqual(walk(BUNDLE).filter((f) => f.endsWith('.html') && undoThrough(fs.readFileSync(f, 'utf8'), '1276').includes('// ==== scale view BEGIN')).map((f) => path.relative(BUNDLE, f).replace('/resources/html/', '/')).filter((f) => f !== 'scales/score_show.html' && !/^(scales\/(score_edit|scale_build_one|scale_build_chosen)|triads\/triad_page)\.html$/.test(f) && f !== 'chord/chord_explorer.html').sort(), Object.keys(BEFORE).sort());          // 2026-12-25-1300 (deliberate): and the score editor, a page born after this step (score-edit-1300.test.ts); 2026-12-28-1311 (deliberate): and the merged triad page (triad-page-1311.test.ts); 2026-12-28-1310 (deliberate): and the two merged scale-building pages. 2026-12-24-1278 (deliberate): and the chord explorer (its names: chord-explorer-1278.test.ts). 2026-12-24-1268 (deliberate): and the locked score, which has nothing to press (its names: score-show-1268.test.ts); 2026-12-24-1276 (deliberate): and the Tune Shifter (its names: tune-shifter-block-1276.test.ts)
+  assert.deepEqual([...walk(BUNDLE), ...retiredIn(BUNDLE)].filter((f) => f.endsWith('.html') && undoThrough(fs.readFileSync(pagePath(f), 'utf8'), '1276').includes('// ==== scale view BEGIN')).map((f) => path.relative(BUNDLE, f).replace('/resources/html/', '/')).filter((f) => f !== 'scales/score_show.html' && !/^(scales\/(score_edit|scale_build_one|scale_build_chosen)|triads\/triad_page)\.html$/.test(f) && f !== 'chord/chord_explorer.html').sort(), Object.keys(BEFORE).sort());          // 2026-12-25-1300 (deliberate): and the score editor, a page born after this step (score-edit-1300.test.ts); 2026-12-28-1311 (deliberate): and the merged triad page (triad-page-1311.test.ts); 2026-12-28-1310 (deliberate): and the two merged scale-building pages. 2026-12-24-1278 (deliberate): and the chord explorer (its names: chord-explorer-1278.test.ts). 2026-12-24-1268 (deliberate): and the locked score, which has nothing to press (its names: score-show-1268.test.ts); 2026-12-24-1276 (deliberate): and the Tune Shifter (its names: tune-shifter-block-1276.test.ts)
   const left: string[] = [];
   for (const p of Object.keys(BEFORE)) {
     const h = page(p), w = nameWalk(h, PRESSES); assert.deepEqual(w.errors, [], p); assert.ok(w.steps.length > 1, `${p}: something was pressed`);
@@ -88,5 +89,5 @@ test('1251.5 NOTHING ELSE moved: with 1251 taken back each of the 19 pages is th
     const was = undoThrough(raw(p), '1251'), more = Buffer.byteLength(page(p)) - bytes; grew += more;
     assert.equal(Buffer.byteLength(was), bytes, p); assert.equal(crypto.createHash('sha256').update(was).digest('hex').slice(0, 16), sha, p); assert.ok(more >= 520 && more <= 624, `${p}: +${more}`);
   }
-  assert.equal(grew, 10127); const other = fs.readFileSync(path.join(BUNDLE, 'music_instruments/resources/html/tune_shifter.html'), 'utf8'); assert.equal(undoThrough(other, '1251'), undoTo(other, '1251'));
+  assert.equal(grew, 10127); const other = fs.readFileSync(pagePath(path.join(BUNDLE, 'music_instruments/resources/html/tune_shifter.html')), 'utf8'); assert.equal(undoThrough(other, '1251'), undoTo(other, '1251'));
 });

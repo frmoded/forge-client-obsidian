@@ -11,5 +11,4 @@ Every widget of this vault, live, area by area. No lessons here: each one links 
 - [[triad widgets]]: Triads and chords (2 widgets)
 - [[chord progression widgets]]: Chord progressions (2 widgets)
 - [[rhythm widgets]]: Rhythm (2 widgets)
-- [[tuning widgets]]: Tuning (1 widget)
 - [[instrument widgets]]: Instruments (3 widgets)

@@ -9,6 +9,7 @@ import { readCaptions, withCaption } from './apply-captions.mjs';
 import { darkTheme, optional, playerBlocks, withDarkTheme, withGeneratedHeader, withoutDeadStaffRule, withSpelling } from './gadget-template-core.mjs';   // 2026-12-10-1140: the one block helper (whole-line `<!-- name BEGIN/END -->` blocks); 2026-12-10-1141: the one generator core
 import { withUseCases } from './use-case-menu.mjs';
 import { isMain } from './is-main.mjs';
+import { writePage } from './retired-pages.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const T = path.join(ROOT, 'scripts/dev/templates/circle');
@@ -122,8 +123,6 @@ if (isMain(import.meta.url)) {   // 2026-12-10-1141: importing this file writes 
   const expand = (p) => p.replace(/^~(?=$|\/)/, os.homedir());
   const vault = expand(take('--vault')[0] ?? '~/projects/music-theory'), also = take('--also').map(expand);
   for (const root of [vault, ...also]) {
-    const dir = path.join(root, 'circle_of_fifths/resources/html');
-    fs.mkdirSync(dir, { recursive: true });
-    for (const f of CIRCLE_FILES) { const out = buildCircleGadget(vault, f); fs.writeFileSync(path.join(dir, f.file), out); console.log(`wrote ${path.join(dir, f.file)} (${out.length} bytes)`); }
+    for (const f of CIRCLE_FILES) { const text = buildCircleGadget(vault, f), out = writePage(root, `circle_of_fifths/resources/html/${f.file}`, text); console.log(`wrote ${out} (${text.length} bytes)`); }
   }
 }

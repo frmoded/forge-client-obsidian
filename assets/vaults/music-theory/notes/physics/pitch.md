@@ -5,7 +5,6 @@ Here's the weird part. Take three C's, C3, C4 and C5, each an octave above the l
 ```html-embed
 music_instruments/resources/html/instruments.html#locked&instrument=piano&hold=C3,C4
 392
-caption: Piano keyboard, C3 to C5: click keys to hold them, then play them
 ```
 
 Now the same trick with a single jump, one octave, A3 up to A4:

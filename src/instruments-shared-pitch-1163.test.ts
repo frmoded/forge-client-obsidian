@@ -16,6 +16,7 @@ import { Window } from 'happy-dom';
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { resolveVaultFile } from './test-support/vault-source.ts';
 import * as core from './widget-state-core.ts';
+import { retiredFile } from '../scripts/dev/retired-pages.mjs';
 
 const { validateInstrumentsState, createWidgetStateStore } = core;
 const PITCH_RANGE = (core as any).PITCH_RANGE ?? { low: NaN, high: NaN };   // the bridge's range (the build adds it; until then the test is red on its value, not on loading)
@@ -23,7 +24,7 @@ const PITCH_RANGE = (core as any).PITCH_RANGE ?? { low: NaN, high: NaN };   // t
 const ROOT = path.resolve(import.meta.dirname, '..');
 const HTML = 'music_instruments/resources/html/instruments.html';
 function widget(): string {
-  const r = resolveVaultFile('music-theory', HTML, { cwd: ROOT, allowDisagreement: true });
+  const r = resolveVaultFile('music-theory', HTML, { cwd: ROOT, allowDisagreement: true }) ?? retiredFile(HTML);
   assert.ok(r, `${HTML} is not in the sibling vault or the bundle`);
   return fs.readFileSync(r.path, 'utf8');
 }
@@ -225,7 +226,7 @@ test('(g) the other widgets are untouched: the plucked block and the piano block
   assert.ok(g.INSTRUMENTS.guitar && g.INSTRUMENTS.piano);
   const html = widget();
   for (const name of ['guitar_fretboard.html', 'lute_fretboard.html', 'piano_keyboard.html']) {
-    const r = resolveVaultFile('music-theory', `music_instruments/resources/html/${name}`, { cwd: ROOT, allowDisagreement: true });
+    const r = resolveVaultFile('music-theory', `music_instruments/resources/html/${name}`, { cwd: ROOT, allowDisagreement: true }) ?? retiredFile(`music_instruments/resources/html/${name}`);
     assert.ok(r, name);
     const old = fs.readFileSync(r.path, 'utf8');
     const block = (t: string, a: string, b: string) => { const i = t.indexOf(a), j = t.indexOf(b); return i >= 0 && j > i ? t.slice(i, j) : null; };

@@ -15,10 +15,11 @@ import { CIRCLE_FILES, CIRCLE_SCRIPT, buildCircleGadget } from '../scripts/dev/m
 import { GENERATED_HEADER, PROGRESSION_FILES, buildProgressionGadget } from '../scripts/dev/make-progression-gadget.mjs';
 import { TRIAD_FILES, TRIAD_SCRIPT, buildTriadGadget } from '../scripts/dev/make-triad-gadgets.mjs';
 import { gadgetSha } from './test-support/gadget-shas.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const BUNDLE = path.join(ROOT, 'assets/vaults/music-theory');
-const read = (root: string, f: string): string => fs.readFileSync(path.join(root, f), 'utf8');
+const read = (root: string, f: string): string => fs.readFileSync(pagePath(path.join(root, f)), 'utf8');
 const sha = (s: string): string => crypto.createHash('sha256').update(s).digest('hex');
 const CIRCLE_DIR = 'circle_of_fifths/resources/html/';
 const EX7 = `${CIRCLE_DIR}circle_exercise_hear_distance.html`;

@@ -10,10 +10,11 @@ import { Window } from 'happy-dom';
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { pureOf, seeded } from './test-support/interval-ear-core-checks.ts';
 import { TRIAD_FILES, buildTriadGadget } from '../scripts/dev/make-triad-gadgets.mjs';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const FILE = 'triads/resources/html/triad_ear_name_the_triad.html';
-const read = (): string => fs.readFileSync(path.join(BUNDLE, FILE), 'utf8');
+const read = (): string => fs.readFileSync(pagePath(path.join(BUNDLE, FILE)), 'utf8');
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
 const g = (): any => pureOf(scriptOf(read()));
 const plain = (x: unknown): unknown => JSON.parse(JSON.stringify(x));          // the gadget's arrays come from another realm (vm): compare their JSON
@@ -22,7 +23,7 @@ test('the bundle copy is exactly what the generator writes, and the piano voice 
   assert.equal(TRIAD_FILES[0].file, FILE);          // 2026-12-03-1091 (deliberate): the list holds the other triad exercises too; this one is first
   assert.equal(read(), buildTriadGadget(BUNDLE, TRIAD_FILES[0]), 'regenerate: node scripts/dev/make-triad-gadgets.mjs --also assets/vaults/music-theory');
   const block = (h: string): string => { const a = h.indexOf('  // ==== piano voice BEGIN'), e = h.indexOf('  // ==== piano voice END'); assert.ok(a > 0 && e > a); return h.slice(a, h.indexOf('\n', e)); };
-  assert.equal(block(read()), block(fs.readFileSync(path.join(BUNDLE, 'scales/resources/html/scale_player.html'), 'utf8')));
+  assert.equal(block(read()), block(fs.readFileSync(pagePath(path.join(BUNDLE, 'scales/resources/html/scale_player.html')), 'utf8')));
 });
 
 test('the reader-facing words: the title and caption say play and name; no "quiz", no tooltip, no typed field, no "Start over"; the caption is inside the figure', () => {

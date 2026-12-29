@@ -12,11 +12,12 @@ import { Window } from 'happy-dom';
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { EXERCISE_DIR, rulesOn } from './test-support/scale-exercise-dir.ts';
 import { pureOf, seeded } from './test-support/interval-ear-core-checks.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const DIR = EXERCISE_DIR;                                   // the bundled vault, or the vault source when SCALE_EXERCISE_VAULT is set (src/test-support/scale-exercise-dir.ts)
 // the file, how many scales it offers (so N = scales x 12)
 const FILES: Array<[string, number]> = [['scale_build_major.html', 1], ['scale_build_natural_minor.html', 1], ['scale_build_modes_and_minor.html', 10], ['scale_build_other_scales.html', 6], ['scale_ear_build_the_scale.html', 7]];
-const read = (f: string): string => fs.readFileSync(path.join(DIR, f), 'utf8');
+const read = (f: string): string => fs.readFileSync(pagePath(path.join(DIR, f)), 'utf8');
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
 const same = (a: unknown, b: unknown, m?: string): void => assert.equal(JSON.stringify(a), JSON.stringify(b), m);
 const g = (f = 'scale_build_major.html'): any => pureOf(scriptOf(read(f)));

@@ -8,11 +8,12 @@ import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
 import { finishMeasure } from './probe-errors-core.mjs';
+import { pagePath } from './retired-pages.mjs';
 const arg = (name) => { const i = process.argv.indexOf(name); if (i < 0) { console.error(`missing ${name}`); process.exit(2); } return path.resolve(process.argv[i + 1].replace(/^~/, os.homedir())); };
 const VAULT = arg('--vault'), OUT = arg('--out'); fs.mkdirSync(OUT, { recursive: true });
 const PAGES = { chords: ['chord_progressions/resources/html/chords_of_a_key.html', 'chord_progressions/the three jobs of a chord.md'], quiz: ['triads/resources/html/triad_build_the_triads_of_a_key.html', 'triads/naming triads.md'] };
 const FRAMES = [280, 300, 320, 340, 360, 400, 440, 484, 560, 700, 900], verdict = countVerdicts({}), numbers = {}, errors = [];
-const html = (k) => fs.readFileSync(path.join(VAULT, PAGES[k][0]), 'utf8').replace('<script>', '<script>window.__err = []; addEventListener("error", function (e) { window.__err.push(e.message); });</script><script>');
+const html = (k) => fs.readFileSync(pagePath(path.join(VAULT, PAGES[k][0])), 'utf8').replace('<script>', '<script>window.__err = []; addEventListener("error", function (e) { window.__err.push(e.message); });</script><script>');
 const embed = Object.fromEntries(Object.entries(PAGES).map(([k, [file, note]]) => { const l = fs.readFileSync(path.join(VAULT, note), 'utf8').split('\n'); return [k, +l[l.indexOf(file) + 1]]; }));
 const say = (k, n, ok) => { numbers[k] = n; verdict[k] = !!ok; };
 // each chord's heads (their drawn edge: half the line outside the ellipse; since 1286 a head is an outline, and its own edge counts: 2026-12-25-1298), and each label by row

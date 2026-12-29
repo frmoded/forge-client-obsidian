@@ -146,7 +146,7 @@ async function renderHtmlEmbed(
     renderEmbedError(
       el,
       'html-embed: missing file path',
-      'The first line of the code block must be a vault-relative path to an .html file, e.g.\n\nmusic_instruments/resources/html/piano_keyboard.html\n300',
+      'The first line of the code block must be a vault-relative path to an .html file, e.g.\n\nmusic_instruments/resources/html/instruments.html\n524',
     );
     return;
   }

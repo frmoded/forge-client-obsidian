@@ -9,6 +9,7 @@ import path from 'node:path';
 
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
+import { pagePath } from './retired-pages.mjs';
 countVerdicts(() => Object.fromEntries(rows.flatMap((r, i) => Object.entries(r.verdict ?? {}).map(([k, v]) => [`${r.width ?? i}:${k}`, v])))); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
@@ -20,7 +21,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 
 const rows = [];
 for (const width of [300, 420, 640]) {
-  const page = await openPage({ dir: VAULT, width, height: 360, routes: { [`GET /${GADGET}`]: async (_q, r) => { r.writeHead(200, { 'content-type': 'text/html' }); r.end(fs.readFileSync(path.join(VAULT, GADGET))); } }, pageHtml: `<!doctype html><meta charset="utf-8"><style>body{margin:0}iframe{border:0;display:block;width:${width}px;height:300px}</style><iframe id="f" src="/${GADGET}"></iframe>` });
+  const page = await openPage({ dir: VAULT, width, height: 360, routes: { [`GET /${GADGET}`]: async (_q, r) => { r.writeHead(200, { 'content-type': 'text/html' }); r.end(fs.readFileSync(pagePath(path.join(VAULT, GADGET)))); } }, pageHtml: `<!doctype html><meta charset="utf-8"><style>body{margin:0}iframe{border:0;display:block;width:${width}px;height:300px}</style><iframe id="f" src="/${GADGET}"></iframe>` });
   try {
     await sleep(500);
     const probe = `(() => {

@@ -11,11 +11,12 @@ import { undoThrough } from './test-support/page-undo-registry.ts';
 import { open } from './test-support/wheel-names-1179.ts';
 import { spellingTemplate } from '../scripts/dev/gadget-template-core.mjs';
 import { TRIAD_PLAYER_FILES, TRIAD_PLAYER_PAGES, buildTriadPlayer } from '../scripts/dev/make-triad-player.mjs';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const SCALE = 'triads/resources/html/triad_from_a_scale.html', DEGREE = 'triads/resources/html/triad_from_a_scale_by_degree.html', KINDS = 'triads/resources/html/triad_kinds.html', KEY = 'chord_progressions/resources/html/chords_of_a_key.html';
 const FILES = [SCALE, DEGREE, KINDS, KEY];
-const read = (f: string): string => fs.readFileSync(path.join(BUNDLE, f), 'utf8');
+const read = (f: string): string => fs.readFileSync(pagePath(path.join(BUNDLE, f)), 'utf8');
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
 const core = (f = SCALE): any => pureOf(scriptOf(read(f)));
 const plain = (x: unknown): any => JSON.parse(JSON.stringify(x));
@@ -40,7 +41,8 @@ test('1243.1 the four pages: each has its own settings, its generator line, its 
 
 test('1243.2 the captions are in captions.json: the notes\' own words, and "Same key, a different start" is a title', () => {
   const c = JSON.parse(read('captions.json'));
-  assert.deepEqual(FILES.map((f) => c[f]), [
+  const TAB = (t: string): string => `triads/resources/html/triad_page.html#tab=${t}`;          // 2026-12-29-1320 (deliberate): three of the four pages are retired; the words stand on the tabs of the Triad widget
+  assert.deepEqual([TAB('scale'), TAB('degree'), TAB('kinds'), KEY].map((f) => c[f]), [
     { title: 'A triad from a scale', line: 'Try it: pick a note, pick a kind of scale, pick an instrument' },
     { title: 'Same key, a different start', line: 'Try it: pick a note, a scale, an instrument and a scale degree to start on' },
     { title: 'The four kinds of triad', line: 'Try it: flip between major and minor on the same root, then try the other two' },

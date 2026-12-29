@@ -9,9 +9,10 @@ import { test } from 'node:test';
 import { scoreViewTemplate } from '../scripts/dev/gadget-template-core.mjs';
 import { nameOf, openPage } from './test-support/staff-names-1251.ts';
 import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), CHORDS = 'chord_progressions/chords_of_a_key', QUIZ = 'triads/triad_build_the_triads_of_a_key';
-const raw = (p: string): string => fs.readFileSync(path.join(BUNDLE, `${p.replace('/', '/resources/html/')}.html`), 'utf8'), page = (p: string): string => undoTo(raw(p), '1263');
+const raw = (p: string): string => fs.readFileSync(pagePath(path.join(BUNDLE, `${p.replace('/', '/resources/html/')}.html`)), 'utf8'), page = (p: string): string => undoTo(raw(p), '1263');
 const sha = (h: string): string => crypto.createHash('sha256').update(h).digest('hex').slice(0, 16);
 /** The 19 pages with the score block as music-theory 0.11.245 shipped them. */
 const BEFORE: Record<string, string> = {

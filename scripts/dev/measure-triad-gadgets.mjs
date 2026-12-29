@@ -10,6 +10,7 @@ import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
 import { finishMeasure, trackProbe } from './probe-errors-core.mjs';   // 2026-12-19-1208: every probe goes through trackProbe, every recorded number through the sentinel rule
+import { pagePath } from './retired-pages.mjs';
 const probeErrors = [];
 countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
@@ -25,7 +26,7 @@ const INSTRUMENT = `<script>(function () {
 })();</script>
 `;
 async function mount(file, width) {
-  const served = fs.readFileSync(path.join(VAULT, file), 'utf8').replace('<script>', INSTRUMENT + '<script>');
+  const served = fs.readFileSync(pagePath(path.join(VAULT, file)), 'utf8').replace('<script>', INSTRUMENT + '<script>');
   const host = `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff">
 <iframe id="f" sandbox="allow-scripts" style="width:${width}px;height:900px;border:0;display:block"></iframe>
 <script>
@@ -110,7 +111,7 @@ if (want('key')) for (const width of [328, 360, 400, 700, 800]) {
 // ---- 2026-12-03-1092: Build a triad ----------------------------------------------------------------------------------------------------------------------
 // The answer is not on the page before Check, so the measure asks the SHIPPED core (the file's own script, run in Node as the tests do) for the spelling of the asked title.
 function shippedCore(file) {
-  const h = fs.readFileSync(path.join(VAULT, file), 'utf8'); const code = /<script>([\s\S]*?)<\/script>/.exec(h)[1];
+  const h = fs.readFileSync(pagePath(path.join(VAULT, file)), 'utf8'); const code = /<script>([\s\S]*?)<\/script>/.exec(h)[1];
   const m = { exports: {} }; new Function('module', 'document', code)(m, undefined); return m.exports;
 }
 if (want('build')) {

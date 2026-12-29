@@ -7,10 +7,10 @@ Back to [[all widgets]].
 
 Find the notes of a major or natural minor scale on the keys, step by step, while the staff fills in.
 
-> [!example]+ Exercise: major scales
+> [!example]+ Exercise: build a scale
 > ```html-embed
-> scales/resources/html/scale_build_one.html#scale=major
-> 594
+> scales/resources/html/scale_build_one.html#scale=major&menu
+> 550
 > caption: Pick a tonic, tap the scale's keys and watch the staff fill in; Play plays it; finished scales stay on the shelf
 > ```
 >
@@ -20,10 +20,10 @@ Find the notes of a major or natural minor scale on the keys, step by step, whil
 
 Pick a tonic and a scale, modes and blues included, then find its notes on the keys; wrong taps cost tries.
 
-> [!example]+ Exercise: modes and minor scales
+> [!example]+ Exercise: build a chosen scale
 > ```html-embed
-> scales/resources/html/scale_build_chosen.html#scales=modes_and_minor
-> 759
+> scales/resources/html/scale_build_chosen.html#scales=modes_and_minor&menu
+> 742
 > caption: Pick a tonic and a scale, tap its keys and watch the staff fill in; Play plays it; finished scales stay on the shelf
 > ```
 >

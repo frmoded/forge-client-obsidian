@@ -13,8 +13,9 @@ import { pureOf } from './test-support/interval-ear-core-checks.ts';
 import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';
 import { nameOf, openPage } from './test-support/staff-names-1251.ts';
 import { audioStub } from './test-support/web-audio-stub.ts';
+import { RETIRED, pagePath } from '../scripts/dev/retired-pages.mjs';
 
-const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), read = (p: string): string => fs.readFileSync(path.join(VAULT, p), 'utf8');
+const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), read = (p: string): string => fs.readFileSync(pagePath(path.join(VAULT, p)), 'utf8');
 /** The 19 pages with the score block as music-theory 0.11.247 shipped them. */
 const BEFORE: Record<string, string> = {
   'chord_progressions/resources/html/chords_of_a_key.html': 'fbc01c6412034cb7',
@@ -116,7 +117,7 @@ test('1268.17 the scale names: as in the Scales player, with spaces or hyphens t
 });
 
 test('1268.18 one source: the bundled page is the built one and carries the block of the other 19 pages, letter for letter; only this page locks it', () => {
-  assert.equal(read(SCORE_SHOW_FILE), PAGE); assert.ok(PAGE.includes(scoreViewTemplate())); const html = fs.readdirSync(VAULT, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.html'));
+  assert.equal(read(SCORE_SHOW_FILE), PAGE); assert.ok(PAGE.includes(scoreViewTemplate())); const html = [...fs.readdirSync(VAULT, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.html')), ...RETIRED];          // 2026-12-29-1320 (deliberate): the replaced pages are retired; their kept copies are held to the same standard
   assert.equal(html.filter((f) => read(f).includes(scoreViewTemplate())).length, 26);   // 2026-12-28-1311 (deliberate): and the merged triad page (triad-page-1311.test.ts); 2026-12-28-1310 (deliberate): and the two merged scale-building pages; 2026-12-25-1300 (deliberate): and the score editor; 2026-12-24-1278 (deliberate): and the chord explorer; 2026-12-24-1276 (deliberate): 20 until the Tune Shifter took the block
   assert.deepEqual(html.filter((f) => /^  var LOCKED = true/m.test(read(f))), [SCORE_SHOW_FILE]);
 });

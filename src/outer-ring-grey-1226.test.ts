@@ -12,6 +12,7 @@ import { Window } from 'happy-dom';
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { names, open } from './test-support/wheel-names-1179.ts';
 import { undoThrough } from './test-support/page-undo-registry.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const CP = 'chord_progressions/resources/html/';
@@ -19,7 +20,7 @@ const PAGES: Array<{ file: string; wheel: string; tabStops: number }> = [   // t
   { file: CP + 'progression_free_on_the_wheel.html', wheel: 'wheel', tabStops: 4 }, { file: CP + 'progression_play_and_reorder.html', wheel: 'wheel', tabStops: 6 }, { file: CP + 'progression_on_the_wheel.html', wheel: 'wheel', tabStops: 5 },
   { file: CP + 'progression_jobs_on_the_wheel.html', wheel: 'wheel', tabStops: 6 }, { file: CP + 'progression_cadences_on_the_wheel.html', wheel: 'wheel', tabStops: 6 }, { file: 'circle_of_fifths/resources/html/circle_to_score.html', wheel: 'cs-wheel', tabStops: 2 },
 ];
-const read = (f: string): string => fs.readFileSync(path.join(VAULT, f), 'utf8');
+const read = (f: string): string => fs.readFileSync(pagePath(path.join(VAULT, f)), 'utf8');
 
 test('1226.1 each of the six pages mounts its wheel with the grey outer ring: twelve seats, a picture only (hidden, no role, no tab stop, no name, no pointer), the viewBox grown by its margin, the box 348 wide', () => {
   for (const p of PAGES) {

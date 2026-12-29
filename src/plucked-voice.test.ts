@@ -9,11 +9,12 @@ import { test } from 'node:test';
 import { Window } from 'happy-dom';
 
 import { audioStub } from './test-support/web-audio-stub.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const DIR = path.resolve(import.meta.dirname, '../assets/vaults/music-theory/music_instruments/resources/html');
 const FILES = ['plucked_voice_demo.html', 'guitar_fretboard.html', 'lute_fretboard.html', 'monochord.html'] as const;
 // 2026-12-24-1293 (deliberate): the comparison demo left the vault (the driver: "I prefer all new, especially the guitar"); its copy in test/fixtures/removed-pages/ is what scripts/dev/measure-plucked-voice.mjs renders, so its block is still held to the gadgets'.
-const html = Object.fromEntries(FILES.map((f) => [f, fs.readFileSync(path.join(f === 'plucked_voice_demo.html' ? path.resolve(import.meta.dirname, '../test/fixtures/removed-pages') : DIR, f), 'utf8')])) as Record<(typeof FILES)[number], string>;
+const html = Object.fromEntries(FILES.map((f) => [f, fs.readFileSync(pagePath(path.join(f === 'plucked_voice_demo.html' ? path.resolve(import.meta.dirname, '../test/fixtures/removed-pages') : DIR, f)), 'utf8')])) as Record<(typeof FILES)[number], string>;
 const BEGIN = '// ==== plucked voice BEGIN', END = '// ==== plucked voice END';
 const blockOf = (h: string): string => { const a = h.indexOf(BEGIN), b = h.indexOf(END); assert.ok(a > 0 && b > a, 'the block is there'); return h.slice(a, h.indexOf('\n', b)); };
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
@@ -52,7 +53,7 @@ test('the plucked block is IDENTICAL in the demo and the four plucked gadgets, i
 test('each gadget calls the voice with ITS kind (and rhythm_box, the synthesised drums, is not touched)', () => {
   const want: Record<string, string> = { 'guitar_fretboard.html': 'guitar', 'lute_fretboard.html': 'lute', 'monochord.html': 'monochord' };
   for (const [f, k] of Object.entries(want)) assert.match(scriptOf(html[f as (typeof FILES)[number]]), new RegExp(`pluckedVoice\\(c, pluckedBus\\(c\\), hz, [^;]*"${k}"`), `${f} asks for ${k}`);
-  assert.doesNotMatch(fs.readFileSync(path.join(DIR, 'rhythm_box.html'), 'utf8'), /plucked voice BEGIN/);
+  assert.doesNotMatch(fs.readFileSync(pagePath(path.join(DIR, 'rhythm_box.html')), 'utf8'), /plucked voice BEGIN/);
 });
 
 // ---- the pure parts

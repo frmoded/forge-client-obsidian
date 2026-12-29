@@ -55,10 +55,10 @@ test('nothing in src or scripts names it, except the frozen table\'s own note', 
   assert.ok(frozen.note.includes(NAME + '.html') && frozen.note.includes('FROZEN'), 'the frozen table says where its numbers came from');
 });
 
-test('the guitar, lute and piano widgets STAY, with their captions.json entries', () => {
+test('the lute and Instruments widgets STAY, with their captions.json entries (2026-12-29-1320 (deliberate): the guitar and piano pages are retired too)', () => {
   for (const v of VAULTS) {
     const caps = JSON.parse(fs.readFileSync(path.join(v, 'captions.json'), 'utf8'));
-    for (const f of ['guitar_fretboard.html', 'lute_fretboard.html', 'piano_keyboard.html', 'instruments.html']) {
+    for (const f of ['lute_fretboard.html', 'instruments.html']) {
       assert.ok(fs.existsSync(path.join(v, HTML, f)), `${f} is in ${v}`);
       assert.ok(caps[`${HTML}/${f}`], `${f} keeps its captions.json entry`);
     }

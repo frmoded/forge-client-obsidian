@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
+import { pagePath } from './retired-pages.mjs';
 countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
@@ -13,7 +14,7 @@ const VAULT = arg('--vault', path.join(os.homedir(), 'projects/music-theory')).r
 const OUT = arg('--out', path.join(os.homedir(), '.forge-mem-evidence/1200-shots')).replace(/^~/, os.homedir());
 fs.mkdirSync(OUT, { recursive: true });
 const verdict = {}; const heights = {};
-const read = (rel) => fs.readFileSync(path.join(VAULT, rel), 'utf8');
+const read = (rel) => fs.readFileSync(pagePath(path.join(VAULT, rel)), 'utf8');
 
 async function run(name, rel, drive) {
   const page = await openPage({ dir: VAULT, width: 800, height: 1000, pageHtml: read(rel) });

@@ -67,13 +67,13 @@
     "title": "The circle of fifths with the diminished chords",
     "line": "Click a key or a diminished chord on the ring: each sits above the key whose seventh chord it is; Play sounds the scale"
   },
-  "circle_of_fifths/resources/html/circle_of_fifths_with_diminished.html": {
-    "title": "The circle of fifths with the diminished chords",
-    "line": "Click a key, or a diminished chord on the diminished ring: each sits right above the key whose seventh chord it is; Play sounds the scale"
-  },
   "circle_of_fifths/resources/html/circle_to_score.html": {
     "title": "Draw a progression on the wheel",
     "line": "Pick how long a chord lasts, touch seats on the wheel to add chords, and press Play to hear the lead sheet it writes"
+  },
+  "circle_of_fifths/resources/html/wheel_show.html#key=C&chords=I,ii,iii,IV,V,vi,vii°": {
+    "title": "The seven chords of C major on the wheel",
+    "line": "The three major chords, the three minor chords and the diminished chord of the key stand side by side"
   },
   "circle_of_fifths/resources/images/circle_of_fifths_wheel.svg": {
     "title": "The circle of fifths",
@@ -90,10 +90,6 @@
   "circle_of_fifths/resources/images/fifths_on_a_line.svg": {
     "title": "Fifths on a line",
     "line": "Seven half steps from C to G, and from B to F♯"
-  },
-  "music_instruments/resources/html/guitar_fretboard.html": {
-    "title": "Guitar fretboard",
-    "line": "Click positions from the open strings to fret 12 to hold them, then play them together, up or down"
   },
   "music_instruments/resources/html/instruments.html": {
     "title": "Instruments",
@@ -175,10 +171,6 @@
     "title": "Monochord",
     "line": "Move the bridge along the string, pluck either segment or both, and read the length ratio"
   },
-  "music_instruments/resources/html/piano_keyboard.html": {
-    "title": "Piano keyboard",
-    "line": "Click keys from C3 to C5 to hold them, then play them together, up or down; the menu changes the tuning"
-  },
   "music_instruments/resources/html/rhythm_box.html": {
     "title": "Rhythm box",
     "line": "Click steps for kick, snare and hi-hat, press Play, and shape the groove with tempo, swing and the four banks"
@@ -186,10 +178,6 @@
   "music_instruments/resources/html/tune_shifter.html": {
     "title": "One tune, different starting notes",
     "line": "The notes change; the gaps between them stay"
-  },
-  "music_instruments/resources/html/whole_half_steps.html": {
-    "title": "Whole steps and half steps",
-    "line": "Click two keys to see the gap between them in whole steps and half steps"
   },
   "notes/resources/images/accidental.svg": {
     "title": "Natural, sharp and flat",
@@ -243,18 +231,6 @@
     "title": "Exercise: pentatonic, blues and more",
     "line": "Pick a tonic and a scale, tap its keys and watch the staff fill in; Play plays it; finished scales stay on the shelf"
   },
-  "scales/resources/html/scale_build_major.html": {
-    "title": "Exercise: major scales",
-    "line": "Pick a tonic, tap the keys of the scale and watch the staff fill in; Play lets you hear it; finished scales stay on the shelf"
-  },
-  "scales/resources/html/scale_build_modes_and_minor.html": {
-    "title": "Exercise: modes and minor scales",
-    "line": "Pick a tonic and a scale, tap its keys and watch the staff fill in; Play lets you hear it; finished scales stay on the shelf"
-  },
-  "scales/resources/html/scale_build_natural_minor.html": {
-    "title": "Exercise: natural minor",
-    "line": "Pick a tonic, tap the keys of the scale and watch the staff fill in; Play lets you hear it; finished scales stay on the shelf"
-  },
   "scales/resources/html/scale_build_one.html#scale=major": {
     "title": "Exercise: major scales",
     "line": "Pick a tonic, tap the scale's keys and watch the staff fill in; Play plays it; finished scales stay on the shelf"
@@ -266,14 +242,6 @@
   "scales/resources/html/scale_build_one.html#scale=natural_minor": {
     "title": "Exercise: natural minor",
     "line": "Pick a tonic, tap the scale's keys and watch the staff fill in; Play plays it; finished scales stay on the shelf"
-  },
-  "scales/resources/html/scale_build_other_scales.html": {
-    "title": "Exercise: pentatonic, blues and more",
-    "line": "Pick a tonic and a scale, tap its keys and watch the staff fill in; Play lets you hear it; finished scales stay on the shelf"
-  },
-  "scales/resources/html/scale_ear_build_the_scale.html": {
-    "title": "Exercise: build any scale",
-    "line": "Pick a tonic and a scale, tap its keys and watch the staff fill in; Play lets you hear it; finished scales stay on the shelf"
   },
   "scales/resources/html/scale_ear_name_the_scale.html": {
     "title": "Ear exercise: name the scale",
@@ -299,30 +267,6 @@
     "title": "G major",
     "line": "The same recipe from G; the seventh note is F♯"
   },
-  "triads/resources/html/triad_build_a_triad.html": {
-    "title": "Build a triad",
-    "line": "A root and a kind are given: spell the three notes, a letter and its sharp or flat for each"
-  },
-  "triads/resources/html/triad_build_the_triads_of_a_key.html": {
-    "title": "Build the triads of a key",
-    "line": "Seven triads on a staff: mark each one major, minor or diminished, in any order"
-  },
-  "triads/resources/html/triad_ear_name_the_triad.html": {
-    "title": "Play and name the triad",
-    "line": "You hear a triad; name its kind: major, minor, diminished or augmented"
-  },
-  "triads/resources/html/triad_from_a_scale.html": {
-    "title": "A triad from a scale",
-    "line": "Try it: pick a note, pick a kind of scale, pick an instrument"
-  },
-  "triads/resources/html/triad_from_a_scale_by_degree.html": {
-    "title": "Same key, a different start",
-    "line": "Try it: pick a note, a scale, an instrument and a scale degree to start on"
-  },
-  "triads/resources/html/triad_kinds.html": {
-    "title": "The four kinds of triad",
-    "line": "Try it: flip between major and minor on the same root, then try the other two"
-  },
   "triads/resources/html/triad_page.html#tab=build": {
     "title": "Build a triad",
     "line": "A root and a kind are given: spell the three notes, a letter and its sharp or flat for each"
@@ -346,101 +290,5 @@
   "triads/resources/html/triad_page.html#tab=scale": {
     "title": "A triad from a scale",
     "line": "Try it: pick a note, pick a kind of scale, pick an instrument"
-  },
-  "tuning/resources/html/piano_keyboard_equal.html": {
-    "title": "C to C in equal temperament",
-    "line": "The white keys C3 to C4 are held and tuned to Equal; press Play ascending and listen"
-  },
-  "tuning/resources/html/piano_keyboard_equal_bad.html": {
-    "title": "A fifth in equal temperament",
-    "line": "C3 and G3 are held and tuned to Equal; press Play together, then switch to Pythagorean and play the same two keys"
-  },
-  "tuning/resources/html/piano_keyboard_equal_good.html": {
-    "title": "The wolf in equal temperament",
-    "line": "G♯3 and D♯4 are held and tuned to Equal; press Play together, then switch to Pythagorean and play the same two keys"
-  },
-  "tuning/resources/html/piano_keyboard_meantone.html": {
-    "title": "C to C in meantone",
-    "line": "The white keys C3 to C4 are held and tuned to quarter-comma meantone; press Play ascending and listen"
-  },
-  "tuning/resources/html/piano_keyboard_meantone_bad.html": {
-    "title": "The wolf in meantone",
-    "line": "G♯3 and D♯4 are held and tuned to meantone; press Play together, then switch to Equal and play the same two keys"
-  },
-  "tuning/resources/html/piano_keyboard_meantone_good.html": {
-    "title": "A major chord in meantone",
-    "line": "C4, E4 and G4 are held and tuned to meantone; press Play together, then switch to Pythagorean and play the chord again"
-  },
-  "tuning/resources/html/piano_keyboard_pythagorean.html": {
-    "title": "C to C in Pythagorean tuning",
-    "line": "The white keys C3 to C4 are held and tuned to Pythagorean; press Play ascending and listen"
-  },
-  "tuning/resources/html/piano_keyboard_pythagorean_bad.html": {
-    "title": "The wolf in Pythagorean tuning",
-    "line": "G♯3 and D♯4 are held and tuned to Pythagorean; press Play together, then switch to Equal and play the same two keys"
-  },
-  "tuning/resources/html/piano_keyboard_pythagorean_good.html": {
-    "title": "A fifth in Pythagorean tuning",
-    "line": "C3 and G3 are held and tuned to Pythagorean; press Play together, then switch to Equal and play the same two keys"
-  },
-  "tuning/resources/html/piano_keyboard_well.html": {
-    "title": "C to C in well temperament",
-    "line": "The white keys C3 to C4 are held and tuned to Werckmeister III; press Play ascending and listen"
-  },
-  "tuning/resources/html/piano_keyboard_well_bad.html": {
-    "title": "D to A in well temperament",
-    "line": "D4 and A4 are held and tuned to Werckmeister III; press Play together, then hold E4 and B4 and compare the two fifths"
-  },
-  "tuning/resources/html/piano_keyboard_well_good.html": {
-    "title": "E to B in well temperament",
-    "line": "E4 and B4 are held and tuned to Werckmeister III; press Play together, then switch to Equal and play the same two keys"
-  },
-  "tuning/resources/html/tuning_keyboard.html#tuning=equal&example=fifth&locked": {
-    "title": "A fifth in equal temperament",
-    "line": "C3 and G3 are held and tuned to Equal; press Play together, then switch to Pythagorean and play the same two keys"
-  },
-  "tuning/resources/html/tuning_keyboard.html#tuning=equal&example=scale&locked": {
-    "title": "C to C in equal temperament",
-    "line": "The white keys C3 to C4 are held and tuned to Equal; press Play ascending and listen"
-  },
-  "tuning/resources/html/tuning_keyboard.html#tuning=equal&example=wolf&locked": {
-    "title": "The wolf in equal temperament",
-    "line": "G♯3 and D♯4 are held and tuned to Equal; press Play together, then switch to Pythagorean and play the same two keys"
-  },
-  "tuning/resources/html/tuning_keyboard.html#tuning=meantone&example=scale&locked": {
-    "title": "C to C in meantone",
-    "line": "The white keys C3 to C4 are held and tuned to quarter-comma meantone; press Play ascending and listen"
-  },
-  "tuning/resources/html/tuning_keyboard.html#tuning=meantone&example=triad&locked": {
-    "title": "A major chord in meantone",
-    "line": "C4, E4 and G4 are held and tuned to meantone; press Play together, then switch to Pythagorean and play the chord again"
-  },
-  "tuning/resources/html/tuning_keyboard.html#tuning=meantone&example=wolf&locked": {
-    "title": "The wolf in meantone",
-    "line": "G♯3 and D♯4 are held and tuned to meantone; press Play together, then switch to Equal and play the same two keys"
-  },
-  "tuning/resources/html/tuning_keyboard.html#tuning=pythagorean&example=fifth&locked": {
-    "title": "A fifth in Pythagorean tuning",
-    "line": "C3 and G3 are held and tuned to Pythagorean; press Play together, then switch to Equal and play the same two keys"
-  },
-  "tuning/resources/html/tuning_keyboard.html#tuning=pythagorean&example=scale&locked": {
-    "title": "C to C in Pythagorean tuning",
-    "line": "The white keys C3 to C4 are held and tuned to Pythagorean; press Play ascending and listen"
-  },
-  "tuning/resources/html/tuning_keyboard.html#tuning=pythagorean&example=wolf&locked": {
-    "title": "The wolf in Pythagorean tuning",
-    "line": "G♯3 and D♯4 are held and tuned to Pythagorean; press Play together, then switch to Equal and play the same two keys"
-  },
-  "tuning/resources/html/tuning_keyboard.html#tuning=well&example=fifth_d_a&locked": {
-    "title": "D to A in well temperament",
-    "line": "D4 and A4 are held and tuned to Werckmeister III; press Play together, then hold E4 and B4 and compare the two fifths"
-  },
-  "tuning/resources/html/tuning_keyboard.html#tuning=well&example=fifth_e_b&locked": {
-    "title": "E to B in well temperament",
-    "line": "E4 and B4 are held and tuned to Werckmeister III; press Play together, then switch to Equal and play the same two keys"
-  },
-  "tuning/resources/html/tuning_keyboard.html#tuning=well&example=scale&locked": {
-    "title": "C to C in well temperament",
-    "line": "The white keys C3 to C4 are held and tuned to Werckmeister III; press Play ascending and listen"
   }
 }

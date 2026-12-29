@@ -8,8 +8,9 @@ import vm from 'node:vm';
 import { Window } from 'happy-dom';
 
 import { audioStub } from './test-support/web-audio-stub.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
-const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), text = (p: string): string => fs.readFileSync(path.join(VAULT, p), 'utf8'), NEW = 'music_instruments/resources/html/instruments.html', KEYS = 'tuning/resources/html/tuning_keyboard.html';
+const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), text = (p: string): string => fs.readFileSync(pagePath(path.join(VAULT, p)), 'utf8'), NEW = 'music_instruments/resources/html/instruments.html', KEYS = 'tuning/resources/html/tuning_keyboard.html';
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1]!, plain = (x: unknown): any => JSON.parse(JSON.stringify(x)), TUNINGS = ['equal', 'pythagorean', 'meantone', 'well'];
 const pure = (): any => { const mod: any = { exports: {} }; vm.runInNewContext(scriptOf(text(NEW)), { module: mod, Math, Array, Set, Object, Float32Array, isFinite, decodeURIComponent }); return mod.exports; };
 function open(page: string, hash = ''): any {

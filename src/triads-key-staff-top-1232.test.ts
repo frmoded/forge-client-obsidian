@@ -11,6 +11,7 @@ import { test } from 'node:test';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
 import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';   // 2026-12-23-1251: the older pages come from the registry
 import { TRIAD_FILES, buildTriadGadget } from '../scripts/dev/make-triad-gadgets.mjs';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const FILE = 'triads/resources/html/triad_build_the_triads_of_a_key.html';
@@ -57,7 +58,7 @@ test('1232.4 the page part applies it to THIS page\'s staff only: ST.top and ST.
 });
 
 test('1232.5 NOTHING ELSE MOVED: with 1232 taken back (undo-1232) the bundle\'s page is the page as music-theory 0.11.225 shipped it, byte for byte (58,302 B, SHA-256 8a9a4279ab749c51); today\'s page is exactly what the template builds', () => {
-  const now = fs.readFileSync(path.join(BUNDLE, FILE), 'utf8');
+  const now = fs.readFileSync(pagePath(path.join(BUNDLE, FILE)), 'utf8');
   assert.equal(now, html(), 'the bundle copy is what the generator writes');
   const before = undoThrough(now, '1232'), left = undoTo(now, '1232');
   assert.equal(Buffer.byteLength(before), 58302);
