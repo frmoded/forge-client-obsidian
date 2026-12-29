@@ -13,8 +13,9 @@ Every interval here comes from exactly two moves: the 3:2 step, and the 2:1 fold
 Below, C3 to C4, naturals only, tuned to Pythagorean. Press **Play ascending**. Go on.
 
 ```html-embed
-tuning/resources/html/piano_keyboard_pythagorean.html
+tuning/resources/html/tuning_keyboard.html#tuning=pythagorean&example=scale&locked
 392
+caption: The white keys C3 to C4 are held and tuned to Pythagorean; press Play ascending and listen
 ```
 
 ## Do the good
@@ -24,8 +25,9 @@ Any two notes one step apart in the chain — C–F, F–B♭, B♭–E♭, ... 
 Below, C3 and G3 start held. Play them together, then flip to Equal and play the same two keys again. Same fifth, technically. Feel the difference? One of these is the real thing; the other's a very good impression of it. That's the whole reason singers and string players, left to their own ears, keep drifting back to the pure one — nobody taught them to prefer it. They just do.
 
 ```html-embed
-tuning/resources/html/piano_keyboard_pythagorean_good.html
+tuning/resources/html/tuning_keyboard.html#tuning=pythagorean&example=fifth&locked
 392
+caption: C3 and G3 are held and tuned to Pythagorean; press Play together, then switch to Equal and play the same two keys
 ```
 
 ## Do the bad
@@ -35,8 +37,9 @@ Here's the part they leave out of the brochure. Stack twelve pure fifths, feel p
 Below, G♯3 and D♯4 start held — that's the wolf. Play together, then flip to Equal: same two keys, different animal entirely. Pythagorean sounds like it clipped a doorframe on the way in; Equal just shrugs, because Equal sanded every interval down to the same safe, forgettable average. Worth the trade? For the subtler version, try C4, E4 and G4 instead and listen to that third practically hum.
 
 ```html-embed
-tuning/resources/html/piano_keyboard_pythagorean_bad.html
+tuning/resources/html/tuning_keyboard.html#tuning=pythagorean&example=wolf&locked
 392
+caption: G♯3 and D♯4 are held and tuned to Pythagorean; press Play together, then switch to Equal and play the same two keys
 ```
 
 ## History

@@ -31,18 +31,6 @@ Plays two or three notes, lights one, and makes you find the rest by ear, togeth
 >
 > Taught in [[hearing intervals]].
 
-## Two notes
-
-Two keys, one gap: pick a pair and it shows the distance between them, the only thing your ear cares about.
-
-```html-embed
-music_instruments/resources/html/interval_pair.html
-147
-caption: Two notes, and the distance between them
-```
-
-No note teaches this one yet.
-
 ## Interval widget
 
 Four tabs, one subject: Explore the intervals, read the Chart, drill with the Trainer, and Shift them around until they stick.
@@ -53,7 +41,7 @@ music_instruments/resources/html/interval_widget.html
 caption: Interval widget: Explore, Chart, Trainer and Shift
 ```
 
-No note teaches this one yet.
+Taught in [[interval notation and jargon]].
 
 ## One tune, different starting notes
 
@@ -65,14 +53,3 @@ music_instruments/resources/html/tune_shifter.html
 ```
 
 Taught in [[what matters is intervals]].
-
-## Whole steps and half steps
-
-Click two keys and it counts the gap in whole and half steps; click the same key twice and get zero.
-
-```html-embed
-music_instruments/resources/html/whole_half_steps.html
-319
-```
-
-Taught in [[interval notation and jargon]].

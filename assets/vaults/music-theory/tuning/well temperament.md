@@ -9,7 +9,7 @@ This particular member of the well-temperament family is **Werckmeister III**, p
 Below, C3 to C4, naturals only, tuned to Werckmeister III. Press **Play ascending**. Nothing sounds obviously broken. That's the point — every key is usable now. Nothing sounds identical either. That's also the point.
 
 ```html-embed
-tuning/resources/html/piano_keyboard_well.html
+tuning/resources/html/tuning_keyboard.html#tuning=well&example=scale&locked
 392
 ```
 
@@ -89,7 +89,7 @@ Read the second row and you can see the color: every note sits a little flat of 
 Below, E4 and B4 start held — one of the eight fifths Werckmeister never touched. Play together, then flip to Equal. This one's exactly as pure as Pythagorean's best, because it literally is one of those pure fifths, untouched, hiding in plain sight in a system built to compromise. Every key still gets *something* to stand on.
 
 ```html-embed
-tuning/resources/html/piano_keyboard_well_good.html
+tuning/resources/html/tuning_keyboard.html#tuning=well&example=fifth_e_b&locked
 409
 ```
 
@@ -98,7 +98,7 @@ tuning/resources/html/piano_keyboard_well_good.html
 Below, D4 and A4 start held instead — one of the four fifths that got shaved. Play together, then flip back to that E4–B4 pair from above. Same instrument, same moment in history, two fifths, two different personalities. That's not a bug. That's the entire idea, and it's also the entire cost: nothing here sounds quite like anything else.
 
 ```html-embed
-tuning/resources/html/piano_keyboard_well_bad.html
+tuning/resources/html/tuning_keyboard.html#tuning=well&example=fifth_d_a&locked
 409
 ```
 

@@ -36,8 +36,9 @@ To see any scale, use the player on [[Scales]].
 **W – W – H – W – W – W – H**
 
 ```html-embed
-scales/resources/html/scale_build_major.html
+scales/resources/html/scale_build_one.html#scale=major
 594
+caption: Pick a tonic, tap the keys of the scale and watch the staff fill in; Play lets you hear it; finished scales stay on the shelf
 ```
 
 ## Sharp or flat?

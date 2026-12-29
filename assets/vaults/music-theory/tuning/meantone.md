@@ -9,8 +9,9 @@ Every fifth here is very slightly narrower than pure. You probably can't hear it
 Below, C3 to C4, naturals only, tuned to meantone. Press **Play ascending**. Notice anything?
 
 ```html-embed
-tuning/resources/html/piano_keyboard_meantone.html
+tuning/resources/html/tuning_keyboard.html#tuning=meantone&example=scale&locked
 392
+caption: The white keys C3 to C4 are held and tuned to quarter-comma meantone; press Play ascending and listen
 ```
 
 ## Do the good
@@ -20,8 +21,9 @@ Four of those slightly-narrow fifths stack up to something Pythagorean never man
 Below, C4, E4 and G4 start held. Play together in meantone, then flip to Pythagorean and play the same chord again. Hear how the meantone third settles, and the Pythagorean one doesn't? That's not a coincidence — that's the whole point of meantone.
 
 ```html-embed
-tuning/resources/html/piano_keyboard_meantone_good.html
+tuning/resources/html/tuning_keyboard.html#tuning=meantone&example=triad&locked
 409
+caption: C4, E4 and G4 are held and tuned to meantone; press Play together, then switch to Pythagorean and play the chord again
 ```
 
 ## Do the bad
@@ -31,8 +33,9 @@ Here's the twist nobody mentions up front: meantone fixes the third by making th
 Below, G♯3 and D♯4 start held — meantone's own wolf. Play together, then flip to Equal: worlds apart, same two keys. Worth it, for those pure thirds? Depends how many wolf keys you're willing to just... not use.
 
 ```html-embed
-tuning/resources/html/piano_keyboard_meantone_bad.html
+tuning/resources/html/tuning_keyboard.html#tuning=meantone&example=wolf&locked
 392
+caption: G♯3 and D♯4 are held and tuned to meantone; press Play together, then switch to Equal and play the same two keys
 ```
 
 ## History

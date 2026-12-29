@@ -8,7 +8,7 @@ The fields, roughly in build order:
 - [[accidental]] — sharp / flat / natural; how 7 letters reach all 12 classes
 - [[thirds and fifths]] — the two intervals that build triads: how a third and a fifth are counted and named
 
-See [[Music instruments]] for where these pitch classes actually sit on a real instrument — piano, guitar, and the rest — and [[note]] for the overview.
+See [[Music instruments]] for where these pitch classes actually sit on a real instrument — piano, guitar, and the rest — and [[Notes|note]] for the overview.
 
 
 <div style="

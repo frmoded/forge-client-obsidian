@@ -24,8 +24,9 @@ Now slide the block. In G major it's C, G, D on the middle ring over Am, Em, Bm 
 Tap C on the wheel and find its neighbours F and G, then find the minor under each of the three. Then find the rose B° above C.
 
 ```html-embed
-circle_of_fifths/resources/html/circle_of_fifths_with_diminished.html
+circle_of_fifths/resources/html/circle_of_fifths.html#ring=diminished
 730
+caption: Click a key, or a diminished chord on the diminished ring: each sits right above the key whose seventh chord it is; Play sounds the scale
 ```
 
 Moving from one of these chords to a neighbour is a fifth, one step on the wheel. A progression that keeps doing it walks right around it.

@@ -39,8 +39,9 @@ To see any scale on a keyboard and a staff, use the player on [[Scales]]. It als
 Exercise: pick a tonic (home note) or press Random, choose one of these scales, and find its notes on the keys. The staff fills in as you go, and a wrong tap costs you a try. The shelf under the exercise shows the twelve tonics of the scale you chose; each one you finish fills in.
 
 ```html-embed
-scales/resources/html/scale_build_other_scales.html
+scales/resources/html/scale_build_chosen.html#scales=other
 759
+caption: Pick a tonic and a scale, tap its keys and watch the staff fill in; Play lets you hear it; finished scales stay on the shelf
 ```
 
 <div style="

@@ -34,7 +34,7 @@ A half step is the next key on the piano, black keys count. Call it H. A whole s
 Try it: click two keys and watch the gap show up as whole and half steps. Click the same key twice and you get zero steps.
 
 ```html-embed
-music_instruments/resources/html/whole_half_steps.html
+music_instruments/resources/html/interval_widget.html#tab=explore&locked&steps
 319
 ```
 

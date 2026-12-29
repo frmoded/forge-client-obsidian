@@ -1,10 +1,11 @@
 **Pitch** is how high or low a note *feels* — and the word "feels" is doing real work. Frequency is what the air is actually doing; pitch is what your brain decides to make of it. Same sound, two stories, and only one of them happens inside your head. [[frequency]] is the physical cause, [[timbre]] and [[loudness]] are the other things your ear reads off the same sound, and [[duration]] pins the note down in time.
 
-Here's the weird part. Take three C's, C3, C4 and C5, each an octave above the last. The widget starts with C3 and C4 held; click C5 to add it, then press **Play together**, or pick any keys you like.
+Here's the weird part. Take three C's, C3, C4 and C5, each an octave above the last. The widget starts with C3 and C4 held; click C5 to add it, then press **Together**, or pick any keys you like.
 
 ```html-embed
-music_instruments/resources/html/piano_keyboard.html
+music_instruments/resources/html/instruments.html#locked&instrument=piano&hold=C3,C4
 392
+caption: Piano keyboard, C3 to C5: click keys to hold them, then play them
 ```
 
 Now the same trick with a single jump, one octave, A3 up to A4:

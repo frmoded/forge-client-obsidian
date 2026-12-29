@@ -39,8 +39,9 @@ To see any scale on a keyboard and a staff, use the player on [[Scales]].
 Exercise: pick a tonic (home note) or press Random, choose a mode or a minor scale from this page, and find its notes on the keys. The staff fills in as you go, and a wrong tap costs you a try. The melodic minor is built in its ascending form, so no coming down. The shelf under the exercise shows the twelve tonics of the scale you chose; each one you finish fills in.
 
 ```html-embed
-scales/resources/html/scale_build_modes_and_minor.html
+scales/resources/html/scale_build_chosen.html#scales=modes_and_minor
 759
+caption: Pick a tonic and a scale, tap its keys and watch the staff fill in; Play lets you hear it; finished scales stay on the shelf
 ```
 
 <div style="
