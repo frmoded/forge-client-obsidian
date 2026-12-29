@@ -16,6 +16,7 @@ import { test } from 'node:test';
 import * as C from '../scripts/dev/caption-core.mjs';
 import { readCaptions, applyCaptionsTo } from '../scripts/dev/apply-captions.mjs';
 import { MERGED, sameLine } from '../scripts/dev/make-widget-partition.mjs';
+import { EMBED_CAPTION_MAX } from './html-embed-view-core.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const VAULT = path.join(ROOT, 'assets/vaults/music-theory');
@@ -236,6 +237,10 @@ test('every embed of one file carries ONE height (the same in every note), and o
   assert.deepEqual(embedProblems(GADGETS, new Map([...heights, [a, new Set([600])]]), UNEMBEDDED), [`${a}: listed as unembedded but embedded`]);
   assert.deepEqual(embedProblems(GADGETS.filter((f) => f !== b), heights, UNEMBEDDED), [`${b}: listed as unembedded but not a captioned gadget`]);
   assert.deepEqual(embedProblems(GADGETS, heights, UNEMBEDDED.filter((f) => f !== b)), [`${b}: embedded nowhere`]);          // 2026-12-02-1079: the list holds two again; 2026-12-09-1129: five
+});
+test('no caption written in a note is longer than the page draws: over the limit the reader sees a red box in place of the widget (2026-12-28-1307a: six were, 124 to 137 characters)', () => {
+  let n = 0; const long = walkMd('.').filter((f) => !/^\.\/\./.test(f)).flatMap((f) => [...read(f).matchAll(/^(?:> )?caption: (.+)$/gm)].map((m) => { n++; return [f, m[1].trim().length] as const; })).filter(([, l]) => l > EMBED_CAPTION_MAX);
+  assert.deepEqual(long, []); assert.ok(n >= 35, `${n} captions`);
 });
 // ---- the generators ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 test('both generators write the CLEAN file (2026-12-09-1132: no caption block, with or without captions.json, exactly as apply-captions leaves it)', () => {

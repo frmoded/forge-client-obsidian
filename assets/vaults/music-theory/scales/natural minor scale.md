@@ -30,7 +30,7 @@ To see any scale on a keyboard and a staff, use the player on [[Scales]].
 ```html-embed
 scales/resources/html/scale_build_one.html#scale=natural_minor
 594
-caption: Pick a tonic, tap the keys of the scale and watch the staff fill in; Play lets you hear it; finished scales stay on the shelf
+caption: Pick a tonic, tap the scale's keys and watch the staff fill in; Play plays it; finished scales stay on the shelf
 ```
 
 <div style="

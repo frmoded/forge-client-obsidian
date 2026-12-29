@@ -11,6 +11,7 @@ Below, C3 to C4, naturals only, tuned to Werckmeister III. Press **Play ascendin
 ```html-embed
 tuning/resources/html/tuning_keyboard.html#tuning=well&example=scale&locked
 392
+caption: The white keys C3 to C4 are held and tuned to Werckmeister III; press Play ascending and listen
 ```
 
 <div style="
@@ -91,6 +92,7 @@ Below, E4 and B4 start held — one of the eight fifths Werckmeister never touch
 ```html-embed
 tuning/resources/html/tuning_keyboard.html#tuning=well&example=fifth_e_b&locked
 409
+caption: E4 and B4 are held and tuned to Werckmeister III; press Play together, then switch to Equal and play the same two keys
 ```
 
 ## Do the bad
@@ -100,6 +102,7 @@ Below, D4 and A4 start held instead — one of the four fifths that got shaved. 
 ```html-embed
 tuning/resources/html/tuning_keyboard.html#tuning=well&example=fifth_d_a&locked
 409
+caption: D4 and A4 are held and tuned to Werckmeister III; press Play together, then hold E4 and B4 and compare the two fifths
 ```
 
 ## History

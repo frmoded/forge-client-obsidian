@@ -11,6 +11,7 @@ Find the notes of a major or natural minor scale on the keys, step by step, whil
 > ```html-embed
 > scales/resources/html/scale_build_one.html#scale=major
 > 594
+> caption: Pick a tonic, tap the scale's keys and watch the staff fill in; Play plays it; finished scales stay on the shelf
 > ```
 >
 > Taught in [[what a scale is (the major scale)]], [[natural minor scale]].
@@ -23,6 +24,7 @@ Pick a tonic and a scale, modes and blues included, then find its notes on the k
 > ```html-embed
 > scales/resources/html/scale_build_chosen.html#scales=modes_and_minor
 > 759
+> caption: Pick a tonic and a scale, tap its keys and watch the staff fill in; Play plays it; finished scales stay on the shelf
 > ```
 >
 > Taught in [[modes and minor scales]], [[other scales]], [[building scales]].
