@@ -24,14 +24,20 @@ function open(html: string, hash = ''): any {
   let seed = 7; win.__earRandom = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };                      // the exercises ask the same questions on both pages
   win.document.write(html.replace(/<script>[\s\S]*?<\/script>/, '')); win.eval(/<script>([\s\S]*?)<\/script>/.exec(html)![1]!); return { win, d: win.document, errors, stub, closed: () => closed };
 }
-/** The page's own part, without the blank text a piece that is taken out leaves behind and without the word that says which tab it is. */
-const seen = (p: any): string => p.d.querySelector('.wrap').outerHTML.replace(/ data-mode="\w+"/, '').replace(/>\s+</g, '><'), heard = (p: any): string => p.stub.all.map((hz: number, i: number) => `${hz.toFixed(4)}@${p.stub.allTimes[i]}`).join(' ');
+/** What a tab shows: every thing that has an id, by its name, whatever row it stands in. 2026-12-29-1323a (deliberate): the six tabs share one skeleton, so the rows, the height of the keys and the place of the staff in its drawing are the skeleton's (src/triad-tabs-1323a.test.ts);
+ *  on the staff a height is counted from its bottom line. Everything else is the old page's, letter by letter. */
+const ROWS = ['controls', 'top', 'text', 'inst', 'plays'], seen = (p: any): string => [...p.d.querySelectorAll('.wrap [id]')].filter((n: any) => !ROWS.includes(n.id)).map((n: any) => {
+  const zero = Number(p.d.querySelector('#staff .staffline')?.getAttribute('y1') ?? 0), low = (v: string): string => (Number(v) - zero).toFixed(2); if (n.id === 'strip') return n.outerHTML.replace(/ (?:height|viewBox)="[^"]*"/g, '');
+  return n.id === 'staff' || n.closest('#staff') ? n.outerHTML.replace(/ viewBox="[^"]*"/, '').replace(/ (y|cy|y1|y2)="([^"]*)"/g, (_: string, a: string, v: string) => ` ${a}="${low(v)}"`).replace(/translate\(([^ )]+) ([^)]+)\)/g, (_: string, x: string, y: string) => `translate(${x} ${low(y)})`) : n.outerHTML;
+}).sort().join('\n').replace(/>\s+</g, '><'), heard = (p: any): string => p.stub.all.map((hz: number, i: number) => `${hz.toFixed(4)}@${p.stub.allTimes[i]}`).join(' ');
+/** The same button or chord on the other page: by its id, or by its place in the box that has one. */
+const nameOf = (n: any): string => n.id || `${n.closest('[id]').id}/${[...n.parentNode.children].indexOf(n)}`, twin = (p: any, sel: string, n: any): any => [...p.d.querySelectorAll(sel)].find((x: any) => nameOf(x) === nameOf(n));
 const change = (p: any, id: string, i: number): void => { const s = p.d.getElementById(id); s.value = s.options[i].value; s.dispatchEvent(new p.win.Event('change', { bubbles: true })); };
 const PLAYER: [string, string[], number][] = [['kinds', ['tonic'], 12], ['scale', ['tonic', 'scale', 'instrument'], 26], ['degree', ['tonic', 'scale', 'instrument', 'degree'], 33]];
 for (const [id, menus, most] of PLAYER) test(`1311: ${path.basename(oldOf(id))} is triad_page.html#tab=${id}&locked: the same page after every pick and every press, the same sounds`, () => {
   const a = open(read(oldOf(id))), b = open(page(), `#tab=${id}&locked`), both = (f: (p: any) => void, what: string): void => { f(a); f(b); assert.equal(seen(b), seen(a), what); }; assert.deepEqual([a.errors, b.errors], [[], []]); assert.equal(seen(b), seen(a), 'as it opens'); assert.equal(b.d.title, a.d.title);
   assert.deepEqual([...b.d.querySelectorAll('select')].map((s: any) => s.id), menus); let picks = 0;
-  const press = (what: string): void => { const n = a.d.querySelectorAll('button').length; for (let i = 0; i < n; i++) both((p) => p.d.querySelectorAll('button')[i].click(), `${what}: button ${i}`); };
+  const press = (what: string): void => { const n = a.d.querySelectorAll('button').length; for (let i = 0; i < n; i++) both((p) => twin(p, 'button', a.d.querySelectorAll('button')[i]).click(), `${what}: button ${i}`); };
   press('opened'); const keys = a.d.querySelectorAll('.key').length; assert.equal(keys, 25); for (let i = 0; i < keys; i++) both((p) => p.d.querySelectorAll('.key')[i].dispatchEvent(new p.win.MouseEvent('click', { bubbles: true })), `key ${i}`);
   for (const m of menus) for (let i = 0; i < a.d.querySelectorAll(`#${m} option`).length; i++) { both((p) => change(p, m, i), `${m} ${i}`); press(`${m} ${i}`); picks++; if (m === 'instrument' && a.d.querySelector('.dot')) both((p) => p.d.querySelector('.dot').dispatchEvent(new p.win.MouseEvent('click', { bubbles: true })), `${m} ${i}: a dot`); }
   assert.ok(picks >= most, `${picks} picks`); assert.equal(heard(b), heard(a)); assert.ok(b.stub.all.length > 100); assert.deepEqual([a.errors, b.errors], [[], []]);
@@ -39,10 +45,10 @@ for (const [id, menus, most] of PLAYER) test(`1311: ${path.basename(oldOf(id))} 
 for (const id of ['key', 'build', 'ear']) test(`1311: ${path.basename(oldOf(id))} is triad_page.html#tab=${id}&locked: the same page through 400 presses on the three levels, right and wrong answers, the same sounds`, () => {
   const a = open(read(oldOf(id))), b = open(page(), `#tab=${id}&locked`); assert.deepEqual([a.errors, b.errors], [[], []]); assert.equal(seen(b), seen(a), 'as it opens'); assert.equal(b.d.title, a.d.title);
   let r = 11; const rnd = (n: number): number => { r = (r * 48271) % 2147483647; return r % n; }, words = new Set<string>();
-  const targets = (p: any): any[] => [...p.d.querySelectorAll('button:not([disabled]), .chord')];
+  const SEL = 'button:not([disabled]), .chord', targets = (p: any): any[] => [...p.d.querySelectorAll(SEL)];
   for (let i = 0; i < 400; i++) {
     const n = targets(a).length; assert.equal(targets(b).length, n); const k = i % 7 === 0 ? targets(a).findIndex((x: any) => x.id === 'next') : rnd(n), what = `press ${i}: ${targets(a)[k].id || targets(a)[k].textContent}`;
-    for (const p of [a, b]) targets(p)[k].dispatchEvent(new p.win.MouseEvent('click', { bubbles: true })); assert.equal(seen(b), seen(a), what); words.add(a.d.getElementById('sr').textContent.split(/[ .:]/)[0]);
+    const t = targets(a)[k], u = twin(b, SEL, t); assert.ok(u, what); for (const [p, x] of [[a, t], [b, u]]) x.dispatchEvent(new p.win.MouseEvent('click', { bubbles: true })); assert.equal(seen(b), seen(a), what); words.add(a.d.getElementById('sr').textContent.split(/[ .:]/)[0]);
   }
   assert.ok(words.size > 5, [...words].join(' ')); assert.ok(b.stub.all.length > 50); assert.equal(heard(b), heard(a)); assert.deepEqual([a.errors, b.errors], [[], []]);
 });

@@ -4,6 +4,9 @@
   //   triad_page.html#tab=ear&locked              that tab alone, with no tab row
   // The tabs with a triad take settings: key=G (Eb, F%23), kind=minor (kinds), scale=dorian (scale, degree), degree=2 (degree).
   // Each tab is a program of its own, started when it is first opened. Only the open tab stands in the document, so two tabs may use the same ids; a tab that is left keeps its state, and what it plays stops.
+  // 2026-12-29-1323a: the tabs share one skeleton (make-triad-page.mjs); its two drawings get their size here, for every tab: the keyboard fills the room that a neck takes, the staff has room for the digits under a middle C.
+  function sameKeys(strip, keys) { strip.setAttribute("viewBox", "0 0 332 78"); for (var k in keys) keys[k].querySelector("rect").setAttribute("height", keys[k].getAttribute("class").indexOf("black") >= 0 ? 47 : 76); }
+  function sameStaff(staff, st) { staff.setAttribute("viewBox", "0 0 " + st.width + " " + (st.height + 12)); }
   var TABS = { @@TABS@@ }, LINE = Object.create(null), wrong = "", opened = {}, now = null, room = document.getElementById("room"), bar = document.getElementById("tabs");
   location.hash.slice(1).split("&").forEach(function (p) { var i = p.indexOf("="), v = i < 0 ? "" : p.slice(i + 1); try { v = decodeURIComponent(v); } catch (e) {} LINE[i < 0 ? p : p.slice(0, i)] = v; });
   function one(name, words, otherwise) {

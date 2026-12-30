@@ -6,14 +6,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Triads</title>
 <style>
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--muted); font-size: 13px; -webkit-text-size-adjust: 100%; }
   .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-  #tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; }
-  #tabs button { padding: 4px 8px; font-weight: 600; }
-  #tabs button[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-  @media (max-width: 279px) { #kinds { flex-wrap: wrap; justify-content: center; } }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--muted); font-size: 13px; -webkit-text-size-adjust: 100%; }
+  :root { color-scheme: light; --paper: #FDFCFA; --ink: #2B2B2B; --muted: #555555; --axis: #666666; --highlight: #F8C54B; --accent: #D72027; --right: #2E8B57; --wrong: #D72027; --line: #A69B91; --btn: #FFFFFF; --inkey: #FDF1D2; --inkeyb: #6B5A2C; }
+  * { box-sizing: border-box; } html, body { margin: 0; padding: 0; background: var(--paper); } svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+  #tabs, .wrap { max-width: 460px; margin: 0 auto; } #tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+  select, button { font: inherit; color: var(--ink); background: var(--btn); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 8px; height: 30px; cursor: pointer; } button:disabled { opacity: 0.45; cursor: default; }
+  button:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; } button[aria-pressed="true"] { background: var(--highlight); border-color: var(--ink); }
+  #tabs button { font-weight: 600; } #tabs button[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  /* the rows of the skeleton: fixed heights, so that what a tab has or has not in a row moves nothing under it; two lines of menus up to 439 px, one from 440 px on */
+  #top { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px 5px; height: 100px; align-content: start; } .field { grid-column: span 3; display: flex; flex-direction: column; gap: 2px; min-width: 0; } .field:first-child { grid-column: span 2; } .field:nth-child(2) { grid-column: span 4; } label { color: var(--ink); font-size: 12px; line-height: 15px; } .field select { width: 100%; }
+  #kinds { display: contents; } #kinds button { grid-column: span 2; align-self: end; padding: 4px 2px; } #kinds button:nth-child(n+3) { grid-column: span 3; }
+  #levels, #board, .score { grid-column: 1 / -1; } #levels { display: flex; gap: 4px; margin: 0; min-height: 0; } #levels button { height: 26px; font-size: 11px; } .score { display: flex; align-items: flex-start; gap: 10px; height: 30px; font-size: 12px; line-height: 15px; } #counter, #board b { color: var(--ink); } #board { font-size: 12px; line-height: 18px; white-space: nowrap; }
+  .linkbtn { background: none; border: 0; padding: 0; height: auto; color: var(--muted); text-decoration: underline; font-size: 12px; }
+  #text { height: 52px; margin: 4px 0; color: var(--ink); overflow: hidden; } #prompt { font-size: 13px; line-height: 17px; } #name { font-size: 16px; line-height: 22px; font-weight: 600; }
+  #inst { aspect-ratio: 332 / 78; } #plays { display: grid; grid-template-columns: 100px 100px minmax(0, 1fr); gap: 4px 6px; height: 52px; margin: 6px 0 2px; align-content: start; } #plays button { padding: 4px 2px; } #hint { grid-column: 1 / -1; grid-row: 2; color: var(--ink); line-height: 18px; white-space: nowrap; }
+  @media (max-width: 240px) { #hint #onwheel { margin-left: 4px; font-size: 11px; } }
+  @media (min-width: 440px) { #top { grid-template-columns: 62px 1.35fr 1fr 1.05fr; height: 48px; gap: 0 8px; } #top .field { grid-column: auto; } #kinds { display: flex; gap: 6px; grid-column: 2 / -1; align-self: end; } #kinds button { flex: 1 1 0; } #levels { grid-column: 1 / 3; } #board { grid-column: 3 / -1; text-align: right; line-height: 26px; } .score { height: 22px; line-height: 22px; }
+    #text { height: 36px; } #plays { height: 30px; } #hint { grid-column: 3; grid-row: 1; line-height: 30px; } }
+  .row { display: flex; align-items: center; gap: 6px; margin: 3px 0 0; flex-wrap: wrap; min-height: 30px; }
+  .key.white rect { fill: #FFFFFF; stroke: var(--axis); stroke-width: 1; } .key.black rect { fill: #2B2B2B; stroke: #2B2B2B; stroke-width: 1; } .key.inkey.white rect { fill: var(--inkey); } .key.inkey.black rect { fill: var(--inkeyb); } .key.lit.white rect { fill: #F8C54B; stroke: #2B2B2B; stroke-width: 1.5; } .key.lit.black rect { fill: #B07F00; stroke: #2B2B2B; }
+  .staffline, .ledger, .bar { stroke: var(--line); stroke-width: 1; } .head { fill: var(--paper); stroke: var(--ink); stroke-width: 1.4; } .acc { fill: var(--ink); font-size: 14px; } #staff path { fill: var(--ink); }
   @media (prefers-color-scheme: dark) {
-
+    :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --highlight: #75560A; --accent: #FF6B6F; --wrong: #FF6B6F; --line: #6B655D; --btn: #2C2C2C; --inkey: #EADFC0; --inkeyb: #5A4A1E; }
+    .key.white rect { fill: #C4C4C4; stroke: #6E6E6E; } .key.black rect { fill: #111111; stroke: #6E6E6E; } .key.lit.black rect { stroke: #DCDCDC; }
   }
 </style>
 </head>
@@ -22,66 +38,56 @@
 <div id="room"></div>
 <template id="tab-triad">
 <style>
-  :root { color-scheme: light; --paper: #FDFCFA; --ink: #2B2B2B; --muted: #555555; --axis: #666666; --highlight: #F8C54B; --accent: #D72027; --line: #A69B91; --btn: #FFFFFF; --inkey: #FDF1D2; --inkeyb: #6B5A2C; }
-  * { box-sizing: border-box; } html, body { margin: 0; padding: 0; background: var(--paper); }
-  .wrap { padding: 4px 4px 8px; } #name, #staff, #chords, #keyline, #inst { max-width: 460px; margin-left: auto !important; margin-right: auto !important; } svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
-  .row { display: flex; align-items: flex-end; justify-content: center; gap: 6px 8px; flex-wrap: wrap; } .field { display: inline-flex; flex-direction: column; gap: 2px; } .buttons { display: inline-flex; gap: 6px; } label { color: var(--ink); font-size: 12px; line-height: 15px; }
-  select, button { font: inherit; color: var(--ink); background: var(--btn); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 8px; height: 30px; } button { cursor: pointer; }
-  button:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; } button[aria-pressed="true"] { background: var(--highlight); border-color: var(--ink); }
-  #name { color: var(--ink); font-size: 16px; font-weight: 600; min-height: 22px; margin: 4px 0 0; } #keyline { font-size: 12px; min-height: 16px; margin: 4px 0 0; }
-  #inst { min-height: 60px; margin: 4px 0 0; } 
-  .key { cursor: pointer; } .key.white rect { fill: #FFFFFF; stroke: var(--axis); stroke-width: 1; } .key.black rect { fill: #2B2B2B; stroke: #2B2B2B; }
-  .key.inkey.white rect { fill: var(--inkey); } .key.inkey.black rect { fill: var(--inkeyb); }
-  .key.lit.white rect { fill: #F8C54B; stroke: #2B2B2B; stroke-width: 1.5; } .key.lit.black rect { fill: #B07F00; stroke: #2B2B2B; } .key.tonic rect, .key.lit.tonic rect { stroke: var(--accent); stroke-width: 2.5; } .key.sounding rect { fill: #9DD9B5 !important; }
-  .key text { fill: #2B2B2B; font-size: 10px; font-weight: 600; pointer-events: none; } .key.black text { fill: #FFFFFF; font-size: 9px; } .key.black.sounding text { fill: #2B2B2B; }
-  .staffline, .ledger, .bar { stroke: var(--line); stroke-width: 1; } .head { fill: var(--paper); stroke: var(--ink); stroke-width: 1.4; } .head.tonic { stroke: var(--ink); stroke-width: 1.4; } .head.pick { fill: var(--highlight); } .head.root { stroke: var(--accent); stroke-width: 2.2; } .head.sounding { fill: #9DD9B5; }
-  .acc { fill: var(--ink); font-size: 14px; } .role { fill: var(--ink); font-size: 13px; font-weight: 600; } #staff path { fill: var(--ink); }
-  .string { stroke: var(--axis); stroke-width: 0.8; } .fret { stroke: var(--line); stroke-width: 1; } .fret.nut { stroke: var(--ink); stroke-width: 3; } .inlay { fill: var(--line); opacity: 0.45; }
-  .dot { cursor: pointer; } .dot circle { fill: #F8C54B; stroke: #2B2B2B; stroke-width: 1; } .dot.root circle { stroke: var(--accent); stroke-width: 2.2; } .dot.sounding circle { fill: #9DD9B5; } .dot text { fill: #2B2B2B; font-size: 8.5px; font-weight: 600; pointer-events: none; }
-  @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --highlight: #75560A; --accent: #FF6B6F; --line: #6B655D; --btn: #2C2C2C; --inkey: #EADFC0; --inkeyb: #5A4A1E; }
-    .key.white rect { fill: #C4C4C4; stroke: #6E6E6E; } .key.black rect { fill: #111111; stroke: #6E6E6E; } .head.sounding { fill: #3F8F62; } }
-  @media (max-width: 303px) { #kinds { gap: 4px; } #kinds button { padding: 4px 5px; } }
-  @media (max-width: 507px) { [data-mode="scale"] #name, [data-mode="scale"] #staff, [data-mode="scale"] #inst { max-width: 352px; } }
-  @media (max-width: 619px) { [data-mode="degree"] #name, [data-mode="degree"] #staff, [data-mode="degree"] #inst { max-width: 352px; } }
-  @media (max-width: 572px) { [data-mode="kinds"] #name, [data-mode="kinds"] #staff, [data-mode="kinds"] #inst { max-width: 352px; } }
+  .key { cursor: pointer; }
+  .key.tonic rect, .key.lit.tonic rect { stroke: var(--accent); stroke-width: 2.5; }
+  .key.sounding rect { fill: #9DD9B5 !important; }
+  .key text { fill: #2B2B2B; font-size: 10px; font-weight: 600; pointer-events: none; }
+  .key.black text { fill: #FFFFFF; font-size: 9px; }
+  .key.black.sounding text { fill: #2B2B2B; }
+  .head.tonic { stroke: var(--ink); stroke-width: 1.4; }
+  .head.pick { fill: var(--highlight); }
+  .head.root { stroke: var(--accent); stroke-width: 2.2; }
+  .head.sounding { fill: #9DD9B5; }
+  .role { fill: var(--ink); font-size: 13px; font-weight: 600; }
+  .string { stroke: var(--axis); stroke-width: 0.8; }
+  .fret { stroke: var(--line); stroke-width: 1; }
+  .fret.nut { stroke: var(--ink); stroke-width: 3; }
+  .inlay { fill: var(--line); opacity: 0.45; }
+  .dot { cursor: pointer; }
+  .dot circle { fill: #F8C54B; stroke: #2B2B2B; stroke-width: 1; }
+  .dot.root circle { stroke: var(--accent); stroke-width: 2.2; }
+  .dot.sounding circle { fill: #9DD9B5; }
+  .dot text { fill: #2B2B2B; font-size: 8.5px; font-weight: 600; pointer-events: none; }
+  @media (prefers-color-scheme: dark) {
+  .head.sounding { fill: #3F8F62; }
+  }
 </style>
 <div class="wrap">
-<div class="row" id="controls">
+<div id="top">
 <span class="field"><label for="tonic">Note</label><select id="tonic"></select></span>
 <span class="field"><label for="scale">Scale</label><select id="scale"></select></span>
 <span class="field"><label for="instrument">Instrument</label><select id="instrument"></select></span>
 <span class="field"><label for="degree">Scale degree</label><select id="degree"></select></span>
-<span class="buttons"><button type="button" id="arp" aria-label="Play arpeggio">▶ Arpeggio</button><button type="button" id="tog" aria-label="Play together">▶ Together</button></span>
 <span class="buttons" id="kinds" role="group" aria-label="Kind of triad"></span>
 </div>
+<div id="text">
 <div id="name" aria-live="polite"></div>
-<svg id="staff" role="img"></svg>
-<div id="inst"><svg id="strip" role="group" aria-label="Piano keys, C4 to C6"></svg>
+</div>
+<div id="inst">
+<svg id="strip" role="group" aria-label="Piano keys, C4 to C6"></svg>
 <svg id="neck" viewBox="0 0 332 78" role="group" aria-label="Neck"></svg>
 </div>
+<div id="plays">
+<button type="button" id="arp" aria-label="Play arpeggio">▶ Arpeggio</button>
+<button type="button" id="tog" aria-label="Play together">▶ Together</button>
+</div>
+<svg id="staff" role="img"></svg>
 </div>
 </template>
 <template id="tab-key">
 <style>
-  :root { --paper: #FDFCFA; --ink: #2B2B2B; --muted: #555555; --axis: #666666; --highlight: #F8C54B; --right: #2E8B57; --wrong: #D72027; --accent: #D72027; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--paper); }
-  svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
-  .wrap { max-width: 460px; }
-  .row { display: flex; align-items: center; gap: 6px; margin: 3px 0 0; flex-wrap: wrap; min-height: 30px; }
-  .switch { margin: 0 0 3px; gap: 4px; min-height: 26px; }
-  button { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--axis); border-radius: 6px; padding: 4px 12px; cursor: pointer; min-height: 30px; }
-  button:disabled { opacity: 0.45; cursor: default; }
-  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
-  .switch button { padding: 3px 8px; min-height: 26px; font-size: 11px; white-space: nowrap; }
-  .switch button[aria-pressed="true"] { background: var(--highlight); border-color: var(--ink); }
   #answers button { padding: 3px 9px; min-height: 30px; font-size: 12px; }
   #answers button.wrong { border-color: var(--wrong); border-style: dashed; background: #F6C9CB; }
-  #prompt { min-height: 36px; color: var(--ink); margin: 3px 0 0; font-size: 13px; }
-  #hint { color: var(--ink); }
-  .staffline, .ledger { stroke: #A69B91; stroke-width: 1; }
-  .head { fill: #fff; stroke: var(--ink); stroke-width: 1.4; }
-  .acc { fill: var(--ink); font-size: 14px; }
   .acc.sig { font-size: 18px; }
   .chord { cursor: pointer; }
   .chord:focus { outline: none; }
@@ -89,61 +95,46 @@
   .chord.sel .hit, .chord:focus-visible .hit { fill: #FBEFC4; stroke: var(--ink); stroke-width: 1; }
   .chord.right .head { fill: #BFE3CD; stroke: var(--right); stroke-width: 2; }
   .chord.shown .head { fill: #fff; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 3 2; }
-  #lane { position: relative; max-width: 460px; margin: 0 auto; color: var(--ink); font-size: 12px; font-weight: 600; line-height: 15px; } #lane > div { position: relative; height: 15px; } #lane span { position: absolute; white-space: nowrap; border-radius: 3px; } #lane .now { background: var(--highlight); } #lane .shown { color: var(--accent); } @media (max-width: 330px) { #lane { font-size: 11px; } }   /* 2026-12-24-1263: the chord lane */
+  #lane { position: relative; max-width: 460px; margin: 0 auto; color: var(--ink); font-size: 12px; font-weight: 600; line-height: 15px; }
+  #lane > div { position: relative; height: 15px; }
+  #lane span { position: absolute; white-space: nowrap; border-radius: 3px; }
+  #lane .now { background: var(--highlight); }
+  #lane .shown { color: var(--accent); }
+  @media (max-width: 330px) { #lane { font-size: 11px; } }
   .key rect { pointer-events: none; }
-  .key.white rect { fill: #FFFFFF; stroke: var(--axis); stroke-width: 1; }
-  .key.black rect { fill: var(--ink); stroke: var(--ink); stroke-width: 1; }
-  .key.lit.white rect { fill: var(--highlight); stroke: var(--ink); stroke-width: 1.5; }
-  .key.lit.black rect { fill: #B07F00; stroke: var(--ink); }
-  .score { display: flex; align-items: center; gap: 10px; margin: 3px 0 0; min-height: 22px; font-size: 12px; }
-  #counter { color: var(--ink); }
   #onwheel { margin-left: 10px; color: var(--ink); font-size: 12px; white-space: nowrap; }
-  .linkbtn { background: none; border: 0; padding: 0; min-height: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 12px; }
-  #board { margin: 1px 0 0; min-height: 18px; font-size: 12px; color: var(--muted); white-space: nowrap; }
-  #board b { color: var(--ink); }
   @media (prefers-color-scheme: dark) {
-    :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --highlight: #75560A; --accent: #FF6B6F; --wrong: #FF6B6F; }
-    button { background: #2C2C2C; }
-    .switch button[aria-pressed="true"] { background: var(--highlight); }
-    #answers button.wrong { background: #6B272B; }
-    #staff path { fill: var(--ink); }
-    .head { fill: var(--paper); }
-    .chord.sel .hit, .chord:focus-visible .hit { fill: #4A3E17; }
-    .chord.right .head { fill: #1E5636; }
-    .chord.shown .head { fill: var(--paper); }
-    .key.white rect { fill: #D6D6D6; stroke: #6E6E6E; }
-    .key.black rect { fill: #111111; stroke: #6E6E6E; }
-    .key.lit.white rect { fill: #F8C54B; stroke: #111111; }
-    .key.lit.black rect { fill: #B07F00; stroke: #DCDCDC; }
+  #answers button.wrong { background: #6B272B; }
+  .chord.sel .hit, .chord:focus-visible .hit { fill: #4A3E17; }
+  .chord.right .head { fill: #1E5636; }
+  .chord.shown .head { fill: var(--paper); }
   }
 </style>
 <div class="wrap">
+<div id="top">
 <div class="row switch" id="levels" role="group" aria-label="Choose a level"></div>
+<div id="board" aria-label="Score of each level"></div>
+<div class="score"><span id="counter"></span><button id="reset" class="linkbtn" type="button">Reset score</button></div>
+</div>
+<div id="text">
 <div id="prompt" aria-live="off"></div>
+</div>
+<div id="inst">
+<svg id="strip" role="img" aria-label="Piano keys, C4 to C6"></svg>
+</div>
+<div id="plays">
+<button id="next" type="button">New key</button>
+<span id="hint"></span>
+</div>
 <svg id="staff" role="group"></svg>
 <div id="lane"></div>
-<svg id="strip" role="img" aria-label="Piano keys, C4 to C6"></svg>
 <div class="row" id="answers" role="group" aria-label="The kind of the chosen triad"></div>
-<div class="row"><button id="next" type="button">New key</button><span id="hint"></span></div>
-<div class="score"><span id="counter"></span><button id="reset" class="linkbtn" type="button">Reset score</button></div>
-<div id="board" aria-label="Score of each level"></div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
 </div>
 </template>
 <template id="tab-build">
 <style>
-  :root { --paper: #FDFCFA; --ink: #2B2B2B; --muted: #555555; --axis: #666666; --highlight: #F8C54B; --right: #2E8B57; --wrong: #D72027; --accent: #D72027; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--paper); }
-  svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
-  .wrap { max-width: 400px; }
-  .row { display: flex; align-items: center; gap: 6px; margin: 3px 0 0; flex-wrap: wrap; min-height: 30px; }
-  .switch { margin: 0 0 3px; gap: 4px; min-height: 26px; }
-  button { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--axis); border-radius: 6px; padding: 4px 12px; cursor: pointer; min-height: 30px; }
-  button:disabled { opacity: 0.45; cursor: default; }
-  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
-  .switch button { padding: 3px 8px; min-height: 26px; font-size: 11px; white-space: nowrap; }
-  .switch button[aria-pressed="true"], #slots button[aria-pressed="true"] { background: var(--highlight); border-color: var(--ink); }
+  #slots button[aria-pressed="true"] { background: var(--highlight); border-color: var(--ink); }
   #slots { flex-wrap: nowrap; }
   #slots button { flex: 1 1 0; min-width: 0; padding: 3px 4px; font-size: 12px; white-space: nowrap; }
   #slots button.right { border-color: var(--right); background: #BFE3CD; }
@@ -151,105 +142,77 @@
   #slots button.shown { border-color: var(--accent); border-style: dashed; }
   #letters, #accs { flex-wrap: nowrap; gap: 4px; }
   #letters button, #accs button { flex: 1 1 0; min-width: 0; padding: 3px 0; font-size: 14px; }
-  #prompt { min-height: 36px; color: var(--ink); margin: 3px 0 0; font-size: 13px; }
-  #hint { color: var(--ink); }
-  .staffline, .ledger { stroke: #A69B91; stroke-width: 1; }
-  .head { fill: #fff; stroke: var(--ink); stroke-width: 1.4; }
   .head.right { fill: #BFE3CD; stroke: var(--right); stroke-width: 2; }
   .head.shown { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 3 2; }
-  .acc { fill: var(--ink); font-size: 14px; }
   .key rect { pointer-events: none; }
-  .key.white rect { fill: #FFFFFF; stroke: var(--axis); stroke-width: 1; }
-  .key.black rect { fill: var(--ink); stroke: var(--ink); stroke-width: 1; }
-  .key.lit.white rect { fill: var(--highlight); stroke: var(--ink); stroke-width: 1.5; }
-  .key.lit.black rect { fill: #B07F00; stroke: var(--ink); }
-  .score { display: flex; align-items: center; gap: 10px; margin: 3px 0 0; min-height: 22px; font-size: 12px; }
-  #counter { color: var(--ink); }
-  .linkbtn { background: none; border: 0; padding: 0; min-height: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 12px; }
-  #board { margin: 1px 0 0; min-height: 18px; font-size: 12px; color: var(--muted); white-space: nowrap; }
-  #board b { color: var(--ink); }
   @media (prefers-color-scheme: dark) {
-    :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --highlight: #75560A; --accent: #FF6B6F; --wrong: #FF6B6F; }
-    button { background: #2C2C2C; }
-    .switch button[aria-pressed="true"], #slots button[aria-pressed="true"] { background: var(--highlight); }
-    #slots button.right { background: #1E5636; }
-    #slots button.wrong { background: #6B272B; }
-    #staff path { fill: var(--ink); }
-    .head { fill: var(--paper); }
-    .head.right { fill: #1E5636; }
-    .key.white rect { fill: #D6D6D6; stroke: #6E6E6E; }
-    .key.black rect { fill: #111111; stroke: #6E6E6E; }
-    .key.lit.white rect { fill: #F8C54B; stroke: #111111; }
-    .key.lit.black rect { fill: #B07F00; stroke: #DCDCDC; }
+  #slots button[aria-pressed="true"] { background: var(--highlight); }
+  #slots button.right { background: #1E5636; }
+  #slots button.wrong { background: #6B272B; }
+  .head.right { fill: #1E5636; }
   }
 </style>
 <div class="wrap">
+<div id="top">
 <div class="row switch" id="levels" role="group" aria-label="Choose a level"></div>
+<div id="board" aria-label="Score of each level"></div>
+<div class="score"><span id="counter"></span><button id="reset" class="linkbtn" type="button">Reset score</button></div>
+</div>
+<div id="text">
 <div id="prompt" aria-live="off"></div>
+</div>
+<div id="inst">
+<svg id="strip" role="img" aria-label="Piano keys, C4 to C6"></svg>
+</div>
+<div id="plays">
+<button id="next" type="button">New triad</button>
+<button id="play" type="button" disabled>Play</button>
+<span id="hint"></span>
+</div>
+<svg id="staff" role="img"></svg>
 <div class="row" id="slots" role="group" aria-label="The three notes: root, third, fifth"></div>
 <div class="row" id="letters" role="group" aria-label="Letter"></div>
 <div class="row" id="accs" role="group" aria-label="Sharp or flat"></div>
-<svg id="staff" role="img"></svg>
-<svg id="strip" role="img" aria-label="Piano keys, C4 to C6"></svg>
-<div class="row"><button id="next" type="button">New triad</button><button id="check" type="button" disabled>Check</button><button id="play" type="button" disabled>Play</button><span id="hint"></span></div>
-<div class="score"><span id="counter"></span><button id="reset" class="linkbtn" type="button">Reset score</button></div>
-<div id="board" aria-label="Score of each level"></div>
+<div class="row"><button id="check" type="button" disabled>Check</button></div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
 </div>
 </template>
 <template id="tab-ear">
 <style>
-  :root { --paper: #FDFCFA; --ink: #2B2B2B; --muted: #555555; --axis: #666666; --highlight: #F8C54B; --right: #2E8B57; --wrong: #D72027; --accent: #D72027; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--paper); }
-  svg { display: block; width: 100%; max-width: 334px; height: auto; user-select: none; -webkit-user-select: none; }
-  .wrap { max-width: 360px; }
-  .wrap > :not(.switch) { max-width: 334px; }
-  .row { display: flex; align-items: center; gap: 6px; margin: 3px 0 0; flex-wrap: wrap; min-height: 30px; }
-  .switch { margin: 0 0 3px; gap: 4px; min-height: 26px; }
-  button { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--axis); border-radius: 6px; padding: 4px 12px; cursor: pointer; min-height: 30px; }
-  button:disabled { opacity: 0.45; cursor: default; }
-  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
-  .switch button { padding: 3px 8px; min-height: 26px; font-size: 11px; white-space: nowrap; }
-  .switch button[aria-pressed="true"] { background: var(--highlight); border-color: var(--ink); }
   #answers { min-height: 36px; align-content: flex-start; }
   #answers button { padding: 3px 9px; min-height: 30px; font-size: 12px; }
   #answers button.wrong { border-color: var(--wrong); border-style: dashed; background: #F6C9CB; }
   #answers button.right { border-color: var(--right); background: #BFE3CD; }
-  #prompt { min-height: 36px; color: var(--ink); margin: 3px 0 0; font-size: 13px; }
-  #hint { color: var(--ink); }
   .key rect { pointer-events: none; }
-  .key.white rect { fill: #FFFFFF; stroke: var(--axis); stroke-width: 1; }
-  .key.black rect { fill: var(--ink); stroke: var(--ink); stroke-width: 1; }
   .key.tonic rect { fill: var(--highlight); stroke: var(--ink); stroke-width: 2; }
   .key.right rect { fill: #BFE3CD; stroke: var(--right); stroke-width: 3; }
   .key.black.right rect { fill: var(--right); stroke: #1B5E3A; }
   .key.tonic.right rect { fill: var(--highlight); stroke: var(--right); stroke-width: 3; }
-  .score { display: flex; align-items: center; gap: 10px; margin: 3px 0 0; min-height: 22px; font-size: 12px; }
-  #counter { color: var(--ink); }
-  .linkbtn { background: none; border: 0; padding: 0; min-height: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 12px; }
-  #board { margin: 1px 0 0; min-height: 18px; font-size: 12px; color: var(--muted); white-space: nowrap; }
-  #board b { color: var(--ink); }
   @media (prefers-color-scheme: dark) {
-    :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --highlight: #75560A; --accent: #FF6B6F; --wrong: #FF6B6F; }
-    button { background: #2C2C2C; }
-    .switch button[aria-pressed="true"] { background: var(--highlight); }
-    #answers button.wrong { background: #6B272B; }
-    #answers button.right { background: #1E5636; }
-    .key.white rect { fill: #D6D6D6; stroke: #6E6E6E; }
-    .key.black rect { fill: #111111; stroke: #6E6E6E; }
-    .key.tonic rect { fill: #F8C54B; stroke: #111111; }
-    .key.right rect { fill: #7FC79F; stroke: #2E8B57; }
+  #answers button.wrong { background: #6B272B; }
+  #answers button.right { background: #1E5636; }
+  .key.tonic rect { fill: #F8C54B; stroke: #111111; }
+  .key.right rect { fill: #7FC79F; stroke: #2E8B57; }
   }
 </style>
 <div class="wrap">
+<div id="top">
 <div class="row switch" id="levels" role="group" aria-label="Choose a level"></div>
-<div id="prompt" aria-live="off"></div>
-<svg id="strip" role="img" aria-label="Piano keys, C4 to C6"></svg>
-<div class="row" id="answers" role="group" aria-label="Answers"></div>
-<div class="row"><button id="next" type="button">Play</button><button id="replay" type="button" disabled>Replay</button><span id="hint"></span></div>
-<div class="score"><span id="counter"></span><button id="reset" class="linkbtn" type="button">Reset score</button></div>
 <div id="board" aria-label="Score of each level"></div>
+<div class="score"><span id="counter"></span><button id="reset" class="linkbtn" type="button">Reset score</button></div>
+</div>
+<div id="text">
+<div id="prompt" aria-live="off"></div>
+</div>
+<div id="inst">
+<svg id="strip" role="img" aria-label="Piano keys, C4 to C6"></svg>
+</div>
+<div id="plays">
+<button id="next" type="button">Play</button>
+<button id="replay" type="button" disabled>Replay</button>
+<span id="hint"></span>
+</div>
+<div class="row" id="answers" role="group" aria-label="Answers"></div>
 <span id="sr" class="sr" role="status" aria-live="polite"></span>
 </div>
 </template>
@@ -823,6 +786,7 @@
     nameIt(staff, "staff-name", "Treble staff: " + notes.filter(function (n) { return !n.hidden; }).map(noteWords).join(", "));
   }
   // ==== scale view END ============================================================================================================================
+    ST.top = TK_STAFF_TOP; ST.height = (ST.top - ST.bottom + 1) * ST.half;                         // 1323a: one height for the staff of every tab, the one that Key needs
     return tab === "key" ? keyTab() : tab === "build" ? buildTab() : triadTab();
     function triadTab() {
     var noteWords = spWords;
@@ -943,6 +907,7 @@
     Object.keys(keys).forEach(function (k) { keys[k].addEventListener("click", function () { sound([+k], true); }); });
     window.__tp = { state: function () { var t = current(); return { tonic: spName(S.tonic), scale: S.scale, degree: S.degree, instrument: S.instrument, kind: t && t.kind, names: t && t.notes.map(spName), midis: t && t.midis, sounding: sounding.slice(), audio: ctx ? ctx.state : null }; } };
     fillTonics(); render();
+      sameKeys(strip, keys); var drawn = render; render = function (words) { drawn(words); sameStaff(staff, ST); }; render();
       again = render; return stop;
     }
     function keyTab() {
@@ -1023,6 +988,7 @@
       $("levels").appendChild(b);
     });
     render();
+      sameKeys(strip, keys); var drawn = render; render = function (words) { drawn(words); sameStaff(staff, ST); }; render();
       again = render; return function () { if (ctx) { ctx.close(); ctx = null; } };
     }
     function buildTab() {
@@ -1085,6 +1051,7 @@
       $("levels").appendChild(b);
     });
     render();
+      sameKeys(strip, keys); var drawn = render; render = function (words) { drawn(words); sameStaff(staff, ST); }; render();
       again = render; return function () { if (ctx) { ctx.close(); ctx = null; } };
     }
   }
@@ -1152,6 +1119,7 @@
     $("levels").appendChild(b);
   });
   render();
+    sameKeys(strip, keys);
     return function () { if (ctx) { ctx.close(); ctx = null; } };
   }
   // ---- the tabs (2026-12-28-1311) -----------------------------------------------------------------------------------------------------------------
@@ -1160,6 +1128,9 @@
   //   triad_page.html#tab=ear&locked              that tab alone, with no tab row
   // The tabs with a triad take settings: key=G (Eb, F%23), kind=minor (kinds), scale=dorian (scale, degree), degree=2 (degree).
   // Each tab is a program of its own, started when it is first opened. Only the open tab stands in the document, so two tabs may use the same ids; a tab that is left keeps its state, and what it plays stops.
+  // 2026-12-29-1323a: the tabs share one skeleton (make-triad-page.mjs); its two drawings get their size here, for every tab: the keyboard fills the room that a neck takes, the staff has room for the digits under a middle C.
+  function sameKeys(strip, keys) { strip.setAttribute("viewBox", "0 0 332 78"); for (var k in keys) keys[k].querySelector("rect").setAttribute("height", keys[k].getAttribute("class").indexOf("black") >= 0 ? 47 : 76); }
+  function sameStaff(staff, st) { staff.setAttribute("viewBox", "0 0 " + st.width + " " + (st.height + 12)); }
   var TABS = { kinds: ["Kinds","The four kinds of triad","triad"], scale: ["Scale","A triad from a scale","triad"], degree: ["Degree","Same key, a different start","triad"], key: ["Key","Build the triads of a key"], build: ["Build","Build a triad"], ear: ["Ear","Play and name the triad"] }, LINE = Object.create(null), wrong = "", opened = {}, now = null, room = document.getElementById("room"), bar = document.getElementById("tabs");
   location.hash.slice(1).split("&").forEach(function (p) { var i = p.indexOf("="), v = i < 0 ? "" : p.slice(i + 1); try { v = decodeURIComponent(v); } catch (e) {} LINE[i < 0 ? p : p.slice(0, i)] = v; });
   function one(name, words, otherwise) {
