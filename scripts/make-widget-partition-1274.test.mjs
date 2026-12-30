@@ -26,14 +26,14 @@ test('every page that is not a demo stands in exactly one note, and no demo in a
   // 2026-12-28-1314 (deliberate): and no page that is a setting of another one now, once the lessons use that one (merged-pages.json): 41 pages, 61 before the merges.
   const gone = vault.pages.filter((p) => MERGED.has(p) && !vault.shown[p] && vault.shown[MERGED.get(p).page]), waits = vault.pages.filter((p) => !vault.shown[p] && [...MERGED].some(([old, line]) => line.page === p && vault.shown[old]));
   const wanted = vault.pages.filter((p) => !LEFT_OUT.includes(nameOf(p)) && !gone.includes(p) && !waits.includes(p));
-  assert.ok(wanted.length >= 37, `${wanted.length} pages`); assert.deepEqual(gone, []);          // 2026-12-29-1320 (deliberate): the replaced pages are retired, none is left in the vault
+  assert.ok(wanted.length >= 33, `${wanted.length} pages`); assert.deepEqual(gone, []);          // 2026-12-29-1320 (deliberate): the replaced pages are retired, none is left in the vault
  
   assert.deepEqual(all.map((e) => e.page).sort(), wanted.sort());
   for (const name of LEFT_OUT) assert.ok(vault.pages.some((p) => nameOf(p) === name), `${name} is no page of the vault any more: take it out of LEFT_OUT`);
 });
 
 test('1323: one widget a note, at most 80 lines, one bare placeholder for the sentence', () => {
-  const fresh = partition({ ...vault, written: {} }); assert.equal(MOST_LINES, 80); assert.equal(Object.keys(fresh).length, plan({ ...vault, written: {} }).flatMap((a) => a.entries).length + 1); assert.ok(Object.keys(fresh).length >= 32, `${Object.keys(fresh).length}`);
+  const fresh = partition({ ...vault, written: {} }); assert.equal(MOST_LINES, 80); assert.equal(Object.keys(fresh).length, plan({ ...vault, written: {} }).flatMap((a) => a.entries).length + 1); assert.ok(Object.keys(fresh).length >= 28, `${Object.keys(fresh).length}`);
   for (const [note, text] of Object.entries({ ...files, ...fresh })) {
     assert.ok(text.split('\n').length - 1 <= MOST_LINES, `${note}: ${text.split('\n').length - 1} lines`); assert.doesNotMatch(text, /^(> )?\*[^*]/m, `${note} has an italic line`); assert.doesNotMatch(text, /^# /m, `${note} repeats its title`); assert.doesNotMatch(text, /\n\n\n/, note);
   }
@@ -47,7 +47,7 @@ test('each height is the teaching note\'s', () => {
     if (!at?.length) continue;          // 1314: the height a person wrote there, or OWN's
     taught++; for (const a of at) assert.equal(e.height, a.height, `${e.page}: ${a.note}`);
   }
-  assert.ok(taught >= 29, `${taught}`);          // 2026-12-29-1320 (deliberate): 30 until the replaced pages were retired
+  assert.ok(taught >= 25, `${taught}`);          // 2026-12-29-1320 (deliberate): 30 until the replaced pages were retired
 });
 
 test('each page has its caption: its own from captions.json, or the one written in the block', () => {
@@ -182,4 +182,13 @@ test('2026-12-29-1324: an argument the script does not know (`--help`) writes no
     for (const args of [['--help'], ['--vualt', root], [root], ['--check', '--dry-run'], ['--vault']]) { const r = run(...args); assert.equal(r.status, 2, args.join(' ')); assert.match(r.stderr, /^usage: /); assert.ok(!fs.existsSync(path.join(root, FOLDER)), args.join(' ')); }
     assert.equal(run('--check').status, 1); assert.ok(!fs.existsSync(path.join(root, FOLDER)), '--check only looks'); assert.equal(run('--vault', root).status, 0); assert.ok(fs.existsSync(path.join(root, FOLDER)), 'CONTROL: a real run writes');
   } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});
+
+test('2026-12-30-1337: every exercise of the wheel is a use of its own, and the uses stay in the order a person gave them; a new one comes last', () => {
+  const C = 'circle_of_fifths/resources/html/circle_of_fifths.html', line = (x) => ({ note: `${x}.md`, height: 472, hash: `#exercise=${x}` }), v = { ...small([C]), captions: vault.captions, shown: { [C]: ['middle_ring', 'inner_ring'].map(line) }, notes: ['middle_ring.md', 'inner_ring.md', 'outer_ring.md'] };
+  const [at, first] = Object.entries(partition(v)).find(([f]) => f !== INDEX), order = (text) => [...text.matchAll(/^> \S+#exercise=(\w+)$/gm)].map((m) => m[1]);
+  const top = /^\S+#exercise=(\w+)$/m.exec(first)?.[1]; assert.deepEqual([top, ...order(first)].sort(), ['inner_ring', 'middle_ring']);
+  const wheel = Object.keys(files).find((f) => /circle of fifths widget\.md$/.test(f)), now = files[wheel], boxes = now.split(/^(?=> \[!example\]- )/m), swapped = [boxes[0], ...boxes.slice(1).reverse()].join('').replace(/\n*$/, '\n').replace(/([^\n])\n> \[!example\]/g, '$1\n\n> [!example]');
+  assert.deepEqual(order(now), ['sharps_flats', 'inner_ring', 'middle_ring', 'outer_ring']); assert.deepEqual(order(partition({ ...vault, written: { ...vault.written, [wheel]: swapped } })[wheel]), ['outer_ring', 'middle_ring', 'inner_ring', 'sharps_flats']);
+  assert.ok(at);
 });

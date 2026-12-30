@@ -14,6 +14,7 @@ import { openPage, sleep } from './cdp.mjs';
 import { stripSvgCaption } from './caption-core.mjs';
 import { countVerdicts } from './verdict-count.mjs';
 import { finishMeasure, probeVerdicts, readingChecker, trackProbe } from './probe-errors-core.mjs';   // 2026-12-18-1195: a probe that answers 'ERR ...' (a tap on a missing element) is a FALSE verdict naming the element and the step
+import { pagePath } from './retired-pages.mjs';
 countVerdicts(() => { try { reportLeftoverProbeErrors(); } catch { /* nothing mounted yet */ } return verdict; }); // 1142 A.2: the verdict count is printed on every exit, a crash included; 1195: the missing elements found so far are counted in it too
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
@@ -36,7 +37,7 @@ process.on('exit', () => { try { reportLeftoverProbeErrors(); const names = Obje
 function reportProbeErrors(tag, g) { if (g.reported) return; g.reported = true; Object.assign(verdict, probeVerdicts(tag, g.probeErrors)); }
 function reportLeftoverProbeErrors() { for (const g of MOUNTS) reportProbeErrors(g.tag, g); }
 async function mount(file, width) {
-  const served = fs.readFileSync(path.join(VAULT, file), 'utf8').replace('<script>', INSTRUMENT + '<script>');
+  const served = fs.readFileSync(pagePath(path.join(VAULT, file)), 'utf8').replace('<script>', INSTRUMENT + '<script>');
   const host = `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff">
 <iframe id="f" sandbox="allow-scripts" style="width:${width}px;height:900px;border:0;display:block"></iframe>
 <script>

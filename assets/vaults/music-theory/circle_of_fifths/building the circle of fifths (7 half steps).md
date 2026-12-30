@@ -20,7 +20,7 @@ Fold the line onto a clock face: C at twelve o'clock, G at one, D at two. At six
 You know the rule now, so build the middle ring yourself. C is already at the top. Tap any empty slot. Its key sits seven half steps above the key before it. Slot before it still empty? Count from C, seven half steps at a time, until you get there. Any order you like. Stop when the ring is full. The pale ring outside the wheel is a picture, not a button: [[building the outer ring of the circle|the outer ring]] waits until after the basic chords.
 
 ```html-embed
-circle_of_fifths/resources/html/circle_exercise_outer_ring.html
+circle_of_fifths/resources/html/circle_of_fifths.html#exercise=middle_ring
 472
 ```
 
@@ -29,7 +29,7 @@ circle_of_fifths/resources/html/circle_exercise_outer_ring.html
 Tap a key. Its major scale appears in the score, sharps and flats written right on the notes. Not sure how a major scale is built? See [[building scales]]. Count the sharps and flats. The count comes from the scale. Not from a trick with a wheel. Do all twelve, in any order.
 
 ```html-embed
-circle_of_fifths/resources/html/circle_exercise_signature_counts.html
+circle_of_fifths/resources/html/circle_of_fifths.html#exercise=sharps_flats
 487
 ```
 

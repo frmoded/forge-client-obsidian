@@ -342,10 +342,11 @@ test('the four older circle gadgets are byte for byte what they were, except the
 // 2026-11-30-1066 (deliberate): the outer ring's caption line says any order, not clockwise.
 test('the captions of the three ring exercises say what they do now: the outer ring is built from C, nobody is given a key to start from', () => {
   const LINES: Record<string, string> = { [OUTER]: 'Tap any empty slot, then the key', [INNER]: 'Tap the relative minor of each major key to fill the inner ring', [COUNTS]: 'Tap any key, count the sharps or flats in its scale, then tap the number' };          // 2026-11-30-1068z (deliberate): nothing is typed
+  const WHEEL = 'circle_of_fifths/resources/html/circle_of_fifths.html#exercise=', AT: Record<string, string> = { [OUTER]: `${WHEEL}middle_ring`, [INNER]: `${WHEEL}inner_ring`, [COUNTS]: `${WHEEL}sharps_flats` };          // 1337 (deliberate): they are settings of the wheel's page
   for (const root of [VAULT, path.join(os.homedir(), 'projects/music-theory')]) {
     const file = path.join(root, 'captions.json'); if (!fs.existsSync(file)) continue; const caps = JSON.parse(fs.readFileSync(file, 'utf8'));
-    for (const f of RING_FILES) { const c = caps[`circle_of_fifths/resources/html/${f}`]; assert.equal(c.line, LINES[f], `${root}: ${f}`); assert.doesNotMatch(c.line, /given key|level|score|tries/i, `${f}: the caption must be true of the one-level exercise`); }
-    same([OUTER, INNER, COUNTS].map((f) => caps[`circle_of_fifths/resources/html/${f}`].title), ['Exercise: build the middle ring', 'Exercise: build the inner ring', 'Exercise: add the sharps and flats'], 'the titles stay');
+    for (const f of RING_FILES) { const c = caps[AT[f]!]; assert.equal(c.line, LINES[f], `${root}: ${f}`); assert.doesNotMatch(c.line, /given key|level|score|tries/i, `${f}: the caption must be true of the one-level exercise`); }
+    same([OUTER, INNER, COUNTS].map((f) => caps[AT[f]!].title), ['Exercise: build the middle ring', 'Exercise: build the inner ring', 'Exercise: add the sharps and flats'], 'the titles stay');
   }
 });
 

@@ -102,7 +102,8 @@
   },
   "circle_of_fifths/resources/html/circle_of_fifths.html": {
    "ways": [
-    "ring"
+    "ring",
+    "exercise"
    ],
    "settings": [
     {

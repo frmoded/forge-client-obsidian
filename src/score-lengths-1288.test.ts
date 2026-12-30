@@ -79,6 +79,6 @@ test('1288.8 locked: nothing to press without play; with play one button, and th
 });
 
 test('1288.9 the page in the vault is what the generator writes; it and the score editor (1300) are the only pages with the two blocks; with 1288 taken back it is the page of 0.11.261', () => {
-  assert.equal(read(SCORE_SHOW_FILE), PAGE); assert.equal(crypto.createHash('sha256').update(undoThrough(PAGE, '1288')).digest('hex').slice(0, 16), '24c82b8c511204cd'); const walk = (dir: string): string[] => fs.readdirSync(path.join(VAULT, dir), { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.html')); const pages = walk('.'); assert.ok(pages.length >= 37);          // 2026-12-29-1320 (deliberate): 67 pages until the 30 replaced ones were retired
+  assert.equal(read(SCORE_SHOW_FILE), PAGE); assert.equal(crypto.createHash('sha256').update(undoThrough(PAGE, '1288')).digest('hex').slice(0, 16), '24c82b8c511204cd'); const walk = (dir: string): string[] => fs.readdirSync(path.join(VAULT, dir), { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.html')); const pages = walk('.'); assert.ok(pages.length >= 33);          // 2026-12-29-1320 (deliberate): 67 pages until the 30 replaced ones were retired
   assert.deepEqual(pages.filter((f) => /==== score (reader|engraver) BEGIN/.test(read(f))).sort(), ['scales/resources/html/score_edit.html', SCORE_SHOW_FILE]);          // 2026-12-25-1300 (deliberate): and the score editor
 });

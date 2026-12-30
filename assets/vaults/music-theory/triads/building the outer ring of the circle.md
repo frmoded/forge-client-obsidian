@@ -21,7 +21,7 @@ So why no key? Ask any major scale for one and you come up empty: its seven tria
 Your turn: fill the outer ring. Find the notes four half steps apart and close the triangles.
 
 ```html-embed
-circle_of_fifths/resources/html/circle_exercise_augmented_ring.html
+circle_of_fifths/resources/html/circle_of_fifths.html#exercise=outer_ring
 430
 ```
 

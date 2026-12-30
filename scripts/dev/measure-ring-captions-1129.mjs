@@ -17,6 +17,7 @@ import zlib from 'node:zlib';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
 import { finishMeasure, trackProbe } from './probe-errors-core.mjs';   // 2026-12-19-1208: every probe goes through trackProbe, every recorded number through the sentinel rule
+import { pagePath } from './retired-pages.mjs';
 const probeErrors = [];
 countVerdicts(() => verdict); // 1142 A.2: the verdict count is printed on every exit, a crash included
 
@@ -67,7 +68,7 @@ function pixelOf(png, x, y) {
 const near = (a, b, tol = 3) => a.every((v, i) => Math.abs(v - b[i]) <= tol);
 
 async function mount(file, width, scheme) {
-  const served = fs.readFileSync(path.join(VAULT, DIR + file + '.html'), 'utf8').replace('<script>', INSTRUMENT + (SEED === null ? '' : seededRandom(SEED)) + '<script>');
+  const served = fs.readFileSync(pagePath(path.join(VAULT, DIR + file + '.html')), 'utf8').replace('<script>', INSTRUMENT + (SEED === null ? '' : seededRandom(SEED)) + '<script>');
   const host = `<!doctype html><html style="color-scheme:${scheme};background:${HOST[scheme]}"><meta charset="utf-8"><body style="margin:0;background:${HOST[scheme]}">
 <iframe id="f" sandbox="allow-scripts" style="width:${width}px;height:1400px;border:0;display:block"></iframe>
 <script>

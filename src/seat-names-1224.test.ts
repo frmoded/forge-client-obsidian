@@ -11,9 +11,10 @@ import { open } from './test-support/wheel-names-1179.ts';
 import { accessibleName } from './test-support/accessible-name.ts';
 import crypto from 'node:crypto';
 import { UNDO_STEPS, undoAll, undoThrough } from './test-support/page-undo-registry.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
-const page = (f: string): string => fs.readFileSync(path.join(VAULT, f), 'utf8');
+const page = (f: string): string => fs.readFileSync(pagePath(path.join(VAULT, f)), 'utf8');
 const EX = (n: string): string => page(`circle_of_fifths/resources/html/circle_exercise_${n}.html`);
 const FREE = (): string => page('chord_progressions/resources/html/progression_free_on_the_wheel.html');
 /** the rule, written here on its own: the major ring and its relative minors by words, both spellings at six o'clock */
@@ -95,7 +96,7 @@ test('1224.12 the undo is exact: every page it takes back is, byte for byte, the
   const before = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'test-support/wheel-before-1224-shas.json'), 'utf8')) as Record<string, string>;
   assert.equal(Object.keys(before).length, 9);
   for (const [name, want] of Object.entries(before)) {
-    const f = [`circle_of_fifths/resources/html/${name}`, `chord_progressions/resources/html/${name}`].find((x) => fs.existsSync(path.join(VAULT, x)))!;
+    const f = [`circle_of_fifths/resources/html/${name}`, `chord_progressions/resources/html/${name}`].find((x) => fs.existsSync(pagePath(path.join(VAULT, x))))!;
     const now = page(f), back = undoThrough(now, '1224'); const sha = crypto.createHash('sha256').update(back).digest('hex').slice(0, 16);
     assert.equal(sha, want, `${name}: the 1224 undo restores the 1223 page`); assert.notEqual(back, now, `${name}: it really changed`);
   }

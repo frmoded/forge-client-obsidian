@@ -143,6 +143,7 @@ export function partition(vault) {
   const link = linker(vault.notes), areas = plan(vault), files = {}, list = (notes) => notes.map(link).join(', ');
   for (const a of areas) for (const e of a.entries) {
     const file = `${FOLDER}/${e.note}.md`, before = vault.written?.[file], [first, ...others] = e.picks, at = SETTINGS.pages[first.page], uses = variants(vault, first.page, first.hash);
+    const was = [...(before ?? '').matchAll(/^> ```html-embed\n> ([^\s#]+)(#\S*)?$/gm)].map((m) => ({ page: m[1], hash: m[2] ?? '' })), place = (u) => { const i = was.findIndex((w) => sameLine(w, u)); return i < 0 ? was.length : i; }; uses.sort((x, y) => place(x) - place(y));          // 1337: the order of the uses is a person's too; a new one comes last
     if (at && others.length) throw new Error(`${e.note}: a widget of several pages whose first page takes settings: make them two widgets`);
     const out = [...front(`The ${e.note}, live${at ? `, with its settings${uses.length ? ' and the ways the lessons use it' : ''}` : ''}.`), (before && above(before)) || `Back to [[all widgets]].\n\n${PURPOSE}`, '', ...embed(first), '', teaches(first, link, before)];
     if (at) out.push('', '## Settings', '', 'They stand after the `#` in the first line of the block, with `&` between them.', '', ...table(at)); else out.push('', '## Settings', '', NO_SETTINGS);          // 1330: every note has both sections, as the wizard wrote them (task 487)

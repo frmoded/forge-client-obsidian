@@ -8,11 +8,12 @@ import { MARK, OWN, darkBlock, withDark } from '../scripts/dev/dark-style-1331.m
 import { themedWidgetHtml } from './widget-iframe-core.ts';
 import { undoThrough } from './test-support/page-undo-registry.ts';
 import { undo1331 } from './test-support/undo-1331.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
-const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), read = (f: string) => fs.readFileSync(path.join(VAULT, f), 'utf8'), BEFORE = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'test-support/pages-before-1331-shas.json'), 'utf8')) as Record<string, string>;
+const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), read = (f: string) => fs.readFileSync(pagePath(path.join(VAULT, f)), 'utf8'), BEFORE = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'test-support/pages-before-1331-shas.json'), 'utf8')) as Record<string, string>;
 const PAGES = fs.readdirSync(VAULT, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.html')).sort(), dark = (html: string) => /@media \(prefers-color-scheme:\s*dark\)/.test(html);
 
-test('1331.1 every widget page of the vault has a dark look, by the media query', () => { assert.equal(PAGES.length, 37); assert.deepEqual(PAGES.filter((f) => !dark(read(f))), []); });
+test('1331.1 every widget page of the vault has a dark look, by the media query', () => { assert.equal(PAGES.length, 33); assert.deepEqual(PAGES.filter((f) => !dark(read(f))), []); });
 test('1331.2 the light look cannot have changed: without the block each of the 13 is, byte for byte, the page before (SHA-256), and the block holds dark rules only', () => {
   assert.equal(Object.keys(OWN).length, 13); assert.deepEqual(Object.keys(OWN).filter((f) => !BEFORE[f]), []);
   for (const f of Object.keys(OWN)) {

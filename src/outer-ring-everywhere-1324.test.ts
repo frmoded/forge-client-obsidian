@@ -8,8 +8,9 @@ import { test } from 'node:test';
 
 import { names, open } from './test-support/wheel-names-1179.ts';
 import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';
+import { RETIRED, pagePath } from '../scripts/dev/retired-pages.mjs';
 
-const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), C = 'circle_of_fifths/resources/html/', P = 'chord_progressions/resources/html/', read = (f: string): string => fs.readFileSync(path.join(VAULT, f), 'utf8');
+const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), C = 'circle_of_fifths/resources/html/', P = 'chord_progressions/resources/html/', read = (f: string): string => fs.readFileSync(pagePath(path.join(VAULT, f)), 'utf8');
 /** Every page with a wheel -> its outer ring: grey (a picture), on (the exercise that builds it), none (signature to key: named in the prompt as one to leave; the driver decides). */
 const WHEELS: Record<string, 'grey' | 'on' | 'none'> = {
   [`${C}circle_of_fifths.html`]: 'grey', [`${C}circle_to_score.html`]: 'grey', [`${C}wheel_show.html`]: 'grey', [`${C}circle_exercise_outer_ring.html`]: 'grey', [`${C}circle_exercise_inner_ring.html`]: 'grey', [`${C}circle_exercise_signature_counts.html`]: 'grey', [`${C}circle_exercise_augmented_ring.html`]: 'on',
@@ -20,7 +21,7 @@ const NEW = [`${C}circle_exercise_neighbours.html`, `${C}circle_exercise_hear_di
 
 test('1324.1 every page of the vault that draws a wheel is in the list, and its outer ring is what the list says', () => {
   const found: string[] = []; const walk = (dir: string): void => { for (const e of fs.readdirSync(path.join(VAULT, dir), { withFileTypes: true })) { const rel = path.join(dir, e.name); if (e.isDirectory()) walk(rel); else if (e.name.endsWith('.html') && read(rel).includes('function buildWheel(')) found.push(rel); } }; walk('.');
-  assert.deepEqual(found.sort(), Object.keys(WHEELS).sort());
+  assert.deepEqual(found.sort(), Object.keys(WHEELS).filter((f) => !RETIRED.includes(f)).sort());          // 1337: four are retired; their kept copies are looked at below
   for (const [f, ring] of Object.entries(WHEELS)) {
     const { doc, errors } = open(read(f)), grey = doc.querySelectorAll('g.seg.aug.grey').length, all = doc.querySelectorAll('g.seg.aug').length; if (f.endsWith('wheel_show.html')) continue;          // it draws only what its embed line asks for (wheel-show-1277)
     assert.deepEqual([grey, all], ring === 'grey' ? [12, 12] : ring === 'on' ? [0, 12] : [0, 0], f); assert.equal(errors.length, 0, `${f}: ${errors.join()}`);

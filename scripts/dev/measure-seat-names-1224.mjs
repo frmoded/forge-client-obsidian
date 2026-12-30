@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
+import { pagePath } from './retired-pages.mjs';
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
 const home = (p) => p.replace(/^~/, os.homedir());
@@ -31,7 +32,7 @@ const r1 = (n) => Math.round(n * 10) / 10;
 
 /** Read one page in one variant: for each scheme and state, the visible text, the boxes, the height and the browser's own names. */
 async function read(vault, p, width) {
-  const html = fs.readFileSync(path.join(vault, p.file), 'utf8').replace('<script>', '<script>window.__earRandom = function () { return 0.5; };</script>\n<script>');   // the exercises ask a random key: the same one in both variants
+  const html = fs.readFileSync(pagePath(path.join(vault, p.file)), 'utf8').replace('<script>', '<script>window.__earRandom = function () { return 0.5; };</script>\n<script>');   // the exercises ask a random key: the same one in both variants
   const page = await openPage({ dir: vault, width, height: 1400, pageHtml: html });
   const out = {};
   try {

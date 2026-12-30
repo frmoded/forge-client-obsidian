@@ -12,12 +12,13 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { buildCircleGadget, CIRCLE_FILES, EXERCISE_SLOTS, templateOf } from '../scripts/dev/make-circle-gadgets.mjs';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const T = path.resolve(import.meta.dirname, '../scripts/dev/templates/circle');
 const DIR = 'circle_of_fifths/resources/html/';
 const sha = (s: string): string => crypto.createHash('sha256').update(s).digest('hex');
-const read = (f: string): string => fs.readFileSync(path.join(BUNDLE, f), 'utf8');
+const read = (f: string): string => fs.readFileSync(pagePath(path.join(BUNDLE, f)), 'utf8');
 type Rec = { file: string; template: string; ask?: string; title: string; dim?: boolean };
 // 2026-12-14-1154 (deliberate): the template builds more than the ring-frame exercises now (the counts page, then the two level exercises); these tests are about the ring frame (no `frame` key = the `ring` frame); src/circle-exercise-template-1154.test.ts covers the others.
 const RINGS = (CIRCLE_FILES as Rec[]).filter((f) => f.ask && !(f as { frame?: string }).frame);

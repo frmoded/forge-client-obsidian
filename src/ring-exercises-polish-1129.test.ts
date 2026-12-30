@@ -115,9 +115,9 @@ test('outer and inner ring: the row of twelve note names comes BEFORE the wheel;
   for (const f of RINGS) assert.match(read(f), /#prompt\.sr \{ min-height: 0; \}/, `${f}: the hidden instruction is a 1 px box (the head's #prompt rule would make it 36 px)`);
 });
 test('the captions: the outer ring says "Tap any empty slot, then the key" (the driver\'s words, without the closing full stop the house style drops); the inner ring and the counts keep theirs; every ring page carries NO caption of its own (2026-12-09-1132: the page draws the entry)', () => {
-  const captions = JSON.parse(fs.readFileSync(path.join(VAULT, 'captions.json'), 'utf8')); const key = (f: string): string => `circle_of_fifths/resources/html/${f}`;
+  const captions = JSON.parse(fs.readFileSync(path.join(VAULT, 'captions.json'), 'utf8')); const key = (f: string): string => `circle_of_fifths/resources/html/circle_of_fifths.html#exercise=${f === OUTER ? 'middle_ring' : f === INNER ? 'inner_ring' : 'sharps_flats'}`;          // 1337 (deliberate): they are settings of the wheel's page
   assert.deepEqual(plain(captions[key(OUTER)]), { title: 'Exercise: build the middle ring', line: 'Tap any empty slot, then the key' });
   assert.equal(captions[key(INNER)].title, 'Exercise: build the inner ring'); assert.equal(captions[key(COUNTS)].title, 'Exercise: add the sharps and flats');
   for (const f of RINGS) assert.equal(gadgetCaptionOf(read(f)), null, f);
-  for (const f of RINGS) assert.equal(gadgetCaptionOf(fs.readFileSync(path.join(VAULT, key(f)), 'utf8')), null, `${f}: the bundle's own file`);
+  for (const f of RINGS) assert.equal(gadgetCaptionOf(fs.readFileSync(path.join(VAULT, key(f).split('#')[0]!), 'utf8')), null, `${f}: the bundle's own file`);
 });

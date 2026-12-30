@@ -8,7 +8,7 @@ The **relative minor** of a major key is the minor key that plays the same seven
 How do you find it? Start on C and go down three half steps: B, B♭, A. A minor. Or climb the C major scale and stop on the sixth note: C D E F G A. Same answer. A minor plays the same seven notes as C major, no sharps, no flats, it just starts from A. Do that for every key on the middle ring. Fill the inner ring, in any order.
 
 ```html-embed
-circle_of_fifths/resources/html/circle_exercise_inner_ring.html
+circle_of_fifths/resources/html/circle_of_fifths.html#exercise=inner_ring
 472
 ```
 

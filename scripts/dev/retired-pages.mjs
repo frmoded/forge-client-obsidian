@@ -44,6 +44,11 @@ export const RETIRED = [
   'triads/resources/html/triad_from_a_scale.html',
   'triads/resources/html/triad_from_a_scale_by_degree.html',
   'triads/resources/html/triad_kinds.html',
+  // the exercises that fill the wheel (1333, 1336; retired in 1337): circle_of_fifths.html#exercise=sharps_flats, inner_ring, middle_ring, outer_ring
+  'circle_of_fifths/resources/html/circle_exercise_signature_counts.html',
+  'circle_of_fifths/resources/html/circle_exercise_inner_ring.html',
+  'circle_of_fifths/resources/html/circle_exercise_outer_ring.html',
+  'circle_of_fifths/resources/html/circle_exercise_augmented_ring.html',
 ];
 /** The same as full paths under a vault root, for a test that walks a vault and holds for them too. */
 export const retiredIn = (root) => RETIRED.map((p) => path.join(root, p));
