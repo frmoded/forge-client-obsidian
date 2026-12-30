@@ -15,7 +15,7 @@ export const LANES = {
 export const said = (sentence: string, front = 'type: action'): string => `---\n${front}\n---\n\n# Description\n\n${sentence}\n`;
 export const SENTENCE = 'Make a score of [[lane_001]] with [[bar_001]] as the drums, four times.';
 
-export interface Rig { w: MusicTabsWorld; asked: string[]; shown: any[][]; opened: string[]; forge(path: string): Promise<void>; run(path: string): Promise<any[]> }
+export interface Rig { w: MusicTabsWorld; host: any; asked: string[]; shown: any[][]; opened: string[]; forge(path: string): Promise<void>; run(path: string): Promise<any[]> }
 /** The world with the real engine behind the plugin's own handle, and every way out of the plugin counted. */
 export async function rig(toml?: string): Promise<Rig> {
   const w = await musicTabsWorld(await realMusicPlugin(), {}, toml === undefined ? {} : { toml }), py = await engine(), host = new w.real.PyodideHostInstanceImpl(py), asked: string[] = [], shown: any[][] = [], opened: string[] = [];
@@ -29,5 +29,5 @@ export async function rig(toml?: string): Promise<Rig> {
   for (const [p, text] of Object.entries(files)) { await t.app.vault.create(p, text); await host.syncUserVaultFile(p, text); }
   const open = async (p: string): Promise<void> => { await w.openFromList(p); w.active().view.save = async () => {}; };
   const log = console.log; console.log = () => {}; const done = w.done; w.done = () => { console.log = log; done(); };
-  return { w, asked, shown, opened, forge: async (p) => { opened.length = 0; await open(p); const pressed = w.plugin.self.forgeSnippet(); await w.settle(400); await pressed; await w.settle(1500); }, run: async (p) => { shown.length = 0; const ran = w.plugin.self.runSnippet({}, undefined, undefined, w.tf(p)); await w.settle(400); await ran; await w.settle(400); return shown; } };
+  return { w, host, asked, shown, opened, forge: async (p) => { opened.length = 0; await open(p); const pressed = w.plugin.self.forgeSnippet(); await w.settle(400); await pressed; await w.settle(1500); }, run: async (p) => { shown.length = 0; const ran = w.plugin.self.runSnippet({}, undefined, undefined, w.tf(p)); await w.settle(400); await ran; await w.settle(400); return shown; } };
 }

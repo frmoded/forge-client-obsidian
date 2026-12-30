@@ -12,7 +12,7 @@ const text = (f: string) => fs.readFileSync(path.join(SRC, f), 'utf8');
 const having = (needle: RegExp) => prod.filter((f) => needle.test(text(f))).sort();
 
 test('`compact: true` is passed by exactly the score-first Score tabs: the bar\'s Beat Box and Score tab, the phrase, arrangement and composition tabs - and never by the output panel or the embedded Beat Box', () => {
-  assert.deepEqual(having(/\bcompact: true\b/), ['compositions.ts', 'kits-arrangements.ts', 'phrase-view.ts', 'rhythm-edit-view.ts', 'rhythm-score-view.ts']);
+  assert.deepEqual(having(/\bcompact: true\b/), ['compositions.ts', 'kits-arrangements.ts', 'music-edition.full.ts', 'phrase-view.ts', 'rhythm-edit-view.ts', 'rhythm-score-view.ts']);          // 2026-12-30-1329 (deliberate): music-edition.full.ts draws an action note's score in the note's own tab, as a phrase tab does
   for (const f of ['output-view.ts', 'rhythm-embed-view.ts']) assert.doesNotMatch(text(f), /\bcompact:/, `${f} keeps what it always had`);
 });
 

@@ -39,6 +39,8 @@ import { createTransportPlayer, type TransportPlayerHandle } from './score-playe
 import { exportItems, scoreSecondsAt, type ExportItem } from './score-transport-core.ts';
 import { registerScaleExplorer } from './scale-explorer-view.ts';
 import { registerReviewQueue } from './failed-prompt-view.ts';
+import { registerNoteScores } from './run-score-view.ts';
+import { scoreClickPlays } from './score-click-policy.ts';
 import { applyMusicEditionClass } from './edition-body-class-core.ts';
 import { swallowTfPlatformWarning } from './tf-platform-warning-core.ts';
 
@@ -741,6 +743,12 @@ export const musicEdition: MusicEdition = {
   },
   registerReviewQueue(plugin, setup) {
     return registerReviewQueue(plugin, setup);          // 2026-11-20-1004
+  },
+  registerNoteScores(plugin) {
+    return registerNoteScores(plugin, {          // 2026-12-30-1329: the phrase tab's own drawer and options
+      render: (host, payload, name, zoom) => musicEdition.renderTaggedMusicXML(host, payload, name, { clickToPlay: scoreClickPlays, compact: true, zoom, trace: (line) => console.info(line) }),
+      stopPlayers: (host) => { musicEdition.stopPlayers(host, (m, e) => console.error(m, e)); },
+    });
   },
   stopPlayers(root, onError) {
     // v0.2.224 — silence audio before tearing down DOM. Removing a <midi-player> from the DOM

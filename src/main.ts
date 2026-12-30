@@ -422,6 +422,7 @@ export default class ForgePlugin extends Plugin {
   //   [{id, type, inputs}, ...]
   // Used as a fallback for snippet metadata when the local .md doesn't carry
   // it (e.g., an empty stub overlaying a builtin).
+  private noteScores: ReturnType<typeof musicEdition.registerNoteScores> = null;
   private snippetInventory: Record<string, Array<{ id: string; type: string; inputs: string[] }>> = {};
   /** Drain 2026-10-20-1700 — set by registerRhythmEdit; lets the "New Forge note" dialog open a rhythm note it just made in the Beat Box. */
   private rhythmEdit: RhythmEditHandle | null = null;
@@ -516,6 +517,7 @@ export default class ForgePlugin extends Plugin {
     musicEdition.registerScaleExplorer(this);
     musicEdition.markMusicEdition(this);          // 2026-12-07-1124: the body class the music-only stylesheet rule hangs on
     // 2026-11-20-1004 — the failed-prompt review queue (the plugin tab, the commands `Review unprocessed sentences` and `Copy the failure list`, the local file in the plugin's own folder): music edition only (null in lean), and nothing is kept unless the setting `Keep unprocessed sentences for review` is on.
+    this.noteScores = musicEdition.registerNoteScores(this);
     const reviewQueue = musicEdition.registerReviewQueue(this, { enabled: () => this.settings.keepUnprocessedSentences === true, build: () => `${this.manifest.version} ${EDITION} ${formatBuildStamp(BUILD_STAMP)}` });
 
     // v0.2.131 — stale-main.js self-check. BRAT sometimes updates
@@ -6684,6 +6686,7 @@ export default class ForgePlugin extends Plugin {
     } else {
       outputView.append(snippetId, result.stdout ?? '', result.result);
     }
+    if (refreshPythonAfter) void this.noteScores?.ran(refreshPythonAfter.path, result.result);          // 2026-12-30-1329: a score stands in the note's own tab too
 
     // Drain 2530 — refresh the note's `# Python` section from the
     // freshly-transpiled code so the visible facet stays consistent

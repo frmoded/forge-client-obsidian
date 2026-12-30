@@ -38,6 +38,9 @@
     {"file": "score-click-policy.ts", "role": "reads the published flag", "rights": ["mentions"]},
     {"file": "output-view.ts", "role": "reads the published flag", "rights": ["mentions", "renders"]},
     {"file": "rhythm-embed-view.ts", "role": "asks the profile", "rights": ["imports", "mentions", "renders", "reads-profile"]},
-    {"file": "rhythm-score-view.ts", "role": "reads the published flag", "rights": ["mentions", "renders"]}
+    {"file": "rhythm-score-view.ts", "role": "reads the published flag", "rights": ["mentions", "renders"]},
+    {"file": "music-edition.full.ts", "role": "engraves a Score and never sees the gate", "rights": ["renders"]},
+    {"file": "run-score-dom.ts", "role": "view glue given the gate as a port", "rights": ["imports"]},
+    {"file": "run-score-view.ts", "role": "reads the published flag", "rights": ["mentions"]}
   ]
 }

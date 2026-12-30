@@ -36,7 +36,8 @@ export async function musicTabsWorld(real: RealPlugin, extra: Record<string, str
     'phrases/phrase_001.md': noteContentFor('phrase_001', EXTEND), 'phrases/phrase_002.md': noteContentFor('phrase_002', EXTEND),
     ...extra,
   }));
-  const files = new Map<string, any>();
+  const files = new Map<string, any>(), kept = new Map<string, string>();          // `kept`: what the plugin writes through the adapter (2026-12-30-1329: .forge/scores/), never a note
+  const own = (p: string): void => { if (!p.startsWith('.forge/')) throw new Error(`this world keeps nothing but .forge/, not ${p}`); };          // the plugin's unpacking of its own files stays off, as it always was here
   const tf = (p: string): any => {
     let f = files.get(p);
     if (!f) { f = Object.assign(new real.TFile(), { path: p, extension: 'md', basename: path.basename(p, '.md') }); files.set(p, f); }
@@ -106,7 +107,7 @@ export async function musicTabsWorld(real: RealPlugin, extra: Record<string, str
 
   const app: any = {
     vault: {
-      adapter: { exists: async (p: string) => p === 'forge.toml', read: async () => opts.toml ?? SCORE_FIRST_TOML, remove: async (p: string) => { removed.push(p); store.delete(p); files.delete(p); } },
+      adapter: { exists: async (p: string) => p === 'forge.toml' || kept.has(p), read: async (p: string) => kept.get(p) ?? opts.toml ?? SCORE_FIRST_TOML, write: async (p: string, t: string) => { own(p); kept.set(p, t); }, mkdir: async (p: string) => { own(p); }, remove: async (p: string) => { if (kept.delete(p)) return; removed.push(p); store.delete(p); files.delete(p); } },
       on: (name: string, cb: (...a: any[]) => void) => { (vaultHandlers.get(name) ?? vaultHandlers.set(name, []).get(name)!).push(cb); return {}; }, configDir: '.obsidian', getName: () => 'the test vault',
       getFiles: () => [...store.keys()].map(tf), getMarkdownFiles: () => [...store.keys()].map(tf),
       getAbstractFileByPath: (p: string) => (store.has(p) ? tf(p) : null),
@@ -214,7 +215,7 @@ export async function musicTabsWorld(real: RealPlugin, extra: Record<string, str
     f.value = sentence; f.dispatchEvent(new win.Event('input', { bubbles: true })); await press(view, { key: 'Enter' }); await press(view, { key: 'Enter' }); await settle(500);
   };
   return {
-    real, plugin, store, writes, asked, notices, errors, trashed, removed, leaves, tf, clock, settle, newNote, modals, openFromList, restoreTab, rename, handEdit, viewOf, typeOf, field, press, say, markdownView,
+    real, plugin, store, kept, writes, asked, notices, errors, trashed, removed, leaves, tf, clock, settle, newNote, modals, openFromList, restoreTab, rename, handEdit, viewOf, typeOf, field, press, say, markdownView,
     active: () => activeLeaf,
     fire: { vault: fireVault, ws: fireWs },
     lastAsk: (): Ask | undefined => asked[asked.length - 1],

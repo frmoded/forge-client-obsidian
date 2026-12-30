@@ -18,6 +18,9 @@ export const musicEdition: MusicEdition = {
   registerReviewQueue() {
     return null;          // 2026-11-20-1004: the review queue is music-composer code
   },
+  registerNoteScores() {
+    return null;          // 2026-12-30-1329: a score in a note's tab needs the music edition
+  },
   stopPlayers() {
     // No MIDI players exist in the lean edition.
   },

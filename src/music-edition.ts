@@ -47,6 +47,9 @@ export interface MusicEdition {
   /** 2026-11-20-1004: the failed-prompt review queue: the plugin tab, its two commands and its file store (failed-prompt-view.ts). Returns the port the composer's controller records through, or null when this edition has none. Lean: null (no tab, no command, nothing kept). */
   registerReviewQueue(plugin: Plugin, setup: { enabled(): boolean; build(): string }): { port: FailedPromptsPort; open(): Promise<void> } | null;
 
+  /** 2026-12-30-1329: the score of an action note's last Run in the note's own tab (run-score-view.ts); told each Run's result. Lean: null (nothing is kept or drawn). */
+  registerNoteScores(plugin: Plugin): { ran(note: string, result: unknown): Promise<void> } | null;
+
   /** Silence any playing MIDI players under `root` before the DOM is torn down (Clear, close,
    *  preview swap). Lean: no-op — there are no players. */
   stopPlayers(root: HTMLElement, onError: (message: string, e: unknown) => void): void;

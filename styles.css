@@ -2271,6 +2271,14 @@
   color: var(--text-muted);
 }
 
+/* 2026-12-30-1329: the score of an action note in the note's own tab (run-score-dom.ts), under the note's text: a heading that folds it, and the phrase tab's own panel */
+.forge-note-score { margin: 8px 0 16px; }
+.forge-note-score[hidden], .forge-note-score-body[hidden] { display: none; }
+.forge-note-score .forge-note-score-head { height: auto; padding: 2px 6px; background: none; border: none; box-shadow: none; color: var(--text-muted); font-size: var(--font-ui-small); cursor: pointer; }
+.forge-note-score-head::before { content: '\25BE'; display: inline-block; width: 1.1em; text-align: left; }
+.forge-note-score-head[aria-expanded="false"]::before { content: '\25B8'; }
+.forge-note-score .forge-rhythm-edit-score { padding: 4px 0 8px; }
+
 .forge-html-embed-error {
   margin: 8px 0 16px;
   padding: 12px 14px;

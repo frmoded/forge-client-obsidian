@@ -235,7 +235,7 @@ for (const edition of ['lean', 'music'] as const) {
 test('MECHANISM PIN 2026-11-03-1155-93 (if the design moves this SHOULD go red - reassess, do not just rewrite): every production call of attachScoreArea asks for `first`, and the Score slot is found by the banner\'s class (never by position)', () => {
   const code = (rel: string): string => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
   const callers = fs.readdirSync(path.join(ROOT, 'src')).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== 'live-score-dom.ts' && /\battachScoreArea\(/.test(code(`src/${f}`)));
-  assert.deepEqual(callers.sort(), ['compositions.ts', 'kits-arrangements.ts', 'phrase-dom.ts', 'rhythm-edit-view.ts'], 'the four tab kinds are the callers (a fifth must decide its place and be listed here)');
+  assert.deepEqual(callers.sort(), ['compositions.ts', 'kits-arrangements.ts', 'phrase-dom.ts', 'rhythm-edit-view.ts', 'run-score-dom.ts'], 'the four tab kinds and (2026-12-30-1329) an action note\'s own block are the callers (a sixth must decide its place and be listed here)');
   for (const f of callers) {
     const src = code(`src/${f}`);
     const at = src.search(/\battachScoreArea\(/);
