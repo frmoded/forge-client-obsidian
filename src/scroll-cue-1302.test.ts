@@ -6,6 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { RETIRED, pagePath } from '../scripts/dev/retired-pages.mjs';
+import { undoThrough } from './test-support/page-undo-registry.ts';
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), raw = (f: string): string => fs.readFileSync(pagePath(path.join(BUNDLE, f)), 'utf8');
 /** The pages of the vault, and the kept copies of the ones 1320 retired (the rule holds for both). */
@@ -17,7 +18,8 @@ test('1302.5 every page with a keyboard or a fretboard that scrolls says so with
   assert.equal(SCROLLS.length, 21); const boards = SCROLLS.filter((f) => !GRIDS.includes(f)); assert.equal(boards.length, 19);          // 20 and 18 until 1308 (deliberate): the tuning keyboard
   for (const f of boards) {
     const h = raw(f), rule = /\.scroller::-webkit-scrollbar \{ height: 8px; \} \.scroller::-webkit-scrollbar-thumb \{ background: (var\(--axis\)); border-radius: 4px; \}/.exec(h); assert.ok(rule, f); assert.equal(h.split('::-webkit-scrollbar').length, 3, f);
-    assert.deepEqual([h.match(/--axis: #\w{6}/g), h.match(/--paper: #\w{6}/g), h.includes('prefers-color-scheme: dark')], [['--axis: #666666'], ['--paper: #FDFCFA'], false], `${f}: one look, light, so the bar is the same grey on the same paper in both modes`); assert.doesNotMatch(h, /scrollbar-(width|color)/, `${f}: either of these would switch the rule off in Chrome`); assert.ok(h.includes('class="scroller"'), f);
+    const light = undoThrough(h, '1331');          // 2026-12-30-1331 (deliberate): these pages have a dark look too; without it the page still has the one light look of 1302 (the dark bar is held by measure-dark-1331.mjs)
+    assert.deepEqual([light.match(/--axis: #\w{6}/g), light.match(/--paper: #\w{6}/g), light.includes('prefers-color-scheme: dark')], [['--axis: #666666'], ['--paper: #FDFCFA'], false], `${f}: one look, light, so the bar is the same grey on the same paper in both modes`); assert.doesNotMatch(h, /scrollbar-(width|color)/, `${f}: either of these would switch the rule off in Chrome`); assert.ok(h.includes('class="scroller"'), f);
   }
 });
 
