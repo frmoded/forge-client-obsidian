@@ -28,11 +28,11 @@ import {
   type InputDefaults,
 } from './run-input-defaults-core.ts';
 import { shouldSubmitOnKey } from './submit-on-key-core.ts';
+import { takenNoteMessage } from './note-name-rules-core.ts';
 import {
   FALLBACK_CONTENT_TYPES,
   binaryNotePaths,
   binaryTemplate,
-  checkNewNotePath,
   contentChoices,
   contentTypeDescription,
   describeNewNoteLocation,
@@ -384,12 +384,11 @@ export class ForgeSnippetModal extends Modal {
       type: this.snippetType,
       choice: this.contentType,
       managedTopLevelDirs: BUNDLED_VAULT_NAME_SET,
-      exists: (p) => this.app.vault.getAbstractFileByPath(p) !== null,
+      taken: (name) => takenNoteMessage(this.app, name),
     });
     if (plan.ok === false) {
       this.showValidationError(plan.message);
-      // the notices keep the wording they always had: the duplicate one names the path, the name one carries Obsidian's sentence
-      void forgeNotice(this.app, plan.reason === 'exists' ? `Note creation failed: "${plan.path}" already exists.` : `Note creation failed: ${plan.message}`, 'error');
+      void forgeNotice(this.app, `Note creation failed: ${plan.message}`, 'error');
       return;
     }
     const path = plan.path;
@@ -461,16 +460,10 @@ export class ForgeSnippetModal extends Modal {
     // v0.2.236 drain 2026-07-02-2130 — pre-flight duplicate check
     // on both the wrapper .md AND the asset file. Either conflict
     // aborts + keeps dialog open.
-    const mdCheck = checkNewNotePath(
-      mdRel, this.snippetName, (p) => this.app.vault.getAbstractFileByPath(p) !== null,
-    );
-    if (mdCheck.ok === false) {
-      this.showValidationError(mdCheck.message);
-      void forgeNotice(
-        this.app,
-        `Note creation failed: "${mdRel}" already exists.`,
-        'error',
-      );
+    const taken = takenNoteMessage(this.app, this.snippetName);
+    if (taken !== null) {
+      this.showValidationError(taken);
+      void forgeNotice(this.app, `Note creation failed: ${taken}`, 'error');
       return;
     }
     const existingAsset = this.app.vault.getAbstractFileByPath(assetRel);
@@ -585,17 +578,21 @@ export class ForgeSaveDataModal extends Modal {
     new Setting(contentEl)
       .setName('Snippet name')
       .addText(text => {
-        text.setValue(this.name).onChange(v => { this.name = v.trim(); });
+        text.setValue(this.name).onChange(v => { this.name = v.trim(); said.setText(''); said.removeClass('is-visible'); });
         // Pre-select so the suggested name is easy to overwrite.
         setTimeout(() => { text.inputEl.focus(); text.inputEl.select(); }, 0);
       });
 
+    // 2026-12-30-1329a: a name that a note in any folder has is refused here, in the dialog, as "New Forge note" does
+    const said = contentEl.createEl('div', { cls: 'forge-modal-validation' });
     new Setting(contentEl).addButton(btn =>
       btn.setButtonText('Save').setCta().onClick(async () => {
         if (!this.name) {
           void forgeNotice(this.app, 'Forge: name is required.');
           return;
         }
+        const taken = takenNoteMessage(this.app, this.name);
+        if (taken !== null) { said.setText(taken); said.addClass('is-visible'); return; }
         const ok = await this.onCreate(this.name);
         if (ok) this.close();
       }),

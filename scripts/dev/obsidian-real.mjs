@@ -29,6 +29,8 @@ export async function openObsidian({ vault, dir, port = 9417, width = 1200, heig
     await until('!!(window.app && app.workspace && app.workspace.layoutReady)', 'the workspace');
     for (let i = 0; i < 60 && !(await ev(`!!app.plugins.plugins['${pluginId}']`)); i++) { await ev(`(function () { var b = [].find.call(document.querySelectorAll('.modal button'), function (x) { return /trust author/i.test(x.textContent); }); if (b) b.click(); })()`); await sleep(300); }      // the scratch vault's own question about our own plugin
     await until(`!!app.plugins.plugins['${pluginId}']`, 'the plugin'); await ev(`app.setting && app.setting.close && app.setting.close(), [].forEach.call(document.querySelectorAll('.modal-close-button'), function (b) { b.click(); }), 1`); await sleep(1500);
+    for (let i = 0; i < 20 && (await ev('activeWindow !== window')); i++) { await ev('app.setting && app.setting.close && app.setting.close(), activeWindow !== window && activeWindow.close(), 1'); await sleep(300); }      // 2026-12-30-1329a: after "trust author" Obsidian may open its Settings in a window of its own a moment later, and a dialog opens in the ACTIVE window
+    if (await ev('activeWindow !== window')) throw new Error('another window of this Obsidian stays in front');
     return {
       ev, send, until, close, version: await ev(`(navigator.userAgent.match(/obsidian\\/([\\d.]+)/) || [])[1] || ''`),
       move: (x, y) => send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }),

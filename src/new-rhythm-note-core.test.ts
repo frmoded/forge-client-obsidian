@@ -190,13 +190,13 @@ test('END TO END (headless, the REAL widget): the new note loads in the Beat Box
 
 // ---- location, naming, no overwrite: the SAME rules as every new note ----------------------------------------------------------------
 
-const never = () => false;
+const never = () => null;
 
 test('LOCATION: the rhythm note lands in the active file\'s folder, like every new note', () => {
-  const p = planNewNote({ activeFilePath: 'beats/set/intro.md', name: 'groove', type: 'data', choice: RHYTHM_CHOICE, managedTopLevelDirs: LEAN_MANAGED, exists: never });
+  const p = planNewNote({ activeFilePath: 'beats/set/intro.md', name: 'groove', type: 'data', choice: RHYTHM_CHOICE, managedTopLevelDirs: LEAN_MANAGED, taken: never });
   assert.equal(p.ok, true);
   if (p.ok) assert.equal(p.path, 'beats/set/groove.md');
-  const root = planNewNote({ activeFilePath: null, name: 'groove', type: 'data', choice: RHYTHM_CHOICE, managedTopLevelDirs: LEAN_MANAGED, exists: never });
+  const root = planNewNote({ activeFilePath: null, name: 'groove', type: 'data', choice: RHYTHM_CHOICE, managedTopLevelDirs: LEAN_MANAGED, taken: never });
   assert.equal(root.ok && root.path, 'groove.md');
 });
 
@@ -204,46 +204,42 @@ test('LIBRARY DIRECTORY: from inside a plugin-managed bundled library the rhythm
   for (const [managed, dirs] of [[LEAN_MANAGED, EDITION_VAULT_NAMES.lean], [MUSIC_MANAGED, EDITION_VAULT_NAMES.music]] as const) {
     assert.ok(dirs.length >= 2);
     for (const dir of dirs) {
-      const p = planNewNote({ activeFilePath: `${dir}/some/deep/note.md`, name: 'groove', type: 'data', choice: RHYTHM_CHOICE, managedTopLevelDirs: managed, exists: never });
+      const p = planNewNote({ activeFilePath: `${dir}/some/deep/note.md`, name: 'groove', type: 'data', choice: RHYTHM_CHOICE, managedTopLevelDirs: managed, taken: never });
       assert.equal(p.ok, true, dir);
       if (p.ok) assert.equal(p.path, 'groove.md', `${dir}: root, not inside the library`);
     }
   }
   // NON-VACUITY: a folder that is merely named like a note is not managed
-  const user = planNewNote({ activeFilePath: 'my-music-theory/x.md', name: 'groove', type: 'data', choice: RHYTHM_CHOICE, managedTopLevelDirs: MUSIC_MANAGED, exists: never });
+  const user = planNewNote({ activeFilePath: 'my-music-theory/x.md', name: 'groove', type: 'data', choice: RHYTHM_CHOICE, managedTopLevelDirs: MUSIC_MANAGED, taken: never });
   assert.equal(user.ok && user.path, 'my-music-theory/groove.md');
 });
 
-test('NO OVERWRITE: an existing path is refused with the existing message — naming the path — and nothing is planned', () => {
+test('NO OVERWRITE: a name that is taken is refused with the sentence it is given, and nothing is planned (2026-12-30-1329a, deliberate: the NAME is asked about, in the whole vault, not the one path)', () => {
   const seen: string[] = [];
-  const p = planNewNote({ activeFilePath: 'beats/a.md', name: 'groove', type: 'data', choice: RHYTHM_CHOICE, managedTopLevelDirs: LEAN_MANAGED, exists: (x) => { seen.push(x); return true; } });
-  assert.equal(p.ok, false);
-  if (p.ok === false) {
-    assert.match(p.message, /already exists at beats\/groove\.md/);
-    assert.match(p.message, /Choose a different name/);
-  }
-  assert.deepEqual(seen, ['beats/groove.md'], 'only the exact path is checked');
+  const p = planNewNote({ activeFilePath: 'beats/a.md', name: 'groove', type: 'data', choice: RHYTHM_CHOICE, managedTopLevelDirs: LEAN_MANAGED, taken: (x) => { seen.push(x); return 'A note called groove already exists (old/groove)'; } });
+  assert.deepEqual(p, { ok: false, reason: 'exists', message: 'A note called groove already exists (old/groove)', path: 'beats/groove.md' });
+  assert.deepEqual(seen, ['groove']);
 });
 
 test('NAMING: "/" is refused BEFORE any vault lookup, with Obsidian\'s wording; an empty name is refused; both for the rhythm choice', () => {
   let looked = 0;
-  const exists = () => { looked++; return false; };
-  const slash = planNewNote({ activeFilePath: null, name: 'a/b', type: 'data', choice: RHYTHM_CHOICE, managedTopLevelDirs: LEAN_MANAGED, exists });
+  const taken = () => { looked++; return null; };
+  const slash = planNewNote({ activeFilePath: null, name: 'a/b', type: 'data', choice: RHYTHM_CHOICE, managedTopLevelDirs: LEAN_MANAGED, taken });
   assert.equal(slash.ok, false);
   if (slash.ok === false) assert.match(slash.message, /cannot contain any of the following characters/);
-  const empty = planNewNote({ activeFilePath: null, name: '', type: 'data', choice: RHYTHM_CHOICE, managedTopLevelDirs: LEAN_MANAGED, exists });
+  const empty = planNewNote({ activeFilePath: null, name: '', type: 'data', choice: RHYTHM_CHOICE, managedTopLevelDirs: LEAN_MANAGED, taken });
   assert.equal(empty.ok, false);
   assert.equal(looked, 0, 'no vault lookup for a name that is already refused');
 });
 
 test('CONTENT: data + rhythm -> the starter note; data + any other choice -> the plain data template as before; an action note plans a path and leaves its content to the dialog', () => {
-  const r = planNewNote({ activeFilePath: null, name: 'groove', type: 'data', choice: RHYTHM_CHOICE, managedTopLevelDirs: LEAN_MANAGED, exists: never });
+  const r = planNewNote({ activeFilePath: null, name: 'groove', type: 'data', choice: RHYTHM_CHOICE, managedTopLevelDirs: LEAN_MANAGED, taken: never });
   assert.equal(r.ok && r.content, rhythmNoteTemplate('groove'));
   for (const ct of ['json', 'yaml', 'text']) {
-    const d = planNewNote({ activeFilePath: null, name: 'n', type: 'data', choice: ct, managedTopLevelDirs: LEAN_MANAGED, exists: never });
+    const d = planNewNote({ activeFilePath: null, name: 'n', type: 'data', choice: ct, managedTopLevelDirs: LEAN_MANAGED, taken: never });
     assert.equal(d.ok && d.content, dataTemplate('n', ct), ct);
   }
-  const a = planNewNote({ activeFilePath: null, name: 'n', type: 'action', choice: RHYTHM_CHOICE, managedTopLevelDirs: LEAN_MANAGED, exists: never });
+  const a = planNewNote({ activeFilePath: null, name: 'n', type: 'action', choice: RHYTHM_CHOICE, managedTopLevelDirs: LEAN_MANAGED, taken: never });
   assert.equal(a.ok && a.content, null, 'an ACTION note is never a rhythm note, whatever the (hidden) content choice says');
   assert.equal(dataNoteContent('n', RHYTHM_CHOICE), rhythmNoteTemplate('n'));
   assert.equal(dataNoteContent('n', 'json'), dataTemplate('n', 'json'));

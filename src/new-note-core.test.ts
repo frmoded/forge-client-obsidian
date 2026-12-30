@@ -11,7 +11,6 @@ import {
   TEXT_CONTENT_TYPES,
   binaryNotePaths,
   binaryTemplate,
-  checkNewNotePath,
   dataTemplate,
   describeNewNoteLocation,
   isBinaryContentType,
@@ -20,6 +19,7 @@ import {
   validateNoteName,
 } from './new-note-core.ts';
 import { actionTemplate } from './modal-templates-core.ts';
+import { takenNoteMessage } from './note-name-rules-core.ts';
 import { EDITION_VAULT_NAMES } from './edition-core.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -165,25 +165,11 @@ test('location text names the folder, or the vault root', () => {
 
 // ---- collisions ------------------------------------------------------------------------------------------
 
-test('collision: an existing note at the exact path is an error that names the note and the path', () => {
-  const r = checkNewNotePath('rhythm_data/beat.md', 'beat', (p) => p === 'rhythm_data/beat.md');
-  assert.equal(r.ok, false);
-  if (r.ok === false) {
-    assert.match(r.message, /"beat"/);
-    assert.match(r.message, /rhythm_data\/beat\.md/);
-    assert.match(r.message, /Choose a different name/);
-  }
-});
-
-test('collision is path-scoped: the same name in a different folder is fine', () => {
-  const taken = new Set(['a/beat.md']);
-  assert.deepEqual(checkNewNotePath('b/beat.md', 'beat', (p) => taken.has(p)), { ok: true });
-});
-
-test('collision check asks about the EXACT path once, and has no side effects (never overwrites)', () => {
-  const asked: string[] = [];
-  checkNewNotePath('x/y.md', 'y', (p) => { asked.push(p); return false; });
-  assert.deepEqual(asked, ['x/y.md']);
+// 2026-12-30-1329a (deliberate): these three pinned the exact path only ("the same name in a different folder is fine"). A name is now judged in the WHOLE vault (Forge refuses two notes with one basename), in the sentence of the other name dialog.
+const notes = (...paths: string[]) => ({ vault: { getFiles: () => paths.map((path) => ({ path })) } });
+test('collision: a note of that name, at the path the new one would have or in any other folder, is refused with the sentence that names the note', () => {
+  for (const at of ['rhythm_data/beat', 'a/beat']) assert.equal(takenNoteMessage(notes(`${at}.md`), 'beat'), `A note called beat already exists (${at})`);
+  assert.equal(takenNoteMessage(notes('a/beat.md'), 'beat_2'), null);
 });
 
 // ---- load-bearing user-facing strings (pinned, per L43 condition 4) ------------------------------------------
@@ -206,16 +192,16 @@ test('dialog + toolbar copy is content-type-agnostic: "New Forge note", "Note na
   assert.match(read('src/main.ts'), /addHeaderAction\(view, 'file-plus', 'Make a new Forge note'/);
 });
 
-test('the dialog places notes via newNotePath and checks collisions via checkNewNotePath (no ad-hoc path literal for the text path)', () => {
-  // Drain 2026-10-20-1700 — pins the MECHANISM: the text path is decided by planNewNote, which calls newNotePath and checkNewNotePath; the binary branch still calls
-  // checkNewNotePath itself. If the dialog is restructured this SHOULD go red — reassess, don't just rewrite.
+test('the dialog places notes via newNotePath and checks collisions via takenNoteMessage (no ad-hoc path literal for the text path)', () => {
+  // Drain 2026-10-20-1700 — pins the MECHANISM: the text path is decided by planNewNote, which calls newNotePath and the check it is given (2026-12-30-1329a: takenNoteMessage, the whole vault); the binary branch calls
+  // takenNoteMessage itself. If the dialog is restructured this SHOULD go red — reassess, don't just rewrite.
   const modal = read('src/modal.ts');
   const core = read('src/new-note-core.ts');
   assert.match(modal, /const plan = planNewNote\(\{/);
   assert.match(modal, /const path = plan\.path;/);
   assert.match(core, /const path = newNotePath\(input\.activeFilePath, input\.name, input\.managedTopLevelDirs\);/);
-  assert.match(core, /checkNewNotePath\(path, input\.name, input\.exists\)/);
-  assert.match(modal, /checkNewNotePath\(/, 'the binary branch');
+  assert.match(core, /const taken = input\.taken\(input\.name\);/);
+  assert.match(modal, /taken: \(name\) => takenNoteMessage\(this\.app, name\),/);
 });
 
 // ---- drain 2026-10-04-2200: binary placement (F1), stale errors (F3), `/` leak (F4), jpeg quoting (F5) ----
@@ -249,22 +235,16 @@ test('F1: the asset bytes stay at _assets/<name><ext> regardless of the note\'s 
   assert.equal(binaryNotePaths(null, 'photo', '.png', LEAN_MANAGED).assetRel, '_assets/photo.png');
 });
 
-test('F1: the duplicate check for a binary note tests the REAL (non-root) wrapper path, not the root', () => {
-  const { mdRel } = binaryNotePaths('Projects/Beats/riff.md', 'photo', '.jpg', LEAN_MANAGED);
-  const asked: string[] = [];
-  const onlyRealPathExists = (p: string) => { asked.push(p); return p === 'Projects/Beats/photo.md'; };
-  const hit = checkNewNotePath(mdRel, 'photo', onlyRealPathExists);
-  assert.equal(hit.ok, false);
-  assert.deepEqual(asked, ['Projects/Beats/photo.md']);
-  // a note of the same name at the ROOT must not block creating it in the folder
-  assert.equal(checkNewNotePath(mdRel, 'photo', (p) => p === 'photo.md').ok, true);
+test('F1: the duplicate check for a binary note sees its own folder, the root and any other folder (2026-12-30-1329a, deliberate: a note of the name at the ROOT used to be no obstacle)', () => {
+  for (const at of ['Projects/Beats/photo.md', 'photo.md', 'x/Photo.md']) assert.match(takenNoteMessage(notes(at), 'photo') ?? '', /^A note called [pP]hoto already exists \(/, at);
+  assert.equal(takenNoteMessage(notes('_assets/photo.jpg'), 'photo'), null, 'the picture itself is checked by its own path, in the dialog');
 });
 
-test('F1 wiring: submitBinary() takes both paths from binaryNotePaths, has no hard-coded root .md literal, and dup-checks the md via checkNewNotePath', () => {
+test('F1 wiring: submitBinary() takes both paths from binaryNotePaths, has no hard-coded root .md literal, and dup-checks the name via takenNoteMessage', () => {
   const body = modalMethod('submitBinary');
   assert.match(body, /binaryNotePaths\(\s*this\.app\.workspace\.getActiveFile\(\)\?\.path/);
   assert.doesNotMatch(body, /`\$\{this\.snippetName\}\.md`/, 'wrapper path must not be rebuilt as a root literal');
-  assert.match(body, /checkNewNotePath\(\s*mdRel/);
+  assert.match(body, /takenNoteMessage\(this\.app, this\.snippetName\)/);
 });
 
 test('F4: a "/" in the note name is rejected up front with Obsidian\'s wording, naming no filesystem path', () => {
@@ -288,7 +268,7 @@ test('F4 wiring: submit() validates the name BEFORE routing to the binary path o
   assert.ok(v >= 0, 'submit() must call validateNoteName');
   assert.ok(v < body.indexOf('submitBinary()'), 'validate before the binary route');
   assert.ok(v < body.indexOf('vault.create('), 'validate before any write');
-  assert.ok(v < body.indexOf('getAbstractFileByPath('), 'validate before the vault lookup');
+  assert.ok(v < body.indexOf('takenNoteMessage('), 'validate before the vault lookup');          // 2026-12-30-1329a: the lookup's new name
 });
 
 test('F3 wiring: every relevant field change clears the stale inline error (name, note type, content type, dropped file)', () => {

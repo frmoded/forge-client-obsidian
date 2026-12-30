@@ -140,21 +140,22 @@ export type NewNotePlan =
   | { ok: false; reason: 'empty' | 'name' | 'exists'; message: string; path?: string };
 
 /** Everything the dialog decides before it writes a non-binary note, in one place: the name is checked first (before any vault lookup), then the path (the active file's folder, or the
- *  vault root inside a plugin-managed library), then that exact path must be free, then the content (data notes only — an action note's content is built by the dialog). */
+ *  vault root inside a plugin-managed library), then no note in any folder may have the name, then the content (data notes only — an action note's content is built by the dialog). */
 export function planNewNote(input: {
   activeFilePath: string | null | undefined;
   name: string;
   type: 'action' | 'data';
   choice: string;
   managedTopLevelDirs: ReadonlySet<string>;
-  exists: (path: string) => boolean;
+  /** The sentence for a name that a note in any folder already has, null when it is free (2026-12-30-1329a: note names are unique in the whole vault; before, only the exact path was looked at). */
+  taken: (name: string) => string | null;
 }): NewNotePlan {
   if (!input.name) return { ok: false, reason: 'empty', message: 'Snippet name is required.' };
   const nameCheck = validateNoteName(input.name);
   if (nameCheck.ok === false) return { ok: false, reason: 'name', message: nameCheck.message };
   const path = newNotePath(input.activeFilePath, input.name, input.managedTopLevelDirs);
-  const free = checkNewNotePath(path, input.name, input.exists);
-  if (free.ok === false) return { ok: false, reason: 'exists', message: free.message, path };
+  const taken = input.taken(input.name);
+  if (taken !== null) return { ok: false, reason: 'exists', message: taken, path };
   return { ok: true, path, content: input.type === 'data' ? dataNoteContent(input.name, input.choice) : null };
 }
 
@@ -198,25 +199,6 @@ export function describeNewNoteLocation(folder: string): string {
 }
 
 export type NewNoteCheck = { ok: true } | { ok: false; message: string };
-
-/** Pre-flight duplicate check (v0.2.236). Path-scoped only: the same name in another folder is fine —
- *  only the EXACT path the new note would land at is checked. A collision is surfaced in the dialog; the
- *  note is never overwritten or auto-suffixed. `exists` is the vault lookup, injected so this is testable. */
-export function checkNewNotePath(
-  path: string,
-  name: string,
-  exists: (path: string) => boolean,
-): NewNoteCheck {
-  if (exists(path)) {
-    return {
-      ok: false,
-      message:
-        `A note named "${name}" already exists at ${path}. `
-        + 'Choose a different name or open the existing note.',
-    };
-  }
-  return { ok: true };
-}
 
 /** Wrapper .md for a binary data note. The bytes live at `contentRef`; the body is intentionally empty (the
  *  backend rejects content_ref + body content in the same note).
