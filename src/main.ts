@@ -6566,7 +6566,7 @@ export default class ForgePlugin extends Plugin {
         // Drain 2026-08-24-0920 — canonicalLayer is the note's
         // source_facet and was already in scope here, so the facet-aware
         // hint needed no new plumbing.
-        const structuredThrow = classifyForgeError({ errorMsg: detail, sourceFacet: displayFacet });
+        const structuredThrow = classifyForgeError({ errorMsg: detail, sourceFacet: displayFacet, vaultName: this.app.vault.getName() });
         if (structuredThrow) {
           outputView.appendForgeError(snippetId, structuredThrow);
         } else {
@@ -6617,7 +6617,7 @@ export default class ForgePlugin extends Plugin {
       // (ParseError is not a migrated class), so precedence is safe.
       // Unmatched errors fall through to the existing paths unchanged
       // (backwards compat).
-      const structured = classifyForgeError({ status: res.status, errorMsg, stdout, sourceFacet: displayFacet });
+      const structured = classifyForgeError({ status: res.status, errorMsg, stdout, sourceFacet: displayFacet, vaultName: this.app.vault.getName() });
       if (structured) {
         // 2026-12-24-1286a and 1287: a score made from a lane: a lane or a bar that is not there is said as the Forge press says it, and a chord is repaired in the lane, not in the note that plays it.
         const scoreText = refreshPythonAfter ? await this.app.vault.read(refreshPythonAfter) : '';

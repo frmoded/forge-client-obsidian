@@ -45,6 +45,8 @@ export interface ClassifyInput {
    *  value was already in scope at both call sites. Omit when unknown
    *  (V1 notes, early failures) and the generic wording is used. */
   sourceFacet?: 'description' | 'recipe' | 'python' | 'synced';
+  /** 2026-12-30-1325: the name of the open vault. The engine calls the person's own vault 'authoring' (its word for the vault notes are written in); the cause says the name the person knows. */
+  vaultName?: string;
   /** Captured stdout accompanying the failure, when any. */
   stdout?: string;
 }
@@ -184,7 +186,7 @@ export function classifyForgeError(input: ClassifyInput): ForgeError | null {
         cause: extractCauseLine(
           raw,
           rule.causeMarkers?.find((m) => raw.includes(`${m}:`)) ?? rule.marker,
-        ),
+        ).replace("in vault 'authoring'", (own) => (input.vaultName ? `in vault '${input.vaultName}'` : own)),
         suggested_fix: facetFix ?? rule.suggestedFix,
         details: withStdout(raw, input.stdout),
       };

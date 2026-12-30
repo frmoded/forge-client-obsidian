@@ -32,6 +32,8 @@ export interface DescriptionEnv {
   /** 2026-11-19-0992 (Duplicate): create a NEW note (rejects with Obsidian's "File already exists." rather than overwrite), whether a path exists, and whether an error is that refusal. All three present = the sentence can make copies; absent = it is refused in words. */
   create?(path: string, content: string): Promise<unknown>;
   exists?(path: string): boolean;
+  /** 2026-12-30-1325: is a new note's path taken, by a file there or by a note of that name in any folder? Absent = `exists`. */
+  nameTaken?(path: string): boolean;
   isAlreadyExists?(e: unknown): boolean;
   /** 2026-11-19-0992a: move a note to the system trash (the plugin closes every tab that shows it first, then `vault.trash(file, true)`; it rejects when the note is still there). Absent = a copy is not an undo entry. */
   trash?(path: string): Promise<void>;
@@ -79,7 +81,7 @@ export function descriptionPortsFor(env: DescriptionEnv, hooks: DescriptionHooks
     askInScriptMode: hooks.askInScriptMode,
     ...(hooks.composerMenu ? { composerMenu: hooks.composerMenu } : {}),
     ...(env.confirm ? { confirm: env.confirm } : {}),
-    ...(create && exists && isAlreadyExists ? { duplicate: (of: Parameters<NonNullable<DescriptionPorts['duplicate']>>[0]) => listModel.duplicate.duplicateNote({ read: (p) => env.read(p), listBasenames: (folder) => env.basenamesIn(folder), exists, create, isAlreadyExists, trace: (line) => env.trace(line) }, of, vault()) } : {}),
+    ...(create && exists && isAlreadyExists ? { duplicate: (of: Parameters<NonNullable<DescriptionPorts['duplicate']>>[0]) => listModel.duplicate.duplicateNote({ read: (p) => env.read(p), listBasenames: (folder) => env.basenamesIn(folder), exists: env.nameTaken ?? exists, create, isAlreadyExists, trace: (line) => env.trace(line) }, of, vault()) } : {}),
     ...(create && exists && isAlreadyExists && env.trash ? { undoCopy: (mark: Parameters<typeof undoCopy>[1]) => listModel.duplicate.undoCopy({ read: (p) => env.read(p), exists, trash: (p) => env.trash!(p) }, mark) } : {}),     // 2026-11-19-0992a: a copy is an undo entry only where the plugin can move it to the trash
     ...(hooks.openNote ? { openNote: hooks.openNote } : {}),
     failedPrompts: hooks.failedPrompts,

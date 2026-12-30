@@ -94,9 +94,9 @@ export async function duplicateNote(ports: DuplicatePorts, of: ResolvedDuplicate
   const taken = new Set<string>();
   try {
     for (let attempt = 0; attempt < 3; attempt++) {
-      const name = nextName(ports, of.family, taken);
+      let name = nextName(ports, of.family, taken);
+      while (ports.exists(`${FOLDER[of.family]}/${name}.md`)) { taken.add(name); name = nextName(ports, of.family, taken); }          // 2026-12-30-1325: taken here or by a note in another folder
       const path = `${FOLDER[of.family]}/${name}.md`;
-      if (ports.exists(path)) { taken.add(name); continue; }
       const made = copyNoteText(source, of, name, vault);
       if (made.ok === false) return fail(made.message);
       try { await ports.create(path, made.text); } catch (e) { if (ports.isAlreadyExists(e)) { taken.add(name); continue; } throw e; }

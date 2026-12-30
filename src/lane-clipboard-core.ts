@@ -6,6 +6,11 @@ export const LANE_FROM_CLIPBOARD_COMMAND_ID = 'new-progression-from-clipboard';
 export const LANE_FROM_CLIPBOARD_COMMAND_NAME = 'New progression from clipboard';
 export const PROGRESSION_FOLDER = 'progressions';
 
+/** 2026-12-30-1325: the name `next` gives after the ones listed, moved on until no note in any folder has it (each one passed is added to the list). */
+export function nextFree(next: (names: Iterable<string>) => string, listed: string[], taken: (name: string) => boolean): string {
+  let name = next(listed); while (taken(name)) { listed.push(name); name = next(listed); }
+  return name;
+}
 /** One past the highest lane_NNN there is (never the first gap: a name you knew another lane by is not handed out again). */
 export function nextLaneName(existing: Iterable<string>): string {
   let max = 0;
@@ -27,6 +32,8 @@ export interface LanePorts<F> {
   ensureFolder(): Promise<void>;
   /** The names in progressions/ right now. */
   names(): string[];
+  /** 2026-12-30-1325: is this path taken, by a file there or by a note of that name in any folder? */
+  taken(path: string): boolean;
   create(path: string, content: string): Promise<F>;
   open(file: F): Promise<void>;
   /** Obsidian's refusal to make a file that is there. */
@@ -47,7 +54,7 @@ export async function newLaneFromClipboard<F>(ports: LanePorts<F>): Promise<stri
     await ports.ensureFolder();
     const taken = ports.names();
     for (let i = 0; i < 3; i++) {
-      const name = nextLaneName(taken), path = `${PROGRESSION_FOLDER}/${name}.md`;
+      const name = nextFree(nextLaneName, taken, (n) => ports.taken(`${PROGRESSION_FOLDER}/${n}.md`)), path = `${PROGRESSION_FOLDER}/${name}.md`;
       let file: F;
       try { file = await ports.create(path, laneNote(name, got.lane)); } catch (e) { if (!ports.isAlreadyExists(e)) throw e; taken.push(name); continue; }          // taken in the same instant: the next number
       try { await ports.open(file); } catch (e) { console.error('newLaneFromClipboard: open failed', e); ports.notify(`${path} was made, but it could not be opened: ${(e as Error)?.message ?? e}`); }

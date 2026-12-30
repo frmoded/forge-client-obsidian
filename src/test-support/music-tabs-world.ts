@@ -107,7 +107,7 @@ export async function musicTabsWorld(real: RealPlugin, extra: Record<string, str
   const app: any = {
     vault: {
       adapter: { exists: async (p: string) => p === 'forge.toml', read: async () => opts.toml ?? SCORE_FIRST_TOML, remove: async (p: string) => { removed.push(p); store.delete(p); files.delete(p); } },
-      on: (name: string, cb: (...a: any[]) => void) => { (vaultHandlers.get(name) ?? vaultHandlers.set(name, []).get(name)!).push(cb); return {}; }, configDir: '.obsidian',
+      on: (name: string, cb: (...a: any[]) => void) => { (vaultHandlers.get(name) ?? vaultHandlers.set(name, []).get(name)!).push(cb); return {}; }, configDir: '.obsidian', getName: () => 'the test vault',
       getFiles: () => [...store.keys()].map(tf), getMarkdownFiles: () => [...store.keys()].map(tf),
       getAbstractFileByPath: (p: string) => (store.has(p) ? tf(p) : null),
       read: async (f: any) => { const t = store.get(f.path); if (t === undefined) throw new Error('File not found'); return t; },

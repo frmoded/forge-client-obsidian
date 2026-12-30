@@ -4,6 +4,7 @@
 // person can see: no "New bar" command and no ribbon button are registered. The vault's profile is a constant, so both are added once, when the workspace is ready; a forge.toml
 // edited mid-session to ADD the profile takes effect on the next load.
 
+import { nameTakenAnywhere } from './note-name-rules-core.ts';
 import type { FailedPromptsPort } from './failed-prompt-setup-core.ts';
 import { addQuietRibbonIcon } from './sr-label-core.ts';
 import { composerAutoApplyOf, uiFlags } from './ui-flags-core.ts';
@@ -144,12 +145,13 @@ export function registerScoreFirst(plugin: Plugin, hooks: ScoreFirstHooks): void
   }));
   plugin.register(() => installNoteRender(null));
 
+  const nameTaken = nameTakenAnywhere(app);          // 2026-12-30-1325: a new note's name is free in the whole vault (Forge refuses two notes with one basename), not only in its own folder
   const createBar = (template?: (name: string) => string): Promise<unknown> => createNewBar<TFile>({
     ...(template ? { template } : {}),
     folderExists: () => app.vault.getAbstractFileByPath(BAR_FOLDER) !== null,
     createFolder: async () => { await app.vault.createFolder(BAR_FOLDER); },
     listBarBasenames: () => app.vault.getFiles().filter((f) => f.path.startsWith(`${BAR_FOLDER}/`)).map((f) => f.basename),
-    exists: (p) => app.vault.getAbstractFileByPath(p) !== null,
+    exists: nameTaken,
     create: async (p, content) => { const f = await app.vault.create(p, content); listModel.melody.mark(p, content); return f; },          // 2026-11-25-1042: a new melody bar is remembered while the cache has no front matter for it
     open: (file) => hooks.openRhythmNote(file),
     notify: (message) => { loggedNotice(message); },
@@ -162,7 +164,7 @@ export function registerScoreFirst(plugin: Plugin, hooks: ScoreFirstHooks): void
     folderExists: () => app.vault.getAbstractFileByPath(PHRASE_FOLDER) !== null,
     createFolder: async () => { await app.vault.createFolder(PHRASE_FOLDER); },
     listPhraseBasenames: () => app.vault.getFiles().filter((f) => f.path.startsWith(`${PHRASE_FOLDER}/`)).map((f) => f.basename),
-    exists: (p) => app.vault.getAbstractFileByPath(p) !== null,
+    exists: nameTaken,
     create: (p, content) => app.vault.create(p, content),
     open: (file) => openPhrase(app, file),
     notify: (message) => { loggedNotice(message); },
@@ -176,7 +178,7 @@ export function registerScoreFirst(plugin: Plugin, hooks: ScoreFirstHooks): void
     folderExists: () => app.vault.getAbstractFileByPath(PHRASE_FOLDER) !== null,
     createFolder: async () => { await app.vault.createFolder(PHRASE_FOLDER); },
     listPhraseBasenames: () => app.vault.getFiles().filter((f) => f.path.startsWith(`${PHRASE_FOLDER}/`)).map((f) => f.basename),
-    exists: (p) => app.vault.getAbstractFileByPath(p) !== null,
+    exists: nameTaken,
     create: (p, content) => app.vault.create(p, content),
     open: (file) => { beforeOpen(); return openPhrase(app, file); },
     notify: (message) => { loggedNotice(message); },
@@ -189,7 +191,7 @@ export function registerScoreFirst(plugin: Plugin, hooks: ScoreFirstHooks): void
     createFolder: async () => { await app.vault.createFolder(PHRASE_FOLDER); },
     listPhraseBasenames: () => app.vault.getFiles().filter((f) => f.path.startsWith(`${PHRASE_FOLDER}/`)).map((f) => f.basename),
     listBarBasenames: () => app.vault.getFiles().filter((f) => f.path.startsWith(`${BAR_FOLDER_NAME}/`)).map((f) => f.basename),
-    exists: (p) => app.vault.getAbstractFileByPath(p) !== null,
+    exists: nameTaken,
     create: (p, content) => app.vault.create(p, content),
     open: (file) => openPhrase(app, file),
     notify: (message) => { loggedNotice(message); },
@@ -202,7 +204,7 @@ export function registerScoreFirst(plugin: Plugin, hooks: ScoreFirstHooks): void
     createFolder: async () => { await app.vault.createFolder(PHRASE_FOLDER); },
     listPhraseBasenames: () => app.vault.getFiles().filter((f) => f.path.startsWith(`${PHRASE_FOLDER}/`)).map((f) => f.basename),
     listBarBasenames: () => app.vault.getFiles().filter((f) => f.path.startsWith(`${BAR_FOLDER_NAME}/`)).map((f) => f.basename),
-    exists: (p) => app.vault.getAbstractFileByPath(p) !== null,
+    exists: nameTaken,
     create: (p, content) => app.vault.create(p, content),
     open: (file) => openPhrase(app, file),
     notify: (message) => { loggedNotice(message); },
@@ -226,7 +228,7 @@ export function registerScoreFirst(plugin: Plugin, hooks: ScoreFirstHooks): void
       createFolder: async () => { await app.vault.createFolder(PHRASE_FOLDER); },
       listPhraseBasenames: () => app.vault.getFiles().filter((f) => f.path.startsWith(`${PHRASE_FOLDER}/`)).map((f) => f.basename),
       listBarBasenames: barNames,
-      exists: (p) => app.vault.getAbstractFileByPath(p) !== null,
+      exists: nameTaken,
       create: (p, content) => app.vault.create(p, content),
       open: async (file) => {
         let followed = false;
@@ -253,7 +255,7 @@ export function registerScoreFirst(plugin: Plugin, hooks: ScoreFirstHooks): void
       folderExists: () => app.vault.getAbstractFileByPath(PHRASE_FOLDER) !== null,
       createFolder: async () => { await app.vault.createFolder(PHRASE_FOLDER); },
       listPhraseBasenames: () => app.vault.getFiles().filter((f) => f.path.startsWith(`${PHRASE_FOLDER}/`)).map((f) => f.basename),
-      exists: (p) => app.vault.getAbstractFileByPath(p) !== null,
+      exists: nameTaken,
       create: (p, content) => app.vault.create(p, content),
       open: (created) => openPhrase(app, created),
       notify: (message) => { loggedNotice(message); },
@@ -316,6 +318,7 @@ export function registerScoreFirst(plugin: Plugin, hooks: ScoreFirstHooks): void
         read: () => navigator.clipboard.readText(),
         ensureFolder: async () => { if (app.vault.getAbstractFileByPath(folder) === null) await app.vault.createFolder(folder); },
         names: () => app.vault.getFiles().filter((f) => f.path.startsWith(`${folder}/`)).map((f) => f.basename),
+        taken: nameTaken,
         create: (p, content) => app.vault.create(p, content),
         open: (file) => app.workspace.getLeaf(true).openFile(file),
         isAlreadyExists: isFileExistsError,
@@ -575,7 +578,7 @@ export function registerScoreFirst(plugin: Plugin, hooks: ScoreFirstHooks): void
         confirm: (message) => new ConfirmModal(app, { title: 'Detach', message, confirmText: 'Detach', cancelText: 'Cancel', focusCancel: true }).openAndWait(),        // 2026-11-26-1047: says it cannot be undone (2026-11-27-1049z: so Enter cancels)
         // 2026-11-19-0992 (Duplicate [[bar_007]].): a copy is a NEW note, made by `create` (which refuses to overwrite: "File already exists." tries the next number); nothing is opened (the dialog's link opens it)
         create: async (p, content) => { await app.vault.create(p, content); listModel.melody.mark(p, content); },
-        exists: (p) => app.vault.getAbstractFileByPath(p) !== null,
+        exists: (p) => app.vault.getAbstractFileByPath(p) !== null, nameTaken,          // 2026-12-30-1325: `exists` is asked by the undo of a copy too (is that very file there?), so the name of a copy has its own question
         isAlreadyExists: isFileExistsError,
         // 2026-11-19-0992a (Cmd/Ctrl+Z takes a fresh copy back): L12 - Obsidian's trash NO-OPS on a note a tab still shows, so every tab that shows it is closed FIRST (a Beat Box, a Score, the text), then `vault.trash(file, true)` (the SYSTEM trash, recoverable),
         // then it is checked to be gone; if it is not, this THROWS (the words say it was left in place) - never `adapter.remove`: a copy is never deleted for good. A tab with UNSAVED changes to it keeps the copy (its text is not the file's: it was edited).
@@ -623,7 +626,7 @@ export function registerScoreFirst(plugin: Plugin, hooks: ScoreFirstHooks): void
             folderExists: () => app.vault.getAbstractFileByPath(PHRASE_FOLDER) !== null,
             createFolder: async () => { await app.vault.createFolder(PHRASE_FOLDER); },
             listPhraseBasenames: () => app.vault.getFiles().filter((f) => f.path.startsWith(`${PHRASE_FOLDER}/`)).map((f) => f.basename),
-            exists: (p) => app.vault.getAbstractFileByPath(p) !== null,
+            exists: nameTaken,
             create: async (p, content) => { const f = await app.vault.create(p, content); wrote.set(f, { path: p, content, mtime: f.stat?.mtime ?? null }); return f; },
             open: async (file) => {
               await openPhrase(app, file);

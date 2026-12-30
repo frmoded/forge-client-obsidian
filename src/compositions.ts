@@ -2,6 +2,7 @@
 // the sections, is gone with the code-only switches), a click on a bar following its lineage to the section and then to the note the section plays), and the four commands: **New composition**, **Open composition as Score**, **Open the piece** (the root composition's
 // Score with its notes pane) and **Make this composition the root of the piece**. The decisions are in composition-core.ts / composition-nav-core.ts / composition-flow-core.ts / composition-root-core.ts, the DOM in
 // composition-dialog-dom.ts, all unit-tested without Obsidian (score-first.ts calls this after its gate; the commands also ask the live answer when offered), so no other vault gets a command, a view or a byte of this (P3).
+import { nameTakenAnywhere } from './note-name-rules-core.ts';
 import { addQuietAction } from './sr-label-core.ts';
 import { addForgeAction } from './forge-button-core.ts';
 import { linkClickPort } from './bar-selection-bus.ts';
@@ -281,7 +282,7 @@ export function registerCompositions(plugin: Plugin, opts: CompositionsOptions):
   const ports = (open: (file: TFile) => Promise<void>): CreatePorts<TFile> => ({
     folderExists: (folder) => app.vault.getAbstractFileByPath(folder) !== null,
     createFolder: async (folder) => { await app.vault.createFolder(folder); },
-    exists: (p) => app.vault.getAbstractFileByPath(p) !== null,
+    exists: nameTakenAnywhere(app),          // 2026-12-30-1325: free in the whole vault
     create: (p, content) => app.vault.create(p, content),
     open,
     notify: (message) => { loggedNotice(message); },

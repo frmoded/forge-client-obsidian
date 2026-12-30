@@ -1,6 +1,7 @@
 // score_first M10 slice 1 (drain 2026-10-29-0820, design 4.10) - the Obsidian-coupled half of kits and arrangements: the arrangement tab (a Score drawn by the code that draws every phrase, nothing else on it), the two dialogs' Modal frames, and the commands **New kit**,
 // **New arrangement** and **Open arrangement as Score**. The decisions are in kit-core.ts / arrangement-core.ts / kit-arrangement-flow-core.ts, the dialogs' DOM in kit-dom.ts / arrangement-dom.ts, all unit-tested without Obsidian. Registered ONLY in a score-first vault
 // (score-first.ts calls this after its gate; the commands also ask the live answer when offered), so no other vault gets a command, a view or a byte of this (P3). 2026-12-04-1099: the row of controls per kit (Mute, Solo, volume, 2026-10-29-0910) and the chips strip are gone with the code-only switches: an arrangement is edited by its Description.
+import { nameTakenAnywhere } from './note-name-rules-core.ts';
 import { addQuietAction } from './sr-label-core.ts';
 import { addForgeAction } from './forge-button-core.ts';
 import { linkClickPort } from './bar-selection-bus.ts';
@@ -302,7 +303,7 @@ export function registerKitsAndArrangements(plugin: Plugin, opts: KitsArrangemen
   const ports = (open: (file: TFile) => Promise<void>): CreatePorts<TFile> => ({
     folderExists: (folder) => app.vault.getAbstractFileByPath(folder) !== null,
     createFolder: async (folder) => { await app.vault.createFolder(folder); },
-    exists: (p) => app.vault.getAbstractFileByPath(p) !== null,
+    exists: nameTakenAnywhere(app),          // 2026-12-30-1325: free in the whole vault
     create: (p, content) => app.vault.create(p, content),
     open,
     notify: (message) => { loggedNotice(message); },

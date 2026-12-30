@@ -11,6 +11,7 @@
 // Everything else is always said (bars, style, the share of a mix, its mode, the order of a morph, the amount and the kept beats of a thin out). On INPUT any parameter that has a default in the validators (`phrase-core.ts`) may be left out
 // and is restored: extend bars 4, style repeat_with_fills, tempo 0; mix share 50, threshold 50, ghost off, vote; morph bars 5, musical order, seed 0; thin out by half keeping the downbeat; double up grid 16.
 // canonical(params) is what the text can carry: a field the text cannot say (a seed on an order that ignores it, `mode: "vote"` which is the same as no mode, a track with `mute: false`, `solo: false` or `volume: 100`, -0) is dropped.
+import { scoreSentenceElsewhere } from './lane-sentence-core.ts';
 import {
   MORPH_ORDERS, NOTE_NAME, REPEAT_STYLE, STRUCTURE_RUNS_MAX, PHRASE_BARS_MAX, PHRASE_BARS_MIN, PHRASE_DEFAULTS, PHRASE_PCT_MAX, PHRASE_PCT_MIN, PHRASE_STYLES, MIX_DEFAULTS, MORPH_DEFAULTS, TRANSFORM_DEFAULTS, TRANSFORM_KEEPS, TRANSFORM_OPS_MAX, validatePhrase,
   type ExtendPhrase, type MixPhrase, type BarRun, type MorphOrder, type MorphPhrase, type PhraseParams, type StructureOp, type PhraseStyle, type TransformOp, type TransformPhrase,
@@ -884,6 +885,7 @@ export function parse(text: string, vault: GrammarVault): ParseResult {
   try {
     const ss = sentencesOf(text);
     if (ss.length === 0) return err(0, `Expected a description (it starts with ${OPEN_EXAMPLES}), but found nothing.`);
+    for (const s of ss) { const elsewhere = scoreSentenceElsewhere(s.text); if (elsewhere !== null) throw new Fail(s.start, elsewhere, 'refused'); }          // 2026-12-30-1325
     const first = new Scan(ss[0].text, ss[0].start);
     if (compositionLike(ss)) {
       const c = validateComposition(parseComposition(ss, vault));

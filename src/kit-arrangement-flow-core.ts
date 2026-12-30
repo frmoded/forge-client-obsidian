@@ -41,7 +41,7 @@ export async function createKit<F>(ports: CreatePorts<F>, choice: { name: string
         const file = await ports.create(kitPath(name), newKitNote(p));
         ports.trace(kitCreatedLine(p));
         await ports.open(file);
-        ports.notify(name === kit.value.name ? `Created the ${name} kit (${kitPath(name)}).` : `A kit called ${kit.value.name} already exists; created ${kitPath(name)} instead.`);
+        ports.notify(name === kit.value.name ? `Created the ${name} kit (${kitPath(name)}).` : `A note called ${kit.value.name} already exists; created ${kitPath(name)} instead.`);
         return { ok: true, path: kitPath(name) };
       } catch (e) {
         if (!ports.isAlreadyExists(e)) throw e;

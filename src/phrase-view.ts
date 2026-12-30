@@ -2,6 +2,7 @@
 // phrase-core.ts, the DOM and its freshness in phrase-dom.ts, both unit-tested without Obsidian). It is registered, and opened, ONLY in a score-first vault (score-first.ts).
 //
 // It writes ONE thing: the phrase note's json block, when a person edits a control (`vault.process`, so the rewrite is atomic against the note's current text). It never writes the source bar.
+import { nameTakenAnywhere } from './note-name-rules-core.ts';
 import { addQuietAction } from './sr-label-core.ts';
 import { addForgeAction } from './forge-button-core.ts';
 import { restoreNoteToLastCommit } from './restore-note-to-git.ts';
@@ -87,7 +88,7 @@ export class PhraseView extends EditableFileView {
       // M9 (fork on edit): the vault side of "Edit this bar". The fork note is created here; the phrase's JSON is rewritten by writePhrase below; nothing is ever deleted.
       fork: {
         listBarBasenames: () => this.app.vault.getFiles().filter((f) => isBarPath(f.path)).map((f) => f.basename),
-        exists: (p) => this.app.vault.getAbstractFileByPath(p) !== null,
+        exists: nameTakenAnywhere(this.app),
         create: (p, content) => this.app.vault.create(p, content),
         notify: (message) => { loggedNotice(message); },
         isAlreadyExists: isFileExistsError,

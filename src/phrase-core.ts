@@ -726,7 +726,7 @@ export type NewPhrasePlan = { ok: true; name: string; path: string; content: str
 /** The first free `phrase_NNN` (from a listing and an existence check), with its content made by `content(name)`. The one name-picking rule for every kind of phrase. */
 function planPhraseNote(input: { existingBasenames: Iterable<string>; exists: (path: string) => boolean; attempts?: number }, content: (name: string) => string): NewPhrasePlan {
   const taken = new Set(input.existingBasenames);
-  const attempts = input.attempts ?? 3;
+  const attempts = input.attempts ?? 1000;          // 2026-12-30-1325: a note of that name in another folder takes the number too, so several in a row can be taken
   for (let i = 0; i < attempts; i++) {
     const name = nextPhraseName(taken);
     const path = phrasePath(name);

@@ -12,6 +12,7 @@
 //   Shift every channel one step to the left. / ... to the right.   Mirror every channel.                      the widget's transforms (the widget's own rotatePattern / mirrorPattern are the test's oracle)
 //   Rotate the kick channel one step to the left. / ... to the right.   Move the kick channel one place earlier. / ... later.
 // Not words (the Beat Box writes nothing for them): the kit picker (it only changes what "Add instrument" offers), mute, solo, volume, play.
+import { scoreSentenceElsewhere } from './lane-sentence-core.ts';
 import { MAX_RHYTHM_STEPS, RHYTHM_CHANNELS, validateRhythmData, type RhythmData, type RhythmStep } from './rhythm-edit-core.ts';
 /** 2026-11-19-0997: this core is the LIST MODEL's (music-composer code, reached only through src/list-model-selected.ts); the music edition's list-model.full.ts lists this string in `cores`, scripts/build-main.test.mjs greps the lean bundle for it. */
 export const LIST_MODEL_SENTINEL_BAR_GRAMMAR_CORE = 'forge-list-model-core:bar-grammar-core';
@@ -30,7 +31,7 @@ export type BarLine =
   | { kind: 'rotate'; channel: string; dir: 'left' | 'right' }
   | { kind: 'move'; channel: string; dir: 'earlier' | 'later' };
 
-export type BarParse = { ok: true; line: BarLine } | { ok: false; message: string; column: number };
+export type BarParse = { ok: true; line: BarLine } | { ok: false; message: string; column: number; /** 2026-12-30-1325: read, and refused in words: no repair and no service can help */ refused?: true };
 export type BarApply = { ok: true; data: RhythmData } | { ok: false; message: string };
 
 export const MIN_TEMPO = 40, MAX_TEMPO = 240;
@@ -115,6 +116,7 @@ export function parseBarSentence(text: string): BarParse {
 function read(raw: string): BarParse {
   const t = raw.replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, '');
   if (t === '') return fail('There is nothing to read.');
+  const elsewhere = scoreSentenceElsewhere(t); if (elsewhere !== null) return { ok: false, message: elsewhere, column: 1, refused: true };
   const low = t.toLowerCase();
   let m: RegExpExecArray | null;
 

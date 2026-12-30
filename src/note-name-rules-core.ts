@@ -37,3 +37,8 @@ export function noteWithName(name: string, notePaths: readonly string[]): string
   for (const p of notePaths) if (basenameOfPath(p).toLowerCase() === want && (best === null || p < best)) best = p;
   return best;
 }
+
+/** 2026-12-30-1325 (CCQA card 8, C15): is this path free for a NEW note? Forge refuses two notes with one basename anywhere in a vault, so a name is taken when that very file is there or when a note in ANY folder has it, in any case.
+ *  The one rule for every place that picks a new note's name (what they count from stays their own folder: a bar_900 in an archive does not push the numbers up). A file that is not a note (a picture, a sound) is no clash. */
+export const nameTakenAnywhere = (app: { vault: { getFiles(): Array<{ path: string }>; getAbstractFileByPath(path: string): unknown } }) => (path: string): boolean =>
+  app.vault.getAbstractFileByPath(path) !== null || noteWithName(basenameOfPath(path), app.vault.getFiles().map((f) => f.path).filter((p) => /\.md$/i.test(p))) !== null;

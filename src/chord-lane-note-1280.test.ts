@@ -77,7 +77,7 @@ test('1280.5 the note: plain data with no plugin syntax, a description that says
 });
 
 test('1280.6 the ways it can fail: one notice each and no note; a name taken in the same instant takes the next number, three different ones at the most', async () => {
-  const run = async (over: any = {}) => { const said: string[] = [], tried: string[] = [], opened: string[] = []; const got = await newLaneFromClipboard<string>({ read: async () => lnJson(LANE as any), ensureFolder: async () => {}, names: () => ['lane_001'], create: async (p) => { tried.push(p); return p; }, open: async (f) => { opened.push(f); }, isAlreadyExists: isFileExistsError, notify: (m) => said.push(m), ...over }); return { got, said, tried, opened }; };
+  const run = async (over: any = {}) => { const said: string[] = [], tried: string[] = [], opened: string[] = []; const got = await newLaneFromClipboard<string>({ read: async () => lnJson(LANE as any), ensureFolder: async () => {}, names: () => ['lane_001'], taken: () => false, create: async (p) => { tried.push(p); return p; }, open: async (f) => { opened.push(f); }, isAlreadyExists: isFileExistsError, notify: (m) => said.push(m), ...over }); return { got, said, tried, opened }; };
   assert.deepEqual(await run(), { got: 'progressions/lane_002.md', said: [], tried: ['progressions/lane_002.md'], opened: ['progressions/lane_002.md'] });
   const quiet = console.error; console.error = () => {};
   try {

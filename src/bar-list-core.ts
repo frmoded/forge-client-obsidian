@@ -207,7 +207,7 @@ export function planBarAppend(list: readonly string[], typed: readonly string[])
     let cur: string[] = [...list]; const added: string[] = []; const replaced: Replaced[] = [];
     for (const [k, sentence] of sentences.entries()) {
       const p = parseBarSentence(sentence);
-      if (p.ok === false) return { ok: false, reason: 'unreadable', message: p.message, line: k + 1, column: p.column };
+      if (p.ok === false) return { ok: false, reason: p.refused ? 'refused' : 'unreadable', message: p.message, line: k + 1, column: p.column };
       const now = replayBar(cur).data;
       const canon = canonicalBarLine(p.line, now);
       const again = parseBarSentence(canon);

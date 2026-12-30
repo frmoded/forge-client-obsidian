@@ -54,7 +54,7 @@ test('New kit: a name that is taken gets the next free one and the person is tol
   const taken = vault({ files: ['kits/rock.md'], folders: ['kits'] });
   assert.deepEqual(await createKit(taken.ports, { name: 'rock', channels: ['kick'] }), { ok: true, path: 'kits/rock_2.md' });
   assert.equal(taken.store.get('kits/rock.md'), 'existing', 'the existing kit is untouched');
-  assert.match(taken.log.notices[0], /^A kit called rock already exists; created kits\/rock_2\.md instead\.$/);
+  assert.match(taken.log.notices[0], /^A note called rock already exists; created kits\/rock_2\.md instead\.$/);
   const raced = vault({ folders: ['kits'], raceOnce: 'kits/rock.md' });
   assert.deepEqual(await createKit(raced.ports, { name: 'rock', channels: ['kick'] }), { ok: true, path: 'kits/rock_2.md' });
   assert.equal(raced.store.get('kits/rock.md'), 'someone else\'s');

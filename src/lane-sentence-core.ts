@@ -10,6 +10,9 @@ const SENTENCE = new RegExp(String.raw`^make a score of ${LINK}(?: with ${LINK} 
 
 export interface LaneSentence { lane: string; drums: { bar: string; times: number } | null }
 
+/** 2026-12-30-1325: this sentence (or one that begins like it) stands in a note with a grammar of its own: a phrase, a bar, an arrangement, a composition. Null = another sentence. */
+export const scoreSentenceElsewhere = (sentence: string): string | null => (/^\s*make a score of\s+\[\[/i.test(sentence) ? 'A sentence like this belongs in a note of type action at the top of the vault.' : null);
+
 /** The sentence read, or null when the text is anything else (more words, another order, another verb). */
 export function readLaneSentence(description: string): LaneSentence | null {
   const m = SENTENCE.exec(description.trim().replace(/\s+/g, ' '));

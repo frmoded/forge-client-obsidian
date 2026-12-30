@@ -90,8 +90,8 @@ export async function editThisBar<F>(ports: ForkPorts<F>, input: { params: Forka
     let name = '';
     for (let attempt = 0; attempt < 3 && path === ''; attempt++) {
       name = nextBarName(taken);
+      while (ports.exists(`bars/${name}.md`)) { taken.add(name); name = nextBarName(taken); }          // 2026-12-30-1325: taken here or by a note in another folder
       const candidate = `bars/${name}.md`;
-      if (ports.exists(candidate)) { taken.add(name); continue; }
       try {
         await ports.create(candidate, forkNoteContent(name, phraseNoteId, barNumber, barData));
         path = candidate;

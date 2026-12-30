@@ -1,7 +1,7 @@
 // 2026-12-29-1320a (goal e, stage e6): "New score from clipboard": the score on the clipboard (the score editor's "Copy as score", or typed by hand) becomes the next scores/score_NNN.md, a plain data note with the editor's own data; the engine's score_to_stream plays it.
 // One note for the whole score, not one per bar: a melody bar cannot hold a note that is tied over a bar line, and the chords and the drums belong to the same bars. Pure: the clipboard, the vault and the notices are ports. Used by score-first.ts only, behind the profile's gate.
 import { lnChord } from './chord-lane-core.mjs';
-import type { LanePorts } from './lane-clipboard-core.ts';
+import { nextFree, type LanePorts } from './lane-clipboard-core.ts';
 
 export const SCORE_FROM_CLIPBOARD_COMMAND_ID = 'new-score-from-clipboard';
 export const SCORE_FROM_CLIPBOARD_COMMAND_NAME = 'New score from clipboard';
@@ -106,7 +106,7 @@ export async function newScoreFromClipboard<F>(ports: LanePorts<F>): Promise<str
   try {
     await ports.ensureFolder(); const taken = ports.names();
     for (let i = 0; i < 3; i++) {
-      const name = nextScoreName(taken), path = `${SCORE_FOLDER}/${name}.md`; let file: F;
+      const name = nextFree(nextScoreName, taken, (n) => ports.taken(`${SCORE_FOLDER}/${n}.md`)), path = `${SCORE_FOLDER}/${name}.md`; let file: F;
       try { file = await ports.create(path, scoreNote(name, got.score)); } catch (e) { if (!ports.isAlreadyExists(e)) throw e; taken.push(name); continue; }          // taken in the same instant: the next number
       try { await ports.open(file); } catch (e) { console.error('newScoreFromClipboard: open failed', e); ports.notify(`${path} was made, but it could not be opened: ${(e as Error)?.message ?? e}`); }
       return path;

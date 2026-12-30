@@ -35,9 +35,10 @@ export type NewBarPlan = { ok: true; name: string; path: string; content: string
 /** A new bar: the next free name, its path, and the SAME starter content "New Forge note -> Rhythm (Beat Box)" writes (one decision function, `dataNoteContent`).
  *  `exists` is the vault lookup. The name is chosen free, so a collision can only be a race (another bar created in the same instant); then the next number is tried, up to
  *  `attempts` times, rather than a dialog asking a person to name a bar. */
+const NAMES_TRIED = 1000;          // 2026-12-30-1325: `exists` also says yes to a note of that name in another folder, so more than one number in a row can be taken
 export function planNewBar(input: { existingBasenames: Iterable<string>; exists: (path: string) => boolean; attempts?: number; template?: (name: string) => string }): NewBarPlan {
   const taken = new Set(input.existingBasenames);
-  const attempts = input.attempts ?? 3;
+  const attempts = input.attempts ?? NAMES_TRIED;
   for (let i = 0; i < attempts; i++) {
     const name = nextBarName(taken);
     const path = barPath(name);
