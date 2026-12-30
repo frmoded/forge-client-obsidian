@@ -50,7 +50,7 @@ test('the mutation runner REFUSES to start on a bad machine (exit 75, "memory pr
     const mem = writeMem(root, BAD);
     const refused = spawnSync(process.execPath, [MUTATE, '--root', proj, '--hand', hand, '--jobs', '1', '--timeout', '60'], { encoding: 'utf8', timeout: 120_000, env: envFor(root, mem, { TMPDIR: root }) });
     assert.equal(refused.status, 75, refused.stdout + refused.stderr);
-    assert.match(refused.stderr, /memory pressure high, wait \(mutation pass\): compressed memory 11000 MB is over 6144 MB/);
+    assert.match(refused.stderr, /memory pressure high, wait \(mutation pass\): compressed memory 11000 MB is over 8192 MB/);
     assert.ok(!fs.readdirSync(root).some((n) => /^forge-mutate-(?!cache)/.test(n)), 'no scratch directory was made');
     const mem2 = writeMem(root, FINE);
     const ok = spawnSync(process.execPath, [MUTATE, '--root', proj, '--hand', hand, '--jobs', '1', '--timeout', '60'], { encoding: 'utf8', timeout: 120_000, env: envFor(root, mem2, { TMPDIR: root }) });
@@ -141,7 +141,7 @@ test('cdp.mjs openPage: REFUSES before Chrome starts (75); STOPPED when the mach
 // ---- the matrix --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 test('the matrix starts through heavy-guard.sh with its own tree cap (FORGE_MATRIX_RSS_MB, default 12288) and keeps the lock it always took; the guard script is where the lock is taken, and it falls back to the plain lock inside a test run', () => {
   const m = fs.readFileSync(path.join(SCRIPTS, 'drain-matrix.sh'), 'utf8');
-  // 2026-12-14-1152 (deliberate): the start also passes --matrix-start-rule (the matrix start rule: wait up to 15 minutes for the compressed memory under 5120 MB (4096 until 1156))
+  // 2026-12-14-1152 (deliberate): the start also passes --matrix-start-rule (the matrix start rule: wait up to 15 minutes for the compressed memory under 7168 MB (4096 until 1156, 5120 until 1331-3))
   // 2026-11-24-1037 (deliberate): the matrix start now also passes --wait-minutes (20 unless FORGE_MATRIX_WAIT_MIN says otherwise): it waits for memory instead of refusing
   assert.match(m, /exec bash "\$SCRIPT_DIR\/heavy-guard\.sh" --what drain-matrix --matrix-start-rule --rss-mb "\$\{FORGE_MATRIX_RSS_MB:-12288\}" --wait-minutes "\$\{FORGE_MATRIX_WAIT_MIN:-20\}" -- bash "\$0" "\$@"/);
   assert.match(m, /\[ -z "\$\{FORGE_HEAVY_LOCK_HELD:-\}" \] && \[ "\$\{FORGE_HEAVY_LOCK:-\}" != "off" \]/, 'the same condition as before: not when a holder started it, not with the lock off');
@@ -155,7 +155,7 @@ test('the matrix, fake bad machine, outside a test run: REFUSED at once with exi
   try {
     // a scratch copy of scripts/ and a PROJECTS directory with nothing in it: if the guard let the run start, it would die on "repo ... is missing" instead of refusing, which is how the test tells the two apart
     const scripts = path.join(fs.realpathSync(dir), 'scripts'); fs.cpSync(SCRIPTS, scripts, { recursive: true });
-    const base = envFor(dir, writeMem(dir, BAD), { PROJECTS: path.join(dir, 'projects'), TMPDIR: dir, FORGE_POWER_GUARD: 'off', FORGE_CAFFEINATE: 'off', FORGE_MATRIX_SELF_COPY: 'off', FORGE_MATRIX_WAIT_MIN: '0', FORGE_MATRIX_START_COMPRESSED_MB: '1000000' });   // 2026-12-14-1152 (deliberate): the matrix start rule (4096 MB) is set out of the way: this test is about the 6144 MB rule; scripts/heavy-guard-matrix-start-1152.test.mjs A.19 is the new rule's   // 2026-11-24-1037: the default wait is 20 minutes; 0 is the refusal at once
+    const base = envFor(dir, writeMem(dir, BAD), { PROJECTS: path.join(dir, 'projects'), TMPDIR: dir, FORGE_POWER_GUARD: 'off', FORGE_CAFFEINATE: 'off', FORGE_MATRIX_SELF_COPY: 'off', FORGE_MATRIX_WAIT_MIN: '0', FORGE_MATRIX_START_COMPRESSED_MB: '1000000' });   // 2026-12-14-1152 (deliberate): the matrix start rule (4096 MB) is set out of the way: this test is about the 8192 MB rule; scripts/heavy-guard-matrix-start-1152.test.mjs A.19 is the new rule's   // 2026-11-24-1037: the default wait is 20 minutes; 0 is the refusal at once
     const refused = spawnSync('bash', [path.join(scripts, 'drain-matrix.sh'), '--no-forge'], { encoding: 'utf8', timeout: 60_000, env: base });
     assert.equal(refused.status, 75, refused.stdout + refused.stderr);
     assert.match(refused.stderr, /memory pressure high, wait \(drain-matrix\)/);
@@ -171,10 +171,10 @@ test('1037 A: the matrix waits for memory (a fake bad machine, FORGE_MATRIX_WAIT
   const dir = mk();
   try {
     const scripts = path.join(fs.realpathSync(dir), 'scripts'); fs.cpSync(SCRIPTS, scripts, { recursive: true });
-    const base = envFor(dir, writeMem(dir, BAD), { PROJECTS: path.join(dir, 'projects'), TMPDIR: dir, FORGE_POWER_GUARD: 'off', FORGE_CAFFEINATE: 'off', FORGE_MATRIX_SELF_COPY: 'off', FORGE_MATRIX_WAIT_MIN: '0.02', FORGE_HEAVY_WAIT_POLL_MS: '40', FORGE_MATRIX_START_COMPRESSED_MB: '1000000' });   // 2026-12-14-1152 (deliberate): the 5120 MB matrix start rule is set out of the way (this is the 6144 MB rule's wait)
+    const base = envFor(dir, writeMem(dir, BAD), { PROJECTS: path.join(dir, 'projects'), TMPDIR: dir, FORGE_POWER_GUARD: 'off', FORGE_CAFFEINATE: 'off', FORGE_MATRIX_SELF_COPY: 'off', FORGE_MATRIX_WAIT_MIN: '0.02', FORGE_HEAVY_WAIT_POLL_MS: '40', FORGE_MATRIX_START_COMPRESSED_MB: '1000000' });   // 2026-12-14-1152 (deliberate): the 7168 MB matrix start rule is set out of the way (this is the 8192 MB rule's wait)
     const r = spawnSync('bash', [path.join(scripts, 'drain-matrix.sh'), '--no-forge'], { encoding: 'utf8', timeout: 60_000, env: base });
     assert.equal(r.status, 75, r.stdout + r.stderr);
-    assert.match(r.stderr, /waiting for memory: compressor 10\.7 GB, limit 6 GB, \S+ of 0\.02 minutes/);
+    assert.match(r.stderr, /waiting for memory: compressor 10\.7 GB, limit 8 GB, \S+ of 0\.02 minutes/);
     assert.match(r.stderr, /memory pressure high, wait \(drain-matrix\)/);
     assert.ok(!fs.readdirSync(dir).some((n) => n.startsWith('drain-matrix.')), 'no worktree directory was made');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
@@ -196,7 +196,7 @@ test('1037 A: cdp.mjs openPage waits for memory (the measure scripts: 20 minutes
     assert.ok(!fs.existsSync(path.join(dir, 'chrome.pid')), 'Chrome waits while the machine is bad');
     writeMem(dir, FINE);
     assert.ok(await until(() => fs.existsSync(path.join(dir, 'chrome.pid'))), `the Chrome stand-in started once the machine was fine: ${o.err}`);
-    assert.match(o.err, /waiting for memory: compressor 10\.7 GB, limit 6 GB, \S+ of 1 minutes/);
+    assert.match(o.err, /waiting for memory: compressor 10\.7 GB, limit 8 GB, \S+ of 1 minutes/);
     const chromePid = Number(fs.readFileSync(path.join(dir, 'chrome.pid'), 'utf8'));
     child.kill('SIGKILL');
     try { process.kill(chromePid, 'SIGKILL'); } catch { /* gone */ }

@@ -13,18 +13,18 @@ import { beginWait, eventFiles, noteEvent, readWaits, waitFile } from './mem-wai
 
 const HERE = path.dirname(new URL(import.meta.url).pathname), MIN = 60_000, T0 = 1_800_000_000_000, gone = () => { const c = spawnSync('true'); return c.pid; };
 /** A scratch machine: its own state file, fake memory, fake process table and a notifier that writes down what it is given. */
-function machine(compressedMb = 7300) {
+function machine(compressedMb = 9300) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mem-notify-')), out = path.join(dir, 'said.txt'), cmd = path.join(dir, 'notify.sh'); fs.writeFileSync(cmd, `#!/bin/sh\nprintf '%s|%s\\n' "$1" "$2" >> '${out}'\n`, { mode: 0o755 });
   fs.writeFileSync(path.join(dir, 'ps.txt'), ['  PID  PPID    RSS COMMAND', '  11     1 6000000 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '  12    11 2000000 /Applications/Google Chrome.app/Contents/Frameworks/x/Google Chrome Helper.app/Contents/MacOS/Google Chrome Helper', '  13     1 1500000 /Applications/Obsidian.app/Contents/MacOS/Obsidian', '  14     1 3000000 /System/Library/Frameworks/Virtualization.framework/Versions/A/XPCServices/com.apple.Virtualization.VirtualMachine.xpc/Contents/MacOS/com.apple.Virtualization.VirtualMachine', '  15     1 700000 /usr/local/bin/node server.js'].join('\n'));
   const env = { ...process.env, FORGE_MEM_WAIT_FILE: path.join(dir, 'wait.json'), FORGE_HEAVY_FAKE_MEM: JSON.stringify({ compressedMb, swapUsedMb: 0, swapTotalMb: 0, freePct: 60 }), FORGE_HEAVY_FAKE_PS: path.join(dir, 'ps.txt'), FORGE_NOTIFY_CMD: cmd }; delete env.FORGE_MEM_WAIT_OWNER;          // set when this test run itself is one the drain wrapper started again
-  const said = () => (fs.existsSync(out) ? fs.readFileSync(out, 'utf8').trim().split('\n').filter(Boolean) : []); return { dir, env, said, at: (min) => watchOnce({ env, now: () => T0 + min * MIN }), wait: (o = {}) => beginWait({ what: 'drain-matrix', kind: 'start', compressorMb: 7300, limitMb: 6144, env, now: () => T0, ...o }) };
+  const said = () => (fs.existsSync(out) ? fs.readFileSync(out, 'utf8').trim().split('\n').filter(Boolean) : []); return { dir, env, said, at: (min) => watchOnce({ env, now: () => T0 + min * MIN }), wait: (o = {}) => beginWait({ what: 'drain-matrix', kind: 'start', compressorMb: 9300, limitMb: 8192, env, now: () => T0, ...o }) };
 }
 
 test('1322-1: no wait is silent; 4 minutes is silent; 5 minutes gives one notice; the next minute none; 30 minutes later one reminder; the end one "free again"', () => {
   const m = machine(); m.at(0); assert.deepEqual(m.said(), []); const w = m.wait(); m.at(1); m.at(4); m.at(4.9); assert.deepEqual(m.said(), []);
   m.at(5); assert.equal(m.said().length, 1); m.at(6); m.at(34); assert.equal(m.said().length, 1); m.at(35); assert.equal(m.said().length, 2); m.at(36); m.at(64); assert.equal(m.said().length, 2); m.at(65); assert.equal(m.said().length, 3);
   w.end(); m.at(70); assert.equal(m.said().length, 4); m.at(71); m.at(200); assert.equal(m.said().length, 4);
-  assert.match(m.said()[0], /^Forge: memory is blocking development\|/); assert.match(m.said()[0], /drain-matrix has waited 5 minutes/); assert.match(m.said()[0], /7\.1 GB.*limit 6 GB/); assert.match(m.said()[3], /memory is free again.*drain-matrix resumed after 70 minutes/i);
+  assert.match(m.said()[0], /^Forge: memory is blocking development\|/); assert.match(m.said()[0], /drain-matrix has waited 5 minutes/); assert.match(m.said()[0], /9\.1 GB.*limit 8 GB/); assert.match(m.said()[3], /memory is free again.*drain-matrix resumed after 70 minutes/i);
 });
 test('1322-1: the three biggest users are named by application: the virtual machine as the Claude app\'s, no fourth', () => {
   const m = machine(); m.wait(); m.at(5); assert.match(m.said()[0], /Google Chrome 7\.6 GB, the Claude app's virtual machine 2\.9 GB, Obsidian 1\.4 GB/); assert.doesNotMatch(m.said()[0], /server\.js|node/);
@@ -55,12 +55,12 @@ test('1322-1: the watcher\'s limits are the guard\'s, also when the environment 
   for (const f of ['mem-notify.mjs', 'mem-wait-state.mjs', 'install-mem-notify.sh']) assert.doesNotMatch(fs.readFileSync(path.join(HERE, f), 'utf8'), /\b(6144|10240|5120|4096|2048)\b/, f);
 });
 test('1322-1: the guard writes its wait, keeps it fresh, takes it away; its lines and answers are the same with and without the file', async () => {
-  const run = async (env) => { const mems = [7300, 7100, 6900, 5000], lines = [], states = []; const r = await startOrWait({ waitMinutes: 5, intervalMs: 30_000, env, what: 'measure', readRows: () => [], readMem: () => ({ compressedMb: mems.shift(), swapUsedMb: 0, freePct: 60 }), print: (l) => lines.push(l), sleep: async () => { states.push(readWaits(env).live.map((w) => [w.what, w.kind, w.compressorMb, w.limitMb, w.pid])); } }); return { refuse: r.refuse, lines, states }; };
+  const run = async (env) => { const mems = [9300, 9100, 8900, 5000], lines = [], states = []; const r = await startOrWait({ waitMinutes: 5, intervalMs: 30_000, env, what: 'measure', readRows: () => [], readMem: () => ({ compressedMb: mems.shift(), swapUsedMb: 0, freePct: 60 }), print: (l) => lines.push(l), sleep: async () => { states.push(readWaits(env).live.map((w) => [w.what, w.kind, w.compressorMb, w.limitMb, w.pid])); } }); return { refuse: r.refuse, lines, states }; };
   const m = machine(), on = await run(m.env), off = await run({ ...m.env, FORGE_MEM_WAIT_FILE: 'off' }); assert.deepEqual([on.refuse, on.lines], [off.refuse, off.lines]); assert.equal(on.refuse, false); assert.equal(on.lines.length, 3);
-  assert.deepEqual(on.states, [7300, 7100, 6900].map((n) => [['measure', 'start', n, 6144, process.pid]])); assert.deepEqual(readWaits(m.env).live, []); assert.deepEqual(eventFiles(m.env), []);
+  assert.deepEqual(on.states, [9300, 9100, 8900].map((n) => [['measure', 'start', n, DEFAULT_LIMITS.compressedRefuseMb, process.pid]])); assert.deepEqual(readWaits(m.env).live, []); assert.deepEqual(eventFiles(m.env), []);
 });
 test('1322-1: the matrix start rule writes its own wait with its own limit; giving up is a refusal', async () => {
-  const m = machine(), states = []; const r = await matrixStartGate({ env: m.env, readMem: () => ({ compressedMb: 5600 }), print: () => {}, sleep: async () => { states.push(readWaits(m.env).live[0]); } });
+  const m = machine(), states = []; const r = await matrixStartGate({ env: m.env, readMem: () => ({ compressedMb: 7600 }), print: () => {}, sleep: async () => { states.push(readWaits(m.env).live[0]); } });
   assert.equal(r.refuse, true); assert.equal(states[0].kind, 'matrix start'); assert.equal(states[0].limitMb, matrixStartFromEnv(m.env).compressedMb); assert.deepEqual(readWaits(m.env).live, []); assert.equal(eventFiles(m.env).length, 1);
 });
 const guard = (m, args, extra = {}) => { const env = { ...m.env, FORGE_HEAVY_GUARD: 'on', FORGE_HEAVY_LOCK: 'off', ...extra }; delete env.NODE_TEST_CONTEXT; return spawnSync(process.execPath, args, { cwd: path.join(HERE, '..'), env, encoding: 'utf8', timeout: 60_000 }); };
@@ -69,7 +69,7 @@ test('1322-1: the real guard: a refusal is exit 75 as before and one event; a st
   const n = machine(3000), s = guard(n, ['scripts/heavy-guard.mjs', '--what', 'demo', '--', 'true']); assert.equal(s.status, 0); assert.deepEqual(eventFiles(n.env), []); assert.equal(fs.existsSync(n.env.FORGE_MEM_WAIT_FILE), false);
 });
 test('1322-1: the drain wrapper turns its retries into ONE wait: no event for each refusal; memory comes back, the run starts, the wait is gone', async () => {
-  const m = machine(), mem = path.join(m.dir, 'mem.json'), put = (n) => fs.writeFileSync(mem, JSON.stringify({ compressedMb: n, swapUsedMb: 0, freePct: 60 })); put(7300);
+  const m = machine(), mem = path.join(m.dir, 'mem.json'), put = (n) => fs.writeFileSync(mem, JSON.stringify({ compressedMb: n, swapUsedMb: 0, freePct: 60 })); put(9300);
   const env = { ...m.env, FORGE_HEAVY_FAKE_MEM: mem, FORGE_HEAVY_GUARD: 'on', FORGE_HEAVY_LOCK: 'off', FORGE_DRAIN_RETRY_GAP_S: '0.4' }; delete env.NODE_TEST_CONTEXT;
   const c = spawn(process.execPath, ['scripts/dev/drain-run.mjs', '--retry-min', '1', '--', process.execPath, 'scripts/heavy-guard.mjs', '--what', 'demo', '--', 'true'], { cwd: path.join(HERE, '..'), env, stdio: 'ignore' }), ended = new Promise((r) => c.on('exit', r));
   const seen = []; for (let i = 0; i < 100 && seen.length < 4; i++) { await new Promise((r) => setTimeout(r, 100)); const w = readWaits(m.env).live; if (w.length) seen.push(w); } assert.ok(seen.length >= 4); assert.equal(seen[0].length, 1); assert.equal(seen[0][0].what, 'demo'); assert.equal(seen[0][0].pid, c.pid); assert.equal(new Set(seen.flat().map((w) => w.since)).size, 1, 'the clock runs from the first refusal'); assert.deepEqual(eventFiles(m.env), []);

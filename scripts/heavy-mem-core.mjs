@@ -9,7 +9,7 @@ import { parsePs, parseSwapUsage, parseMemoryPressure, parseVmStat } from './dev
 
 export const DEFAULT_LIMITS = Object.freeze({
   rssMb: 6144,                // FORGE_HEAVY_RSS_MB            stop the run when its whole process tree holds more than this (6 GB)
-  compressedRefuseMb: 6144,   // FORGE_HEAVY_COMPRESSED_MB     do not START while the memory compressor holds more than this (6 GB; 2026-12-10-1134, driver "[6] Accept": was 8192; the STOP limits below did not change)
+  compressedRefuseMb: 8192,   // FORGE_HEAVY_COMPRESSED_MB     do not START while the memory compressor holds more than this (8 GB; 2026-12-30-1331-3, the driver, so that Chrome can stay open: 6144 from 2026-12-10-1134 until then; the STOP limits below did not change)
   swapRefuseMb: 2048,         // FORGE_HEAVY_SWAP_MB           more swap than this (2 GB) refuses a START only with a sign of pressure (2026-11-26-1042z, swapCauses below) or when nothing says whether it is growing
   freePctMin: 35,             // FORGE_HEAVY_FREE_PCT          do not START while `memory_pressure` says the free percentage is under this (one extra signal, never the only one)
   compressedKillMb: 10240,    // FORGE_HEAVY_KILL_COMPRESSED_MB stop the run when the compressor passes this (10 GB: the freeze of 2026-11-20 happened at 10.7 to 11.2 GB, so a limit of 12 GB would never have fired)
@@ -29,7 +29,7 @@ export const DEFAULT_LIMITS = Object.freeze({
  */
 export const DEFAULT_MATRIX_START = Object.freeze({
   waitMin: 15,          // FORGE_MATRIX_START_WAIT_MIN        minutes a matrix start waits for the compressed memory to come under compressedMb
-  compressedMb: 5120,   // FORGE_MATRIX_START_COMPRESSED_MB   the matrix does not START while the memory compressor holds more than this (5 GB, was 4 GB until 1156; the guard's own start limit above stays 6144 MB)
+  compressedMb: 7168,   // FORGE_MATRIX_START_COMPRESSED_MB   the matrix does not START while the memory compressor holds more than this (7 GB since 2026-12-30-1331-3; 5 GB from 1156, 4 GB before; the guard's own start limit above is 8192 MB)
 });
 export const EXIT_REFUSED = 75;     // the guard did not start the command (memory pressure high, wait)
 export const EXIT_STOPPED = 76;     // the guard started the command and stopped it (memory): not a test failure
