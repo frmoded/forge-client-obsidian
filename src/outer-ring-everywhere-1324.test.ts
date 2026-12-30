@@ -7,7 +7,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { names, open } from './test-support/wheel-names-1179.ts';
-import { undoThrough } from './test-support/page-undo-registry.ts';
+import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';
 
 const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), C = 'circle_of_fifths/resources/html/', P = 'chord_progressions/resources/html/', read = (f: string): string => fs.readFileSync(path.join(VAULT, f), 'utf8');
 /** Every page with a wheel -> its outer ring: grey (a picture), on (the exercise that builds it), none (signature to key: named in the prompt as one to leave; the driver decides). */
@@ -36,7 +36,7 @@ test('1324.2 the two new ones: twelve seats that are only a picture (hidden, no 
 });
 
 test('1324.4 the undo is exact: the two pages with 1324 taken back are the ones 0.11.298 had (SHA-256)', () => {
-  assert.deepEqual(NEW.map((f) => crypto.createHash('sha256').update(undoThrough(read(f), '1324')).digest('hex').slice(0, 16)), ['1cda88fc1937ad15', '5ded5906658dd433']); assert.equal(undoThrough(read(`${C}circle_of_fifths.html`), '1324'), read(`${C}circle_of_fifths.html`), 'the explorer has its ring from 1234');
+  assert.deepEqual(NEW.map((f) => crypto.createHash('sha256').update(undoThrough(read(f), '1324')).digest('hex').slice(0, 16)), ['1cda88fc1937ad15', '5ded5906658dd433']); assert.equal(undoThrough(read(`${C}circle_of_fifths.html`), '1324'), undoTo(read(`${C}circle_of_fifths.html`), '1324'), 'the explorer has its ring from 1234');
 });
 
 test('1324.3 nothing else changed: the same seats, names, counts, words and tab stops as before, at the start and after presses on every seat; the ring stays pale all the while', () => {

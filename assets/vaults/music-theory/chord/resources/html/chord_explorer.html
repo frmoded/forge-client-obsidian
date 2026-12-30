@@ -27,6 +27,7 @@
   .dot { cursor: pointer; } .dot circle { fill: #F8C54B; stroke: #2B2B2B; stroke-width: 1; } .dot.root circle { stroke: var(--accent); stroke-width: 2.2; } .dot.sounding circle { fill: #9DD9B5; } .dot text { fill: #2B2B2B; font-size: 8.5px; font-weight: 600; pointer-events: none; }
   .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --highlight: #75560A; --accent: #FF6B6F; --line: #6B655D; --btn: #2C2C2C; --inkey: #EADFC0; --inkeyb: #5A4A1E; }
+    .key.black.lit text { fill: #1E1E1E; }   /* 1331: white on the dark yellow was 3.57 to 1 */
     .key.white rect { fill: #C4C4C4; stroke: #6E6E6E; } .key.black rect { fill: #111111; stroke: #6E6E6E; } .head.sounding { fill: #3F8F62; } }
   /* this page's own lines: the three lines of words keep their room, so nothing moves when they change; the row of seven chords; the places on the scale's staff you can press */
   #name, #also, #where { min-height: 22px; } #also, #where { max-width: 460px; margin: 0 auto; color: var(--ink); font-size: 12px; line-height: 16px; min-height: 16px; } #name.plain { font-size: 13px; font-weight: 400; line-height: 18px; }

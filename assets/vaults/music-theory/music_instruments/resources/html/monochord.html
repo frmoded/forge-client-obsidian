@@ -57,6 +57,12 @@
      --derived, distinct from the buttons' --ink -- group-level contrast, not per-segment. */
   .stat .v { font-size: 20px; font-weight: 600; color: var(--derived); font-variant-numeric: tabular-nums; }
   .stat .s { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 14px; }
+  /* 2026-12-30-1331: the dark look */
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --accent: #FF6B6F; --grid: #3A3A3A; --left: #DCDCDC; --right-text: #D3B696; --derived: #8A9BB3; }
+    select, button { background: #2C2C2C; }
+    [fill="#666666"] { fill: var(--axis); } [stroke="#2B2B2B"] { stroke: var(--ink); } [fill="#2B2B2B"] { fill: var(--ink); } [fill="#7A644E"] { fill: var(--right-text); } [fill="#D72027"] { fill: var(--accent); } [stroke="#D72027"] { stroke: var(--accent); }
+  }
 </style>
 </head>
 <body>

@@ -29,6 +29,7 @@
   .staffline, .ledger, .bar { stroke: var(--line); stroke-width: 1; } .head { fill: var(--paper); stroke: var(--ink); stroke-width: 1.4; } .acc { fill: var(--ink); font-size: 14px; } #staff path { fill: var(--ink); }
   @media (prefers-color-scheme: dark) {
     :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --highlight: #75560A; --accent: #FF6B6F; --wrong: #FF6B6F; --line: #6B655D; --btn: #2C2C2C; --inkey: #EADFC0; --inkeyb: #5A4A1E; }
+    .key.black.lit text { fill: #1E1E1E; }   /* 1331: white on the dark yellow was 3.57 to 1 */
     .key.white rect { fill: #C4C4C4; stroke: #6E6E6E; } .key.black rect { fill: #111111; stroke: #6E6E6E; } .key.lit.black rect { stroke: #DCDCDC; }
   }
 </style>

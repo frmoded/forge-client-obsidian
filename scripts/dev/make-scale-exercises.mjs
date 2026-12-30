@@ -13,6 +13,7 @@ import { readCaptions, withCaption } from './apply-captions.mjs';
 import { scoreViewTemplate, withRegion, withScoreView, withSpelling } from './gadget-template-core.mjs';   // 2026-12-19-1209: the score block's ONE source; 1218: the spelling block's
 import { withUseCases } from './use-case-menu.mjs';
 import { writePage } from './retired-pages.mjs';
+import { withDark } from './dark-style-1331.mjs';          // 2026-12-30-1331: the dark look of the pages that take one
 
 const args = process.argv.slice(2);
 const take = (name) => { const out = []; for (let i = 0; i < args.length; i++) if (args[i] === name) { out.push(args[i + 1]); args.splice(i, 2); i--; } return out; };
@@ -81,5 +82,5 @@ for (const root of [vault, ...also]) {
   fs.mkdirSync(dir(root), { recursive: true });
   if (root !== vault) fs.copyFileSync(path.join(dir(vault), 'scale_player.html'), path.join(dir(root), 'scale_player.html'));      // the player carries the shared view block: the copy must match
   if (root !== vault && ear !== null) fs.copyFileSync(path.join(dir(vault), 'scale_ear_name_the_scale.html'), path.join(dir(root), 'scale_ear_name_the_scale.html'));   // 1218: so does the ear page (scale core and spelling)
-  for (const f of FILES) { const out = withCaption(vault, `scales/resources/html/${f.file}`, withSpelling(f.uses ? withUseCases(fill(templates[f.template], f), Object.entries(f.uses).map(([k, name]) => [`${f.setting}=${k}`, name])) : fill(templates[f.template], f)), CAPTIONS); if (/@@\w+@@/.test(out)) throw new Error(`${f.file}: a placeholder is left`); console.log(`wrote ${writePage(root, `scales/resources/html/${f.file}`, out)} (${out.length} bytes)`); }
+  for (const f of FILES) { const out = withCaption(vault, `scales/resources/html/${f.file}`, withSpelling(f.uses ? withUseCases(fill(templates[f.template], f), Object.entries(f.uses).map(([k, name]) => [`${f.setting}=${k}`, name])) : fill(templates[f.template], f)), CAPTIONS); if (/@@\w+@@/.test(out)) throw new Error(`${f.file}: a placeholder is left`); console.log(`wrote ${writePage(root, `scales/resources/html/${f.file}`, withDark(out, `scales/resources/html/${f.file}`))} (${out.length} bytes)`); }
 }

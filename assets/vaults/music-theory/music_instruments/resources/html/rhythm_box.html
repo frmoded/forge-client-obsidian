@@ -158,6 +158,14 @@
   /* A hairline, not a spoke: thin and translucent. It is drawn last (on top) but never takes a click and no longer hides a dot or the shape. */
   svg.circle-svg .playhead { stroke: #B54A50; stroke-width: 1; opacity: 0.45; stroke-linecap: round; pointer-events: none; }
   svg.circle-svg .playhead[data-step=""] { visibility: hidden; }
+  /* 2026-12-30-1331: the dark look */
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --accent: #FF6B6F; --grid: #3A3A3A; --left: #DCDCDC; --right-text: #D3B696; --derived: #8A9BB3; --zero: #8A8178; }
+    select, button { background: #2C2C2C; }
+    #timeSig, .mini-btn, .rhythm-tools select { background: #2C2C2C; } .step { background: #2C2C2C; border-color: #4A4A4A; } .step.on { background: var(--right); border-color: var(--right-text); } .step[data-channel="kick"].on { background: var(--muted); border-color: var(--ink); } .step[data-channel="hihat"].on { background: var(--derived); border-color: #B7C4D6; } .step.on.accent { box-shadow: inset 0 0 0 2px #1E1E1E, inset 0 0 0 4px var(--ink); }
+    .banks button.active, .channel-label .row-pick[aria-pressed="true"], #bReload, .confirm-bar, .view-switch button[aria-pressed="true"], .ring-legend .ring-pick[aria-pressed="true"] { background: #75560A; } button.play.playing, .mini-btn.on.mute, .mini-btn.on.solo { color: #1E1E1E; } .host-msg.error { color: #FF6B6F; }
+    svg.circle-svg .dot.rest { fill: #2C2C2C; } svg.circle-svg .dot.hit.ch-hihat { stroke: #B7C4D6; } svg.circle-svg .playhead { stroke: #FF6B6F; }
+  }
 </style>
 </head>
 <body>

@@ -148,6 +148,18 @@
   .chip.h .letter { background: #E7EEF8; border-color: #C6D3E6; }
   .chip .count { display: block; font-size: 11px; line-height: 16px; }
   .two #note { min-height: 36px; margin: 4px 0 0; font-size: 12px; line-height: 16px; }
+  /* 2026-12-30-1331: the dark look */
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --accent: #FF6B6F; --grid: #3A3A3A; --left: #DCDCDC; --right-text: #D3B696; --derived: #8A9BB3; --good: #7BC47F; }
+    select, button { background: #2C2C2C; }
+    .tab[aria-selected="true"] { background: var(--ink); } button[aria-pressed="true"] { background: var(--grid); } .two #mode { background: #2C2C2C; }
+    .key.white rect { fill: #D6D6D6; stroke: #6E6E6E; } .key.black rect { fill: #111111; stroke: #6E6E6E; } .key.white text { fill: #1E1E1E; } .key.black text { fill: #DCDCDC; }
+    .key.white.span rect { fill: #EAD9A0; } .key.black.span rect { fill: #5A4A1E; }
+    .key.root rect, .key.tune rect { fill: #F8C54B; stroke: #111111; } .key.black.root rect, .key.black.tune rect { stroke: #DCDCDC; } .key.black.root text, .key.black.tune text { fill: #1E1E1E; }
+    .key.up rect { fill: var(--right); stroke: #111111; } .key.down rect { fill: var(--derived); stroke: #111111; } .key.broken rect { fill: var(--accent); stroke: #111111; } .key.black.up rect, .key.black.down rect, .key.black.broken rect { stroke: #DCDCDC; } .key.up text, .key.down text, .key.broken text, .key.black.up text, .key.black.down text, .key.black.broken text { fill: #1E1E1E; }
+    .two .key.white.between rect { fill: #EAD9A0; } .two .key.black.between rect { fill: #5A4A1E; } .two .key.held rect { stroke: #111111; } .two .key.black.held rect { stroke: #DCDCDC; } .two .key.black.held text { fill: #1E1E1E; } .sw[style*="#F4E6BE"] { background: #EAD9A0 !important; }
+    .names button.right-answer { background: #28503A; } .names button.wrong-answer { background: #5A2A2E; } .names button.right-answer .nm, .names button.wrong-answer .nm { color: var(--ink); } .done { color: #1E1E1E; } .chip .letter { background: #2C2C2C; border-color: #4A4A4A; } .chip.h .letter { background: #2A3442; border-color: #4A5D78; }
+  }
 </style>
 </head>
 <body>

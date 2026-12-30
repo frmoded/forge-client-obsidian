@@ -43,6 +43,17 @@
   .letter.tonic { border-color: var(--accent); }
   #note { min-height: 34px; margin: 2px 0 0; font-size: 12px; line-height: 16px; }
   .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  /* 2026-12-30-1331: the dark look */
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --accent: #FF6B6F; --chip: #2C2C2C; }
+    select, button { background: #2C2C2C; }
+    button[aria-pressed="true"] { background: #75560A; }
+    .key.white rect { fill: #D6D6D6; stroke: #6E6E6E; } .key.black rect { fill: #111111; stroke: #6E6E6E; } .key.white text { fill: #1E1E1E; } .key.black text { fill: #DCDCDC; }
+    .key.lit rect { fill: #F8C54B; stroke: #111111; } .key.black.lit rect { stroke: #DCDCDC; } .key.black.lit text { fill: #1E1E1E; }
+    .key.lit.white rect { stroke: #111111; } .key.lit.black rect { fill: #B07F00; } .key.sounding rect { fill: #7FC79F; } .key.black.sounding text { fill: #1E1E1E; }
+    .chip { border-color: #4A4A4A; } .chip.h { background: #2A3442; border-color: #4A5D78; } .chip.w { background: #2C2C2C; } .chip.t { background: #4A332A; border-color: #7A5646; } .letter { background: #2C2C2C; border-color: #4A4A4A; } .letter.sounding { background: #7FC79F; color: #1E1E1E; }
+    .staffline, .ledger { stroke: #6B655D; } [fill="#2B2B2B"] { fill: var(--ink); } .head { fill: var(--paper); } .head.sounding { fill: #3F8F62; }
+  }
 </style>
 </head>
 <body>

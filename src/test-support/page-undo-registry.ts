@@ -126,3 +126,4 @@ register('1323b', 1323, (await import('./undo-1323b.ts')).undo1323b);          /
 register('1324', 1324, (await import('./undo-1324.ts')).undo1324);          // the grey outer ring on the wheels of neighbours (circle_exercise_neighbours.html) and hear the distance (circle_exercise_hear_distance.html)
 register('1326', 1326, (await import('./undo-1326.ts')).undo1326);          // the Time board (circle_to_score.html) in a frame narrower than 280 px
 register('1327', 1327, (await import('./undo-1327.ts')).undo1327);          // a bar of the Time board moves by buttons and by dragging
+register('1331', 1331, (await import('./undo-1331.ts')).undo1331);          // the dark look of the 13 pages that had none

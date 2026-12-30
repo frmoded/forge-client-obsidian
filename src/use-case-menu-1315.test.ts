@@ -40,7 +40,8 @@ for (const [file, uses] of PAGES) test(`1315: ${path.basename(file)}: each pick 
 });
 test('1315: no lesson note has the menu: only a line with `menu` shows it, and `locked` hides it; the pages grew by at most 1 %', () => {
   let lines = 0; for (const [file] of PAGES) {
-    const html = read(file), was = undoThrough(html, '1315'); assert.notEqual(was, undoTo(html, '1315'), file);
+    const html = undoThrough(read(file), '1331'), was = undoThrough(html, '1315');          // 1331: the wheel's dark rules stand in its body
+    assert.notEqual(was, undoTo(html, '1315'), file);
     for (const note of walk()) for (const m of read(note).matchAll(new RegExp(`^(?:> )?${file.replace(/[/.]/g, '\\$&')}(#\\S*)?$`, 'gm'))) { if (/menu/.test(m[1] ?? '')) { assert.match(note, /^widgets\//); continue; } lines++; const p = open(html, m[1] ?? ''); assert.equal(p.d.getElementById('use'), null, note); if (!/all/.test(m[1] ?? '')) assert.equal(seen(p), seen(open(was, m[1] ?? '')), note); }
     for (const hash of ['#menu&locked', '#locked&menu']) assert.equal(open(html, hash).d.getElementById('use'), null);
     const grew = Buffer.byteLength(undoTo(html, '1315')) / Buffer.byteLength(was) - 1; assert.ok(grew > 0 && grew <= 0.01, `${file}: ${(grew * 100).toFixed(2)} %`);
