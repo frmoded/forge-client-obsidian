@@ -69,7 +69,7 @@ test('1149 A: no circle or progression page says "outer ring" (the major ring is
     assert.doesNotMatch(h.replace(/<!--[\s\S]*?-->/g, '').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n'), /outer ring/i, `${f}: no live string or label`);
   }
   const caps = JSON.parse(fs.readFileSync(path.join(VAULT, 'captions.json'), 'utf8')) as Record<string, { title: string; line: string }>;
-  for (const [k, v] of Object.entries(caps)) if (!k.includes('augmented_ring')) assert.doesNotMatch(`${v.title} ${v.line}`, /outer ring/i, `captions.json: ${k}`);
+  for (const [k, v] of Object.entries(caps)) if (!k.includes('augmented_ring') && !k.endsWith('#exercise=outer_ring')) assert.doesNotMatch(`${v.title} ${v.line}`, /outer ring/i, `captions.json: ${k}`);
   assert.equal(caps[`circle_of_fifths/resources/html/${MIDDLE}`].title, 'Exercise: build the middle ring');
 });
 

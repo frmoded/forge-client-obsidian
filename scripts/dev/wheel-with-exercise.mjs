@@ -2,20 +2,21 @@
 // so there is one source for both; the blocks the two pages share (scale core, spelling, circle core, scale view, wheel) are in the page once. Without the setting nothing of it runs and no rule of it applies: its rules stand behind `:where(.counting)`, which adds no weight, so among themselves and
 // against the shared rules they win and lose as on the page they come from. Tests: src/wheel-exercise-1333.test.ts; real Chrome: scripts/dev/measure-wheel-exercise-1333.mjs.
 export const EXERCISE = 'exercise=sharps_flats';
-const once = (html, part, now) => { const n = html.split(part).length - 1; if (n !== 1) throw new Error(`wheel-with-exercise: ${n} times ${JSON.stringify(part.slice(0, 80))}`); return html.replace(part, () => now); };
-const between = (html, a, b, what) => { const i = html.indexOf(a), j = html.indexOf(b, i + a.length); if (i < 0 || j < 0) throw new Error(`wheel-with-exercise: no ${what}`); return html.slice(i + a.length, j); };
-const block = (html, name) => { const m = new RegExp(`  // ==== ${name} BEGIN[^\\n]*\\n[^]*?  // ==== ${name} END[^\\n]*\\n`).exec(html); if (!m) throw new Error(`wheel-with-exercise: no block ${name}`); return m[0]; };
+export const once = (html, part, now) => { const n = html.split(part).length - 1; if (n !== 1) throw new Error(`wheel-with-exercise: ${n} times ${JSON.stringify(part.slice(0, 80))}`); return html.replace(part, () => now); };
+export const between = (html, a, b, what) => { const i = html.indexOf(a), j = html.indexOf(b, i + a.length); if (i < 0 || j < 0) throw new Error(`wheel-with-exercise: no ${what}`); return html.slice(i + a.length, j); };
+export const block = (html, name) => { const m = new RegExp(`  // ==== ${name} BEGIN[^\\n]*\\n[^]*?  // ==== ${name} END[^\\n]*\\n`).exec(html); if (!m) throw new Error(`wheel-with-exercise: no block ${name}`); return m[0]; };
 /** A rule for the exercise alone: every selector of it behind `:where(.counting)`; `html` and `body` keep their own weight. */
-const only = (line, on) => {
+export const only = (line, on) => {
   if (/^\s*\/\*.*\*\/\s*$/.test(line)) return null;
   const media = /^(\s*@media [^{]*\{ )(.*)( \}.*)$/.exec(line); if (media) return media[1] + only(media[2], on) + media[3];
   const m = /^(\s*)([^{]+?)( \{.*)$/.exec(line); if (!m) throw new Error(`wheel-with-exercise: not a rule in one line: ${line.slice(0, 80)}`);
   return m[1] + m[2].split(', ').map((s) => s === 'html' ? `html:where(${on})` : `:where(${on}) ${s}`).join(', ') + m[3].replace(/\s*\/\*.*?\*\/\s*$/, '');
 };
+export const css = (h) => between(h, '<style>\n', '</style>', 'style').split('\n').slice(0, -1);
 const RED_FOCUS = '  .seg:focus path { stroke: var(--accent); stroke-width: 3; }\n', LINE = '-'.repeat(20);
 /** `page`: the wheel with its menu of use cases; `ex`: the exercise's own page. */
 export function withExercise(page, ex) {
-  const css = (h) => between(h, '<style>\n', '</style>', 'style').split('\n').slice(0, -1), here = new Set(css(page)), rules = css(ex).filter((l) => !here.has(l)).map((l) => only(l, '.counting')).filter((l) => l !== null);
+  const here = new Set(css(page)), rules = css(ex).filter((l) => !here.has(l)).map((l) => only(l, '.counting')).filter((l) => l !== null);
   const dark = ex.split('\n').filter((l) => l.endsWith('/*ring*/')); if (dark.length !== 4) throw new Error(`wheel-with-exercise: ${dark.length} dark rules of the exercise's own, not 4`);
   const markup = between(ex, '<div class="wrap">\n', '</div>\n<script>', 'markup'), view = block(ex, 'circle ring page'), glue = between(ex, view, '\n})();\n</script>', 'page code').replace(/^ {2}\/\/ .*\n/gm, '');
   let h = once(page, RED_FOCUS, `  :where(html:not(.counting)) .seg:focus path { stroke: var(--accent); stroke-width: 3; }          /* 1333: not in the exercise, where red marks the asked key alone */\n`);

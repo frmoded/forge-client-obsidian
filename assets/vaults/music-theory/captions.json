@@ -63,6 +63,18 @@
     "title": "The circle of fifths",
     "line": "Click a key to see its signature, its scale on the keys and its neighbours; Play sounds the scale"
   },
+  "circle_of_fifths/resources/html/circle_of_fifths.html#exercise=inner_ring": {
+    "title": "Exercise: build the inner ring",
+    "line": "Tap the relative minor of each major key to fill the inner ring"
+  },
+  "circle_of_fifths/resources/html/circle_of_fifths.html#exercise=middle_ring": {
+    "title": "Exercise: build the middle ring",
+    "line": "Tap any empty slot, then the key"
+  },
+  "circle_of_fifths/resources/html/circle_of_fifths.html#exercise=outer_ring": {
+    "title": "Exercise: build the outer ring",
+    "line": "Tap the notes four half steps apart: three of them are one chord with three names"
+  },
   "circle_of_fifths/resources/html/circle_of_fifths.html#exercise=sharps_flats": {
     "title": "Exercise: add the sharps and flats",
     "line": "Tap any key, count the sharps or flats in its scale, then tap the number"

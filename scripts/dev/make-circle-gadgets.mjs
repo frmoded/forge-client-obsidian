@@ -9,6 +9,7 @@ import { readCaptions, withCaption } from './apply-captions.mjs';
 import { darkTheme, optional, playerBlocks, withDarkTheme, withGeneratedHeader, withoutDeadStaffRule, withSpelling } from './gadget-template-core.mjs';   // 2026-12-10-1140: the one block helper (whole-line `<!-- name BEGIN/END -->` blocks); 2026-12-10-1141: the one generator core
 import { withUseCases } from './use-case-menu.mjs';
 import { EXERCISE, withExercise } from './wheel-with-exercise.mjs';
+import { RINGS, RING_USES, withRings } from './wheel-with-rings.mjs';
 import { isMain } from './is-main.mjs';
 import { writePage } from './retired-pages.mjs';
 
@@ -115,8 +116,9 @@ export function buildCircleGadget(vaultRoot, f) {
   const t = blocks(templateOf(f), f);
   const out = withDark(withCaption(vaultRoot, `circle_of_fifths/resources/html/${f.file}`, withSpelling(fill(t, f, p) + '\n'), readCaptions(vaultRoot)), t, f);   // the caption inside the figure (2026-11-19-0940)
   if (/@@\w+@@/.test(out)) throw new Error(`${f.file}: a placeholder is left`);
-  const menued = f.rings ? withUseCases(out.replace('.exec(location.hash), DIM = ', '.exec(HASH), DIM = '), [['', 'Major and minor keys'], ['ring=diminished', 'With the diminished chords'], [EXERCISE, 'Exercise: add the sharps and flats']]) : out;          // 2026-12-28-1315
-  const page = f.rings ? withExercise(menued, buildCircleGadget(vaultRoot, CIRCLE_FILES.find((c) => c.ask === 'signature-counts'))) : menued;          // 2026-12-30-1333: the exercise is a setting of the wheel
+  const menued = f.rings ? withUseCases(out.replace('.exec(location.hash), DIM = ', '.exec(HASH), DIM = '), [['', 'Major and minor keys'], ['ring=diminished', 'With the diminished chords'], [EXERCISE, 'Exercise: add the sharps and flats'], ...RING_USES]) : out;          // 2026-12-28-1315
+  const pageOf = (ask) => buildCircleGadget(vaultRoot, CIRCLE_FILES.find((c) => c.ask === ask));
+  const page = f.rings ? withRings(withExercise(menued, pageOf('signature-counts')), RINGS.map((r) => pageOf(r.ask))) : menued;          // 2026-12-30-1333 and 1336: the exercises are settings of the wheel
   return withGeneratedHeader(withoutDeadStaffRule(page), CIRCLE_SCRIPT, `scripts/dev/templates/circle/${f.template}`);
 }
 if (isMain(import.meta.url)) {   // 2026-12-10-1141: importing this file writes nothing; running it writes the files

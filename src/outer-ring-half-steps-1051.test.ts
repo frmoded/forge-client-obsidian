@@ -10,6 +10,7 @@ import { test } from 'node:test';
 import { Window } from 'happy-dom';
 
 import { gadgetCaptionOf } from '../scripts/dev/caption-core.mjs';
+import { undoThrough } from './test-support/page-undo-registry.ts';          // 1336: the wheel is also the ring exercises
 import { pureOf, seeded } from './test-support/interval-ear-core-checks.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -123,5 +124,5 @@ test('no `fifth` in the exercise\'s own words: outside the blocks it shares with
 test('the strip belongs to the outer and inner ring alone; the outer ring\'s own strip helpers are outside every shared block', () => {
   const h = read(); const at = h.indexOf('function o1StripNames'); assert.ok(at > 0);
   for (const m of h.matchAll(/ {2}\/\/ ==== (.+?) BEGIN/g)) { const name = m[1]; const a = m.index!, e = h.indexOf(`  // ==== ${name} END`, a); if (!name.startsWith('outer ring')) assert.ok(at < a || at > e, `inside ${name}`); }
-  for (const f of OTHERS) assert.doesNotMatch(read(f), f === 'circle_exercise_inner_ring.html' ? /o1Strip/ : /notestrip|o1Strip|wrapnote/, f);
+  for (const f of OTHERS) assert.doesNotMatch(undoThrough(read(f), '1336'), f === 'circle_exercise_inner_ring.html' ? /o1Strip/ : /notestrip|o1Strip|wrapnote/, f);
 });

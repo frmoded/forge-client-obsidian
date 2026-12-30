@@ -38,7 +38,7 @@ function styles(h: string): { light: Rule[]; dark: Rule[]; darkAt: number; lastL
 const luminance = (hex: string): number => { const h = hex.length === 4 ? [...hex.slice(1)].map((c) => c + c).join('') : hex.slice(1); const [r, g, b] = [0, 2, 4].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const hexIn = (v: string): string | null => /#[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{3}\b/.exec(v)?.[0] ?? null;
 /** `body .fig-cap .t` in the dark block answers for `.fig-cap .t`. */
-const bare = (s: string): string => s.replace(/^:where\(\.counting\) /, '').replace(/^body /, '');          // 1333: `:where()` says where a rule counts and adds no weight: the dark rule for the same thing still wins
+const bare = (s: string): string => s.replace(/^:where\(\.\w+\) /, '').replace(/^body /, '');          // 1333: `:where()` says where a rule counts and adds no weight: the dark rule for the same thing still wins
 
 for (const name of GADGETS) {
   test(`${name}: dark theme: the page and its words turn, and every light fill or dark ink written as a colour has a dark rule`, () => {
