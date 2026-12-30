@@ -4,6 +4,8 @@
 // payload locally without a /compute round-trip. Backend remains the
 // source of truth at compute time; this is a read-only preview path.
 
+import { extractPythonSection, extractRecipeSection } from './v2-note-core.ts';
+
 const BODY_HEADING = /^#{1,6}\s+body\s*$/i;
 
 export function extractDataBody(fileContent: string): string {
@@ -34,4 +36,10 @@ function stripCodeFence(text: string): string {
   let end = lines.length;
   if (end > 1 && lines[end - 1].trim() === '```') end -= 1;
   return lines.slice(1, end).join('\n');
+}
+
+/** 2026-12-30-1336-1 - a note WITH a Recipe or a Python section is a recipe that gives data (a phrase, an arrangement, a kit, a notebook cell), not data written down: its body is no payload to preview. */
+export function isPlainDataBody(fileContent: string): boolean {
+  const body = stripFrontmatter(fileContent);
+  return extractRecipeSection(body) === null && extractPythonSection(body) === null;
 }

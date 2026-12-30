@@ -211,7 +211,7 @@ import { copyDirRecursive } from './copy-dir-core.ts';
 import { discardThenDetach } from './leaf-discard-before-detach-core.ts';
 import { restoreInlinedAssets } from './restore-inlined-assets.ts';
 import { hydrateRuntime } from './brat-hydration.ts';
-import { extractDataBody } from './data-snippet.ts';
+import { extractDataBody, isPlainDataBody } from './data-snippet.ts';
 import { openForgeAction, ForgeHost } from './forge-action.ts';
 import { isNetRefusalError, welcomeMessage } from './closed-beta-ux.ts';
 import { shouldSkipForMemfsSync } from './memfs-sync-paths.ts';
@@ -5989,6 +5989,8 @@ export default class ForgePlugin extends Plugin {
       this.fileTaskFailed('maybePreviewDataSnippet', file, e, () => console.error('maybePreviewDataSnippet: could not read data snippet for preview', e));
       return;
     }
+    // 2026-12-30-1336-1: in a score-first vault a phrase (or a kit, an arrangement, a cell ...) is no JSON to preview: it showed a red "Invalid JSON" over whatever the panel held. Nothing is drawn, nothing is cleared.
+    if (contentType === 'json' && messageDelivery.isScoreFirst() && !isPlainDataBody(content)) return;
     const body = extractDataBody(content);
 
     try {
