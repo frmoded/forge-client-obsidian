@@ -54,6 +54,7 @@
      zigzag when the system isn't rotationally symmetric (Pythagorean, well temperament), instead
      of the whole fret moving as one rigid bar. */
   .wire-seg, .pt { transition: transform 400ms ease-out; }
+  @media (max-width: 279px) { .controls select { max-width: 100%; } }          /* 1323: the list is never wider than a narrow frame */
   .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; align-items: center; }
   button {
     font: inherit; font-size: 13px; color: var(--ink);

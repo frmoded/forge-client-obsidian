@@ -1,13 +1,14 @@
 #!/usr/bin/env node
-// 2026-12-24-1274 (goal f, stage f1) - build THE WIDGET PARTITION of the music-theory vault, the folder widgets/: an overview note and one note per area, every html page of the vault live in exactly one of them, ONCE (2026-12-28-1314, the driver: "each widget should show only once in the showroom").
+// 2026-12-24-1274 (goal f, stage f1) - build THE WIDGET PARTITION of the music-theory vault, the folder widgets/: an index (`all widgets`) and, since 2026-12-29-1323, ONE NOTE PER WIDGET: the widget with its default line, a table of its settings (widget-settings.json) and its variants, one for each way the lessons use it. Every html page of the vault is live in exactly one of them.
 // Read from the vault: the pages (**/*.html), their titles (captions.json), their heights (the notes that show them). Never by hand: a new page appears by a run of this script; a page no area takes goes to "other widgets".
 //   node scripts/dev/make-widget-partition.mjs [--vault ~/projects/music-theory] [--check]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { isMain } from './is-main.mjs';
+import { captionFor } from '../../src/figure-caption-core.ts';
 
-export const FOLDER = 'widgets', MOST = 6, PURPOSE = 'TODO(wizard)';
+export const FOLDER = 'widgets', INDEX = `${FOLDER}/all widgets.md`, MOST_LINES = 80, PURPOSE = 'TODO(wizard)';
 /** Pages that are not shown, by name. None since 2026-12-24-1293: of the six demos two were deleted, one moved out of the vault, three are shown (the driver's verdicts: forge-moda-bootstrap projects/f2-demos-to-review-2026-12-24.md). */
 export const LEFT_OUT = [];
 /** 2026-12-28-1314: old page -> the page that has it as a setting (merged-pages.json, prompts 1303 to 1311). The old page is listed while a lesson shows it; the new one as soon as a lesson does. */
@@ -15,6 +16,18 @@ export const MERGED = new Map(JSON.parse(fs.readFileSync(new URL('./merged-pages
 /** Is it the same line? The settings after the # in any order; no # is a line too. */
 const settings = (hash, but) => (hash ?? '').replace(/^#/, '').split('&').filter((x) => x && x !== but).sort().join('&');
 export const sameLine = (a, b, but) => a.page === b.page && settings(a.hash, but) === settings(b.hash, but);
+/** 1323: what each page takes after its `#`: { everywhere: [setting], pages: { page: { settings, also, ways, shapes, titles } } }. `also`: names that work like a listed one; `ways`: settings whose VALUE makes another use (of the others only the name does); `shapes`: a setting's value by its form; `titles`: a use with no title in captions.json. */
+export const SETTINGS = JSON.parse(fs.readFileSync(new URL('./widget-settings.json', import.meta.url), 'utf8'));
+const pairs = (hash) => (hash ?? '').replace(/^#/, '').split('&').filter(Boolean).map((x) => { const i = x.indexOf('='); let v = i < 0 ? '' : x.slice(i + 1); try { v = decodeURIComponent(v); } catch { /* a lone % stands for itself */ } return [i < 0 ? x : x.slice(0, i), v]; });
+export const namesOf = (hash) => pairs(hash).map(([k]) => k);
+/** The settings of a line that the list does not have for this page. */
+export const unlisted = (page, hash) => { const at = SETTINGS.pages[page], known = [...SETTINGS.everywhere, ...(at?.settings ?? [])].map((x) => x.name).concat(...Object.values(at?.also ?? {})); return namesOf(hash).filter((n) => !known.includes(n)); };
+/** Which use of a page a line is: two lessons with the same key show the same thing with other notes. */
+export function wayOf(page, hash) {
+  const at = SETTINGS.pages[page] ?? {}, shape = (k, v) => (at.shapes?.[k] ?? []).find(([, form]) => new RegExp(form).test(v))?.[0];
+  return pairs(hash).filter(([k]) => k !== 'locked' && k !== 'play').map(([k, v]) => (at.ways?.includes(k) ? `${k}=${v}` : shape(k, v) ? `${k}:${shape(k, v)}` : k)).sort().join('&');
+}
+
 /** What the notes of the partition show now, a person's choice: page -> { hash, height, caption }, its first line. */
 export const chosen = (written = {}) => new Map(Object.values(written).flatMap((text) => [...text.matchAll(/^(?:> )?```html-embed\n(?:> )?([^\s#]+)(#\S*)?\n(?:> )?(\d+)\n(?:(?:> )?caption: (.+)\n)?/gm)].map((m) => [m[1], { page: m[1], hash: m[2] ?? '', height: +m[3], caption: m[4] ?? null }])).reverse());
 /** The pages no teaching note shows: their frame, and the settings a page needs to show anything (score_show.html is a picture named after the #). */
@@ -36,10 +49,17 @@ export const VARIANTS = [
   ['Interval ear trainer', /^interval_ear_/], ['Circle of fifths', /^circle_of_fifths(_with_diminished)?$/], ['A triad from a scale', /^triad_from_a_scale(_by_degree)?$/], ['Progression wheel', /^progression_/],
   ['Tuning keyboard', /^(tuning_keyboard|piano_keyboard_(equal|meantone|pythagorean|well)\w*)$/],
 ];
-/** The notes in reading order: name, what the overview says, which pages (the first note that takes a page keeps it). */
+/** The names of the notes, where the title of the widget is not one (`<title> widget`, in small letters): a page of the widget -> its name. */
+export const NAMES = {
+  score_edit: 'score widget',          // the driver's name (2026-12-28)
+  scale_ear_name_the_scale: 'name the scale widget', scale_write_the_scale: 'write the scale widget', interval_widget: 'interval widget', tune_shifter: 'tune shifter widget', triad_page: 'triad widget', chords_of_a_key: 'chords of a key widget', rhythm_show: 'written rhythm widget',
+  circle_exercise_augmented_ring: 'build the outer ring widget', circle_exercise_inner_ring: 'build the inner ring widget', circle_exercise_outer_ring: 'build the middle ring widget', circle_exercise_signature_counts: 'add the sharps and flats widget',
+  circle_exercise_hear_distance: 'hear the distance widget', circle_exercise_key_to_signature: 'key to signature widget', circle_exercise_neighbours: 'circle neighbours widget', circle_exercise_signature_to_key: 'signature to key widget', circle_to_score: 'draw a progression widget',
+};
+/** The areas in reading order: name, the heading in the index, which pages (the first area that takes a page keeps it). */
 export const AREAS = [
   ['scale widgets', 'Scales', /^scales\/(?!.*\/score_edit\.html$)/],
-  ['score widget', 'Writing a score', /\/score_edit\.html$/],          // 2026-12-25-1300: its own note; the scales have their six; 2026-12-28: `score widget`, the driver's name for the note
+  ['score widget', 'Writing a score', /\/score_edit\.html$/],
   ['interval widgets', 'Intervals', /\/(interval_\w+|tune_shifter|whole_half_steps)\.html$/],
   ['circle of fifths widgets', 'Circle of fifths: the wheel and how to build it', /\/circle_(of_fifths\w*|history_timeline|exercise_(outer_ring|inner_ring|augmented_ring|signature_counts))\.html$/],
   ['circle of fifths practice widgets', 'Circle of fifths: practice, a wheel that writes a score, and a wheel as a picture', /^circle_of_fifths\//],
@@ -56,17 +76,17 @@ const walk = (root, dir = '') => fs.readdirSync(path.join(root, dir), { withFile
 /** The vault as the partition sees it: { pages, captions, shown: page -> [{ note, height, hash }], notes, written }. Its own notes are no teaching notes: they are in `written`, for the words a person put there. */
 export function readVault(root) {
   const every = walk(root), files = every.filter((f) => !f.startsWith(`${FOLDER}/`)), shown = {};
-  for (const note of files.filter((f) => f.endsWith('.md'))) for (const m of fs.readFileSync(path.join(root, note), 'utf8').matchAll(/^```html-embed\n([^\s#]+)(#\S*)?\n(\d+)?/gm)) (shown[m[1]] ??= []).push({ note, height: m[3] === undefined ? null : +m[3], ...(m[2] ? { hash: m[2] } : {}) });
+  for (const note of files.filter((f) => f.endsWith('.md'))) for (const m of fs.readFileSync(path.join(root, note), 'utf8').matchAll(/^```html-embed\n([^\s#]+)(#\S*)?\n(\d+)?(?:\ncaption: (.+))?/gm)) (shown[m[1]] ??= []).push({ note, height: m[3] === undefined ? null : +m[3], ...(m[2] ? { hash: m[2] } : {}), ...(m[4] ? { caption: m[4] } : {}) });
   return { pages: files.filter((f) => f.endsWith('.html')), captions: JSON.parse(fs.readFileSync(path.join(root, 'captions.json'), 'utf8')), shown, notes: files.filter((f) => f.endsWith('.md')),
     written: Object.fromEntries(every.filter((f) => f.startsWith(`${FOLDER}/`) && f.endsWith('.md')).map((f) => [f, fs.readFileSync(path.join(root, f), 'utf8')])) };
 }
 
-/** What stands where: [{ note, says, entries: [{ title, picks: [{ page, title, height, hash, caption, taught }] }] }], empty areas left out. Throws on anything it would have to guess.
+/** What stands where: [{ area, says, entries: [{ note, title, picks: [{ page, title, height, hash, caption, taught }] }] }], empty areas left out. Throws on anything it would have to guess.
  * 1314: a page stands once, whatever lines the lessons use it with. Its line is the one the partition shows already (a person chose it), else OWN's, else the first lesson's without `locked`; its teachers are every lesson that shows the page in any line. 1317: a page that became a setting of another one is out as soon as no lesson shows it. */
 export function plan({ pages, captions, shown, written }) {
-  const taken = new Set(), out = [], now = chosen(written), old = (page) => [...MERGED].filter(([, line]) => line.page === page).map(([p]) => p);
+  const taken = new Set(), out = [], now = chosen(written), index = [...(written?.[INDEX] ?? '').matchAll(/^- \[\[([^\]|]+)/gm)].map((m) => m[1]), old = (page) => [...MERGED].filter(([, line]) => line.page === page).map(([p]) => p);
   const hidden = (page) => LEFT_OUT.includes(nameOf(page)) || (MERGED.has(page) && !shown[page] && [MERGED.get(page).page, ...old(MERGED.get(page).page)].some((p) => shown[p])) || (!shown[page] && old(page).some((p) => shown[p]));
-  for (const [note, says, takes] of AREAS) {
+  for (const [area, says, takes] of AREAS) {
     const entries = [];
     for (const page of pages) {
       const name = nameOf(page); if (hidden(page) || taken.has(page) || !takes.test(page)) continue;
@@ -81,10 +101,11 @@ export function plan({ pages, captions, shown, written }) {
       const lessons = [...new Set(at.map((a) => a.note))], pick = { page, title, height, hash: here.hash, caption: is ? is.caption : captions[page] ? null : own.caption ?? null, taught: lessons }, there = family && entries.find((e) => e.family === family);
       if (there) there.picks.push(pick); else entries.push({ family, title: family ?? title, picks: [pick] });
     }
-    if (entries.length > MOST) throw new Error(`${note}: ${entries.length} widgets, at most ${MOST}; split the area in AREAS`);
-    const order = [...now.keys()].reverse(), place = (e) => { const i = Math.min(...e.picks.map((p) => order.indexOf(p.page)).filter((n) => n >= 0)); return i; };          // the order a person gave the note stays; a new widget goes to its end
-    if (entries.length) out.push({ note, says, entries: entries.map((e, i) => [e, place(e), i]).sort((a, b) => (a[1] === b[1] ? a[2] - b[2] : a[1] - b[1])).map(([e]) => e) });
+    for (const e of entries) { e.note = nameFor(e); const has = new Set([...now.keys()].reverse()), at = (p) => { const i = [...has].indexOf(p.page); return i < 0 ? has.size : i; }; e.picks.sort((a, b) => at(a) - at(b)); }          // the pages of one widget: in the order a person gave them
+    const place = (e) => { const i = index.indexOf(e.note); return i < 0 ? index.length : i; };          // the widgets of an area: in the order of the index; a new one goes to the end
+    if (entries.length) out.push({ area, says, entries: entries.map((e, i) => [e, place(e), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(([e]) => e) });
   }
+  const names = out.flatMap((a) => a.entries.map((e) => e.note)), twice = names.find((n, i) => names.indexOf(n) !== i); if (twice) throw new Error(`two widgets are called "${twice}"; give one a name in NAMES`);
   return out;
 }
 
@@ -96,34 +117,44 @@ const teaches = (p, link, was = '') => { const at = was.indexOf(`\n${p.page}`) <
   return p.taught.length ? `Taught in ${p.taught.map(link).map((l, i) => [l, place(l), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(([l]) => l).join(', ')}.` : 'No note teaches this one yet.'; };
 const front = (says) => ['---', `description: ${JSON.stringify(says)}`, '---'];
 
-/** The words a person wrote into a note of the partition: { top: what stands above the first widget (or the list), lines: heading -> what stands between it and its first block }. */
-function words(text) {
-  if (!text) return { top: null, lines: {} };
-  const [head, ...widgets] = text.replace(/^---\n[^]*?\n---\n/, '').split(/^## /m), lines = {};
-  for (const w of widgets) { const nl = w.indexOf('\n'); lines[w.slice(0, nl)] = w.slice(nl).split(/^(?:```html-embed|> \[!example\])/m)[0].trim(); }
-  return { top: head.split(/^- \[\[/m)[0].trim() || null, lines };
+const nameFor = (e) => NAMES[nameOf(e.picks[0].page)] ?? e.picks.map((p) => NAMES[nameOf(p.page)]).find(Boolean) ?? `${e.title.replace(/^[^:]*: /, '').replace(/[_-]/g, ' ').replace(/^[A-Z](?=[a-z ])/, (c) => c.toLowerCase())} widget`;
+/** What a person wrote above the first block of a note: the way back and the sentence. */
+const above = (text) => text.replace(/^---\n[^]*?\n---\n/, '').split(/^```html-embed/m)[0].trim();
+/** One line for each way the lessons use the page, but for the line the note shows at its top: [{ hash, height, caption, title, notes: the lessons with this very line, more: those with other notes }]. */
+export function variants(vault, page, shownHash) {
+  const captions = new Map(Object.entries(vault.captions)), ways = new Map();
+  for (const a of vault.shown[page] ?? []) { if (sameLine({ page, hash: a.hash }, { page, hash: shownHash })) continue; const k = wayOf(page, a.hash); if (!ways.has(k)) ways.set(k, []); ways.get(k).push(a); }
+  return [...ways].map(([way, at]) => {
+    const { hash = '', height, caption = null } = at[0], own = captionFor(captions, page, [], hash), known = own && own !== captions.get(page) ? own.title : null, parts = way.split('&');
+    const title = known ?? SETTINGS.pages[page]?.titles?.find(([asks]) => asks.split('&').every((x) => parts.some((p) => p === x || (!/[=:]/.test(x) && p.split(/[=:]/)[0] === x))))?.[1] ?? (way ? null : own?.title);
+    if (!title) throw new Error(`${page}${hash} (${at[0].note}): a use with no title; add one to captions.json or to "titles" in widget-settings.json`);
+    const names = [...new Set(at.filter((a) => sameLine({ page, hash: a.hash }, { page, hash })).map((a) => a.note))]; return { page, hash, height, caption, title, notes: names, more: [...new Set(at.map((a) => a.note))].filter((n) => !names.includes(n)) };
+  });
 }
+const cell = (t) => t.replace(/\|/g, '\\|'), box = (title, p, last) => [`> [!example]- ${title}`, ...embed(p).map((l) => `> ${l}`), `> ${last}`];
+const table = (at) => ['| setting | values | without it | what it does |', '|---|---|---|---|', ...at.settings.map((x) => `| ${[x.name, ...(at.also?.[x.name] ?? [])].map((n) => `\`${n}\``).join(', ')} | ${cell(x.values)} | ${cell(x.without)} | ${cell(x.does)} |`)];
 
-/** The files of the partition: { 'widgets/….md': text }. What a person wrote there stays; the pages, heights, links and lists are made again. */
+/** The files of the partition: { 'widgets/….md': text }. What a person wrote there stays; the pages, heights, links, tables and lists are made again. */
 export function partition(vault) {
-  const link = linker(vault.notes), areas = plan(vault), files = {}, count = (a) => `${a.entries.length} ${a.entries.length === 1 ? 'widget' : 'widgets'}`;
-  for (const a of areas) {
-    const before = vault.written?.[`${FOLDER}/${a.note}.md`], was = words(before), out = [...front(`Every widget about ${a.says.charAt(0).toLowerCase()}${a.says.slice(1)}, live on one page.`), was.top ?? 'Back to [[all widgets]].'];
-    for (const e of a.entries) {
-      out.push('', `## ${e.title}`, '', was.lines[e.title] || PURPOSE);
-      if (e.picks.length === 1) out.push('', ...embed(e.picks[0]), '', teaches(e.picks[0], link, before));
-      else e.picks.forEach((p, i) => out.push('', `> [!example]${i ? '-' : '+'} ${p.title}`, ...embed(p).map((l) => `> ${l}`), '>', `> ${teaches(p, link, before)}`));
-    }
-    files[`${FOLDER}/${a.note}.md`] = `${out.join('\n')}\n`;
+  const link = linker(vault.notes), areas = plan(vault), files = {}, list = (notes) => notes.map(link).join(', ');
+  for (const a of areas) for (const e of a.entries) {
+    const file = `${FOLDER}/${e.note}.md`, before = vault.written?.[file], [first, ...others] = e.picks, at = SETTINGS.pages[first.page], uses = variants(vault, first.page, first.hash);
+    if (at && others.length) throw new Error(`${e.note}: a widget of several pages whose first page takes settings: make them two widgets`);
+    const out = [...front(`The ${e.note}, live${at ? `, with its settings${uses.length ? ' and the ways the lessons use it' : ''}` : ''}.`), (before && above(before)) || `Back to [[all widgets]].\n\n${PURPOSE}`, '', ...embed(first), '', teaches(first, link, before)];
+    if (at) out.push('', '## Settings', '', 'They stand after the `#` in the first line of the block, with `&` between them.', '', ...table(at));
+    const boxes = [...others.map((p) => box(p.title, p, teaches(p, link, before))), ...uses.map((u) => box(u.title, u, `Used in ${list(u.notes)}${u.more.length ? `; with other ${u.hash.includes('notes=') ? 'notes' : 'values'} in ${list(u.more)}` : ''}.`))];
+    if (boxes.length) out.push('', '## Variants', ...boxes.flatMap((b) => ['', ...b]));
+    files[file] = `${out.join('\n')}\n`; const n = files[file].split('\n').length - 1; if (n > MOST_LINES) throw new Error(`${e.note}: ${n} lines, at most ${MOST_LINES}; put uses together with "ways" or "shapes" in widget-settings.json`);
   }
-  files[`${FOLDER}/all widgets.md`] = `${[...front('Every widget of this vault in one place, area by area.'), words(vault.written?.[`${FOLDER}/all widgets.md`]).top ?? 'Every widget of this vault, live, area by area. No lessons here: each one links to the note that teaches it.', '', ...areas.map((a) => `- [[${a.note}]]: ${a.says} (${count(a)})`)].join('\n')}\n`;
+  const was = vault.written?.[INDEX]?.replace(/^---\n[^]*?\n---\n/, '').split(/^## |^- \[\[/m)[0].trim();
+  files[INDEX] = `${[...front('Every widget of this vault, one note each, area by area.'), was || 'Every widget of this vault, live, area by area. No lessons here: each one links to the note that teaches it.', ...areas.flatMap((a) => ['', `## ${a.says}`, '', ...a.entries.map((e) => `- [[${e.note}]]`)])].join('\n')}\n`;
   return files;
 }
 
 if (isMain(import.meta.url)) {
   const args = process.argv.slice(2), i = args.indexOf('--vault'), root = (i < 0 ? '~/projects/music-theory' : args[i + 1]).replace(/^~(?=$|\/)/, os.homedir()), vault = readVault(root), files = partition(vault), areas = plan(vault);
   const dir = path.join(root, FOLDER), old = fs.existsSync(dir) ? walk(root, FOLDER) : [], differ = Object.keys(files).filter((f) => !old.includes(f) || fs.readFileSync(path.join(root, f), 'utf8') !== files[f]), extra = old.filter((f) => !(f in files));
-  for (const a of areas) console.log(`${a.note}: ${a.entries.length} widgets, ${a.entries.reduce((n, e) => n + e.picks.length, 0)} pages`);
+  for (const a of areas) console.log(`${a.says}: ${a.entries.length} widgets, ${a.entries.reduce((n, e) => n + e.picks.length, 0)} pages`);
   if (extra.length) console.log(`not written by this script, left alone: ${extra.join(', ')}`);
   if (args.includes('--check')) { console.log(differ.length ? `differs: ${differ.join(', ')}` : 'up to date'); process.exit(differ.length ? 1 : 0); }
   fs.mkdirSync(dir, { recursive: true }); for (const f of differ) fs.writeFileSync(path.join(root, f), files[f]); console.log(`${differ.length} of ${Object.keys(files).length} notes written`);

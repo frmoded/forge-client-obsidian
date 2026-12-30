@@ -5,12 +5,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { AREAS, FOLDER, LEFT_OUT, MERGED, MOST, OWN, PURPOSE, partition, plan, readVault, sameLine } from './dev/make-widget-partition.mjs';
+import { AREAS, FOLDER, INDEX, LEFT_OUT, MERGED, MOST_LINES, OWN, PURPOSE, SETTINGS, partition, plan, readVault, sameLine, variants, wayOf } from './dev/make-widget-partition.mjs';
 
 const VAULT = fileURLToPath(new URL('../assets/vaults/music-theory', import.meta.url));
 const vault = readVault(VAULT), files = partition(vault), nameOf = (p) => path.basename(p, '.html');
 const embeds = (text) => [...text.matchAll(/^(?:> )?```html-embed\n(?:> )?(\S+)\n(?:> )?(\d+)\n(?:(?:> )?caption: (.+)\n)?(?:> )?```$/gm)].map((m) => ({ page: m[1].split('#')[0], hash: m[1].split('#')[1] ?? '', height: +m[2], caption: m[3] }));
-const all = Object.entries(files).flatMap(([note, text]) => embeds(text).map((e) => ({ note, ...e })));
+/** 2026-12-29-1323 (deliberate): one note per widget. `all` is what the notes SHOW, each page once: the block at the top, and the other pages of a widget of several; a line of the same page further down is a variant, one use of it in the lessons. */
+const every = Object.entries(files).flatMap(([note, text]) => embeds(text).map((e) => ({ note, ...e }))), all = every.filter((e, i) => every.findIndex((x) => x.page === e.page) === i);
 
 /** A small vault: pages, captions and notes made here. */
 const small = (pages, notes = {}, captions = Object.fromEntries(pages.map((p) => [p, { title: nameOf(p), caption: 'a line' }]))) => {
@@ -30,15 +31,12 @@ test('every page that is not a demo stands in exactly one note, and no demo in a
   for (const name of LEFT_OUT) assert.ok(vault.pages.some((p) => nameOf(p) === name), `${name} is no page of the vault any more: take it out of LEFT_OUT`);
 });
 
-test('no note has more than six widgets, and each widget has one bare placeholder', () => {
-  for (const [note, text] of Object.entries(partition({ ...vault, written: {} }))) {          // 1280: a fresh build; in the vault the wizard has written the lines
-    const widgets = text.match(/^## /gm)?.length ?? 0;
-    assert.ok(widgets <= MOST, `${note}: ${widgets}`);
-    assert.equal(text.split('\n').filter((l) => l === PURPOSE).length, widgets, note);
-    assert.doesNotMatch(text, /^(> )?\*[^*]/m, `${note} has an italic line`);
-    assert.doesNotMatch(text, /^# /m, `${note} repeats its title`);
+test('1323: one widget a note, at most 80 lines, one bare placeholder for the sentence', () => {
+  const fresh = partition({ ...vault, written: {} }); assert.equal(MOST_LINES, 80); assert.equal(Object.keys(fresh).length, plan({ ...vault, written: {} }).flatMap((a) => a.entries).length + 1); assert.ok(Object.keys(fresh).length >= 32, `${Object.keys(fresh).length}`);
+  for (const [note, text] of Object.entries({ ...files, ...fresh })) {
+    assert.ok(text.split('\n').length - 1 <= MOST_LINES, `${note}: ${text.split('\n').length - 1} lines`); assert.doesNotMatch(text, /^(> )?\*[^*]/m, `${note} has an italic line`); assert.doesNotMatch(text, /^# /m, `${note} repeats its title`); assert.doesNotMatch(text, /\n\n\n/, note);
   }
-  assert.equal(MOST, 6);
+  for (const [note, text] of Object.entries(fresh)) if (note !== INDEX) { assert.equal(text.split('\n').filter((l) => l === PURPOSE).length, 1, note); assert.match(note, / widget\.md$/); assert.equal(text.split(/^## /m)[0].match(/^```html-embed$/gm).length, 1, `${note}: the widget at the top`); }
 });
 
 test('each height is the teaching note\'s', () => {
@@ -75,17 +73,16 @@ test('a page no note shows says so', () => {
   assert.equal(text.split('No note teaches this one yet.').length - 1, lonely);
 });
 
-test('variants are one widget with a pick: the first open, the others folded', () => {
+test('variants are one widget with a pick: the first at the top, the others folded', () => {
   const pages = [T('from_a_scale'), T('from_a_scale_by_degree'), T('kinds')], v = small(pages, { 'a.md': pages.map((p) => [p, 200]) });
-  const text = partition(v)[`${FOLDER}/triad widgets.md`];
-  assert.equal(text.match(/^## /gm).length, 2);
-  assert.deepEqual(text.match(/^> \[!example\][+-]/gm), ['> [!example]+', '> [!example]-']);
-  assert.deepEqual(embeds(text).map((e) => e.page), pages);
+  const now = partition(v), text = now[`${FOLDER}/a triad from a scale widget.md`]; assert.deepEqual(Object.keys(now), [`${FOLDER}/a triad from a scale widget.md`, `${FOLDER}/triad kinds widget.md`, INDEX]);
+  assert.deepEqual(text.match(/^(## .*|> \[!example\][+-])/gm), ['## Variants', '> [!example]-']);
+  assert.deepEqual(embeds(text).map((e) => e.page), pages.slice(0, 2));
 });
 
-test('a page of no known area goes to the last note, so a new page is never lost', () => {
+test('a page of no known area goes to the last area, so a new page is never lost', () => {
   const v = small(['new_folder/new_page.html'], { 'a.md': [['new_folder/new_page.html', 300]] });
-  assert.deepEqual(Object.keys(partition(v)), [`${FOLDER}/other widgets.md`, `${FOLDER}/all widgets.md`]);
+  assert.deepEqual(Object.keys(partition(v)), [`${FOLDER}/new page widget.md`, INDEX]); assert.match(partition(v)[INDEX], /## Others\n\n- \[\[new page widget\]\]\n$/);
   assert.equal(AREAS.at(-1)[0], 'other widgets');
 });
 
@@ -94,9 +91,8 @@ test('it refuses what it would have to guess', () => {
   assert.throws(() => plan(small([p])), /no note gives it a height/);
   assert.throws(() => plan(small([p], { 'a.md': [[p, 200]], 'b.md': [[p, 210]] })), /different heights: a\.md 200, b\.md 210/);
   assert.throws(() => plan(small([p], { 'a.md': [[p, 200]] }, {})), /no title/);
-  const seven = [...'abcdefg'].map((x) => T(x));
-  assert.throws(() => plan(small(seven, { 'a.md': seven.map((x) => [x, 200]) })), /triad widgets: 7 widgets, at most 6/);
-  assert.equal(plan(small(seven.slice(1), { 'a.md': seven.map((x) => [x, 200]) }))[0].entries.length, 6);
+  assert.throws(() => plan(small([p, p.replace('triads/', 'chord/')], { 'a.md': [[p, 200], [p.replace('triads/', 'chord/'), 200]] })), /two widgets are called "triad kinds widget"/);
+  const page = 'triads/resources/html/triad_page.html', odd = small([page], { 'a.md': [[page, 200]] }); odd.shown[page] = [{ note: 'a.md', height: 200, hash: '#key=G' }]; assert.throws(() => partition(odd), /a use with no title/);
 });
 
 test('a page that takes a # line has a height per line: the note with the same line gives it, the others only teach (2026-12-24-1280)', () => {
@@ -105,10 +101,24 @@ test('a page that takes a # line has a height per line: the note with the same l
   assert.equal(pick(v({ note: 'a.md', height: 352, hash: '#chord=major&key=C' }, { note: 'b.md', height: 380, hash })).height, 380); assert.throws(() => pick(v({ note: 'a.md', height: 371, hash }, { note: 'b.md', height: 380, hash })), /different heights/);
 });
 
-test('1314: each page once: the first lesson\'s line without `locked`, and every lesson that shows the page in any line; a line a person put there stays, and so does the order', () => {
-  const p = 'tuning/resources/html/tuning_keyboard.html', old = 'tuning/resources/html/piano_keyboard_well.html', at = `${FOLDER}/tuning widgets.md`, v = { pages: [old, p], captions: {}, notes: ['tuning/a.md', 'tuning/b.md', 'tuning/c.md'], shown: { [p]: [{ note: 'tuning/a.md', height: 392, hash: '#tuning=equal&locked&example=scale' }, { note: 'tuning/a.md', height: 409, hash: '#tuning=equal&example=wolf&locked' }, { note: 'tuning/b.md', height: 400, hash: '#tuning=well&example=scale&locked' }] } };
-  const fresh = partition(v)[at]; assert.deepEqual(embeds(fresh).map((e) => [e.page, e.hash, e.height]), [[p, 'tuning=equal&example=scale', 392]]); assert.match(fresh, /^## Tuning keyboard$/m); assert.match(fresh, /^Taught in \[\[a\]\], \[\[b\]\]\.$/m); assert.match(partition(v)[`${FOLDER}/all widgets.md`], /\[\[tuning widgets\]\]: Tuning \(1 widget\)/);
-  const edited = fresh.replace('#tuning=equal&example=scale\n392', '#tuning=well&example=scale\n380').replace('[[a]], [[b]]', '[[b]], [[a]]'), again = partition({ ...v, written: { [at]: edited } })[at]; assert.equal(again, edited.replace('\n380\n', '\n400\n'), 'the chosen line and the order stay, the height is the lesson\'s');
+test('1314: each page once at the top: the first lesson\'s line without `locked`, and every lesson that shows the page in any line; a line a person put there stays, and so does the order', () => {
+  const p = 'music_instruments/resources/html/instruments.html', at = `${FOLDER}/instruments widget.md`, L = (x) => `#instrument=piano&tuning=${x}&locked`, captions = { [p]: { title: 'Instruments', line: 'l' }, [`${p}#tuning=equal`]: { title: 'Equal', line: 'e' }, [`${p}#tuning=well`]: { title: 'Well', line: 'w' } };
+  const v = { pages: [p], captions, notes: ['tuning/a.md', 'tuning/b.md'], shown: { [p]: [{ note: 'tuning/a.md', height: 392, hash: L('equal') }, { note: 'tuning/b.md', height: 400, hash: L('well'), caption: 'its own words' }] } };
+  const fresh = partition(v)[at]; assert.deepEqual(embeds(fresh).map((e) => [e.hash, e.height, e.caption]), [['instrument=piano&tuning=equal', 392, undefined], [L('equal').slice(1), 392, undefined], [L('well').slice(1), 400, 'its own words']]); assert.match(fresh, /^Taught in \[\[a\]\], \[\[b\]\]\.$/m); assert.deepEqual(fresh.match(/^> (\[!example\]- .*|Used in .*)$/gm), ['> [!example]- Equal', '> Used in [[a]].', '> [!example]- Well', '> Used in [[b]].']);
+  const edited = fresh.replace('#instrument=piano&tuning=equal\n392', '#instrument=piano&tuning=well\n380').replace('[[a]], [[b]]', '[[b]], [[a]]'), again = partition({ ...v, written: { [at]: edited } })[at]; assert.equal(again, edited.replace('\n380\n', '\n400\n'), 'the chosen line and the order stay, the height is the lesson\'s');
+});
+test('1323: the lessons\' lines with other values of the same settings are one variant, which names them all; `ways` and `shapes` part them', () => {
+  const p = 'scales/resources/html/score_show.html', way = (h) => wayOf(p, h); assert.deepEqual(['#locked&notes=C4,D4&play', '#locked&notes=C4%2BDb4:1/1', '#locked&notes=C4:1/8', '#time=4/2&notes=C4&locked', '#locked&key=C&scale=major'].map(way), ['notes', 'notes:together', 'notes:one', 'notes:one&time=4/2', 'key&scale']);
+  const at = (note, hash) => ({ note, height: 100, hash }), v = { ...vault, notes: ['a.md', 'b.md', 'c.md'], shown: { [p]: [at('a.md', '#locked&notes=C4,D4'), at('b.md', '#locked&notes=C4,D4'), at('c.md', '#locked&notes=G4,A4'), at('c.md', '#locked&key=C&scale=major')] } };
+  assert.deepEqual(variants(v, p, '#locked&key=C&scale=major').map((x) => [x.title, x.hash, x.notes, x.more]), [['Notes in a row', '#locked&notes=C4,D4', ['a.md', 'b.md'], ['c.md']]]);
+});
+test('1323: every line of a lesson stands in its widget\'s note: as the widget at the top, as a variant, or by name in the variant of its way', () => {
+  let n = 0; for (const [page, at] of Object.entries(vault.shown)) { const note = all.find((e) => e.page === page), text = files[note.note], mine = every.filter((e) => e.page === page); for (const a of at) { n++; assert.ok(text.includes(`[[${path.basename(a.note, '.md')}`), `${note.note}: ${a.note}`); assert.ok(mine.some((e) => sameLine({ page, hash: `#${e.hash}` }, { page, hash: a.hash }) || wayOf(page, `#${e.hash}`) === wayOf(page, a.hash)), `${a.note}: ${page}${a.hash ?? ''}`); } }
+  assert.ok(n >= 85, `${n} lines`);
+});
+test('1323: a note has the settings table exactly when its page is in widget-settings.json, a row for each setting, and no sound of `look`', () => {
+  let n = 0; for (const e of all) { const at = SETTINGS.pages[e.page], rows = files[e.note].match(/^\| `.*$/gm) ?? []; assert.equal(rows.length, at?.settings.length ?? 0, e.note); assert.equal(files[e.note].includes('## Settings'), Boolean(at)); assert.doesNotMatch(files[e.note], /`look`/); for (const [i, r] of rows.entries()) { assert.ok(r.startsWith(`| \`${at.settings[i].name}\``)); assert.equal(r.split(/(?<!\\)\|/).length, 6, r); } if (at) n++; }
+  assert.equal(n, Object.keys(SETTINGS.pages).length);
 });
 
 test('1314: an old page is listed while a lesson shows it, and the page that has it as a setting only when a lesson shows that; both may stand for a while', () => {
@@ -121,18 +131,17 @@ test('1317: once the twelve blocks of the tuning lessons are lines of the Instru
   const page = 'music_instruments/resources/html/instruments.html', keys = 'tuning/resources/html/tuning_keyboard.html', v = readVault(VAULT), switched = structuredClone(v), moved = switched.shown[keys] ?? []; delete switched.shown[keys];
   const twelve = moved.length ? moved.map((a) => ({ ...a, hash: `#instrument=piano&${a.hash.slice(1)}` })) : []; if (twelve.length) { assert.equal(twelve.length, 12); switched.shown[page] = [...switched.shown[page], ...twelve]; }
   const now = partition(switched); assert.equal(now[`${FOLDER}/tuning widgets.md`], undefined); assert.doesNotMatch(now[`${FOLDER}/all widgets.md`], /tuning widgets/);
-  const of = (text) => /^Taught in .*$/m.exec(text.slice(text.indexOf(`\n${page}`)))[0]; for (const l of ['equal temperament', 'meantone', 'pythagorean tuning', 'well temperament', 'piano', 'pitch']) assert.ok(of(now[`${FOLDER}/instrument widgets.md`]).includes(`[[${l}]]`), l);
-  assert.deepEqual(embeds(now[`${FOLDER}/instrument widgets.md`]).map((e) => nameOf(e.page)), embeds(partition(v)[`${FOLDER}/instrument widgets.md`]).map((e) => nameOf(e.page)));
+  const of = (text) => /^Taught in .*$/m.exec(text.slice(text.indexOf(`\n${page}`)))[0]; for (const l of ['equal temperament', 'meantone', 'pythagorean tuning', 'well temperament', 'piano', 'pitch']) assert.ok(of(now[`${FOLDER}/instruments widget.md`]).includes(`[[${l}]]`), l);
 });
 
-test('1314: no page stands twice in the vault\'s showroom, and the counts of the list are the notes\' own', () => {
-  assert.equal(new Set(all.map((e) => e.page)).size, all.length); const front = files[`${FOLDER}/all widgets.md`];
-  for (const [note, text] of Object.entries(files)) if (!note.endsWith('/all widgets.md')) { const n = text.match(/^## /gm).length; assert.ok(front.includes(`[[${path.basename(note, '.md')}]]`) && front.includes(`(${n} ${n === 1 ? 'widget' : 'widgets'})`), note); }
+test('1323: the index names each note once, under its area', () => {
+  assert.equal(new Set(all.map((e) => e.page)).size, all.length); const front = files[INDEX], links = [...front.matchAll(/^- \[\[(.+)\]\]$/gm)].map((m) => `${FOLDER}/${m[1]}.md`); assert.deepEqual([...links].sort(), Object.keys(files).filter((f) => f !== INDEX).sort());
+  assert.deepEqual(front.match(/^## .*$/gm), plan(vault).map((a) => `## ${a.says}`));
 });
 
 test('a link is written with its path when two notes share the name', () => {
   const p = T('kinds'), v = small([p], { 'x/chords.md': [[p, 200]], 'y/Chords.md': [] });
-  assert.match(partition(v)[`${FOLDER}/triad widgets.md`], /Taught in \[\[x\/chords\|chords\]\]\./);
+  assert.match(partition(v)[`${FOLDER}/triad kinds widget.md`], /Taught in \[\[x\/chords\|chords\]\]\./);
 });
 
 test('its own notes are not read as teaching notes', () => {
@@ -145,21 +154,16 @@ test('its own notes are not read as teaching notes', () => {
   } finally { fs.rmSync(dir, { recursive: true }); }
 });
 
-test('a second run keeps what the wizard wrote: the line of each widget, and the words on top', () => {
-  const pages = [T('build_a_triad'), T('kinds')], v = small(pages, { 'a.md': pages.map((p) => [p, 200]) }), at = `${FOLDER}/triad widgets.md`, top = `${FOLDER}/all widgets.md`;
-  const first = partition(v);
-  assert.deepEqual(partition({ ...v, written: first }), first);
-  const edited = { [at]: first[at].replace(`## triad_kinds\n\n${PURPOSE}`, '## triad_kinds\n\nHear the four kinds.\nThen compare two.').replace('Back to [[all widgets]].', 'Back to [[all widgets]].\n\nThree notes at once.'), [top]: first[top].replace('No lessons here', 'Nothing to learn here') };
-  assert.notEqual(edited[at], first[at]); assert.notEqual(edited[top], first[top]);
-  assert.deepEqual(partition({ ...v, written: edited }), edited);
-  const more = small([...pages, T('new')], { 'a.md': [...pages, T('new')].map((p) => [p, 220]) }), again = partition({ ...more, written: edited })[at];
-  assert.match(again, /Three notes at once\.\n\n## triad_build_a_triad\n\nTODO\(wizard\)\n/);
-  assert.match(again, /## triad_kinds\n\nHear the four kinds\.\nThen compare two\.\n\n```html-embed\n\S+\n220\n/);
-  assert.match(again, /## triad_new\n\nTODO\(wizard\)\n/);
+test('a second run keeps what a person wrote: the sentence of each widget, the words of the index and its order', () => {
+  const pages = [T('build_a_triad'), T('kinds')], v = small(pages, { 'a.md': pages.map((p) => [p, 200]) }), at = `${FOLDER}/triad kinds widget.md`, first = partition(v); assert.deepEqual(partition({ ...v, written: first }), first);
+  const a = '- [[triad build a triad widget]]', b = '- [[triad kinds widget]]', edited = { ...first, [at]: first[at].replace(PURPOSE, 'Hear the four kinds.\nThen compare two.'), [INDEX]: first[INDEX].replace('No lessons here', 'Nothing to learn here').replace(`${a}\n${b}`, `${b}\n${a}`) };
+  assert.notEqual(edited[at], first[at]); assert.ok(edited[INDEX].includes(`${b}\n${a}`)); assert.deepEqual(partition({ ...v, written: edited }), edited);
+  const more = small([...pages, T('new')], { 'a.md': [...pages, T('new')].map((p) => [p, 220]) }), again = partition({ ...more, written: edited }); assert.match(again[at], /Hear the four kinds\.\nThen compare two\.\n\n```html-embed\n\S+\n220\n/); assert.match(again[`${FOLDER}/triad new widget.md`], /TODO\(wizard\)/); assert.ok(again[INDEX].includes(`${b}\n${a}\n- [[triad new widget]]`));
 });
 
 test('the notes in the vault are what the script writes, but for the lines the wizard fills in', { skip: !fs.existsSync(path.join(VAULT, FOLDER)) && 'the bundled vault has no widgets/ yet' }, () => {
   // 1286 (deliberate): the heights are the wizard's lines too: the numbers of a page change in the teaching note first and in its widgets/ note with the next task (the Time board: 1890 there, 1887 here on 2026-12-24), so a height only has to be a number within 30 px of the script's.
   const plain = (s) => embeds(s).map((e) => `${e.page}#${e.hash}`), heights = (s) => embeds(s).map((e) => +e.height);
+  assert.deepEqual(vault.written && Object.keys(vault.written).sort(), Object.keys(files).sort(), 'no note of the old groups is left');
   for (const [f, text] of Object.entries(files)) { const note = fs.readFileSync(path.join(VAULT, f), 'utf8'), h = heights(text); assert.deepEqual(plain(note), plain(text), f); heights(note).forEach((n, i) => assert.ok(Math.abs(n - h[i]) <= 30, `${f}: ${n} against ${h[i]}`)); }
 });

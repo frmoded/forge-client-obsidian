@@ -1,0 +1,767 @@
+{
+ "everywhere": [
+  {
+   "name": "look",
+   "values": "`playground`, `classic`",
+   "without": "`playground`",
+   "does": "the drawing style of the staff, kept to compare the two; not shown in the notes"
+  }
+ ],
+ "pages": {
+  "chord/resources/html/chord_explorer.html": {
+   "titles": [
+    [
+     "chord&guitar",
+     "One chord, on the guitar neck too"
+    ],
+    [
+     "chord",
+     "One chord on a root"
+    ],
+    [
+     "triad",
+     "The triad on a note of a scale"
+    ],
+    [
+     "free",
+     "The keyboard without the row of chords"
+    ]
+   ],
+   "settings": [
+    {
+     "name": "free",
+     "values": "on",
+     "without": "on",
+     "does": "an empty keyboard: press keys and read the chord",
+     "try": [
+      "chord=major&key=C",
+      "free&key=C"
+     ]
+    },
+    {
+     "name": "chord",
+     "values": "`major`, `minor`, `diminished`, `augmented`, `maj7`, `dom7`, `min7`, `half_dim7`, `dim7`, `dom9`, `dom11`, `dom13`",
+     "without": "no chord",
+     "does": "one chord on a root, with a list of the twelve kinds",
+     "try": [
+      "chord=major&key=C",
+      "chord=minor&key=C"
+     ]
+    },
+    {
+     "name": "triad",
+     "values": "on",
+     "without": "off",
+     "does": "the triad on a note of a scale: press a note on the staff or a chord in the row",
+     "try": [
+      "free&key=C",
+      "triad&key=C"
+     ]
+    },
+    {
+     "name": "key",
+     "values": "a letter, with `b` or `%23` (a sharp)",
+     "without": "`C`",
+     "does": "the key or root it opens with",
+     "try": [
+      "free&key=C",
+      "free&key=Eb"
+     ]
+    },
+    {
+     "name": "scale",
+     "values": "`major`, `dorian`, `phrygian`, `lydian`, `mixolydian`, `minor`, `locrian`, `harmonic`, `melodic`",
+     "without": "`major`",
+     "does": "the scale it opens with, for `free` and `triad`",
+     "try": [
+      "free&key=C",
+      "free&key=C&scale=dorian"
+     ]
+    },
+    {
+     "name": "diatonic",
+     "values": "on",
+     "without": "off",
+     "does": "with `free`: the seven chords of the key and a 7ths button",
+     "try": [
+      "free&key=C",
+      "free&key=C&diatonic"
+     ]
+    },
+    {
+     "name": "guitar",
+     "values": "on",
+     "without": "off",
+     "does": "with `chord`: the guitar neck too",
+     "try": [
+      "chord=major&key=C",
+      "chord=major&key=C&guitar"
+     ]
+    }
+   ]
+  },
+  "circle_of_fifths/resources/html/circle_of_fifths.html": {
+   "ways": [
+    "ring"
+   ],
+   "settings": [
+    {
+     "name": "menu",
+     "values": "on",
+     "without": "off",
+     "does": "a list to choose the wheel with or without the diminished chords",
+     "try": [
+      "",
+      "menu"
+     ]
+    },
+    {
+     "name": "ring",
+     "values": "`diminished`",
+     "without": "no such ring",
+     "does": "one more ring, with the diminished chords",
+     "try": [
+      "",
+      "ring=diminished"
+     ]
+    },
+    {
+     "name": "locked",
+     "values": "on",
+     "without": "off",
+     "does": "no list, even with `menu`",
+     "try": [
+      "menu",
+      "menu&locked"
+     ]
+    }
+   ]
+  },
+  "circle_of_fifths/resources/html/wheel_show.html": {
+   "settings": [
+    {
+     "name": "locked",
+     "values": "on",
+     "without": "nothing to show",
+     "does": "the wheel as a picture; this page always needs it",
+     "try": [
+      "key=C",
+      "locked&key=C"
+     ]
+    },
+    {
+     "name": "key",
+     "values": "one of the 13 keys on the wheel, like `G`, `Bb` or `F%23`",
+     "without": "no key",
+     "does": "lights the key, its relative minor, its neighbours and its opposite",
+     "try": [
+      "locked&key=C",
+      "locked&key=G"
+     ]
+    },
+    {
+     "name": "chords",
+     "values": "numbers with a key (`I,vi,IV,V`) or names without one (`C,Am,F,G`)",
+     "without": "no chords",
+     "does": "numbers the chords in their order, with arrows",
+     "try": [
+      "locked&key=C",
+      "locked&key=C&chords=I,IV,V"
+     ]
+    },
+    {
+     "name": "fifths",
+     "values": "on",
+     "without": "off",
+     "does": "with `chords`: a solid arrow only where the root falls a fifth",
+     "try": [
+      "locked&key=C&chords=I,IV,V",
+      "locked&key=C&chords=I,IV,V&fifths"
+     ]
+    },
+    {
+     "name": "jobs",
+     "values": "on",
+     "without": "off",
+     "does": "with a key and `chords`: colours the seats by their job",
+     "try": [
+      "locked&key=C&chords=I,IV,V",
+      "locked&key=C&chords=I,IV,V&jobs"
+     ]
+    },
+    {
+     "name": "ending",
+     "values": "on",
+     "without": "off",
+     "does": "with `chords`: the last arrow is heavy",
+     "try": [
+      "locked&key=C&chords=I,IV,V",
+      "locked&key=C&chords=I,IV,V&ending"
+     ]
+    },
+    {
+     "name": "play",
+     "values": "on",
+     "without": "off",
+     "does": "a Play button",
+     "try": [
+      "locked&key=C&chords=I,IV,V",
+      "locked&key=C&chords=I,IV,V&play"
+     ]
+    }
+   ]
+  },
+  "music_instruments/resources/html/instruments.html": {
+   "ways": [
+    "tuning"
+   ],
+   "settings": [
+    {
+     "name": "instrument",
+     "values": "`guitar`, `lute`, `mandolin`, `piano`",
+     "without": "the last one used",
+     "does": "the instrument it opens with; the other settings need it",
+     "try": [
+      "instrument=guitar",
+      "instrument=lute"
+     ]
+    },
+    {
+     "name": "hold",
+     "values": "notes, like `C4,E4,G4`",
+     "without": "nothing held",
+     "does": "the notes held at the start",
+     "try": [
+      "instrument=piano",
+      "instrument=piano&hold=C4,E4,G4"
+     ]
+    },
+    {
+     "name": "tuning",
+     "values": "`equal`, `pythagorean`, `meantone`, `well`; the lute also `roe`",
+     "without": "the first of the instrument",
+     "does": "the tuning it opens with",
+     "try": [
+      "instrument=piano&tuning=equal",
+      "instrument=piano&tuning=meantone"
+     ]
+    },
+    {
+     "name": "example",
+     "values": "`scale`, `fifth`, `triad`, `wolf`, `fifth_e_b`, `fifth_d_a`",
+     "without": "no example",
+     "does": "piano only, instead of `hold`: the keys of a tuning lesson",
+     "try": [
+      "instrument=piano&tuning=equal",
+      "instrument=piano&tuning=equal&example=wolf"
+     ]
+    },
+    {
+     "name": "locked",
+     "values": "on",
+     "without": "off",
+     "does": "that instrument alone, with no switch",
+     "try": [
+      "instrument=piano",
+      "instrument=piano&locked"
+     ]
+    }
+   ]
+  },
+  "music_instruments/resources/html/interval_widget.html": {
+   "ways": [
+    "tab"
+   ],
+   "settings": [
+    {
+     "name": "tab",
+     "values": "`explore`, `chart`, `trainer`, `shift`",
+     "without": "`explore`",
+     "does": "the tab it opens on",
+     "try": [
+      "tab=explore",
+      "tab=chart"
+     ]
+    },
+    {
+     "name": "locked",
+     "values": "on",
+     "without": "off",
+     "does": "that tab alone, with no tab row",
+     "try": [
+      "tab=explore",
+      "tab=explore&locked"
+     ]
+    },
+    {
+     "name": "steps",
+     "values": "on",
+     "without": "off",
+     "does": "with `tab=explore&locked`: counts whole and half steps too",
+     "try": [
+      "tab=explore&locked",
+      "tab=explore&locked&steps"
+     ]
+    }
+   ]
+  },
+  "music_instruments/resources/html/rhythm_show.html": {
+   "ways": [
+    "meter",
+    "view"
+   ],
+   "also": {
+    "kick": [
+     "snare",
+     "hihat",
+     "bell",
+     "claves",
+     "conga_high",
+     "conga_low"
+    ]
+   },
+   "titles": [
+    [
+     "view=circle",
+     "The same clave, drawn as a circle"
+    ],
+    [
+     "claves",
+     "Clave"
+    ],
+    [
+     "bell",
+     "A bell pattern in 12/8"
+    ],
+    [
+     "meter=3/4",
+     "Hemiola: two against three"
+    ],
+    [
+     "meter=5/4",
+     "Tha dhi gi na thom, on two congas"
+    ]
+   ],
+   "settings": [
+    {
+     "name": "kick",
+     "values": "steps: `x` a hit, `X` an accent, `o` a soft hit, `.` a rest; bars between the beats are allowed",
+     "without": "no such row",
+     "does": "one row; at least one row is needed",
+     "try": [
+      "kick=x...x...x...x...",
+      "kick=x.......x......."
+     ]
+    },
+    {
+     "name": "meter",
+     "values": "`4/4`, `3/4`, `12/8`, `6/8`, `5/4`",
+     "without": "`4/4`",
+     "does": "the time signature: 16, 12, 12, 6 or 20 steps (4/4 also 8)",
+     "try": [
+      "meter=3/4&kick=x...x...x...",
+      "meter=12/8&kick=x...x...x..."
+     ]
+    },
+    {
+     "name": "tempo",
+     "values": "40 to 240",
+     "without": "`120`",
+     "does": "beats in a minute",
+     "try": [
+      "kick=x...x...x...x...",
+      "kick=x...x...x...x...&tempo=90"
+     ]
+    },
+    {
+     "name": "swing",
+     "values": "0 to 100",
+     "without": "`0`",
+     "does": "how late the off-beats come, in percent",
+     "try": [
+      "kick=x...x...x...x...",
+      "kick=x...x...x...x...&swing=60"
+     ]
+    },
+    {
+     "name": "view",
+     "values": "`grid`, `circle`",
+     "without": "`grid`",
+     "does": "rows of steps, or a circle",
+     "try": [
+      "kick=x...x...x...x...",
+      "kick=x...x...x...x...&view=circle"
+     ]
+    },
+    {
+     "name": "locked",
+     "values": "on",
+     "without": "off",
+     "does": "the rhythm as it is: nothing to change, only Play",
+     "try": [
+      "kick=x...x...x...x...",
+      "kick=x...x...x...x...&locked"
+     ]
+    }
+   ]
+  },
+  "scales/resources/html/scale_build_one.html": {
+   "ways": [
+    "scale"
+   ],
+   "settings": [
+    {
+     "name": "scale",
+     "values": "`major`, `natural_minor`",
+     "without": "`major`",
+     "does": "the scale to build",
+     "try": [
+      "scale=major",
+      "scale=natural_minor"
+     ]
+    },
+    {
+     "name": "menu",
+     "values": "on",
+     "without": "off",
+     "does": "a list to choose the scale",
+     "try": [
+      "scale=major",
+      "scale=major&menu"
+     ]
+    },
+    {
+     "name": "locked",
+     "values": "on",
+     "without": "off",
+     "does": "no list, even with `menu`",
+     "try": [
+      "scale=major&menu",
+      "scale=major&menu&locked"
+     ]
+    }
+   ]
+  },
+  "scales/resources/html/scale_build_chosen.html": {
+   "ways": [
+    "scales"
+   ],
+   "settings": [
+    {
+     "name": "scales",
+     "values": "`modes_and_minor`, `other`, `common`, `all`",
+     "without": "`modes_and_minor`",
+     "does": "the set of scales to choose from",
+     "try": [
+      "scales=modes_and_minor",
+      "scales=other"
+     ]
+    },
+    {
+     "name": "menu",
+     "values": "on",
+     "without": "off",
+     "does": "a list to choose the set",
+     "try": [
+      "scales=other",
+      "scales=other&menu"
+     ]
+    },
+    {
+     "name": "locked",
+     "values": "on",
+     "without": "off",
+     "does": "no list, even with `menu`",
+     "try": [
+      "scales=other&menu",
+      "scales=other&menu&locked"
+     ]
+    }
+   ]
+  },
+  "scales/resources/html/score_show.html": {
+   "also": {
+    "notes2": [
+     "notes3",
+     "notes4"
+    ]
+   },
+   "ways": [
+    "time"
+   ],
+   "shapes": {
+    "notes": [
+     [
+      "together",
+      "\\+"
+     ],
+     [
+      "one",
+      "^[^,]*$"
+     ]
+    ]
+   },
+   "titles": [
+    [
+     "time",
+     "One note in another time"
+    ],
+    [
+     "notes:together",
+     "Notes together"
+    ],
+    [
+     "notes:one",
+     "One note, and rests to fill the bar"
+    ],
+    [
+     "notes",
+     "Notes in a row"
+    ]
+   ],
+   "settings": [
+    {
+     "name": "locked",
+     "values": "on",
+     "without": "nothing to show",
+     "does": "the score as a picture; this page always needs it",
+     "try": [
+      "key=C&scale=major",
+      "locked&key=C&scale=major"
+     ]
+    },
+    {
+     "name": "key",
+     "values": "a letter, with `b` or `%23`; `m` after it for minor, with `notes`",
+     "without": "`C`",
+     "does": "the key",
+     "try": [
+      "locked&key=C&scale=major",
+      "locked&key=G&scale=major"
+     ]
+    },
+    {
+     "name": "scale",
+     "values": "`major`, `minor`, `dorian`, `blues` and the others of the Scale player",
+     "without": "no scale",
+     "does": "with a key: the scale, going up",
+     "try": [
+      "locked&key=C&scale=major",
+      "locked&key=C&scale=dorian"
+     ]
+    },
+    {
+     "name": "chord",
+     "values": "a name (`Am`, `F%23dim`) or a number (`V`) with a key and scale",
+     "without": "no chord",
+     "does": "one chord",
+     "try": [
+      "locked&chord=C",
+      "locked&chord=Am"
+     ]
+    },
+    {
+     "name": "notes",
+     "values": "notes with lengths, like `C4:1/4,D4,E4+G4:1/2,r`",
+     "without": "no notes",
+     "does": "a written score: `+` together, `~` tied, `r` a rest",
+     "try": [
+      "locked&notes=C4",
+      "locked&notes=C4,D4"
+     ]
+    },
+    {
+     "name": "notes2",
+     "values": "as `notes`",
+     "without": "one staff",
+     "does": "one more staff under it",
+     "try": [
+      "locked&notes=C5:1/1",
+      "locked&notes=C5:1/1&notes2=C3:1/1"
+     ]
+    },
+    {
+     "name": "clef",
+     "values": "`treble`, `bass`, `alto`, `tenor`; one for each staff",
+     "without": "`treble`, then `bass`",
+     "does": "the clefs",
+     "try": [
+      "locked&notes=C3,D3",
+      "locked&clef=bass&notes=C3,D3"
+     ]
+    },
+    {
+     "name": "time",
+     "values": "like `3/4` or `6/8`",
+     "without": "`4/4`",
+     "does": "the time signature",
+     "try": [
+      "locked&notes=C4",
+      "locked&time=3/4&notes=C4"
+     ]
+    },
+    {
+     "name": "tempo",
+     "values": "40 to 240",
+     "without": "`100`",
+     "does": "quarters in a minute, for Play",
+     "try": [
+      "locked&notes=C4,D4&play",
+      "locked&notes=C4,D4&play&tempo=50"
+     ]
+    },
+    {
+     "name": "chords",
+     "values": "names with beats, like `C:4,G:2`",
+     "without": "no names",
+     "does": "chord names over the score",
+     "try": [
+      "locked&notes=C4",
+      "locked&notes=C4&chords=C:4"
+     ]
+    },
+    {
+     "name": "drums",
+     "values": "`kick`, `snare`, `hihat`, `r`, with lengths",
+     "without": "no drums",
+     "does": "the drum staff",
+     "try": [
+      "locked&notes=C4",
+      "locked&notes=C4&drums=kick:1/4,snare"
+     ]
+    },
+    {
+     "name": "changes",
+     "values": "a bar and what changes, like `3:D,5:3/4`",
+     "without": "no change",
+     "does": "another key or time from a bar on",
+     "try": [
+      "locked&notes=C4:1/1,D4",
+      "locked&notes=C4:1/1,D4&changes=2:D"
+     ]
+    },
+    {
+     "name": "play",
+     "values": "on",
+     "without": "off",
+     "does": "a Play button",
+     "try": [
+      "locked&notes=C4",
+      "locked&notes=C4&play"
+     ]
+    }
+   ]
+  },
+  "scales/resources/html/score_edit.html": {
+   "settings": [
+    {
+     "name": "key",
+     "values": "a letter, with `b` or `%23`; `m` after it for minor",
+     "without": "`C`",
+     "does": "the key of the empty score",
+     "try": [
+      "",
+      "key=G"
+     ]
+    },
+    {
+     "name": "time",
+     "values": "like `3/4` or `6/8`",
+     "without": "`4/4`",
+     "does": "its time signature",
+     "try": [
+      "",
+      "time=3/4"
+     ]
+    },
+    {
+     "name": "tempo",
+     "values": "40 to 240",
+     "without": "`100`",
+     "does": "its tempo",
+     "try": [
+      "",
+      "tempo=60"
+     ]
+    },
+    {
+     "name": "clef",
+     "values": "`treble`, `bass`, `alto`, `tenor`; two for two staves",
+     "without": "`treble`",
+     "does": "its clefs",
+     "try": [
+      "",
+      "clef=bass"
+     ]
+    }
+   ]
+  },
+  "triads/resources/html/triad_page.html": {
+   "ways": [
+    "tab"
+   ],
+   "settings": [
+    {
+     "name": "tab",
+     "values": "`kinds`, `scale`, `degree`, `key`, `build`, `ear`",
+     "without": "`kinds`",
+     "does": "the tab it opens on",
+     "try": [
+      "",
+      "tab=build"
+     ]
+    },
+    {
+     "name": "locked",
+     "values": "on",
+     "without": "off",
+     "does": "that tab alone, with no tab row",
+     "try": [
+      "tab=scale",
+      "tab=scale&locked"
+     ]
+    },
+    {
+     "name": "key",
+     "values": "a letter, with `b` or `%23`",
+     "without": "`C`",
+     "does": "on Kinds, Scale and Degree: the root or key it opens with",
+     "try": [
+      "tab=scale",
+      "tab=scale&key=Eb"
+     ]
+    },
+    {
+     "name": "kind",
+     "values": "`major`, `minor`, `diminished`, `augmented`",
+     "without": "`minor`",
+     "does": "on Kinds: the kind it opens with",
+     "try": [
+      "tab=kinds",
+      "tab=kinds&kind=augmented"
+     ]
+    },
+    {
+     "name": "scale",
+     "values": "`major`, `dorian`, `phrygian`, `lydian`, `mixolydian`, `minor`, `locrian`, `harmonic`, `melodic`",
+     "without": "`major`",
+     "does": "on Scale and Degree: the scale it opens with",
+     "try": [
+      "tab=scale",
+      "tab=scale&scale=dorian"
+     ]
+    },
+    {
+     "name": "degree",
+     "values": "`1` to `7`",
+     "without": "`2`",
+     "does": "on Degree: the note of the scale it starts on",
+     "try": [
+      "tab=degree",
+      "tab=degree&degree=5"
+     ]
+    }
+   ]
+  }
+ }
+}

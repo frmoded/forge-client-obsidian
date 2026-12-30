@@ -48,8 +48,8 @@ test('1318: the titles: each merged page with its settings has the title its old
 
 /** 2026-12-29-1320 (deliberate): two showroom figures whose settings are no page of their own: the wheel with its menu has the plain page's title, and the picture of C major has a caption in its block. */
 const PLAIN = ['#menu', '#locked&key=C'];
-test('1318: the 30 figures (28 until 1319, 29 until 1322: the Triads of the showroom open on a tab) of the notes that show a merged page have a title and a line, one key each', () => {
-  const pages = new Set(WITH.map((k) => k.split('#')[0])), shown = blocks.filter((b) => pages.has(b.path!) && b.hash && !PLAIN.includes(b.hash)); assert.equal(shown.length, 30);
+test('1318: the 49 figures (28 until 1319, 30 with 1322, 49 with 1323: the widget notes show each use as a variant) of the notes that show a merged page have a title and a line, one key each', () => {
+  const pages = new Set(WITH.map((k) => k.split('#')[0])), shown = blocks.filter((b) => pages.has(b.path!) && b.hash && !PLAIN.includes(b.hash)); assert.equal(shown.length, 49);
   for (const b of shown) {
     const name = `${b.note}: ${b.path}${b.hash}`, cap = captionFor(captions, b.path!, LIB, b.hash); assert.ok(cap, name); assert.notDeepEqual(cap, file[b.path!], `${name}: not the title of the plain page`);
     const settings = b.hash!.slice(1).split('&').map(decodeURIComponent), fits = WITH.filter((k) => k.startsWith(`${b.path}#`)).map((k) => k.split('#')[1]!.split('&')).filter((k) => k.every((s) => settings.includes(s))), most = Math.max(...fits.map((k) => k.length)); assert.equal(fits.filter((k) => k.length === most).length, 1, `${name}: one key fits best`);

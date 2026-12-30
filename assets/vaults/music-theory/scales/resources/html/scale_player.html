@@ -36,6 +36,7 @@
   .head.sounding { fill: #9DD9B5; }
   .head.tonic { stroke: var(--accent); stroke-width: 2; }
   .acc { fill: var(--ink); font-size: 14px; }
+  @media (max-width: 279px) { .letters .letter { flex: 1 1 0; min-width: 0; padding: 0; } }          /* 1323: in a narrow frame the letters share the width */
   .letters { display: flex; gap: 4px; flex-wrap: nowrap; min-height: 28px; margin: 3px 0 0; }
   .letter { flex: 0 0 auto; min-width: 34px; text-align: center; border: 1px solid #DDDDD2; border-radius: 5px; background: #fff; color: var(--ink); line-height: 24px; padding: 0 5px; font-weight: 600; }
   .letter.sounding { background: #9DD9B5; }

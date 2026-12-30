@@ -31,6 +31,7 @@
   #lane { position: relative; max-width: 460px; margin: 0 auto; color: var(--ink); font-size: 12px; font-weight: 600; line-height: 15px; } #lane > div { position: relative; height: 15px; } #lane span { position: absolute; white-space: nowrap; border-radius: 3px; } #lane .now { background: var(--highlight); } #lane .shown { color: var(--accent); } @media (max-width: 330px) { #lane { font-size: 11px; } }   /* 2026-12-24-1263: the chord lane */
   #onwheel { margin-left: 10px; color: var(--ink); font-size: 12px; white-space: nowrap; }
   /* the two dropdowns of this page stand in one row at every width */
+  @media (max-width: 240px) { #chords { gap: 2px !important; } }          /* 1323: seven chords fit a very narrow frame */
 </style>
 </head>
 <body>

@@ -1,14 +1,62 @@
 ---
-description: "Every widget of this vault in one place, area by area."
+description: "Every widget of this vault, one note each, area by area."
 ---
 Every widget of this vault, live, area by area. No lessons here: each one links to the note that teaches it.
 
-- [[scale widgets]]: Scales (6 widgets)
-- [[score widget]]: Writing a score (1 widget)
-- [[interval widgets]]: Intervals (3 widgets)
-- [[circle of fifths widgets]]: Circle of fifths: the wheel and how to build it (6 widgets)
-- [[circle of fifths practice widgets]]: Circle of fifths: practice, a wheel that writes a score, and a wheel as a picture (6 widgets)
-- [[triad widgets]]: Triads and chords (2 widgets)
-- [[chord progression widgets]]: Chord progressions (2 widgets)
-- [[rhythm widgets]]: Rhythm (2 widgets)
-- [[instrument widgets]]: Instruments (3 widgets)
+## Scales
+
+- [[build one scale widget]]
+- [[build a chosen scale widget]]
+- [[name the scale widget]]
+- [[scale player widget]]
+- [[write the scale widget]]
+- [[locked score widget]]
+
+## Writing a score
+
+- [[score widget]]
+
+## Intervals
+
+- [[interval ear trainer widget]]
+- [[interval widget]]
+- [[tune shifter widget]]
+
+## Circle of fifths: the wheel and how to build it
+
+- [[build the outer ring widget]]
+- [[build the inner ring widget]]
+- [[build the middle ring widget]]
+- [[add the sharps and flats widget]]
+- [[history of the circle widget]]
+- [[circle of fifths widget]]
+
+## Circle of fifths: practice, a wheel that writes a score, and a wheel as a picture
+
+- [[hear the distance widget]]
+- [[key to signature widget]]
+- [[circle neighbours widget]]
+- [[signature to key widget]]
+- [[draw a progression widget]]
+- [[locked wheel widget]]
+
+## Triads and chords
+
+- [[chord explorer widget]]
+- [[triad widget]]
+
+## Chord progressions
+
+- [[chords of a key widget]]
+- [[progression wheel widget]]
+
+## Rhythm
+
+- [[rhythm box widget]]
+- [[written rhythm widget]]
+
+## Instruments
+
+- [[instruments widget]]
+- [[lute fretboard widget]]
+- [[monochord widget]]
