@@ -1,5 +1,6 @@
 // 2026-12-30-1329a: "New Forge note" and "Save as data snippet" refuse a name that a note in ANY folder already has, in the dialog, with the sentence of the other name dialog (nameTakenMessage). These two commands exist in EVERY vault, so each case
 // runs in a score_first vault and in a plain one, and the no-harm half (P3) is that a free name makes the same note at the same path as before. On the real plugin: its command, its output panel, its dialogs.
+import { setTimeout as realSetTimeout } from 'node:timers';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -41,7 +42,8 @@ function dialogs(w: World) {
       const v = Object.create(w.real.ForgeOutputView.prototype); v.app = w.plugin.target.app; v.containerEl = { isShown: () => true }; v.outputEl = (globalThis as any).document.createElement('div');
       v.append(from, '', 'some text'); v.outputEl.querySelector('.forge-output-save-btn').click(); await w.settle(30);
     },
-    go: async () => { [...modal().contentEl.querySelectorAll('button')].at(-1).click(); await w.settle(300); },
+    // 2026-12-30-1334: a new action note is hashed first (crypto.subtle, a real thread that the test's clock does not move): wait until the dialog has answered, by its sentence or by closing. A fixed wait was red once, in a loaded matrix.
+    go: async () => { [...modal().contentEl.querySelectorAll('button')].at(-1).click(); await w.settle(300); for (let i = 0; i < 500 && !modal().closed && !modal().contentEl.querySelector('.forge-modal-validation.is-visible'); i++) { await new Promise<void>((ok) => { realSetTimeout(ok, 10); }); await w.settle(300); } },
     said: () => { const e = modal().contentEl.querySelector('.forge-modal-validation'); return e?.classList.contains('is-visible') ? e.textContent as string : null; },
     closed: () => modal().closed === true,
   };
