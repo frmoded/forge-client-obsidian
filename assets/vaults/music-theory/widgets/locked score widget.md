@@ -30,7 +30,7 @@ They stand after the `#` in the first line of the block, with `&` between them.
 | `tempo` | 40 to 240 | `100` | quarters in a minute, for Play |
 | `chords` | names with beats, like `C:4,G:2` | no names | chord names over the score |
 | `drums` | `kick`, `snare`, `hihat`, `r`, with lengths | no drums | the drum staff |
-| `changes` | a bar and what changes, like `3:D,5:3/4` | no change | another key or time from a bar on |
+| `changes` | a bar and what changes, like `3:D,5:3/4,7:bass` | no change | another key, time or clef from a bar on |
 | `play` | on | off | a Play button |
 
 ## Variants

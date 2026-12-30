@@ -120,4 +120,5 @@ register('1320b', 1320, (await import('./undo-1320b.ts')).undo1320b);           
 register('1320c', 1320, (await import('./undo-1320c.ts')).undo1320c);             // the locked score (score_show.html): the line that moves while a score plays; Play is Stop meanwhile (applied after 1321 too)
 register('1320d', 1320, (await import('./undo-1320d.ts')).undo1320d);             // the locked score (score_show.html): changes of key and time, dynamics, hairpins, slurs
 register('1321', 1321, (await import('./undo-1321.ts')).undo1321);             // the score block's lane() can draw in a box of the page's (every page with the block); the Time board (circle_to_score.html) uses it over its bars
+register('1322b', 1322, (await import('./undo-1322b.ts')).undo1322b);          // the locked score (score_show.html): another clef from a bar on
 register('1323', 1323, (await import('./undo-1323.ts')).undo1323);          // music-theory 0.11.295: three pages in a frame narrower than 280 px

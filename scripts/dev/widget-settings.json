@@ -632,9 +632,9 @@
     },
     {
      "name": "changes",
-     "values": "a bar and what changes, like `3:D,5:3/4`",
+     "values": "a bar and what changes, like `3:D,5:3/4,7:bass`",
      "without": "no change",
-     "does": "another key or time from a bar on",
+     "does": "another key, time or clef from a bar on",
      "try": [
       "locked&notes=C4:1/1,D4",
       "locked&notes=C4:1/1,D4&changes=2:D"

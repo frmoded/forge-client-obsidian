@@ -8,8 +8,8 @@ export const SCORE_FROM_CLIPBOARD_COMMAND_NAME = 'New score from clipboard';
 export const SCORE_FOLDER = 'scores';
 
 export interface ScoreEntry { rest?: true; pitch?: string | string[]; hits?: string[]; length: string; tie?: true; slur?: true; dyn?: string; hairpin?: '<' | '>'; staff?: number; voice?: number }
-/** Another key or time from a bar on (bars from 1; 1320d). */
-export interface ScoreChange { bar: number; key?: string; time?: { n: number; d: number } }
+/** Another key or time from a bar on (bars from 1; 1320d), or another clef (1322b): the first staff's, or a list, one a staff, null where nothing changes. */
+export interface ScoreChange { bar: number; key?: string; time?: { n: number; d: number }; clef?: string | (string | null)[] }
 export interface ScoreData { kind: 'score'; key: string; tempo_bpm: number; time: { n: number; d: number }; clef?: string | string[]; changes?: ScoreChange[]; notes: ScoreEntry[]; drums?: ScoreEntry[]; chords?: ({ chord: string; beats: number } | { rest: true; beats: number })[] }
 export type ScoreRead = { ok: true; score: ScoreData } | { ok: false; message: string };
 
@@ -39,9 +39,10 @@ export function readScore(text: string): ScoreRead {
   if ('changes' in raw) {
     if (!Array.isArray(raw.changes) || !raw.changes.length) return no('the score has no changes in its list.'); let last = 1;
     for (const [i, c] of raw.changes.entries()) {
-      const who = `Change ${i + 1}`; if (!isRecord(c) || extra(c, ['bar', 'key', 'time']) || !Number.isInteger(c.bar) || !('key' in c || 'time' in c)) return no(`${who} must say its bar, and a key or a time.`);
+      const who = `Change ${i + 1}`; if (!isRecord(c) || extra(c, ['bar', 'key', 'time', 'clef']) || !Number.isInteger(c.bar) || !('key' in c || 'time' in c || 'clef' in c)) return no(`${who} must say its bar, and a key, a time or a clef.`);
       if (Number(c.bar) <= last) return no(`${who}: the bars must be 2 or later, one after the other.`); last = Number(c.bar);
       if ('key' in c && !(typeof c.key === 'string' && KEY.test(c.key))) return no(`${who}: the key must be a note and major or minor, such as "Gb major", not ${said(c.key)}.`); if ('time' in c && !known(c.time)) return no(`${who}: the time must be one of ${TIMES.join(', ')}, not ${said(c.time)}.`);
+      if ('clef' in c && !(typeof c.clef === 'string' ? CLEFS.includes(c.clef) : Array.isArray(c.clef) && c.clef.length <= 4 && c.clef.some((n) => n !== null) && c.clef.every((n) => n === null || CLEFS.includes(n as string)))) return no(`${who}: the clef must be ${CLEFS.slice(0, -1).join(', ')} or ${CLEFS.at(-1)}, or a list of them, one for each staff (null: as before), not ${said(c.clef)}.`);
     }
   }
   if ('clef' in raw && !(typeof raw.clef === 'string' ? CLEFS.includes(raw.clef) : Array.isArray(raw.clef) && raw.clef.length > 0 && raw.clef.length <= 4 && raw.clef.every((c) => CLEFS.includes(c as string)))) return no(`the clef must be ${CLEFS.slice(0, -1).join(', ')} or ${CLEFS.at(-1)}, or a list of them, one for each staff, not ${said(raw.clef)}.`);
