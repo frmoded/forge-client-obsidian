@@ -122,3 +122,4 @@ register('1320d', 1320, (await import('./undo-1320d.ts')).undo1320d);           
 register('1321', 1321, (await import('./undo-1321.ts')).undo1321);             // the score block's lane() can draw in a box of the page's (every page with the block); the Time board (circle_to_score.html) uses it over its bars
 register('1322b', 1322, (await import('./undo-1322b.ts')).undo1322b);          // the locked score (score_show.html): another clef from a bar on
 register('1323', 1323, (await import('./undo-1323.ts')).undo1323);          // music-theory 0.11.295: three pages in a frame narrower than 280 px
+register('1323b', 1323, (await import('./undo-1323b.ts')).undo1323b);          // one note per string: the instruments widget (instruments.html) and the two retired triad pages with a neck

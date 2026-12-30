@@ -2,7 +2,8 @@
 // The instruments widget (music-theory: music_instruments/resources/html/instruments.html) holds ONE set of MIDI numbers shared by Guitar, Lute, Mandolin and Piano (before: one set of positions per instrument).
 //   * "the same pitch" = the same MIDI note number; what an instrument SOUNDS for it still uses its own tuning cents (hzAt: lute Rule of Eighteen, mandolin pythagorean ...);
 //   * a pitch shows held on EVERY position of the instrument that has it (guitar C4: three), on the piano key if in range, on nothing if out of range (it stays held in the shared set);
-//   * Together, Up and Down sound each held pitch ONCE, on the LOWEST string that reaches it, in the instrument's own voice; Up and Down go by pitch; a pitch the instrument cannot reach is silent;
+//   * Together, Up and Down sound each held pitch ONCE, in the instrument's own voice; Up and Down go by pitch; a pitch the instrument cannot reach is silent;
+//   * 2026-12-29-1323b (deliberate; the driver: "playing a guitar with two notes on the same string does not make sense"): the string of each pitch is no longer the lowest that reaches it: held pitches take a string each, near the nut. The place that sounds is lit, the others that have the pitch are faint;
 //   * the state posted to the host is {instrument, tuning, held: [midi, ...]} (sorted, once each, 40..91), at most 4096 bytes; the client-side validator (src/widget-state-core.ts) takes exactly that shape and DROPS the 1157
 //     shape ({guitar: [[s,f]..], ..., piano: [..]}), it does not repair it; the page does the same with a stored reply of the old shape (the held set stays as it was).
 // Independent facts below are computed from the published open-string numbers (E2 A2 D3 G3 B3 E4 / G2 C3 F3 A3 D4 G4 / G3 D4 A4 E5), not read back from the page.
@@ -159,7 +160,7 @@ test('(d) Clear releases the pitches everywhere (the board shown, the other thre
   const n = p.posts.length; click(p, $(p, '#bC')); assert.equal(p.posts.length, n, 'Clear with nothing held posts nothing');
 });
 
-test('(e) Together, Up and Down sound each held pitch ONCE, on the lowest string that reaches it, in the instrument\'s own voice; Up and Down go by pitch; a pitch out of reach is silent', () => {
+test('(e) Together, Up and Down sound each held pitch ONCE, on a string of its own, in the instrument\'s own voice; Up and Down go by pitch; a pitch out of reach is silent', () => {
   const p = openPage();
   holdOnPiano(p, 60, 64, 67);                                       // C4 E4 G4
   const hzs = [60, 64, 67].map((m) => +hzEqual(m).toFixed(2));
@@ -168,16 +169,16 @@ test('(e) Together, Up and Down sound each held pitch ONCE, on the lowest string
   assert.deepEqual(p.osc.map((x) => +x.toFixed(2)).sort((a, b) => a - b), hzs);
   p.osc.length = 0; click(p, $(p, '#bU')); assert.deepEqual(p.osc.map((x) => +x.toFixed(2)), hzs, 'Up: by pitch, low to high');
   p.osc.length = 0; click(p, $(p, '#bD')); assert.deepEqual(p.osc.map((x) => +x.toFixed(2)), [...hzs].reverse(), 'Down: high to low');
-  // the plan itself: lowest string that reaches it
+  // the plan itself: a string for each pitch, near the nut
   const g = pure();
   const plan = g.planPlay('guitar', new Set([60, 64, 67]), 'up', 'equal');
-  assert.deepEqual(plain(plan.map((n: any) => [n.s, n.f, n.midi])), [[2, 10, 60], [3, 9, 64], [3, 12, 67]], 'C4 on string 2 (D3) fret 10, E4 on string 3 (G3) fret 9, G4 on string 3 fret 12');
+  assert.deepEqual(plain(plan.map((n: any) => [n.s, n.f, n.midi])), [[3, 5, 60], [4, 5, 64], [5, 3, 67]], 'C4 on string 3 (G3) fret 5, E4 on string 4 (B3) fret 5, G4 on string 5 (E4) fret 3: no string has two (it was string 3 twice)');
   assert.deepEqual(plain(plan.map((n: any) => n.when)), [0, 0.2, 0.4]);
-  // the lute: own voice and own tuning (Rule of Eighteen cents at the lowest string that reaches the pitch, string 1 fret 12 for C4)
+  // the lute: own voice and own tuning (Rule of Eighteen cents at the place it is played, string 3 fret 3 for C4)
   choose(p, 'lute'); p.osc.length = 0; click(p, $(p, '#bT')); assert.equal(p.osc.length, 3);
   const lp = g.planPlay('lute', new Set([60]), 'together', 'roe');
-  assert.deepEqual(plain(lp.map((n: any) => [n.s, n.f])), [[1, 12]]);
-  assert.equal(lp[0].hz, g.hzAt('lute', 1, 12, 'roe'), 'the sound is the lute\'s own: the string\'s open pitch moved by that system\'s cents');
+  assert.deepEqual(plain(lp.map((n: any) => [n.s, n.f])), [[3, 3]]);
+  assert.equal(lp[0].hz, g.hzAt('lute', 3, 3, 'roe'), 'the sound is the lute\'s own: the string\'s open pitch moved by that system\'s cents');
   // the piano plays the keys it has; a pitch out of reach is silent
   assert.deepEqual(plain(g.planPlay('piano', new Set([40, 60, 91]), 'up', 'equal').map((n: any) => n.midi)), [60]);
   assert.deepEqual(plain(g.planPlay('mandolin', new Set([40, 60, 91]), 'up', 'equal').map((n: any) => [n.s, n.f, n.midi])), [[0, 5, 60], [3, 15, 91]]);
@@ -251,6 +252,6 @@ test('CONTROL: the shared-pitch checks can fail - a wrong pitch mapping (one sem
   assert.ok(sharedFailures(wrongMapping).length > 0, 'a wrong pitch mapping goes red');
   const dup = damaged('ms.forEach(function (m) {', 'ms.concat(ms).forEach(function (m) {');
   assert.ok(sharedFailures(dup).length > 0, 'a duplicated sound goes red');
-  const allPositions = damaged('var p = lowestPosition(inst, m);', 'var p = lowestPosition(inst, m); if (p && inst !== "piano") plan.push({ s: p[0], f: p[1], midi: m, hz: 1, when: 0 });');
+  const allPositions = damaged('if (s < 0) return;', 'if (s < 0) return; plan.push({ s: s, f: f, midi: m, hz: 1, when: 0 });');
   assert.ok(sharedFailures(allPositions).length > 0, 'a second note per fretted pitch goes red');
 });

@@ -190,18 +190,18 @@ test('the system an instrument uses: the stored one when it offers it, else its 
 });
 
 // ---- the old held-position and play-order behaviour ----------------------------------------------------------------------------------------------------------------------------------------
-test('planPlay (1163: held PITCHES): together is one onset, ascending / descending are staggered 0.2 s low-to-high and high-to-low, nothing held is nothing; a pitch sounds ONCE, on the lowest string that reaches it; the current system sounds', () => {
+test('planPlay (1163: held PITCHES): together is one onset, ascending / descending are staggered 0.2 s low-to-high and high-to-low, nothing held is nothing; a pitch sounds ONCE, on a string of its own (2026-12-29-1323b, deliberate: it was the lowest string that reaches it); the current system sounds', () => {
   const g = pure(), plan = (...a: unknown[]): any[] => JSON.parse(JSON.stringify(g.planPlay(...a)));   // the page builds its arrays in its own realm: compare by value
-  const held = new Set([76, 55, 69]);                                           // mandolin: E5, G3, A4 (string 0 fret 14 is the lowest way to A4)
+  const held = new Set([76, 55, 69]);                                           // mandolin: E5, G3, A4 (three open strings)
   assert.deepEqual(plan('mandolin', held, 'together', 'equal').map((n: any) => [n.midi, n.when]), [[55, 0], [69, 0], [76, 0]]);
   assert.deepEqual(plan('mandolin', held, 'up', 'equal').map((n: any) => [n.midi, n.when]), [[55, 0], [69, 0.2], [76, 0.4]]);
   assert.deepEqual(plan('mandolin', held, 'down', 'equal').map((n: any) => [n.midi, n.when]), [[76, 0], [69, 0.2], [55, 0.4]]);
   assert.deepEqual(plan('mandolin', new Set(), 'together', 'equal'), []);
   assert.notEqual(plan('mandolin', new Set([59]), 'together', 'pythagorean')[0].hz, plan('mandolin', new Set([59]), 'together', 'equal')[0].hz);
-  // guitar: B3 (59) is on strings 2, 3 and 4: ONE note, on the lowest of them (D3 string, fret 9); a pitch listed twice is still one note
+  // guitar: B3 (59) is on strings 2, 3 and 4: ONE note, on the one nearest to the nut (the open B string); a pitch listed twice is still one note
   const same = [59, 59, 40];
-  assert.deepEqual(plan('guitar', same, 'up', 'equal').map((n: any) => [n.s, n.f, n.midi]), [[0, 0, 40], [2, 9, 59]]);
-  assert.deepEqual(plan('guitar', same, 'down', 'equal').map((n: any) => [n.s, n.f, n.midi]), [[2, 9, 59], [0, 0, 40]]);
+  assert.deepEqual(plan('guitar', same, 'up', 'equal').map((n: any) => [n.s, n.f, n.midi]), [[0, 0, 40], [4, 0, 59]]);
+  assert.deepEqual(plan('guitar', same, 'down', 'equal').map((n: any) => [n.s, n.f, n.midi]), [[4, 0, 59], [0, 0, 40]]);
   // lute: the roe system sounds
   const lute = new Set([79, 43]);
   assert.deepEqual(plan('lute', lute, 'up', 'roe').map((n: any) => [n.s, n.f, n.midi]), [[0, 0, 43], [5, 12, 79]]);
@@ -212,12 +212,12 @@ test('planPlay (1163: held PITCHES): together is one onset, ascending / descendi
   assert.deepEqual(plan('piano', new Set(), 'up', 'equal'), []);
 });
 
-test('planPlay equals the OLD widget\'s planPlay (guitar, lute, piano) and the frozen mandolin plans: for random held PITCH sets the page sounds what the old widget sounded for each pitch on its lowest string, every mode, every system the old widget offered', () => {
+test('planPlay equals the OLD widget\'s planPlay (guitar, lute, piano) and the frozen mandolin plans: for random held PITCH sets the page sounds what the old widget sounded at the same places, every mode, every system the old widget offered; 2026-12-29-1323b (deliberate): the places are one a string, no longer the lowest string of each pitch', () => {
   const g = pure(), plan = (...a: unknown[]): any[] => JSON.parse(JSON.stringify(g.planPlay(...a)));   // the page builds its arrays in its own realm: compare by value
   let seed = 11; const rnd = (n: number) => { seed = (seed * 16807) % 2147483647; return seed % n; };
   const norm = (plan: any[]) => plan.map((p) => ({ ...p, hz: +p.hz.toFixed(9) }));
-  /** The position set an old widget would have been given for these pitches: each pitch once, on the lowest string that reaches it. */
-  const canonical = (inst: string, pitches: number[]) => new Set(pitches.map((m) => { const p = g.lowestPosition(inst, m); return g.posKey(p[0], p[1]); }));
+  /** The position set an old widget would have been given for the notes the page plays; 1323b: one note a string, and every one a held pitch. */
+  const canonical = (mine: any[], pitches: number[]) => { assert.equal(new Set(mine.map((n) => n.s)).size, mine.length); assert.ok(mine.every((n) => pitches.includes(n.midi))); return new Set(mine.map((n) => g.posKey(n.s, n.f))); };
   let compared = 0, frozenAt = 0;
   for (const inst of FRETTED) {
     const o = inst === 'mandolin' ? null : old(inst as OldInst), I = g.INSTRUMENTS[inst];
@@ -227,18 +227,18 @@ test('planPlay equals the OLD widget\'s planPlay (guitar, lute, piano) and the f
       const pitches = [...new Set([...held].map((k) => { const q = g.parseKey(k); return g.midiAt(inst, q.s, q.f) as number; }))];
       for (const mode of ['together', 'up', 'down']) for (const sys of inst === 'guitar' ? ['equal'] : inst === 'mandolin' ? MANDOLIN_FROZEN.systems : o.SYSTEMS) {
         const mine = plan(inst, new Set(pitches), mode, sys);
-        if (inst === 'mandolin') {      // the old mandolin widget is gone: its plans for these same seeded position sets are in the frozen table; one note per pitch (the lowest string), re-staggered
+        if (inst === 'mandolin') {      // the old mandolin widget is gone: its plans for these same seeded position sets are in the frozen table; one note per pitch, re-staggered
           const fz = MANDOLIN_FROZEN.plans[frozenAt++];
           assert.deepEqual([fz.held, fz.mode, fz.sys], [[...held].sort(), mode, sys], 'the frozen plans are for these held sets');
-          // the pitch set sounds each pitch once on the lowest string that reaches it (found from the FROZEN open strings and fret count), at the frozen frequency of that position under this system
-          const F = MANDOLIN_FROZEN, order = [...pitches].sort((a, b) => (mode === 'down' ? b - a : a - b));
-          const want = order.map((m, i) => { const s = F.tuning.findIndex((o) => o <= m && m <= o + F.frets); return { s, f: m - F.tuning[s], midi: m, hz: +F.hz[sys][s][m - F.tuning[s]].toFixed(9), when: mode === 'together' ? 0 : +(i * 0.2).toFixed(9) }; });
+          // each pitch that has a string sounds once, at the frozen frequency of its position under this system
+          canonical(mine, pitches); const F = MANDOLIN_FROZEN, order = pitches.filter((m) => mine.some((n) => n.midi === m)).sort((a, b) => (mode === 'down' ? b - a : a - b));
+          const want = order.map((m, i) => { const s = mine.find((n) => n.midi === m).s; return { s, f: m - F.tuning[s], midi: m, hz: +F.hz[sys][s][m - F.tuning[s]].toFixed(9), when: mode === 'together' ? 0 : +(i * 0.2).toFixed(9) }; });
           assert.deepEqual(norm(mine).map((n) => ({ ...n, when: +n.when.toFixed(9) })), want, `${inst} ${mode} ${sys}`); compared++;
-          // and every note of the OLD plan that sat on the lowest string of its pitch is in the new plan unchanged (position, pitch, frequency)
-          for (const n of fz.plan) if (F.tuning.findIndex((o) => o <= n.midi && n.midi <= o + F.frets) === n.s) assert.ok(want.some((w) => w.s === n.s && w.f === n.f && w.midi === n.midi && w.hz === +n.hz.toFixed(9)), `the old note ${n.s}:${n.f} ${sys}`);
+          // and every note of the OLD plan at a place the page plays is in the new plan unchanged (position, pitch, frequency)
+          for (const n of fz.plan) if (mine.some((x) => x.s === n.s && x.f === n.f)) assert.ok(want.some((w) => w.s === n.s && w.f === n.f && w.midi === n.midi && w.hz === +n.hz.toFixed(9)), `the old note ${n.s}:${n.f} ${sys}`);
           continue;
         }
-        const theirs = inst === 'guitar' ? o.planPlay(canonical(inst, pitches), mode) : o.planPlay(canonical(inst, pitches), mode, sys);
+        const theirs = inst === 'guitar' ? o.planPlay(canonical(mine, pitches), mode) : o.planPlay(canonical(mine, pitches), mode, sys);
         assert.deepEqual(norm(mine), norm(theirs), `${inst} ${mode} ${sys}`); compared++;
       }
     }

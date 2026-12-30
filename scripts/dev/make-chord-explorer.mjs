@@ -13,7 +13,7 @@ export const CHORD_EXPLORER_FILE = 'chord/resources/html/chord_explorer.html';
 const rd = (f) => fs.readFileSync(path.join(ROOT, T, f), 'utf8');
 /** The page's text. Pure apart from reading the templates and the Scales player. */
 export function buildChordExplorer(vaultRoot) {
-  const { block, prelude } = playerBlocks(fs.readFileSync(path.join(vaultRoot, 'scales/resources/html/scale_player.html'), 'utf8')), triads = optional(rd('triads/triad-player.template.html'), 'key', true);          // 1311: the parts the merged triad page leaves out are marked; this page has them all
+  const { block, prelude } = playerBlocks(fs.readFileSync(path.join(vaultRoot, 'scales/resources/html/scale_player.html'), 'utf8')), triads = optional(optional(optional(rd('triads/triad-player.template.html'), 'key', true), 'neck', false), 'noneck', true);          // 1311: the parts the merged triad page leaves out are marked; this page has them all. 2026-12-29-1323b: its guitar is a picture (the piano sounds), so it keeps the neck as it was
   const parts = {
     TRIAD_CSS: () => cut(triads, '  :root { color-scheme: light;', '<!-- chords BEGIN -->\n  #lane').trimEnd(), PRELUDE: prelude, SPELLING: spellingTemplate, SPLIT: () => cut(rd('score-show/score-show.template.html'), '  function seSplit(', '  var SE_KINDS').trimEnd(),
     TRIAD_CORE: () => cut(triads, '  // ==== triad player core BEGIN', '@@PIANO_VOICE@@').trimEnd(), PIANO_VOICE: () => block('piano voice'), SCALE_VIEW: scoreViewTemplate, NECK: () => cut(triads, '  function drawNeck(t) {', '  function render() {').trimEnd(),

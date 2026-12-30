@@ -14,6 +14,7 @@ import { GUITAR_FRETS, positionsOf } from './guitar-core.ts';
 import { parseScaleExplorerSource, scaleNotes, SCALE_TYPES, tonicNamesFor, type ScaleType } from './scale-explorer-core.ts';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
 import { nameOf, openPage } from './test-support/staff-names-1251.ts';
+import { undoThrough } from './test-support/page-undo-registry.ts';
 import { audioStub as stub } from './test-support/web-audio-stub.ts';
 import { pagePath } from '../scripts/dev/retired-pages.mjs';
 
@@ -117,6 +118,6 @@ test('1278.12 the staff and what stands on it carry no aria-label and no title i
 });
 
 test('1278.11 one source: the bundled page is the built one, the shared blocks are the other pages\' own text; no plugin word, no tooltip, nothing fetched', () => {
-  assert.equal(read(CHORD_EXPLORER_FILE), PAGE); const other = read('triads/resources/html/triad_from_a_scale.html'), region = (h: string, a: string, b: string): string => h.slice(h.indexOf(a), h.indexOf(b)); for (const n of ['scale view', 'spelling', 'triad player core', 'piano voice']) assert.equal(region(PAGE, `// ==== ${n} BEGIN`, `// ==== ${n} END`), region(other, `// ==== ${n} BEGIN`, `// ==== ${n} END`), n);
+  assert.equal(read(CHORD_EXPLORER_FILE), PAGE); const other = undoThrough(read('triads/resources/html/triad_from_a_scale.html'), '1323b') /* 2026-12-29-1323b (deliberate): that page's core got the voicing of a neck that is played; the explorer's guitar is a picture and keeps the core as it was */, region = (h: string, a: string, b: string): string => h.slice(h.indexOf(a), h.indexOf(b)); for (const n of ['scale view', 'spelling', 'triad player core', 'piano voice']) assert.equal(region(PAGE, `// ==== ${n} BEGIN`, `// ==== ${n} END`), region(other, `// ==== ${n} BEGIN`, `// ==== ${n} END`), n);
   assert.doesNotMatch(PAGE, /forge/i); assert.doesNotMatch(PAGE, /\btitle=|https?:\/\/(?!www\.w3\.org)/); assert.doesNotMatch(PAGE.replace(/^\s*\/\/.*$/gm, ''), /fetch\(|import\(|XMLHttpRequest/);
 });

@@ -26,6 +26,9 @@
   .acc { fill: var(--ink); font-size: 14px; } .role { fill: var(--ink); font-size: 13px; font-weight: 600; } #staff path { fill: var(--ink); }
   .string { stroke: var(--axis); stroke-width: 0.8; } .fret { stroke: var(--line); stroke-width: 1; } .fret.nut { stroke: var(--ink); stroke-width: 3; } .inlay { fill: var(--line); opacity: 0.45; }
   .dot { cursor: pointer; } .dot circle { fill: #F8C54B; stroke: #2B2B2B; stroke-width: 1; } .dot.root circle { stroke: var(--accent); stroke-width: 2.2; } .dot.sounding circle { fill: #9DD9B5; } .dot text { fill: #2B2B2B; font-size: 8.5px; font-weight: 600; pointer-events: none; }
+<!-- neck BEGIN -->
+  .dot { opacity: 0.35; } .dot.on, .dot.sounding { opacity: 1; }
+<!-- neck END -->
   .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --paper: #1E1E1E; --ink: #DCDCDC; --muted: #ABABAB; --axis: #8F8F8F; --highlight: #75560A; --accent: #FF6B6F; --line: #6B655D; --btn: #2C2C2C; --inkey: #EADFC0; --inkeyb: #5A4A1E; }
     .key.white rect { fill: #C4C4C4; stroke: #6E6E6E; } .key.black rect { fill: #111111; stroke: #6E6E6E; } .head.sounding { fill: #3F8F62; } }
@@ -114,6 +117,26 @@
   function tpNumeral(t) { var r = ["I", "II", "III", "IV", "V", "VI", "VII"][t.degree]; return t.kind === "major" ? r : t.kind === "augmented" ? r + "+" : r.toLowerCase() + (t.kind === "diminished" ? "°" : ""); }
 <!-- key END -->
   function tpNeck(pcs, tuning) { var out = []; tuning.forEach(function (open, s) { for (var f = 0; f <= TP_FRETS; f++) { var i = pcs.indexOf((open + f) % 12); if (i >= 0) out.push({ string: s, fret: f, midi: open + f, role: i }); } }); return out; }
+<!-- neck BEGIN -->
+  // 2026-12-29-1323b: a string sounds one note at a time, so notes that sound together take a string each. tuning: the open strings as MIDI numbers, low string first; frets: the highest fret.
+  // tpVoicing(tuning, frets, pcs): a chord (its pitch classes, the root first) as a hand can play it: one note a string, each pitch class once, all inside four frets of each other; of those the root lowest if there is one, then nearest the nut, then on strings side by side. [{ string, fret, midi, role }], low note first; null when there is none.
+  function tpVoicing(tuning, frets, pcs) {
+    var best = null, cost = null;
+    function less(a, b) { for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; }
+    function place(role, taken) {
+      if (role === pcs.length) {
+        var v = taken.slice().sort(function (a, b) { return a.midi - b.midi; }), f = v.map(function (p) { return p.fret; }), s = v.map(function (p) { return p.string; }), high = Math.max.apply(null, f);
+        if (high - Math.min.apply(null, f) > 4) return;
+        var c = [v[0].role === 0 ? 0 : 1, high, Math.max.apply(null, s) - Math.min.apply(null, s), f.reduce(function (a, b) { return a + b; }, 0), Math.min.apply(null, s)]; if (!best || less(c, cost)) { best = v; cost = c; } return;
+      }
+      tuning.forEach(function (open, s) {
+        if (taken.some(function (p) { return p.string === s; })) return;
+        for (var f = (((pcs[role] - open) % 12) + 12) % 12; f <= frets; f += 12) place(role + 1, taken.concat([{ string: s, fret: f, midi: open + f, role: role }]));
+      });
+    }
+    place(0, []); return best;
+  }
+<!-- neck END -->
   // A triad of one kind on a root that keeps its name (hearing triads: only the third moves between major and minor).
   function tpChord(root, kind) { var n = spChord(root, TP_KINDS[kind]); return { degree: 0, notes: n, midis: tpUp(n, BASE), kind: kind }; }
 <!-- key BEGIN -->
@@ -142,15 +165,33 @@
     return S.degree === null ? null : tpTriad(scaleNow(), S.degree);
   }
   function stop() { timers.forEach(clearTimeout); timers = []; sounding = []; if (ctx) { ctx.close(); ctx = null; } }
+<!-- neck BEGIN -->
+  // 2026-12-29-1323b: the neck. voicing: the places that the Play buttons pluck, lit; fingers: string -> { place, out } while that string sounds. Each string has its own way to the speakers, so a new place on it ends the old one, as a finger does, and the other strings go on.
+  var voicing = [], fingers = {}, steps = false;
+  function onNeck(next) { fingers = next; sounding = Object.keys(fingers).map(function (s) { return fingers[s].place.midi; }); marks(); }
+  function pluck(d, at, together, level) {
+    var length = together ? TOGETHER_LEN : NOTE_LEN, old = fingers[d.string], f = { place: d, out: null };
+    if (ctx) {
+      var t = ctx.currentTime + 0.05 + at; if (old && old.out) old.out.gain.setTargetAtTime(0, t, 0.008);
+      f.out = ctx.createGain(); f.out.connect(pluckedBus(ctx)); pluckedVoice(ctx, f.out, midiToHz(d.midi), t, length, 0.8, S.instrument, level);
+    }
+    function on() { var next = together ? fingers : {}; next[d.string] = f; onNeck(next); }               // one after the other: only the note that begins is marked, as on the piano
+    if (at) timers.push(schedule(on, Math.round(at * 1000))); else on();
+    timers.push(schedule(function () { if (fingers[d.string] === f) { delete fingers[d.string]; onNeck(fingers); } }, Math.round((at + length) * 1000)));
+  }
+  function silent(playing) { stop(); fingers = {}; steps = playing; }
+  function context() { var AC = window.AudioContext || window.webkitAudioContext; if (!ctx && AC) ctx = new AC(); }
+  function strum(together) { silent(!together); context(); voicing.forEach(function (d, i) { pluck(d, together ? 0 : i * STEP_SECONDS, together, together ? 1 / Math.sqrt(voicing.length) : 1); }); }       // plucked together they are softer, 1 over the root of their number, as on the instrument pages
+  function finger(d) { if (steps) silent(false); context(); pluck(d, 0, true, 1); }
+<!-- neck END -->
   function sound(midis, together) {
+<!-- neck BEGIN -->
+    if (S.instrument !== "piano") { strum(together); return; }
+<!-- neck END -->
     stop(); var AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC();
     var t0 = ctx ? ctx.currentTime + 0.05 : 0;
     midis.forEach(function (m, i) {
       var at = together ? 0 : i * STEP_SECONDS;
-<!-- instrument BEGIN -->
-      // 2026-12-23-1249: the guitar, the mandolin and the lute are plucked, each with its own kind of string; notes plucked together are softer, 1 over the root of their number, as on the instrument pages
-      if (ctx && S.instrument !== "piano") pluckedVoice(ctx, pluckedBus(ctx), midiToHz(m), t0 + at, together ? TOGETHER_LEN : NOTE_LEN, 0.8, S.instrument, together ? 1 / Math.sqrt(midis.length) : 1); else
-<!-- instrument END -->
       if (ctx) pianoVoice(ctx, pianoBus(ctx), midiToHz(m), t0 + at, together ? TOGETHER_LEN : NOTE_LEN, 0.8, 1);
       if (!together) timers.push(schedule(function () { sounding = [m]; marks(); }, Math.round(at * 1000)));
     });
@@ -159,12 +200,22 @@
     marks();
   }
   function marks() {
+<!-- neck BEGIN -->
+    if (S.instrument !== "piano") {                                                                       // the places that sound, and on the staff their notes, whatever octave the neck has them in
+      var at = Object.keys(fingers).map(function (s) { return fingers[s].place; });
+      Array.prototype.forEach.call(document.querySelectorAll("#neck .dot"), function (d) { d.classList.toggle("sounding", at.some(function (p) { return p.string === +d.getAttribute("data-string") && p.fret === +d.getAttribute("data-fret"); })); });
+      Array.prototype.forEach.call(document.querySelectorAll("#staff .chordhead"), function (h, i) { h.classList.toggle("sounding", at.some(function (p) { return p.role === i; })); });
+      return;
+    }
+<!-- neck END -->
     for (var k in keys) keys[k].classList.toggle("sounding", sounding.indexOf(+k) >= 0);
     Array.prototype.forEach.call(document.querySelectorAll("#staff .chordhead"), function (h) { h.classList.toggle("sounding", (CFG.mode !== "key" || +h.getAttribute("data-degree") === S.degree) && sounding.indexOf(+h.getAttribute("data-midi")) >= 0); });
 <!-- chords BEGIN -->
     Array.prototype.forEach.call(document.querySelectorAll("#lane span"), function (s, i) { s.classList.toggle("now", i % 7 === S.degree && sounding.length === 3); });          // 2026-12-24-1263: the chord that sounds
 <!-- chords END -->
+<!-- noneck BEGIN -->
     Array.prototype.forEach.call(document.querySelectorAll("#neck .dot"), function (d) { d.classList.toggle("sounding", sounding.indexOf(+d.getAttribute("data-midi")) >= 0); });
+<!-- noneck END -->
   }
   function chordAt(t, x, cls) {
     var g = el("g", { "class": "chord" }, staff); heads(t.notes, t.midis, x, g, "head chordhead" + cls, true);
@@ -215,12 +266,24 @@
     [3, 5, 7, 9, 12, 15].forEach(function (f) { el("circle", { "class": "inlay", cx: x0 + (f - 0.5) * fw, cy: 39, r: f === 12 ? 4 : 3 }, n); });
     for (var f = 0; f <= TP_FRETS; f++) el("line", { "class": f ? "fret" : "fret nut", x1: x0 + f * fw, y1: sy(tuning.length - 1), x2: x0 + f * fw, y2: sy(0) }, n);
     tuning.forEach(function (o, s) { el("line", { "class": "string", x1: x0, y1: sy(s), x2: 330, y2: sy(s) }, n); });
+<!-- noneck BEGIN -->
     tpNeck(pcs, tuning).forEach(function (d) {
       var g = el("g", { "class": "dot" + (d.role === 0 ? " root" : ""), "data-midi": d.midi }, n), x = d.fret ? x0 + (d.fret - 0.5) * fw : 13;
       el("circle", { cx: x, cy: sy(d.string), r: 6.6 }, g); el("text", { x: x, y: sy(d.string) + 3, "text-anchor": "middle" }, g).textContent = spNameText(t.notes[d.role]);
       g.addEventListener("click", function () { sound([d.midi], true); });
     });
     n.setAttribute("aria-label", S.instrument + " neck, 15 frets: every " + t.notes.map(noteWords).join(", "));
+<!-- noneck END -->
+<!-- neck BEGIN -->
+    voicing = tpVoicing(tuning, TP_FRETS, pcs) || []; fingers = {}; steps = false;
+    tpNeck(pcs, tuning).forEach(function (d) {                                                          // every place of the three notes, faint; the ones a hand takes for this triad, lit
+      var lit = voicing.some(function (p) { return p.string === d.string && p.fret === d.fret; });
+      var g = el("g", { "class": "dot" + (d.role === 0 ? " root" : "") + (lit ? " on" : ""), "data-midi": d.midi, "data-string": d.string, "data-fret": d.fret }, n), x = d.fret ? x0 + (d.fret - 0.5) * fw : 13;
+      el("circle", { cx: x, cy: sy(d.string), r: 6.6 }, g); el("text", { x: x, y: sy(d.string) + 3, "text-anchor": "middle" }, g).textContent = spNameText(t.notes[d.role]);
+      g.addEventListener("click", function () { finger(d); });
+    });
+    n.setAttribute("aria-label", S.instrument + " neck, 15 frets: every " + t.notes.map(noteWords).join(", ") + "; played: " + voicing.map(function (p) { return "string " + (p.string + 1) + " fret " + p.fret; }).join(", "));
+<!-- neck END -->
   }
   function render() {
     var t = current(), sc = CFG.mode === "chord" ? null : scaleNow(), scName = "";

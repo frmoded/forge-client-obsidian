@@ -29,14 +29,14 @@ function open(file: string) {
 }
 const hzOf = (m: number): number => 440 * 2 ** ((m - 69) / 12), cents = (a: number, b: number): number => Math.abs(1200 * Math.log2(a / b));
 
-test('1249.1 the instrument changes the voice: piano, guitar, mandolin and lute each sound with their own, in both pages; the notes of the triad and their times are the same in all four', () => {
+test('1249.1 the instrument changes the voice: piano, guitar, mandolin and lute each sound with their own, in both pages; the notes of the triad and their times are the same in all four (2026-12-29-1323b, deliberate: a plucked instrument plays the three notes where a hand takes them, so an octave can differ from the staff)', () => {
   for (const f of [SCALE, DEGREE]) {
     const p = open(f); assert.equal(p.spied, 2, `${f}: both voices are on the page`);
     for (const inst of ['piano', 'guitar', 'mandolin', 'lute', 'piano']) for (const degree of f === DEGREE ? ['1', '6'] : ['-']) {
       if (degree !== '-') p.pick('degree', degree); p.pick('instrument', inst); assert.equal(p.d.getElementById('instrument').value, inst);
       for (const [button, times] of [['arp', [0, 0.45, 0.9]], ['tog', [0, 0, 0]]] as [string, number[]][]) {
         p.click(p.d.getElementById(button)); const where = `${f} ${inst} ${button} ${degree}`, n = p.notes; assert.equal(n.length, 3, where); assert.deepEqual(n.map((x) => x.voice), [inst, inst, inst], where);
-        assert.deepEqual(n.map((x) => Math.round((x.at - n[0].at) * 1000) / 1000), times, where); p.midis().forEach((m, i) => assert.ok(cents(n[i].hz, hzOf(m)) < 0.01, where));
+        assert.deepEqual(n.map((x) => Math.round((x.at - n[0].at) * 1000) / 1000), times, where); const lit = [...p.d.querySelectorAll('#neck .dot.on')].map((d: any) => +d.getAttribute('data-midi')).sort((a, b) => a - b), want = inst === 'piano' ? p.midis() : lit; assert.deepEqual(want.map((m) => m % 12).sort(), p.midis().map((m) => m % 12).sort(), where); want.forEach((m, i) => assert.ok(cents(n[i].hz, hzOf(m)) < 0.01, where));
       }
     }
     assert.deepEqual(p.errors, []);

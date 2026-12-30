@@ -43,7 +43,7 @@ function build(vaultRoot, file, page) {
   const { block, prelude } = playerBlocks(fs.readFileSync(path.join(vaultRoot, 'scales/resources/html/scale_player.html'), 'utf8'));
   const plucked = () => playerBlocks(fs.readFileSync(path.join(vaultRoot, 'music_instruments/resources/html/instruments.html'), 'utf8')).block('plucked voice');   // 2026-12-23-1249: only a page with the Instrument dropdown has it. 2026-12-29-1320: from the Instruments widget (the guitar page is retired; the block is the same, byte for byte)
   let t = fs.readFileSync(path.join(ROOT, TEMPLATE), 'utf8');
-  for (const p of PIECES) t = optional(t, p, page.has.includes(p));
+  for (const p of PIECES) t = optional(t, p, page.has.includes(p)); t = optional(t, 'noneck', !page.has.includes('neck'));          // 2026-12-29-1323b: a page without a neck keeps the lines it had
   const out = t
     .replace('@@TITLE@@', () => page.title).replace('@@WRAP_CSS@@', () => page.css).replace('@@TONIC_LABEL@@', () => page.tonic)
     .replace('@@CONFIG@@', () => page.config)

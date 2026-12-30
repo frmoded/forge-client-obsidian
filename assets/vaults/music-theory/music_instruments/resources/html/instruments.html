@@ -52,6 +52,10 @@
   .pt.held .disc { opacity: 1; fill: var(--highlight); stroke: var(--ink); stroke-width: 1.5; }
   .pt.held text { opacity: 1; }
   .pt.held .dot { opacity: 0; }
+  /* 2026-12-29-1323b: the same pitch on another string: faint, because it is not the one that sounds */
+  .pt.twin .disc { opacity: 0.3; fill: var(--highlight); stroke: var(--ink); stroke-width: 1; }
+  .pt.twin text { opacity: 0.55; }
+  .pt.twin .dot { opacity: 0; }
   /* Plain :focus (not :focus-visible): a click focuses the point too, and
      :focus-visible would hide the ring exactly when the user clicked it. */
   .pt:focus .disc { opacity: 1; stroke: var(--accent); stroke-width: 3; }
@@ -274,7 +278,7 @@
   function parseKey(k) { var p = k.split(":"); return { s: +p[0], f: +p[1] }; }
   // ---- a held note is a PITCH (1163): ONE set of MIDI numbers shared by the four instruments ----
   // "The same pitch" is the same MIDI note number; what an instrument SOUNDS for it still uses its own tuning cents (hzAt). A pitch shows held on every
-  // position that has it (the guitar's C4 is on three strings), on the piano key when in range, and on nothing when out of range (it stays held).
+  // position that has it (the guitar's C4 is on three strings; the one that sounds is lit, the others faint, 1323b), on the piano key when in range, and on nothing when out of range (it stays held).
   var PITCH_LOW = 40, PITCH_HIGH = 91;     // the union of the four ranges: guitar E2 (40) .. E5 (76), lute G2 (43) .. G5 (79), mandolin G3 (55) .. G6 (91), piano C3 (48) .. C5 (72)
   // Every [string, fret] of a fretted instrument that sounds pitch m, low string first (the piano has keys, not positions: []).
   function positionsOf(inst, m) {
@@ -283,7 +287,26 @@
     for (s = 0; s < I.tuning.length; s++) if (m >= I.tuning[s] && m <= I.tuning[s] + I.frets) out.push([s, m - I.tuning[s]]);
     return out;
   }
-  // The position a pitch SOUNDS on: the lowest string that reaches it (null when the instrument cannot reach the pitch).
+  // ---- one note per string (2026-12-29-1323b): a string sounds one note at a time, so held pitches take a string each. A pitch that finds no string is held but silent, like one out of range. ----
+  // placesOf(tuning, frets, midis, fingers): where some pitches are held at once: [the pitch on each string, or null], as many as find a string, near the nut and near each other (the least sum of the squares of the frets). fingers: { string: pitch } where a finger already stands; it stays there while its pitch is among them.
+  function placesOf(tuning, frets, midis, fingers) {
+    var out = tuning.map(function (open, s) { var m = fingers && fingers[s]; return midis.indexOf(m) >= 0 && m >= open && m <= open + frets ? m : null; }), start = 0, ways = {};
+    out.forEach(function (m, s) { if (m !== null && out.indexOf(m) < s) out[s] = null; }); out.forEach(function (m, s) { if (m !== null) start |= 1 << s; });
+    ways[start] = { frets: 0, at: out };                                                               // the strings taken so far -> the cheapest way to take them
+    midis.filter(function (m) { return out.indexOf(m) < 0; }).sort(function (a, b) { return a - b; }).forEach(function (m) {
+      var next = {}; Object.keys(ways).forEach(function (k) { next[k] = ways[k]; });
+      Object.keys(ways).forEach(function (k) {
+        tuning.forEach(function (open, s) {
+          if (k & (1 << s) || m < open || m > open + frets) return; var n = k | (1 << s), cost = ways[k].frets + (m - open) * (m - open); if (next[n] && next[n].frets <= cost) return;
+          var at = ways[k].at.slice(); at[s] = m; next[n] = { frets: cost, at: at };
+        });
+      });
+      ways = next;
+    });
+    function count(at) { return at.filter(function (m) { return m !== null; }).length; }
+    return Object.keys(ways).map(function (k) { return ways[k]; }).reduce(function (a, b) { var d = count(b.at) - count(a.at); return d > 0 || (d === 0 && b.frets < a.frets) ? b : a; }).at;
+  }
+  // Can the instrument play the pitch at all: its lowest position (null when the instrument cannot reach the pitch).
   function lowestPosition(inst, m) { var p = positionsOf(inst, m); return p.length ? p[0] : null; }
   // The pitch of one clickable thing on the board: a fretted position's key "string:fret", or the piano key's MIDI number.
   function pointMidi(inst, k) { if (INSTRUMENTS[inst].kind === "keys") return +k; var p = parseKey(k); return midiAt(inst, p.s, p.f); }
@@ -294,17 +317,17 @@
     return out.sort(function (a, b) { return a - b; });
   }
   // What to sound for a held pitch set: [{s, f, midi, hz, when}] (the piano: [{midi, hz, when}]) with `when` in seconds from the button press. Each pitch the
-  // instrument reaches sounds ONCE, a fretted one on its lowest string; a pitch it cannot reach is silent. An empty set gives an empty plan, i.e. nothing happens.
-  function planPlay(inst, held, mode, system) {
-    var ms = sortedHeld(held), plan = [];
+  // instrument reaches sounds ONCE, a fretted one on the string placesOf gives it (fingers: where the reader put it by hand); a pitch it cannot reach, or that finds no string free, is silent. An empty set gives an empty plan, i.e. nothing happens.
+  function planPlay(inst, held, mode, system, fingers) {
+    var ms = sortedHeld(held), plan = [], I = INSTRUMENTS[inst], at = I.kind === "keys" ? [] : placesOf(I.tuning, I.frets, ms, fingers);
     if (mode === "down") ms.reverse();
     ms.forEach(function (m) {
       if (INSTRUMENTS[inst].kind === "keys") {
         if (m >= INSTRUMENTS[inst].low && m <= INSTRUMENTS[inst].high) plan.push({ midi: m, hz: midiToHz(m, INSTRUMENTS[inst].systems.indexOf(system) >= 0 ? system : "equal"), when: 0 });
         return;
       }
-      var p = lowestPosition(inst, m); if (!p) return;
-      plan.push({ s: p[0], f: p[1], midi: m, hz: hzAt(inst, p[0], p[1], system), when: 0 });
+      var s = at.indexOf(m), f = m - I.tuning[s]; if (s < 0) return;
+      plan.push({ s: s, f: f, midi: m, hz: hzAt(inst, s, f, system), when: 0 });
     });
     if (mode !== "together") plan.forEach(function (n, i) { n.when = i * STAGGER; });
     return plan;
@@ -586,7 +609,7 @@
       NUT: NUT, BOARD: BOARD, TOP: TOP, GAP: GAP,
       ROE_STEP_CENTS: ROE_STEP_CENTS, PYTH_CENTS: PYTH_CENTS, MEAN_CENTS: MEAN_CENTS, WERCK_CENTS: WERCK_CENTS, fifthChainCents: fifthChainCents, PURE_FIFTH: PURE_FIFTH, MEANTONE_FIFTH: MEANTONE_FIFTH,
       midiToHz: midiToHz, midiToName: midiToName, fretCents: fretCents, fretFraction: fretFraction, systemFor: systemFor,
-      midiAt: midiAt, hzAt: hzAt, posKey: posKey, parseKey: parseKey, sortedHeld: sortedHeld, planPlay: planPlay, geom: geom, boardSize: boardSize,
+      midiAt: midiAt, hzAt: hzAt, posKey: posKey, parseKey: parseKey, sortedHeld: sortedHeld, planPlay: planPlay, placesOf: placesOf, geom: geom, boardSize: boardSize,
       PITCH_LOW: PITCH_LOW, PITCH_HIGH: PITCH_HIGH, positionsOf: positionsOf, lowestPosition: lowestPosition, pointMidi: pointMidi,
       defaultState: defaultState, heldToList: heldToList, cleanList: cleanList, validateState: validateState,
       seSplit: seSplit, nameToMidi: nameToMidi, inAsk: inAsk,
@@ -808,16 +831,25 @@
       sel.setAttribute("aria-description", I.tuningNote);
     }
   }
+  // Where the held pitches stand on the shown neck: the pitch on each string, or null. fingers: { string: pitch } per instrument, where the reader put them.
+  var fingers = {};
+  function placesNow() { var I = INSTRUMENTS[curInst]; return placesOf(I.tuning, I.frets, heldToList(held), fingers[curInst]); }
   function render() {
+    var neck = INSTRUMENTS[curInst].kind !== "keys", at = neck ? placesNow() : null;
     for (var k in board.pts) {
-      var on = held.has(pointMidi(curInst, k));
-      board.pts[k].classList.toggle("held", on);
+      var on = held.has(pointMidi(curInst, k)), here = on && (!neck || at[parseKey(k).s] === pointMidi(curInst, k));
+      board.pts[k].classList.toggle("twin", on && !here);
+      board.pts[k].classList.toggle("held", here);
       board.pts[k].setAttribute("aria-pressed", on ? "true" : "false");
     }
   }
   function toggle(key) {
-    var m = pointMidi(curInst, key);                                // a pitch: every position with it follows
-    if (held.has(m)) held.delete(m); else held.add(m);
+    var m = pointMidi(curInst, key), p, at, mine;                   // a pitch, shared by the four instruments
+    if (INSTRUMENTS[curInst].kind !== "keys") {                     // a finger on a string: what the string held before is let go; the others stay where they are
+      p = parseKey(key); at = placesNow(); mine = fingers[curInst] = {}; at.forEach(function (x, s) { if (x !== null && x !== m) mine[s] = x; });
+      if (!held.has(m)) { if (at[p.s] !== null) held.delete(at[p.s]); mine[p.s] = m; }
+    }
+    if (held.has(m)) held.delete(m); else held.add(m);              // a held pitch is let go from any of its places
     render(); post();
   }
   function choose(name) {
@@ -851,7 +883,7 @@
     else pluckedVoice(c, pluckedBus(c), hz, c.currentTime + (when || 0), 4.4, 0.8, voice, peak / 0.28);
   }
   function play(mode) {
-    var plan = planPlay(curInst, held, mode, systemFor(curInst, tuningState));    // reads the CURRENT system at play time
+    var plan = planPlay(curInst, held, mode, systemFor(curInst, tuningState), fingers[curInst]);    // reads the CURRENT system at play time
     if (!plan.length) return;                                // nothing held: do nothing
     // Chords stack partials, so scale each voice down to keep the sum from clipping.
     var peak = 0.28 / Math.sqrt(mode === "together" ? plan.length : 1);
