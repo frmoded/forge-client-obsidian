@@ -11,3 +11,16 @@ circle_of_fifths/resources/html/circle_exercise_inner_ring.html
 ```
 
 Taught in [[building the inner ring (relative minors)]].
+
+## Settings
+
+This widget has no settings: it always opens the same way.
+
+## Variants
+
+> [!example]- Build the inner ring
+> ```html-embed
+> circle_of_fifths/resources/html/circle_exercise_inner_ring.html
+> 472
+> ```
+> Used in [[building the inner ring (relative minors)]].

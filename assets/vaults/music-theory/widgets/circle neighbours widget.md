@@ -7,7 +7,20 @@ Gives you a key and you find its next-door keys, each one exactly one sharp or f
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_neighbours.html
-509
+557
 ```
 
 Taught in [[practicing the circle]].
+
+## Settings
+
+This widget has no settings: it always opens the same way.
+
+## Variants
+
+> [!example]- Circle neighbours
+> ```html-embed
+> circle_of_fifths/resources/html/circle_exercise_neighbours.html
+> 557
+> ```
+> Used in [[practicing the circle]].

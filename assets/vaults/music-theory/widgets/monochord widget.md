@@ -11,3 +11,16 @@ music_instruments/resources/html/monochord.html
 ```
 
 Taught in [[monochord]], [[beats]], [[harmony]], [[nice]], [[why 12 notes]].
+
+## Settings
+
+This widget has no settings: it always opens the same way.
+
+## Variants
+
+> [!example]- The monochord
+> ```html-embed
+> music_instruments/resources/html/monochord.html
+> 403
+> ```
+> Used in [[monochord]], [[beats]], [[harmony]], [[nice]], [[why 12 notes]].

@@ -11,3 +11,16 @@ circle_of_fifths/resources/html/circle_exercise_outer_ring.html
 ```
 
 Taught in [[building the circle of fifths (7 half steps)]].
+
+## Settings
+
+This widget has no settings: it always opens the same way.
+
+## Variants
+
+> [!example]- Build the middle ring
+> ```html-embed
+> circle_of_fifths/resources/html/circle_exercise_outer_ring.html
+> 472
+> ```
+> Used in [[building the circle of fifths (7 half steps)]].

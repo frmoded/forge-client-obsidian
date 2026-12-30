@@ -12,6 +12,10 @@ music_instruments/resources/html/interval_ear_both_at_once.html
 
 Taught in [[hearing intervals]].
 
+## Settings
+
+This widget has no settings: it always opens the same way.
+
 ## Variants
 
 > [!example]- Ear exercise: one after the other

@@ -33,12 +33,12 @@ export const chosen = (written = {}) => new Map(Object.values(written).flatMap((
 /** The pages no teaching note shows: their frame, and the settings a page needs to show anything (score_show.html is a picture named after the #). */
 export const OWN = {
   guitar_fretboard: { height: 310 },
-  triad_page: { height: 442, hash: '#tab=scale', title: 'Triads', caption: 'Six tabs: the four kinds, a triad from a scale or a degree, the triads of a key, build a triad, name one by ear' },          // 1311: all six tabs, so its height is the tallest tab's and not a lesson's; 1322: open on Scale, where a key can be picked
+  triad_page: { height: 558, hash: '#tab=scale', title: 'Triads', caption: 'Six tabs: the four kinds, a triad from a scale or a degree, the triads of a key, build a triad, name one by ear' },          // 1311: all six tabs, so its height is the tallest tab's and not a lesson's; 1322: open on Scale, where a key can be picked
   interval_pair: { height: 147, title: 'Two notes', caption: 'Two notes, and the distance between them' },
   interval_widget: { height: 704, title: 'Interval widget', caption: 'Interval widget: Explore, Chart, Trainer and Shift' },
   piano_keyboard_c_major_triad: { height: 303, title: 'C major on the piano', caption: 'Piano keyboard with C, E and G held' },
   score_show: { height: 100, hash: '#locked&key=C&scale=major', title: 'Locked score', caption: 'C major as a picture: the notes and their names, nothing to press' },
-  score_edit: { height: 540, title: 'Write a score', caption: 'Write a melody with the keyboard, repair it, put chords over it and drums under it, and play it' },
+  score_edit: { height: 694, title: 'Write a score', caption: 'Write a melody with the keyboard, repair it, put chords over it and drums under it, and play it' },
   wheel_show: { height: 356, hash: '#locked&key=C', title: 'Locked wheel', caption: 'C major on the circle of fifths as a picture: its relative minor, its neighbours and its opposite, nothing to press' },
   rhythm_show: { height: 246, hash: '#meter=4/4&tempo=100&kick=x...|..x.|....|x...', title: 'A rhythm from its line', caption: 'The tresillo in one bar of 4/4: play it, move a hit, and Reset brings it back' },
   chord_explorer: { height: 371, hash: '#free&key=C&scale=major&diatonic', title: 'Chord explorer', caption: 'Press keys and read the chord they make in C major, with the seven chords of the key' },
@@ -117,6 +117,10 @@ const teaches = (p, link, was = '') => { const at = was.indexOf(`\n${p.page}`) <
   return p.taught.length ? `Taught in ${p.taught.map(link).map((l, i) => [l, place(l), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(([l]) => l).join(', ')}.` : 'No note teaches this one yet.'; };
 const front = (says) => ['---', `description: ${JSON.stringify(says)}`, '---'];
 
+const NO_SETTINGS = 'This widget has no settings: it always opens the same way.';
+/** The title of the first box a note has. */
+const titleOf = (text) => /^> \[!example\]- (.+)$/m.exec(text ?? '')?.[1];
+
 const nameFor = (e) => NAMES[nameOf(e.picks[0].page)] ?? e.picks.map((p) => NAMES[nameOf(p.page)]).find(Boolean) ?? `${e.title.replace(/^[^:]*: /, '').replace(/[_-]/g, ' ').replace(/^[A-Z](?=[a-z ])/, (c) => c.toLowerCase())} widget`;
 /** What a person wrote above the first block of a note: the way back and the sentence. */
 const above = (text) => text.replace(/^---\n[^]*?\n---\n/, '').split(/^```html-embed/m)[0].trim();
@@ -141,13 +145,14 @@ export function partition(vault) {
     const file = `${FOLDER}/${e.note}.md`, before = vault.written?.[file], [first, ...others] = e.picks, at = SETTINGS.pages[first.page], uses = variants(vault, first.page, first.hash);
     if (at && others.length) throw new Error(`${e.note}: a widget of several pages whose first page takes settings: make them two widgets`);
     const out = [...front(`The ${e.note}, live${at ? `, with its settings${uses.length ? ' and the ways the lessons use it' : ''}` : ''}.`), (before && above(before)) || `Back to [[all widgets]].\n\n${PURPOSE}`, '', ...embed(first), '', teaches(first, link, before)];
-    if (at) out.push('', '## Settings', '', 'They stand after the `#` in the first line of the block, with `&` between them.', '', ...table(at));
+    if (at) out.push('', '## Settings', '', 'They stand after the `#` in the first line of the block, with `&` between them.', '', ...table(at)); else out.push('', '## Settings', '', NO_SETTINGS);          // 1330: every note has both sections, as the wizard wrote them (task 487)
     const boxes = [...others.map((p) => box(p.title, p, teaches(p, link, before))), ...uses.map((u) => box(u.title, u, `Used in ${list(u.notes)}${u.more.length ? `; with other ${u.hash.includes('notes=') ? 'notes' : 'values'} in ${list(u.more)}` : ''}.`))];
-    if (boxes.length) out.push('', '## Variants', ...boxes.flatMap((b) => ['', ...b]));
+    if (!boxes.length) boxes.push(box(titleOf(before) ?? first.title, first, first.taught.length ? `Used in ${list(first.taught)}.` : teaches(first, link)));          // one use: the widget itself, under the title a person gave it
+    out.push('', '## Variants', ...boxes.flatMap((b) => ['', ...b]));
     files[file] = `${out.join('\n')}\n`; const n = files[file].split('\n').length - 1; if (n > MOST_LINES) throw new Error(`${e.note}: ${n} lines, at most ${MOST_LINES}; put uses together with "ways" or "shapes" in widget-settings.json`);
   }
   const was = vault.written?.[INDEX]?.replace(/^---\n[^]*?\n---\n/, '').split(/^## |^- \[\[/m)[0].trim();
-  files[INDEX] = `${[...front('Every widget of this vault, one note each, area by area.'), was || 'Every widget of this vault, live, area by area. No lessons here: each one links to the note that teaches it.', ...areas.flatMap((a) => ['', `## ${a.says}`, '', ...a.entries.map((e) => `- [[${e.note}]]`)])].join('\n')}\n`;
+  files[INDEX] = `${[...front('Every widget of this vault, one note each, area by area.'), was || 'Every widget of this vault, live, area by area. No lessons here: each one links to the note that teaches it.', ...areas.flatMap((a) => ['', `## ${a.says}`, '', ...a.entries.map((e) => `- [[${e.note}]]`)])].join('\n')}\n${/\n## Count log\n[^]*$/.exec(vault.written?.[INDEX] ?? '')?.[0] ?? ''}`;          // 1330: the log of the count is a person's
   return files;
 }
 

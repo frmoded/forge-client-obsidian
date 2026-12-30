@@ -12,6 +12,10 @@ chord_progressions/resources/html/progression_cadences_on_the_wheel.html
 
 Taught in [[how a progression ends]].
 
+## Settings
+
+This widget has no settings: it always opens the same way.
+
 ## Variants
 
 > [!example]- Any chords on the wheel

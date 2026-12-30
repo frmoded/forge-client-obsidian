@@ -11,3 +11,16 @@ music_instruments/resources/html/tune_shifter.html
 ```
 
 Taught in [[what matters is intervals]].
+
+## Settings
+
+This widget has no settings: it always opens the same way.
+
+## Variants
+
+> [!example]- The tune shifter
+> ```html-embed
+> music_instruments/resources/html/tune_shifter.html
+> 350
+> ```
+> Used in [[what matters is intervals]].

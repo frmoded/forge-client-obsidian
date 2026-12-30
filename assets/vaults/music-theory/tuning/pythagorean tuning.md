@@ -10,12 +10,12 @@ Laid out along one octave:
 
 Every interval here comes from exactly two moves: the 3:2 step, and the 2:1 fold. That's the whole toolbox. Thirds never get invited to the party — they just turn up as whatever four stacked fifths happen to leave behind, pure or not. Ever notice how the parts of a scale that feel most "obvious" are usually the ones nobody actually built on purpose?
 
-Below, C3 to C4, naturals only, tuned to Pythagorean. Press **Up**. Go on.
+Below, C3 to C4, naturals only, tuned to Pythagorean. Press **Play ascending**. Go on.
 
 ```html-embed
 music_instruments/resources/html/instruments.html#instrument=piano&tuning=pythagorean&example=scale&locked
 379
-caption: The white keys C3 to C4 are held and tuned to Pythagorean; press Up and listen
+caption: The white keys C3 to C4 are held and tuned to Pythagorean; press Play ascending and listen
 ```
 
 ## Do the good

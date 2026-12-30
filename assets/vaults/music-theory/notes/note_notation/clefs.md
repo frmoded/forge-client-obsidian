@@ -8,10 +8,12 @@ A **clef** is the sign that says which [[note name|note]] each line of the staff
 
 The clef comes back at the start of every line of music, because each line is read alone.
 
+All five, stacked. Play sounds every staff at once.
+
 ```html-embed
-scales/resources/html/score_show.html#locked&notes=G4,C4,C5&play
-106
-caption: A treble clef: its curl circles the line for G4; C4 sits on a ledger line below, C5 in the third space; Play plays them
+scales/resources/html/score_show.html#locked&clef=treble,bass,alto,tenor&notes=G4:1/1&notes2=F3:1/1&notes3=C4:1/1&notes4=C4:1/1&drums=kick:1/2,snare&play
+325
+caption: Five clefs. Treble: G4 in its curl. Bass: F3 between its dots. Alto and tenor: C4 at the middle. Percussion: kick, snare
 ```
 
 

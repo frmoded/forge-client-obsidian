@@ -37,7 +37,7 @@ They stand after the `#` in the first line of the block, with `&` between them.
 > ```html-embed
 > music_instruments/resources/html/instruments.html#instrument=piano&tuning=equal&example=scale&locked
 > 379
-> caption: The white keys C3 to C4 are held and tuned to Equal; press Up and listen
+> caption: The white keys C3 to C4 are held and tuned to Equal; press Play ascending and listen
 > ```
 > Used in [[equal temperament]].
 
@@ -45,7 +45,7 @@ They stand after the `#` in the first line of the block, with `&` between them.
 > ```html-embed
 > music_instruments/resources/html/instruments.html#instrument=piano&tuning=meantone&example=scale&locked
 > 379
-> caption: The white keys C3 to C4 are held and tuned to quarter-comma meantone; press Up and listen
+> caption: The white keys C3 to C4 are held and tuned to quarter-comma meantone; press Play ascending and listen
 > ```
 > Used in [[meantone]].
 
@@ -53,7 +53,7 @@ They stand after the `#` in the first line of the block, with `&` between them.
 > ```html-embed
 > music_instruments/resources/html/instruments.html#instrument=piano&tuning=pythagorean&example=scale&locked
 > 379
-> caption: The white keys C3 to C4 are held and tuned to Pythagorean; press Up and listen
+> caption: The white keys C3 to C4 are held and tuned to Pythagorean; press Play ascending and listen
 > ```
 > Used in [[pythagorean tuning]].
 
@@ -61,6 +61,6 @@ They stand after the `#` in the first line of the block, with `&` between them.
 > ```html-embed
 > music_instruments/resources/html/instruments.html#instrument=piano&tuning=well&example=scale&locked
 > 379
-> caption: The white keys C3 to C4 are held and tuned to Werckmeister III; press Up and listen
+> caption: The white keys C3 to C4 are held and tuned to Werckmeister III; press Play ascending and listen
 > ```
 > Used in [[well temperament]].

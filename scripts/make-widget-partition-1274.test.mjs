@@ -71,13 +71,13 @@ test('names have spaces, and every link finds one note', () => {
 test('a page no note shows says so', () => {
   const text = Object.values(files).join('\n'), lonely = all.filter((e) => !vault.shown[e.page]).length;
   assert.ok(lonely >= 1);
-  assert.equal(text.split('No note teaches this one yet.').length - 1, lonely);
+  assert.equal(text.split(/^No note teaches this one yet\.$/m).length - 1, lonely);          // 1330 (deliberate): the line under the widget; the box of its one use says it again, behind `> `
 });
 
 test('variants are one widget with a pick: the first at the top, the others folded', () => {
   const pages = [T('from_a_scale'), T('from_a_scale_by_degree'), T('kinds')], v = small(pages, { 'a.md': pages.map((p) => [p, 200]) });
   const now = partition(v), text = now[`${FOLDER}/a triad from a scale widget.md`]; assert.deepEqual(Object.keys(now), [`${FOLDER}/a triad from a scale widget.md`, `${FOLDER}/triad kinds widget.md`, INDEX]);
-  assert.deepEqual(text.match(/^(## .*|> \[!example\][+-])/gm), ['## Variants', '> [!example]-']);
+  assert.deepEqual(text.match(/^(## .*|> \[!example\][+-])/gm), ['## Settings', '## Variants', '> [!example]-']);          // 1330 (deliberate): every note has both sections
   assert.deepEqual(embeds(text).map((e) => e.page), pages.slice(0, 2));
 });
 
@@ -118,7 +118,7 @@ test('1323: every line of a lesson stands in its widget\'s note: as the widget a
   assert.ok(n >= 85, `${n} lines`);
 });
 test('1323: a note has the settings table exactly when its page is in widget-settings.json, a row for each setting, and no sound of `look`', () => {
-  let n = 0; for (const e of all) { const at = SETTINGS.pages[e.page], rows = files[e.note].match(/^\| `.*$/gm) ?? []; assert.equal(rows.length, at?.settings.length ?? 0, e.note); assert.equal(files[e.note].includes('## Settings'), Boolean(at)); assert.doesNotMatch(files[e.note], /`look`/); for (const [i, r] of rows.entries()) { assert.ok(r.startsWith(`| \`${at.settings[i].name}\``)); assert.equal(r.split(/(?<!\\)\|/).length, 6, r); } if (at) n++; }
+  let n = 0; for (const e of all) { const at = SETTINGS.pages[e.page], rows = files[e.note].match(/^\| `.*$/gm) ?? []; assert.equal(rows.length, at?.settings.length ?? 0, e.note); assert.equal(files[e.note].includes('This widget has no settings: it always opens the same way.'), !at, e.note); assert.doesNotMatch(files[e.note], /`look`/); for (const [i, r] of rows.entries()) { assert.ok(r.startsWith(`| \`${at.settings[i].name}\``)); assert.equal(r.split(/(?<!\\)\|/).length, 6, r); } if (at) n++; }
   assert.equal(n, Object.keys(SETTINGS.pages).length);
 });
 
@@ -137,7 +137,7 @@ test('1317: once the twelve blocks of the tuning lessons are lines of the Instru
 
 test('1323: the index names each note once, under its area', () => {
   assert.equal(new Set(all.map((e) => e.page)).size, all.length); const front = files[INDEX], links = [...front.matchAll(/^- \[\[(.+)\]\]$/gm)].map((m) => `${FOLDER}/${m[1]}.md`); assert.deepEqual([...links].sort(), Object.keys(files).filter((f) => f !== INDEX).sort());
-  assert.deepEqual(front.match(/^## .*$/gm), plan(vault).map((a) => `## ${a.says}`));
+  assert.deepEqual(front.match(/^## .*$/gm), [...plan(vault).map((a) => `## ${a.says}`), '## Count log']);
 });
 
 test('a link is written with its path when two notes share the name', () => {
@@ -167,6 +167,12 @@ test('the notes in the vault are what the script writes, but for the lines the w
   const plain = (s) => embeds(s).map((e) => `${e.page}#${e.hash}`), heights = (s) => embeds(s).map((e) => +e.height);
   assert.deepEqual(vault.written && Object.keys(vault.written).sort(), Object.keys(files).sort(), 'no note of the old groups is left');
   for (const [f, text] of Object.entries(files)) { const note = fs.readFileSync(path.join(VAULT, f), 'utf8'), h = heights(text); assert.deepEqual(plain(note), plain(text), f); heights(note).forEach((n, i) => assert.ok(Math.abs(n - h[i]) <= 30, `${f}: ${n} against ${h[i]}`)); }
+});
+
+test('1330: every note has a Settings and a Variants section; a page with one use shows itself there under the title a person gave it, and the log of the count stays', () => {
+  for (const [f, text] of Object.entries(files)) if (f !== INDEX) { assert.equal(text.split('\n## Settings\n').length, 2, f); assert.match(text.split('\n## Variants\n')[1], /^\n> \[!example\]- /, f); }
+  const v = small([T('kinds')], { 'a.md': [[T('kinds'), 200]] }), at = `${FOLDER}/triad kinds widget.md`, first = partition(v); assert.match(first[at], /has no settings[^]*## Variants\n\n> \[!example\]- triad_kinds\n> ```html-embed\n> \S+\n> 200\n> ```\n> Used in \[\[a\]\]\.\n$/);
+  const edited = { ...first, [at]: first[at].replace('- triad_kinds', '- The four kinds'), [INDEX]: `${first[INDEX]}\n## Count log\n\n| 1 |\n` }; assert.deepEqual(partition({ ...v, written: edited }), edited);
 });
 
 test('2026-12-29-1324: an argument the script does not know (`--help`) writes nothing, also not into its default vault; the ones it knows still work', () => {

@@ -11,3 +11,16 @@ scales/resources/html/scale_player.html
 ```
 
 Taught in [[Scales]].
+
+## Settings
+
+This widget has no settings: it always opens the same way.
+
+## Variants
+
+> [!example]- The scale player
+> ```html-embed
+> scales/resources/html/scale_player.html
+> 411
+> ```
+> Used in [[Scales]].

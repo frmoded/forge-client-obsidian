@@ -7,7 +7,7 @@ Six tabs, no mercy: hear the four kinds, pull a triad from a scale or from one o
 
 ```html-embed
 triads/resources/html/triad_page.html#tab=scale
-442
+558
 caption: Six tabs: the four kinds, a triad from a scale or a degree, the triads of a key, build a triad, name one by ear
 ```
 
@@ -31,41 +31,41 @@ They stand after the `#` in the first line of the block, with `&` between them.
 > [!example]- A triad from a scale
 > ```html-embed
 > triads/resources/html/triad_page.html#tab=scale&locked
-> 276
+> 390
 > ```
 > Used in [[building a triad]].
 
 > [!example]- Same key, a different start
 > ```html-embed
 > triads/resources/html/triad_page.html#tab=degree&locked
-> 280
+> 390
 > ```
 > Used in [[building a triad]].
 
 > [!example]- The four kinds of triad
 > ```html-embed
 > triads/resources/html/triad_page.html#tab=kinds&locked
-> 258
+> 390
 > ```
 > Used in [[hearing triads]].
 
 > [!example]- Play and name the triad
 > ```html-embed
 > triads/resources/html/triad_page.html#tab=ear&locked
-> 320
+> 356
 > ```
 > Used in [[hearing triads]].
 
 > [!example]- Build a triad
 > ```html-embed
 > triads/resources/html/triad_page.html#tab=build&locked
-> 462
+> 522
 > ```
 > Used in [[naming triads]].
 
 > [!example]- Build the triads of a key
 > ```html-embed
 > triads/resources/html/triad_page.html#tab=key&locked
-> 409
+> 453
 > ```
 > Used in [[naming triads]].

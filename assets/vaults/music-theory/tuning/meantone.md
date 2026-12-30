@@ -6,12 +6,12 @@ Take Pythagorean's twelve-fifth chain and shave a little off every single fifth 
 
 Every fifth here is very slightly narrower than pure. You probably can't hear it on any single fifth. Wait until you hear what four of them add up to.
 
-Below, C3 to C4, naturals only, tuned to meantone. Press **Up**. Notice anything?
+Below, C3 to C4, naturals only, tuned to meantone. Press **Play ascending**. Notice anything?
 
 ```html-embed
 music_instruments/resources/html/instruments.html#instrument=piano&tuning=meantone&example=scale&locked
 379
-caption: The white keys C3 to C4 are held and tuned to quarter-comma meantone; press Up and listen
+caption: The white keys C3 to C4 are held and tuned to quarter-comma meantone; press Play ascending and listen
 ```
 
 ## Do the good

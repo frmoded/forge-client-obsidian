@@ -21,14 +21,14 @@ Next-door keys differ by one sharp or flat. Find them.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_neighbours.html
-509
+557
 ```
 
 Two keys, one ear. The closer on the wheel, the closer in sound.
 
 ```html-embed
 circle_of_fifths/resources/html/circle_exercise_hear_distance.html
-654
+702
 ```
 
 Stuck, go back to [[using the circle of fifths]]; done, read [[history of the circle]] and meet the people who drew the thing first.

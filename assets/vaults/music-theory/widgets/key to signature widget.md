@@ -11,3 +11,16 @@ circle_of_fifths/resources/html/circle_exercise_key_to_signature.html
 ```
 
 Taught in [[practicing the circle]].
+
+## Settings
+
+This widget has no settings: it always opens the same way.
+
+## Variants
+
+> [!example]- Key to signature
+> ```html-embed
+> circle_of_fifths/resources/html/circle_exercise_key_to_signature.html
+> 286
+> ```
+> Used in [[practicing the circle]].

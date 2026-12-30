@@ -41,7 +41,15 @@ They stand after the `#` in the first line of the block, with `&` between them.
 > 113
 > caption: C, then C sharp, then C flat
 > ```
-> Used in [[accidental]]; with other notes in [[clefs]], [[note name]], [[pitch class]], [[semitone]], [[ugly]], [[dots and ties]], [[rhythm score notation]], [[what a scale is (the major scale)]].
+> Used in [[accidental]]; with other notes in [[note name]], [[pitch class]], [[semitone]], [[ugly]], [[dots and ties]], [[rhythm score notation]], [[what a scale is (the major scale)]].
+
+> [!example]- Several clefs, one staff for each
+> ```html-embed
+> scales/resources/html/score_show.html#locked&clef=treble,bass,alto,tenor&notes=G4:1/1&notes2=F3:1/1&notes3=C4:1/1&notes4=C4:1/1&drums=kick:1/2,snare&play
+> 325
+> caption: Five clefs. Treble: G4 in its curl. Bass: F3 between its dots. Alto and tenor: C4 at the middle. Percussion: kick, snare
+> ```
+> Used in [[clefs]].
 
 > [!example]- Notes together
 > ```html-embed

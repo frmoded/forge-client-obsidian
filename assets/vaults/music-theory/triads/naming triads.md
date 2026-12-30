@@ -20,7 +20,7 @@ A triad always uses every other letter: root, skip one, third, skip one, fifth. 
 
 ```html-embed
 triads/resources/html/triad_page.html#tab=build&locked
-462
+522
 ```
 
 Run the skip trick on all seven notes of C major, and use only notes from the scale. Here's what falls out:
@@ -56,7 +56,7 @@ Your turn: build the triads of a key yourself, no list to lean on.
 
 ```html-embed
 triads/resources/html/triad_page.html#tab=key&locked
-409
+453
 ```
 
 That's the lot: nothing new, just names for what you already built. The augmented one gets a ring of its own on the wheel: [[building the outer ring of the circle]]. Then play them by ear in [[hearing triads]].

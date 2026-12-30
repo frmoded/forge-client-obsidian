@@ -11,3 +11,16 @@ circle_of_fifths/resources/html/circle_exercise_augmented_ring.html
 ```
 
 Taught in [[building the outer ring of the circle]].
+
+## Settings
+
+This widget has no settings: it always opens the same way.
+
+## Variants
+
+> [!example]- Build the outer ring
+> ```html-embed
+> circle_of_fifths/resources/html/circle_exercise_augmented_ring.html
+> 430
+> ```
+> Used in [[building the outer ring of the circle]].

@@ -11,3 +11,16 @@ circle_of_fifths/resources/html/circle_history_timeline.html
 ```
 
 Taught in [[history of the circle]].
+
+## Settings
+
+This widget has no settings: it always opens the same way.
+
+## Variants
+
+> [!example]- The history of the circle
+> ```html-embed
+> circle_of_fifths/resources/html/circle_history_timeline.html
+> 181
+> ```
+> Used in [[history of the circle]].

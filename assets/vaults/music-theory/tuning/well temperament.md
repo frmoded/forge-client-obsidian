@@ -6,12 +6,12 @@ This particular member of the well-temperament family is **Werckmeister III**, p
 
 ## The tuning
 
-Below, C3 to C4, naturals only, tuned to Werckmeister III. Press **Up**. Nothing sounds obviously broken. That's the point — every key is usable now. Nothing sounds identical either. That's also the point.
+Below, C3 to C4, naturals only, tuned to Werckmeister III. Press **Play ascending**. Nothing sounds obviously broken. That's the point — every key is usable now. Nothing sounds identical either. That's also the point.
 
 ```html-embed
 music_instruments/resources/html/instruments.html#instrument=piano&tuning=well&example=scale&locked
 379
-caption: The white keys C3 to C4 are held and tuned to Werckmeister III; press Up and listen
+caption: The white keys C3 to C4 are held and tuned to Werckmeister III; press Play ascending and listen
 ```
 
 <div style="

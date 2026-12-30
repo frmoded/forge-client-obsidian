@@ -11,3 +11,16 @@ music_instruments/resources/html/lute_fretboard.html
 ```
 
 Taught in [[the problem with frets]], [[rule of eighteen]].
+
+## Settings
+
+This widget has no settings: it always opens the same way.
+
+## Variants
+
+> [!example]- The lute fretboard
+> ```html-embed
+> music_instruments/resources/html/lute_fretboard.html
+> 494
+> ```
+> Used in [[the problem with frets]], [[rule of eighteen]].

@@ -36,7 +36,7 @@ test('1182 A3: the new note: at most 80 lines (1188: with the table), frontmatte
   assert.ok(t.startsWith('---\n') && /\n---\n/.test(t.slice(4)), 'frontmatter'); assert.match(t, /^---\ndescription: ".+"\n---\n/);
   assert.ok(!t.split('\n').some((l) => l.startsWith('# ')), 'no title line'); assert.ok(t.endsWith('\n'));
   for (const id of IDS) { const hits = NOTES.filter((n) => read(n).split('\n').some((l) => l.endsWith(` ^def-${id}`))); assert.deepEqual(hits, [NEW], `^def-${id}`); assert.equal(read(NEW).split('\n').filter((l) => l.endsWith(` ^def-${id}`)).length, 1, `^def-${id} once`); }
-  assert.deepEqual(embeds(t), [{ file: BUILD, height: 462 }, { file: KEY, height: 409 }]);   // 2026-12-24-1286a (deliberate): 467 to 462 and 426 to 409, the heights 1286 measured with the playground's look
+  assert.deepEqual(embeds(t), [{ file: BUILD, height: 522 }, { file: KEY, height: 453 }]);   // 2026-12-30-1330 (deliberate): 462 to 522 and 409 to 453, the heights 1323a measured; 2026-12-24-1286a: 467 to 462 and 426 to 409
   assert.ok(!t.includes('forge-scale')); assert.ok(!/circle_of_fifths(_with_diminished)?\.html|progression_cadences/.test(t));
 });
 test('1182 A4: the hub `Triads - basic chords` lists 1 to 5 in order, its first line is the driver\'s R1 text, and it is at most 80 lines with a final newline', () => {
@@ -58,10 +58,10 @@ test('1182 A5: every `[[note#^def-id|...]]` link in any note names a note that e
   assert.deepEqual([...read('glossary/Glossary.md').matchAll(/^- \[\[([^\]]+)\]\]/gm)].map((m) => m[1]), ['Intervals', 'Scales', 'Circle of fifths', 'Triads', 'Chord progressions'].map((c) => `${c} glossary`));
   const ids = NOTES.flatMap((n) => [...read(n).matchAll(/ \^(def-[a-z0-9-]+)$/gm)].map((m) => m[1])); assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), [], 'each definition id stands once');
 });
-test('1182 A6: the two triad gadgets are embedded in `naming triads` and in no other note, each at ONE height (462 and 409)', () => {          // 2026-12-24-1274 (deliberate): no other TEACHING note; the partition widgets/ shows every page
+test('1182 A6: the two triad gadgets are embedded in `naming triads` and in no other note, each at ONE height (522 and 453)', () => {          // 2026-12-24-1274 (deliberate): no other TEACHING note; the partition widgets/ shows every page
   const where = new Map<string, string[]>();
   for (const n of NOTES.filter((f) => !f.startsWith('widgets/'))) for (const e of embeds(read(n))) if (/triad_build_|#tab=(build|key)\b/.test(e.file)) where.set(e.file, [...(where.get(e.file) ?? []), `${n}@${e.height}`]);
-  assert.deepEqual([...where.entries()].sort(), [[BUILD, [`${NEW}@462`]], [KEY, [`${NEW}@409`]]]);
+  assert.deepEqual([...where.entries()].sort(), [[BUILD, [`${NEW}@522`]], [KEY, [`${NEW}@453`]]]);
 });
 test('1188 A7: the table of the four kinds in `naming triads`: its lead-in, six table lines (the header and the separator, then major, minor, diminished, augmented), each row with seven cells, after the Roman numeral paragraph and before the primary chords paragraph, and the note at most 80 lines', () => {
   const t = read(NEW), lines = t.split('\n'), rows = lines.filter((l) => l.startsWith('|'));

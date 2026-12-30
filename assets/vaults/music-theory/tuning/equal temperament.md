@@ -4,12 +4,12 @@ Divide the octave into twelve perfectly identical steps and be done with it. No 
 
 ## The tuning
 
-Below, C3 to C4, naturals only, tuned to Equal. Press **Up**. Sounds fine, doesn't it? That's the whole trick.
+Below, C3 to C4, naturals only, tuned to Equal. Press **Play ascending**. Sounds fine, doesn't it? That's the whole trick.
 
 ```html-embed
 music_instruments/resources/html/instruments.html#instrument=piano&tuning=equal&example=scale&locked
 379
-caption: The white keys C3 to C4 are held and tuned to Equal; press Up and listen
+caption: The white keys C3 to C4 are held and tuned to Equal; press Play ascending and listen
 ```
 
 That abandonment of rational lengths is also what makes the [[monochord]] obsolete as a construction tool: it only works because simple ratios mark clean, repeatable points on a string, and equal temperament's positions can be approximated on one but never *constructed* the way a fifth or fourth could.

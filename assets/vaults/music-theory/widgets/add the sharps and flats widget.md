@@ -11,3 +11,16 @@ circle_of_fifths/resources/html/circle_exercise_signature_counts.html
 ```
 
 Taught in [[building the circle of fifths (7 half steps)]].
+
+## Settings
+
+This widget has no settings: it always opens the same way.
+
+## Variants
+
+> [!example]- Add the sharps and flats
+> ```html-embed
+> circle_of_fifths/resources/html/circle_exercise_signature_counts.html
+> 487
+> ```
+> Used in [[building the circle of fifths (7 half steps)]].

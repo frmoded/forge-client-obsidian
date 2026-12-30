@@ -1,6 +1,6 @@
 A **time signature** is two numbers stacked on top of each other doing all the talking: top for how many, bottom for of what. Today almost everything defaults to 4/4, which is popular enough to have its own nickname — **common time** — and its own shorthand symbol, a plain "C," standing in for the two digits on the staff.
 
-Here's one **measure**, four **quarter notes**, the plain **beat** made visible — this is what a 4/4 **time signature** actually buys you, common-time "C" and all:
+Here's one **measure**, four **quarter notes**, the plain **beat** made visible — this is what a 4/4 **time signature** actually buys you, the two numbers, not the "C" some scores use:
 
 ```html-embed
 scales/resources/html/score_show.html#locked&notes=C4,D4,E4,F4&play

@@ -3,6 +3,8 @@ description: "Every widget of this vault, one note each, area by area."
 ---
 Every widget of this vault, live, area by area. No lessons here: each one links to the note that teaches it.
 
+There are 31 widgets (counted 2026-12-30).
+
 ## Scales
 
 - [[build one scale widget]]
@@ -60,3 +62,9 @@ Every widget of this vault, live, area by area. No lessons here: each one links 
 - [[instruments widget]]
 - [[lute fretboard widget]]
 - [[monochord widget]]
+
+## Count log
+
+| date | widgets | change |
+|---|---|---|
+| 2026-12-30 | 31 | first count |
