@@ -27,7 +27,7 @@ const H = Number(arg('--height', '414'));
 const FILE = 'music_instruments/resources/html/instruments.html';
 const WIDTHS = [360, 700];
 const INSTS = [['guitar', 'Guitar'], ['lute', 'Lute'], ['mandolin', 'Mandolin'], ['piano', 'Piano']];
-const OFFERS_A_CHOICE = { guitar: false, lute: true, mandolin: true, piano: false };
+const OFFERS_A_CHOICE = { guitar: false, lute: true, mandolin: true, piano: true };          // the piano too since 1317
 fs.mkdirSync(OUT, { recursive: true });
 
 // ---- the checkers (pure), and the controls that feed them wrong input ----------------------------------------------------------------------------------------------------------------------------

@@ -129,3 +129,4 @@ register('1327', 1327, (await import('./undo-1327.ts')).undo1327);          // a
 register('1331', 1331, (await import('./undo-1331.ts')).undo1331);          // the dark look of the 13 pages that had none
 register('1332', 1332, (await import('./undo-1332.ts')).undo1332);          // the marks of the path on the Time board (circle_to_score.html) stand clear of the names
 register('1333', 1333, (await import('./undo-1333.ts')).undo1333);          // the exercise "add the sharps and flats" on the wheel (circle_of_fifths.html#exercise=sharps_flats)
+register('1335', 1335, (await import('./undo-1335.ts')).undo1335);          // the piano (instruments.html) and the rhythm box's grid (rhythm_box.html, rhythm_show.html) fit their frame; the score editor (score_edit.html) fits a callout of 158 px

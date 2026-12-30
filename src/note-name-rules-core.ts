@@ -1,8 +1,9 @@
-// 2026-11-19-0991 - the rules for the NAME of a new note, in one leaf module (no obsidian, no DOM, no imports: the phrase / arrangement / composition flows and the name dialog both use it, so the sentence a flow says when a name is taken is the dialog's sentence).
+// 2026-11-19-0991 - the rules for the NAME of a new note, in one leaf module (no obsidian, no DOM, one import, the rule for backup folders: the phrase / arrangement / composition flows and the name dialog both use it, so the sentence a flow says when a name is taken is the dialog's sentence).
 //   - a name is not empty (after the spaces at its ends are taken off), has none of `/ \ : * ? " < > |`, and does not start with a dot;
 //   - note names are VAULT-WIDE unique (the snippet registry and the wikilinks index by basename, folders do not matter): the name must not be the basename of any note anywhere. A file system that does not tell `Intro` from `intro` does
 //     not either, so the comparison ignores case;
 //   - every message is plain words for a muted line under the field: no trailing full stop, no colour, nothing that reads as an alarm.
+import { isBakPath } from './bak-path-core.ts';
 
 /** The characters a note name may not contain, in the order the message lists them. */
 export const FORBIDDEN_NAME_CHARS: readonly string[] = ['/', '\\', ':', '*', '?', '"', '<', '>', '|'];
@@ -30,12 +31,12 @@ export function nameTakenMessage(name: string, existingPath: string): string {
   return `A note called ${name} already exists (${where.includes('/') ? where : 'at the top of the vault'})`;
 }
 
-/** The note that already has this name anywhere in the vault (case-insensitive on the basename), or null. With several, the first by path, so the sentence is the same every time. */
+/** The note that already has this name anywhere in the vault (case-insensitive on the basename), or null. With several, the first by path, so the sentence is the same every time;
+ *  2026-12-30-1335 (CCQA card 10, T4): a note in a backup folder (`forge-moda.bak.previous/`) is named only when no other note has the name. */
 export function noteWithName(name: string, notePaths: readonly string[]): string | null {
   const want = name.trim().toLowerCase();
-  let best: string | null = null;
-  for (const p of notePaths) if (basenameOfPath(p).toLowerCase() === want && (best === null || p < best)) best = p;
-  return best;
+  const has = notePaths.filter((p) => basenameOfPath(p).toLowerCase() === want), own = has.filter((p) => !isBakPath(p));
+  return (own.length > 0 ? own : has).reduce<string | null>((best, p) => (best === null || p < best ? p : best), null);
 }
 
 /** 2026-12-30-1325 (CCQA card 8, C15): is this path free for a NEW note? Forge refuses two notes with one basename anywhere in a vault, so a name is taken when that very file is there or when a note in ANY folder has it, in any case.

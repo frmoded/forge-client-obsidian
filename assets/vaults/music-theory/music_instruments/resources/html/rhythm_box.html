@@ -30,7 +30,6 @@
     -webkit-text-size-adjust: 100%;
   }
   .wrap { max-width: 720px; margin: 0 auto; }
-  .scroller { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .transport { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-bottom: 6px; }
   button {
     font: inherit; font-size: 13px; color: var(--ink);
@@ -61,8 +60,7 @@
     background: #fff; border: 1px solid var(--axis); border-radius: 6px;
     padding: 4px 8px; cursor: pointer; min-height: 32px;
   }
-  .grid-wrap { min-width: 620px; }
-  .channel-row { display: grid; grid-template-columns: 110px repeat(16, 1fr); gap: 3px; align-items: center; margin-bottom: 2px; }
+  .channel-row { display: grid; grid-template-columns: 150px repeat(var(--steps), minmax(0, 1fr)); gap: 3px; align-items: center; margin-bottom: 2px; }   /* 1335: every step in sight at every width */
   .channel-label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
   .mini-btn {
     min-width: 22px; min-height: 22px; padding: 0; font-size: 10px; border-radius: 4px;
@@ -83,6 +81,8 @@
   /* The grid's row selector (the circle's is the ring chips): the instrument's name is a button; the selected one is highlighted like a chip. */
   .channel-label .row-pick { flex: 1; min-width: 0; min-height: 24px; padding: 1px 6px; font-size: 12px; text-align: left; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 4px; }
   .channel-label .row-pick[aria-pressed="true"] { background: var(--highlight); border-color: var(--ink); color: var(--ink); font-weight: 600; }
+  /* 1335: in a narrow frame a row's name stands over its steps. */
+  @media (max-width: 560px) { .channel-row { grid-template-columns: repeat(var(--steps), minmax(0, 1fr)); gap: 2px; } .channel-label { grid-column: 1 / -1; } .channel-label .row-pick { flex: 0 1 auto; } }
   .mini-btn.on.mute { background: var(--right-text); color: #fff; border-color: var(--right-text); }
   .mini-btn.on.solo { background: var(--accent); color: #fff; border-color: var(--accent); }
   .step {
@@ -673,7 +673,7 @@ if (typeof document === "undefined") {           // node test harness
     rows.forEach(function (ch) {
       var row = document.createElement("div");
       row.className = "channel-row";
-      row.style.gridTemplateColumns = "150px repeat(" + steps + ", 1fr)";
+      row.style.setProperty("--steps", steps);
       var label = document.createElement("div");
       label.className = "channel-label";
       // The instrument's name is the row's SELECTOR (the circle's is the ring chips): the rotate buttons turn the selected one only.

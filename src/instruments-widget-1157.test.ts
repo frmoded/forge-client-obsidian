@@ -659,9 +659,10 @@ test('the tuning dropdown moves the frets as the old widgets did: Pythagorean br
 });
 
 // ---- the heights (pure part; the real layout is measured in Chrome) -----------------------------------------------------------------------------------------------------------------------------
-test('board sizes: the board is drawn at the column\'s width, never narrower than its minimum (it scrolls sideways there) nor wider than its maximum; the lute is the tallest board at 360 and at 700 px', () => {
+test('board sizes: the board is drawn at the column\'s width, never narrower than its minimum (a fretboard scrolls sideways there) nor wider than its maximum; the lute is the tallest board at 360 and at 700 px', () => {
   const g = pure();
-  for (const inst of INSTS) { const I = g.INSTRUMENTS[inst]; assert.ok(I.minW < I.maxW); assert.ok(Math.abs(g.boardSize(inst, 5000).w - I.maxW) < 1e-9); assert.ok(Math.abs(g.boardSize(inst, 100).w - I.minW) < 1e-9); }
+  for (const inst of INSTS) { const I = g.INSTRUMENTS[inst]; assert.ok(I.minW < I.maxW); assert.ok(Math.abs(g.boardSize(inst, 5000).w - I.maxW) < 1e-9); assert.ok(Math.abs(g.boardSize(inst, 100).w - (inst === 'piano' ? 100 : I.minW)) < 1e-9); }          // 1335 (deliberate): the keyboard gets narrower keys, its height stays
+  assert.equal(g.boardSize('piano', 100).h, g.boardSize('piano', 560).h);
   assert.ok(Math.abs(g.boardSize('lute', 680).h - 680 * 246 / 650) < 1e-9);
   for (const cw of [340, 680]) { const hs = INSTS.map((i) => g.boardSize(i, cw).h); assert.equal(hs.indexOf(Math.max(...hs)), 1, `at ${cw}: the lute board is the tallest (${hs.map((x) => x.toFixed(1)).join(', ')})`); }
   const geo = g.geom('mandolin'); assert.ok(Math.abs(geo.end - (geo.fretXBase(15) + 30)) < 1e-9); assert.equal(g.geom('lute').end, 632); assert.equal(g.geom('guitar').end, 632);

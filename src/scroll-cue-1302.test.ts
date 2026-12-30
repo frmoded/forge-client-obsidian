@@ -11,11 +11,9 @@ import { undoThrough } from './test-support/page-undo-registry.ts';
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), raw = (f: string): string => fs.readFileSync(pagePath(path.join(BUNDLE, f)), 'utf8');
 /** The pages of the vault, and the kept copies of the ones 1320 retired (the rule holds for both). */
 const SCROLLS = [...fs.readdirSync(BUNDLE, { recursive: true }).map(String), ...RETIRED].filter((f) => f.endsWith('.html') && /\.scroller \{ overflow-x: auto;/.test(raw(f))).sort();
-/** Their drawing is a grid that fits by itself, not a keyboard. */
-const GRIDS = ['music_instruments/resources/html/rhythm_box.html', 'music_instruments/resources/html/rhythm_show.html'];
 
 test('1302.5 every page with a keyboard or a fretboard that scrolls says so with a scrollbar that is always in sight, in a colour of the page', () => {
-  assert.equal(SCROLLS.length, 21); const boards = SCROLLS.filter((f) => !GRIDS.includes(f)); assert.equal(boards.length, 19);          // 20 and 18 until 1308 (deliberate): the tuning keyboard
+  const boards = SCROLLS; assert.equal(boards.length, 19);          // 18 until 1308 (deliberate): the tuning keyboard; the two rhythm grids stood in this list until 1335 (deliberate): they fit their frame
   for (const f of boards) {
     const h = raw(f), rule = /\.scroller::-webkit-scrollbar \{ height: 8px; \} \.scroller::-webkit-scrollbar-thumb \{ background: (var\(--axis\)); border-radius: 4px; \}/.exec(h); assert.ok(rule, f); assert.equal(h.split('::-webkit-scrollbar').length, 3, f);
     const light = undoThrough(h, '1331');          // 2026-12-30-1331 (deliberate): these pages have a dark look too; without it the page still has the one light look of 1302 (the dark bar is held by measure-dark-1331.mjs)

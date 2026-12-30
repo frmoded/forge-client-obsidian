@@ -16,7 +16,8 @@ test('1331.1 every widget page of the vault has a dark look, by the media query'
 test('1331.2 the light look cannot have changed: without the block each of the 13 is, byte for byte, the page before (SHA-256), and the block holds dark rules only', () => {
   assert.equal(Object.keys(OWN).length, 13); assert.deepEqual(Object.keys(OWN).filter((f) => !BEFORE[f]), []);
   for (const f of Object.keys(OWN)) {
-    const now = read(f), back = undo1331(now); assert.notEqual(back, now, f); assert.equal(crypto.createHash('sha256').update(back).digest('hex'), BEFORE[f], f); assert.ok(!dark(back), `${f}: CONTROL: it had none`);
+    const now = read(f), back = undoThrough(now, '1331'); assert.notEqual(undo1331(now), now, f);          // 1335: what came after 1331 is taken back too
+    assert.equal(crypto.createHash('sha256').update(back).digest('hex'), BEFORE[f], f); assert.ok(!dark(back), `${f}: CONTROL: it had none`);
     const block = darkBlock(f), inside = block.slice(block.indexOf('{') + 1, block.lastIndexOf('}')); assert.ok(block.startsWith(`${MARK}  @media (prefers-color-scheme: dark) {\n`), f); let deep = 0; for (const c of inside) { deep += c === '{' ? 1 : c === '}' ? -1 : 0; assert.ok(deep >= 0, `${f}: a rule stands outside the dark block`); } assert.equal(deep, 0, f); assert.ok(now.includes(block + '</style>'), f);
   }
 });

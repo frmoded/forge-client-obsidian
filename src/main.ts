@@ -1659,9 +1659,13 @@ export default class ForgePlugin extends Plugin {
       // 10-second timeout (vs Obsidian's 5s default) because closed-
       // beta students may be mid-other-task when Obsidian finishes
       // loading; 5s is too easy to miss.
-      this.notice(welcomeMessage(hasToken), 10000);
-      this.settings.seenWelcome = true;
-      await this.saveSettings();
+      // 2026-12-30-1335 (CCQA card 10): onload runs before the workspace is laid out, so there was no right side to open the panel in
+      // (a TypeError in getRightLeaf), the welcome was dropped, and it still counted as seen: nobody ever read it on a true first start.
+      this.app.workspace.onLayoutReady(async () => {
+        this.notice(welcomeMessage(hasToken), 10000);
+        this.settings.seenWelcome = true;
+        await this.saveSettings();
+      });
     }
 
     // Drain 2030 — auto-connect on plugin onload. Before this fix, a

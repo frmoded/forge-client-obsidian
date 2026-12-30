@@ -37,8 +37,8 @@
   .switch button[aria-pressed="true"] { background: var(--grid); border-color: var(--ink); }
   .which { margin: 0 0 4px; font-size: 13px; line-height: 18px; color: var(--muted); }
   .which b { color: var(--ink); font-weight: 600; }
-  /* Thirteen to sixteen positions per string, or two octaves of keys, do not fit a phone at a tappable size, so the
-     board keeps a minimum width (set per instrument) and scrolls sideways there. */
+  /* Thirteen to sixteen positions per string do not fit a phone at a tappable size, so a fretboard keeps a minimum
+     width (set per instrument) and scrolls sideways there. The keyboard never does: below 560 px its keys get narrower (1335). */
   .scroller { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
   .scroller::-webkit-scrollbar { height: 8px; } .scroller::-webkit-scrollbar-thumb { background: var(--axis); border-radius: 4px; }          /* 1302: where the drawing is wider than its frame, the scrollbar is always in sight */
   svg { display: block; width: 100%; height: auto; margin: 0 auto; user-select: none; -webkit-user-select: none; }
@@ -215,7 +215,7 @@
   //  systems       the tuning systems the dropdown offers (none or one: no dropdown); defaultSystem is the one used when the stored system is not offered
   //  baseSystem    the system the board is DRAWN in (rotationally symmetric); the others move each string's frets away from it
   //  L             the scale length, in drawing units, the frets are spread over (a fret n sits at NUT + L * (1 - fraction))
-  //  W, H          the viewBox          minW, maxW  the narrowest the board is drawn (it scrolls sideways below that) and the widest
+  //  W, H          the viewBox          minW, maxW  the narrowest the board is drawn (a fretboard scrolls sideways below that; the keyboard gets narrower keys) and the widest
   //  end, endPad   where the strings end: `end`, or past the last fret by `endPad`      widthStep  how much thinner each higher string is drawn
   //  marks         the fret numbers written above the board                               inlays  the position dots: between two ADJACENT strings
   //  inlayLook     "plain" (a fixed pale dot, as the guitar and the lute draw it) or "subtle" (the mandolin's low-opacity dot, which follows its fret)
@@ -356,10 +356,10 @@
     function stringY(s) { return TOP + (n - 1 - s) * GAP; }        // high string on top, like tablature
     return { fretX: fretX, fretXBase: fretXBase, posX: posX, stringY: stringY, end: I.end === null ? fretXBase(I.frets) + I.endPad : I.end };
   }
-  // How wide and how tall the board is drawn in a column `cw` px wide (it never goes below `minW`, and the page scrolls sideways there).
+  // How wide and how tall the board is drawn in a column `cw` px wide (a fretboard never goes below `minW`, and the page scrolls sideways there; the keyboard keeps its height there).
   function boardSize(inst, cw) {
     var I = INSTRUMENTS[inst], w = Math.min(I.maxW, Math.max(I.minW, cw));
-    return { w: w, h: w * I.H / I.W };
+    return { w: I.kind === "keys" ? Math.min(w, cw) : w, h: w * I.H / I.W };
   }
 
   // ---- the remembered state (see the protocol in the note on the host bridge) ----
@@ -804,18 +804,32 @@
     whites.forEach(function (k) { makeKey(k, false); });
     blacks.forEach(function (k) { makeKey(k, true); });
     pts[I.low].setAttribute("tabindex", "0");
-    return { svg: svg, pts: pts, updateGeometry: function () {} };
+    // 1335: in a column narrower than minW the keys get narrower, and nothing else changes: the height and the letters stay as they are at minW, and where a
+    // name is wider than a black key its characters stand one over the other. Nothing is built again, so the held keys and the focus stay.
+    var drawn = I.W;
+    function fit(cw) {
+      var vw = cw > 0 && cw < I.minW ? cw * I.W / I.minW : I.W, r = (vw - 2 * PAD) / (wi * WW), stack = BW * r < 20;
+      if (vw === drawn) return;                                 // (a closed callout has no width: 0 leaves the drawing alone)
+      drawn = vw; svg.setAttribute("viewBox", "0 0 " + vw + " " + I.H);
+      whites.concat(blacks).forEach(function (k) {
+        var black = blacks.indexOf(k) >= 0, w = (black ? BW : WW) * r, x = PAD + (k.x - PAD) * r, name = midiToName(k.m), rect = pts[k.m].querySelector("rect"), t = pts[k.m].querySelector("text");
+        rect.setAttribute("x", x); rect.setAttribute("width", w); t.setAttribute("x", x + w / 2);
+        t.textContent = stack ? "" : name;
+        if (stack) name.split("").forEach(function (c, i) { el("tspan", { x: x + w / 2, dy: i ? 10 : -10 * (name.length - 1) }, t).textContent = c; });
+      });
+    }
+    return { svg: svg, pts: pts, updateGeometry: function () {}, fit: fit };
   }
 
   // ---- drawing the page for the current instrument ----
   function mount() {
     var I = INSTRUMENTS[curInst], b = I.kind === "keys" ? buildPiano() : buildFretted(curInst);
     b.svg.setAttribute("id", "svg"); b.svg.setAttribute("role", "group"); b.svg.setAttribute("aria-labelledby", "svgName");
-    b.svg.style.minWidth = I.minW + "px"; b.svg.style.maxWidth = I.maxW + "px";
+    b.svg.style.minWidth = b.fit ? "0" : I.minW + "px"; b.svg.style.maxWidth = I.maxW + "px";
     b.updateGeometry(systemFor(curInst, tuningState));              // placed where the stored system puts it, before it is on the page (so nothing slides on load)
     var sc = $("scroller");
     while (sc.firstChild) sc.removeChild(sc.firstChild);
-    sc.appendChild(b.svg);
+    sc.appendChild(b.svg); if (b.fit) b.fit(sc.clientWidth);
     $("svgName").textContent = I.desc;
     board = b;
   }
@@ -916,8 +930,7 @@
     [["bT", "nT"], ["bU", "nU"], ["bD", "nD"]].forEach(function (p) { $(p[0]).textContent = $(p[1]).textContent; });
   }
   mount(); controls(); render();
-  if (LOCKED && curInst === "piano" && held.size && !ASK.example && ASK.held[0] > INSTRUMENTS.piano.low)      // the lowest held key at the left edge, where the keyboard is wider than its frame
-    $("scroller").scrollLeft = board.pts[ASK.held[0]].getBoundingClientRect().left - board.svg.getBoundingClientRect().left;
+  window.addEventListener("resize", function () { if (board.fit) board.fit($("scroller").clientWidth); });
   send({ type: "widget-state-get", key: STATE_KEY });       // ask the host what was remembered; no answer = the defaults above stay
 })();
 </script>
