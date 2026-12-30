@@ -199,10 +199,6 @@
     "title": "The seven natural notes",
     "line": "C D E F G A B in order from middle C on the staff"
   },
-  "notes/resources/images/pitch_class_score.svg": {
-    "title": "Three Cs",
-    "line": "C3, C4 and C5 on the staff: three octaves, one pitch class"
-  },
   "notes/resources/images/semitone_score.svg": {
     "title": "C and C♯",
     "line": "A semitone on the staff: C, then the same line with a sharp sign"

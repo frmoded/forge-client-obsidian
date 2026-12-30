@@ -124,3 +124,4 @@ register('1322b', 1322, (await import('./undo-1322b.ts')).undo1322b);          /
 register('1323', 1323, (await import('./undo-1323.ts')).undo1323);          // music-theory 0.11.295: three pages in a frame narrower than 280 px
 register('1323b', 1323, (await import('./undo-1323b.ts')).undo1323b);          // one note per string: the instruments widget (instruments.html) and the two retired triad pages with a neck
 register('1324', 1324, (await import('./undo-1324.ts')).undo1324);          // the grey outer ring on the wheels of neighbours (circle_exercise_neighbours.html) and hear the distance (circle_exercise_hear_distance.html)
+register('1326', 1326, (await import('./undo-1326.ts')).undo1326);          // the Time board (circle_to_score.html) in a frame narrower than 280 px
