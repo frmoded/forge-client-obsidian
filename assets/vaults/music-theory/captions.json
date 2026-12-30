@@ -63,6 +63,10 @@
     "title": "The circle of fifths",
     "line": "Click a key to see its signature, its scale on the keys and its neighbours; Play sounds the scale"
   },
+  "circle_of_fifths/resources/html/circle_of_fifths.html#exercise=sharps_flats": {
+    "title": "Exercise: add the sharps and flats",
+    "line": "Tap any key, count the sharps or flats in its scale, then tap the number"
+  },
   "circle_of_fifths/resources/html/circle_of_fifths.html#ring=diminished": {
     "title": "The circle of fifths with the diminished chords",
     "line": "Click a key or a diminished chord on the ring: each sits above the key whose seventh chord it is; Play sounds the scale"

@@ -109,7 +109,7 @@
      "name": "menu",
      "values": "on",
      "without": "off",
-     "does": "a list to choose the wheel with or without the diminished chords",
+     "does": "a list to choose the wheel with or without the diminished chords, or the exercise",
      "try": [
       "",
       "menu"
@@ -123,6 +123,16 @@
      "try": [
       "",
       "ring=diminished"
+     ]
+    },
+    {
+     "name": "exercise",
+     "values": "`sharps_flats`",
+     "without": "the wheel to look at",
+     "does": "the exercise \"add the sharps and flats\" in place of the wheel",
+     "try": [
+      "",
+      "exercise=sharps_flats"
      ]
     },
     {

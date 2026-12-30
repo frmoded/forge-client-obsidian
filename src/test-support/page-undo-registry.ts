@@ -128,3 +128,4 @@ register('1326', 1326, (await import('./undo-1326.ts')).undo1326);          // t
 register('1327', 1327, (await import('./undo-1327.ts')).undo1327);          // a bar of the Time board moves by buttons and by dragging
 register('1331', 1331, (await import('./undo-1331.ts')).undo1331);          // the dark look of the 13 pages that had none
 register('1332', 1332, (await import('./undo-1332.ts')).undo1332);          // the marks of the path on the Time board (circle_to_score.html) stand clear of the names
+register('1333', 1333, (await import('./undo-1333.ts')).undo1333);          // the exercise "add the sharps and flats" on the wheel (circle_of_fifths.html#exercise=sharps_flats)

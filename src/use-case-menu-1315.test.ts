@@ -29,7 +29,8 @@ const pick = (p: any, value: string): void => { const s = p.d.getElementById('us
 const walk = (dir = '.'): string[] => fs.readdirSync(path.join(VAULT, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : e.name.endsWith('.md') ? [path.join(dir, e.name)] : []));
 
 for (const [file, uses] of PAGES) test(`1315: ${path.basename(file)}: each pick of the menu is the page of the lesson's line, before and after every press`, () => {
-  const html = read(file), m = open(html, '#menu'); assert.deepEqual([...m.d.querySelectorAll('#use option')].map((o: any) => [o.value, o.textContent]), uses); assert.equal(m.d.getElementById('use').value, uses[0]![0]); assert.equal(m.d.querySelector('.wrap').firstElementChild.contains(m.d.getElementById('use')), true);
+  const html = undoThrough(read(file), '1333'), m = open(html, '#menu');          // 1333: the wheel's third choice, the exercise, has its own test (wheel-exercise-1333.test.ts)
+  assert.deepEqual([...m.d.querySelectorAll('#use option')].map((o: any) => [o.value, o.textContent]), uses); assert.equal(m.d.getElementById('use').value, uses[0]![0]); assert.equal(m.d.querySelector('.wrap').firstElementChild.contains(m.d.getElementById('use')), true);
   for (const [value] of [...uses].reverse()) {
     const a = open(html, value ? `#${value}` : ''); pick(m, value); assert.equal(m.d.getElementById('use').value, value); assert.equal(seen(m), seen(a), value); m.win.__earRandom = rng(1315); const from = m.stub.all.length;
     const press = (p: any, q: string, i: number): void => { p.d.querySelectorAll(q)[i].dispatchEvent(new p.win.MouseEvent('click', { bubbles: true })); };
