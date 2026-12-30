@@ -49,7 +49,7 @@ for (const dark of [false, true]) for (const w of [216, 252, 280]) for (const f 
   rows.push({ ...f, w, dark, wrong, title: b.title, shown: b.line, titleHeight: b.tr?.h }); if (wrong.length) console.log('FAIL', w, dark ? 'dark' : 'light', f.note, f.line, wrong.join('; '));
   if ((w === 216 && /pitch|circle of fifths|jargon|other scales/.test(f.note)) && page.shot) shots.push(await page.shot(path.join(OUT, `fig-${dark ? 'dark' : 'light'}-${path.basename(f.note, '.md').replace(/\W+/g, '-')}.png`)));
 }
-for (const dark of [false, true]) for (const w of [216, 252, 280]) { const r = rows.filter((x) => x.w === w && x.dark === dark); verdicts[`${r.length}FiguresWithTitleAndLine_${w}_${dark ? 'dark' : 'light'}`] = r.length === 28 && r.every((x) => x.wrong.length === 0); }
+for (const dark of [false, true]) for (const w of [216, 252, 280]) { const r = rows.filter((x) => x.w === w && x.dark === dark); verdicts[`${r.length}FiguresWithTitleAndLine_${w}_${dark ? 'dark' : 'light'}`] = FIGURES.length >= 28 && r.length === FIGURES.length && r.every((x) => x.wrong.length === 0); }
 verdicts.aTitleForEachFigure = new Set(FIGURES.map((f) => `${f.note} ${f.line}`)).size === FIGURES.length && FIGURES.every((f) => f.title);
 fs.writeFileSync(path.join(OUT, 'titles.json'), JSON.stringify({ verdicts, rows }, null, 1)); console.log(JSON.stringify(verdicts, null, 1)); console.log(`${FIGURES.length} figures, ${rows.length} looks`);
 await page.close?.(); process.exit(Object.values(verdicts).every(Boolean) ? 0 : 1);
