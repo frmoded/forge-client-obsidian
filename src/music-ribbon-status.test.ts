@@ -82,7 +82,7 @@ test('THE PROBE reads the left ribbon the way Obsidian 1.15 keeps it (items with
 // ---- the "+ New" menu in the music tabs' header: it does not need the ribbon -----------------------------------------------------------------------------------------------------------
 test('THE "+ NEW" MENU: the same four actions with the same icons, titles, commands and notices as the ribbon, in the same order', () => {
   assert.deepEqual(newMenuItems().map((m) => [m.title, m.icon, m.commandId]), MUSIC_RIBBON.map((m) => [m.title, m.icon, m.commandId]));
-  assert.equal(NEW_MENU_TITLE, 'New'); assert.equal(NEW_MENU_ICON, 'plus');
+  assert.equal(NEW_MENU_TITLE, 'Make a new phrase, arrangement, composition or bar'); assert.equal(NEW_MENU_ICON, 'plus');
   const ran: string[] = []; const said: string[] = [];
   runNewMenuItem(newMenuItems()[0], { pluginId: 'forge-actions', runCommand: (id) => { ran.push(id); return true; }, notify: (m) => said.push(m) });
   assert.deepEqual(ran, ['forge-actions:new-phrase']); assert.deepEqual(said, []);
@@ -98,7 +98,7 @@ test('THE HEADER SYNC: every tab gets the button ONCE (a view Obsidian reuses is
   const view = (name: string) => ({ name, addAction: (icon: string, title: string, cb: (e: unknown) => void) => { made.push(`${name}:${icon}:${title}`); (view as any)[name] = cb; return {} as HTMLElement; } });
   const sync = createNewMenuSync({ isMusicVault: () => music, show: (v: any) => { shown.push(v.name); } });
   const a = view('a'), b = view('b');
-  assert.equal(sync.sync([a, b]), 2); assert.equal(sync.sync([a, b]), 0); assert.deepEqual(made, ['a:plus:New', 'b:plus:New']);
+  assert.equal(sync.sync([a, b]), 2); assert.equal(sync.sync([a, b]), 0); assert.deepEqual(made, [`a:plus:${NEW_MENU_TITLE}`, `b:plus:${NEW_MENU_TITLE}`]);
   (view as any).a({}); assert.deepEqual(shown, ['a'], 'the button opens the menu for ITS tab');
   music = false; assert.equal(sync.sync([view('c')]), 0, 'not a music vault: nothing is added');
   music = true; assert.equal(sync.sync([a, view('c')]), 1);

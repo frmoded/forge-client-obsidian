@@ -3,10 +3,10 @@
 // Lean never has it (`listModel.script.on` is false there: a hand edit is applied at once and there is no Forge to press).
 import { isScoreNotePath } from './note-score-core.ts';
 import { listModel } from './list-model-selected.ts';
-import { addQuietAction, type ActionHost } from './sr-label-core.ts';
+import { addHeaderAction, type ActionHost } from './sr-label-core.ts';
 
 export const FORGE_ICON = 'hammer';
-export const FORGE_TITLE = 'Forge';
+export const FORGE_TITLE = 'Forge this note';
 
 let runner: ((path: string) => void) | null = null;
 /** score-first.ts hands in the controller's forge once it exists (and takes it back, `null`, when the plugin unloads). */
@@ -17,5 +17,5 @@ export const wantsForge = (path: string | null | undefined): boolean => listMode
 export const clickForge = (path: string | null | undefined): void => { if (path && wantsForge(path)) runner?.(path); };
 /** A Score view puts the button on its header (where "Open as Forge note" and "Restore to last commit" are). */
 export function addForgeAction(view: ActionHost & { file?: { path: string } | null }): void {
-  if (listModel.script.on) addQuietAction(view, FORGE_ICON, FORGE_TITLE, () => { clickForge(view.file?.path); });
+  if (listModel.script.on) addHeaderAction(view, FORGE_ICON, FORGE_TITLE, () => { clickForge(view.file?.path); });
 }

@@ -60,6 +60,11 @@
       "file": "assets/vaults/music-theory/circle_of_fifths/resources/html/circle_to_score.html",
       "pattern": "wheel.addEventListener(\"pointermove\", function (e) {",
       "reason": "drawing a path across the wheel (1221): the handler returns at once unless a press started on a seat (drag is set on pointerdown, cleared on pointerup or pointercancel), so a pointer that merely rests or moves over the wheel does nothing"
+    },
+    {
+      "file": "assets/vaults/music-theory/circle_of_fifths/resources/html/circle_to_score.html",
+      "pattern": "strip.addEventListener(\"pointermove\", function (e) {",
+      "reason": "dragging a bar along the strip (prompt 1327): the handler returns at once unless a press started on a bar (held is set on pointerdown, cleared on pointerup / cancel), so a resting pointer does nothing"
     }
   ]
 }

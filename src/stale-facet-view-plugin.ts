@@ -23,33 +23,18 @@ import {
 } from './facet-state-core.ts';
 
 /** v0.2.264 — Body marks per hexa-state. Source facets get no body
- *  decoration (full color). */
+ *  decoration (full color).
+ *  2026-12-30-1328: no `title` on them: a browser tooltip over the note's text, against the driver's 2026-11-18 rule. The heading's suffix says the state. */
 const DERIVED_MARK = Decoration.mark({
   class: 'forge-facet-derived',
-  attributes: {
-    title:
-      'Derived facet — auto-produced from the current source. '
-      + 'Reflects the source at time of forge.',
-  },
 });
 
 const OUT_OF_DATE_MARK = Decoration.mark({
   class: 'forge-facet-out-of-date',
-  attributes: {
-    title:
-      'Out of date — this facet\'s lineage points at a prior source '
-      + 'state. Forge-click or /generate to refresh.',
-  },
 });
 
 const IGNORED_MARK = Decoration.mark({
   class: 'forge-facet-ignored',
-  attributes: {
-    title:
-      'Ignored — this facet is upstream of the current canonical in '
-      + 'the D → R → P chain. Content preserved but not driving runtime. '
-      + 'Edit this facet to reclaim canonical status.',
-  },
 });
 
 /** Widget appended after each H1 heading rendering the hexa-state

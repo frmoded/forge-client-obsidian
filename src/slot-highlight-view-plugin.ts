@@ -40,13 +40,10 @@ import { computeSlotCacheKey } from './slot-resolver-factory-core.ts';
 const SLOT_PATTERN = /\{\{[^}\n]+\}\}/g;
 
 /** The Decoration.mark applied to each unresolved-slot range. CSS
- *  class lives in styles.css; tooltip text appears via the native
- *  `title` attribute (Obsidian doesn't strip it on cm-content). */
+ *  class lives in styles.css. No `title` (2026-12-30-1328): the
+ *  driver's 2026-11-18 rule, no tooltip over a note's text. */
 const UNRESOLVED_SLOT_MARK = Decoration.mark({
   class: 'forge-slot-unresolved',
-  attributes: {
-    title: 'LLM blank — resolved on Forge-click',
-  },
 });
 
 /** v0.2.210 Phase 3.5: Decoration.mark for resolved slots. The hash
@@ -55,9 +52,6 @@ const UNRESOLVED_SLOT_MARK = Decoration.mark({
  *  expression. Different visual: muted green + italic. */
 const RESOLVED_SLOT_MARK = Decoration.mark({
   class: 'forge-slot-resolved',
-  attributes: {
-    title: 'LLM blank — already resolved (cached). Forge-click reads from cache.',
-  },
 });
 
 /** Find the byte offset of the `# Recipe` heading line in `body`.

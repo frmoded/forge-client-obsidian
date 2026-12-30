@@ -97,7 +97,7 @@ test('1325.8 the clash message names the vault the person knows, in the cause on
   assert.match(classifyForgeError({ errorMsg: raw })!.cause, /in vault 'authoring'/);
   assert.match(classifyForgeError({ errorMsg: raw.replace("'authoring'", "'music-theory'"), vaultName: 'mine' })!.cause, /in vault 'music-theory'/);
   assert.match(classifyForgeError({ errorMsg: raw, vaultName: 'a $& b' })!.cause, /in vault 'a \$& b' share/);
-  const main = fs.readFileSync(path.join(import.meta.dirname, 'main.ts'), 'utf8'); assert.equal([...main.matchAll(/classifyForgeError\(\{[^}]*vaultName: this\.app\.vault\.getName\(\)/g)].length, [...main.matchAll(/classifyForgeError\(\{/g)].length, 'both callers say the name');
+  const main = fs.readFileSync(path.join(import.meta.dirname, 'main.ts'), 'utf8'); assert.equal([...main.matchAll(/classifyForgeError\(\{[^}]*vaultName: vaultNameOf\(this\.app\)/g)].length, [...main.matchAll(/classifyForgeError\(\{/g)].length, 'both callers say the name');
 });
 
 const HERE = 'A sentence like this belongs in a note of type action at the top of the vault.';

@@ -95,15 +95,16 @@ test('CM6 integration: {{...}} in # Recipe gets forge-slot-unresolved class', as
   }
 });
 
-test('CM6 integration: title attribute (tooltip) applied alongside class', async () => {
+// 2026-12-30-1328 (deliberate): the marks had a `title`, a browser tooltip the 2026-11-18 scan did not see; it went, the class stays
+test('CM6 integration: the class is applied, and no title attribute (no tooltip over the note\'s text)', async () => {
   const harness = createIntegrationHarness();
   try {
     const view = harness.mount(V2_NOTE_WITH_TWO_SLOTS, [slotHighlightViewPlugin]);
     await harness.flush();
     const html = view.contentDOM.innerHTML;
     assert.ok(
-      html.includes('title="LLM blank'),
-      `expected tooltip title attribute, got: ${html.slice(0, 500)}`,
+      html.includes('forge-slot-') && !html.includes('title='),
+      `expected the class and no title attribute, got: ${html.slice(0, 500)}`,
     );
   } finally {
     harness.destroy();

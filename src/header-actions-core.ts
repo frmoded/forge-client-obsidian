@@ -23,11 +23,11 @@ export const MARKDOWN_HEADER_ACTIONS: readonly MarkdownHeaderAction[] = [
     reason: 'derives Recipe -> Python for ACTION notes; a data note has nothing to derive (removed from data notes in Phase 5c, so it is not on the markdown view of a rhythm note either).',
   },
   {
-    id: 'new-forge-note', icon: 'file-plus', title: 'New Forge note', beatBox: 'added',
+    id: 'new-forge-note', icon: 'file-plus', title: 'Make a new Forge note', beatBox: 'added',
     reason: 'a vault-level action, ungated on the markdown view; the same modal is useful from any note tab.',
   },
   {
-    id: 'edges-toggle', icon: 'network', title: 'Toggle edges panel', beatBox: 'added',
+    id: 'edges-toggle', icon: 'network', title: 'Show or hide the edges panel', beatBox: 'added',
     reason: 'the edges panel lists Outgoing AND Incoming call edges for the note; a rhythm data note is exactly what other notes call. The edges view follows the Beat Box\'s file.',
   },
   {

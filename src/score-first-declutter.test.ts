@@ -20,6 +20,7 @@ import { newCompositionNote, refreshCompositionNoteText } from './composition-co
 import { parseFrontmatter } from './rhythm-edit-core.ts';
 import { accessibleName, visibleText } from './test-support/accessible-name.ts';
 
+const EDGES = 'Show or hide the edges panel';      // 2026-12-30-1328 (deliberate): the header button's name says what it does; the command is still "Toggle edges panel"
 const baseApp = () => ({
   vault: { adapter: { exists: async () => false, read: async () => '' }, on: () => ({}), getMarkdownFiles: () => [], getAbstractFileByPath: () => null, configDir: '.obsidian' },
   workspace: { onLayoutReady: () => {}, on: () => ({}), getLeavesOfType: () => [], getActiveViewOfType: () => null, getActiveFile: () => null },
@@ -126,24 +127,24 @@ for (const edition of ['lean', 'music'] as const) {
     const app = withApp(); const tab = markdownTab(app);
     plugin.target.syncButtons(tab.view);
     const outside = tab.titles();
-    assert.ok(outside.includes('Toggle edges panel'), `P3: ${outside.join(' | ')}`);
+    assert.ok(outside.includes(EDGES), `P3: ${outside.join(' | ')}`);
     tab.dispose();
     real.messageDelivery.setScoreFirst(true);
     const tab2 = markdownTab(app);
     plugin.target.syncButtons(tab2.view);
     const inside = tab2.titles();
-    assert.ok(!inside.includes('Toggle edges panel'), `score-first: ${inside.join(' | ')}`);
-    assert.deepEqual(inside, outside.filter((t: string) => t !== 'Toggle edges panel'), 'nothing else moved or went');
+    assert.ok(!inside.includes(EDGES), `score-first: ${inside.join(' | ')}`);
+    assert.deepEqual(inside, outside.filter((t: string) => t !== EDGES), 'nothing else moved or went');
     tab2.dispose();
   });
 
   test(P('R3: a markdown tab drawn BEFORE the profile answer loses the button when the answer arrives (the profile is read after load)'), () => {
     const app = withApp(); const tab = markdownTab(app);
     plugin.target.syncButtons(tab.view);
-    assert.ok(tab.titles().includes('Toggle edges panel'));
+    assert.ok(tab.titles().includes(EDGES));
     real.messageDelivery.setScoreFirst(true);                                  // the answer arrives: the plugin re-decides the headers by itself
-    assert.ok(!tab.titles().includes('Toggle edges panel'), tab.titles().join(' | '));
-    assert.ok(tab.titles().includes('New Forge note') && tab.titles().includes('Restore to last commit'));
+    assert.ok(!tab.titles().includes(EDGES), tab.titles().join(' | '));
+    assert.ok(tab.titles().includes('Make a new Forge note') && tab.titles().includes('Restore to last commit'));
     tab.dispose();
   });
 
@@ -163,14 +164,14 @@ for (const edition of ['lean', 'music'] as const) {
     EV.register = function (f: () => void) { unsubs.push(f); };
     const build = () => { const v = plugin.views.get('forge-rhythm-edit')!({}) as any; return { v, titles: () => (v.__els ?? []).filter((e: any) => !e.removed).map((e: any) => accessibleName(e)) }; };
     const outside = build();
-    assert.ok(outside.titles().includes('Toggle edges panel'), `P3: ${outside.titles().join(' | ')}`);
+    assert.ok(outside.titles().includes(EDGES), `P3: ${outside.titles().join(' | ')}`);
     real.messageDelivery.setScoreFirst(true);
     for (const el of made) el.remove = () => { el.removed = true; };           // (the late answer above already ran the listener of the first view with the stand-in's remove)
     const inside = build();
-    assert.ok(!inside.titles().includes('Toggle edges panel'), inside.titles().join(' | '));
-    assert.deepEqual(inside.titles(), outside.titles().filter((t: string) => t !== 'Toggle edges panel'));
+    assert.ok(!inside.titles().includes(EDGES), inside.titles().join(' | '));
+    assert.deepEqual(inside.titles(), outside.titles().filter((t: string) => t !== EDGES));
     real.messageDelivery.resetForTests();
-    const late = build(); const lateEdges = made[made.length - late.titles().length + late.titles().indexOf('Toggle edges panel')];
+    const late = build(); const lateEdges = made[made.length - late.titles().length + late.titles().indexOf(EDGES)];
     lateEdges.remove = () => { lateEdges.removed = true; };
     real.messageDelivery.setScoreFirst(true);
     assert.equal(lateEdges.removed, true, 'the button of a view built before the answer is taken away when it arrives');

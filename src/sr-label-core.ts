@@ -56,7 +56,9 @@ export function labelBy(el: Element, visible: Element): void {
 
 // ---- the icons Obsidian draws for the plugin (view header actions, ribbon icons) -----------------------------------------------------------------------------------------------------------------
 // `view.addAction(icon, title, cb)` and `plugin.addRibbonIcon(icon, title, cb)` hand the title to Obsidian, which puts it in the icon's `aria-label` and so draws a tooltip from it. The icon is the plugin's own, so it is
-// made quiet here: the same call, then the `aria-label` Obsidian wrote is taken away and the title becomes a hidden name (what a screen reader reads). Every view and the ribbon go through these two.
+// made quiet here: the same call, then the `aria-label` Obsidian wrote is taken away and the title becomes a hidden name (what a screen reader reads). The ribbon goes through this.
+// 2026-12-30-1328 (driver, R2: "add hover that names the action done by a key in the top bar (forge etc)"): the buttons in a tab's top bar are the ONE exception to the zero tooltips of 2026-11-18: addHeaderAction leaves the `aria-label`,
+// so Obsidian draws its own tooltip and a screen reader reads the same words: one source. Its words are an action ("Forge this note"). Nothing else in the plugin has a tooltip (src/no-tooltip-labels.test.ts).
 export interface ActionHost { addAction(icon: string, title: string, callback: (evt: MouseEvent) => void): HTMLElement }
 export interface RibbonHost { addRibbonIcon(icon: string, title: string, callback: (evt: MouseEvent) => void): HTMLElement }
 
@@ -67,11 +69,13 @@ export function quietName<T extends HTMLElement>(el: T, title: string): T {
   setSrLabel(el, title);
   return el;
 }
-/** 2026-11-30-1073: every header button of this plugin carries this class; styles.css gives it the grey square under the pointer (driver: "only grey hover highlight"). */
+/** 2026-11-30-1073: every header button of this plugin carries this class; styles.css gives it the grey square under the pointer (driver: "only grey hover highlight"; since 1328 its name shows too). */
 export const HEADER_ACTION_CLASS = 'forge-header-action';
-export function addQuietAction(host: ActionHost, icon: string, title: string, callback: (evt: MouseEvent) => void): HTMLElement {
-  const el = quietName(host.addAction(icon, title, callback), title);
-  el?.classList?.add(HEADER_ACTION_CLASS);
+export function addHeaderAction(host: ActionHost, icon: string, title: string, callback: (evt: MouseEvent) => void): HTMLElement {
+  const el = host.addAction(icon, title, callback);
+  if (!el || typeof el.setAttribute !== 'function') return el;      // a host that hands back no element (a test stand-in for the view base) has nothing to name
+  el.setAttribute('aria-label', title); el.removeAttribute('title'); el.removeAttribute('aria-labelledby');      // one name, one tooltip
+  el.classList?.add(HEADER_ACTION_CLASS);
   return el;
 }
 export function addQuietRibbonIcon(host: RibbonHost, icon: string, title: string, callback: (evt: MouseEvent) => void): HTMLElement {

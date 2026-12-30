@@ -1,4 +1,4 @@
-import { addQuietAction, addQuietRibbonIcon } from './sr-label-core.ts';
+import { addHeaderAction, addQuietRibbonIcon } from './sr-label-core.ts';
 import { Plugin, Notice, DataAdapter, FileSystemAdapter, MarkdownView, TFile, TFolder, WorkspaceLeaf, parseYaml } from 'obsidian';
 import { loggedNotice } from './logged-notice.ts';
 import type { EditorView } from '@codemirror/view';
@@ -1822,7 +1822,7 @@ export default class ForgePlugin extends Plugin {
     // only. The command's own git call already reports "nothing to
     // restore" via Notice when clicked on a clean note — reused as-is
     // rather than duplicated here as a disabled-state precheck.
-    const restoreBtn = addQuietAction(view, 
+    const restoreBtn = addHeaderAction(view, 
       'history', 'Restore to last commit',
       () => { void restoreActiveNoteToLastCommit(this.app); });
     restoreBtn.addClass(RESTORE_BTN_CLASS);
@@ -1830,11 +1830,11 @@ export default class ForgePlugin extends Plugin {
     // are inherently per-snippet (caller→callee dependency graph);
     // toggling the edges panel from a plain note is meaningless.
     if (edgesToggleShouldShow({ type: typeof fm?.type === 'string' ? fm.type : undefined }) && headerActionShown('edges-toggle', messageDelivery.hasBeenScoreFirst())) {   // 1155-91: not in a score-first vault
-      const edgesBtn = addQuietAction(view, 'network', 'Toggle edges panel', () => { this.toggleEdgesView(); });
+      const edgesBtn = addHeaderAction(view, 'network', 'Show or hide the edges panel', () => { this.toggleEdgesView(); });
       edgesBtn.addClass(EDGES_BTN_CLASS);
     }
 
-    const snippetBtn = addQuietAction(view, 'file-plus', 'New Forge note', () => { this.createNewSnippet(); });
+    const snippetBtn = addHeaderAction(view, 'file-plus', 'Make a new Forge note', () => { this.createNewSnippet(); });
     snippetBtn.addClass(SNIPPET_BTN_CLASS);
 
     // v0.2.77 — Forge button only on snippet files (type: action|data).
@@ -1860,7 +1860,7 @@ export default class ForgePlugin extends Plugin {
       // so the glyph goes back to a making gesture (`hammer`) and the
       // verb to `Forge this note`. Running is the panel's Run button,
       // and only that.
-      const forgeBtn = addQuietAction(view, 'hammer', 'Forge this note', () => {
+      const forgeBtn = addHeaderAction(view, 'hammer', 'Forge this note', () => {
         // v0.2.218 — wrap with status-bar spinner. 200ms grace so
         // fast snippets don't flash.
         const op = () => this.forgeSnippet();
@@ -6566,7 +6566,7 @@ export default class ForgePlugin extends Plugin {
         // Drain 2026-08-24-0920 — canonicalLayer is the note's
         // source_facet and was already in scope here, so the facet-aware
         // hint needed no new plumbing.
-        const structuredThrow = classifyForgeError({ errorMsg: detail, sourceFacet: displayFacet, vaultName: this.app.vault.getName() });
+        const structuredThrow = classifyForgeError({ errorMsg: detail, sourceFacet: displayFacet, vaultName: vaultNameOf(this.app) });
         if (structuredThrow) {
           outputView.appendForgeError(snippetId, structuredThrow);
         } else {
@@ -6617,7 +6617,7 @@ export default class ForgePlugin extends Plugin {
       // (ParseError is not a migrated class), so precedence is safe.
       // Unmatched errors fall through to the existing paths unchanged
       // (backwards compat).
-      const structured = classifyForgeError({ status: res.status, errorMsg, stdout, sourceFacet: displayFacet, vaultName: this.app.vault.getName() });
+      const structured = classifyForgeError({ status: res.status, errorMsg, stdout, sourceFacet: displayFacet, vaultName: vaultNameOf(this.app) });
       if (structured) {
         // 2026-12-24-1286a and 1287: a score made from a lane: a lane or a bar that is not there is said as the Forge press says it, and a chord is repaired in the lane, not in the note that plays it.
         const scoreText = refreshPythonAfter ? await this.app.vault.read(refreshPythonAfter) : '';

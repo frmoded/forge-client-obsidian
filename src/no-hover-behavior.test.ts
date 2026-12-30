@@ -18,6 +18,7 @@ const MOVE_EVENT = /['"`](?:mousemove|pointermove)['"`]/;
 const ON_ATTR = /\bon(?:mouseover|mouseenter|mouseleave|mouseout|pointerenter|pointerleave|pointerover|pointerout)\s*=/i;
 const HOVER_SELECTOR = /:hover\b/;
 const TITLE_ATTR = [/setAttribute\(\s*['"`]title['"`]/, /setAttr\(\s*['"`]title['"`]/, /\.title\s*=[^=]/, /\battr\s*:\s*\{[^}]*\btitle\s*:/, /(?<![\w-])title\s*=\s*["'\\]/, /\bsetTooltip\(/, /\bdata-tooltip\b/];
+const DECORATION_TITLE = /\battributes\s*:\s*\{[^{}]*\btitle\s*:/g;      // 2026-12-30-1328: a CodeMirror decoration's `attributes: { title: ... }`, over several lines too (five of them stood over the text of a note, unseen by the line scan)
 const RULES: Array<[string, RegExp[]]> = [['pointer-rest handler', [REST_EVENT, ON_ATTR]], ['move handler (allowed only while a button is held: list it)', [MOVE_EVENT]], [':hover selector', [HOVER_SELECTOR]], ['native tooltip (title / setTooltip)', TITLE_ATTR]];
 
 const stripComments = (text: string, kind: 'ts' | 'css' | 'html'): string => {
@@ -33,6 +34,7 @@ const stripComments = (text: string, kind: 'ts' | 'css' | 'html'): string => {
 export function findHover(text: string, kind: 'ts' | 'css' | 'html'): Array<[string, string]> {
   const out: Array<[string, string]> = [];
   for (const line of stripComments(text, kind).split('\n')) for (const [name, res] of RULES) if (res.some((r) => r.test(line))) out.push([name, line.trim().slice(0, 140)]);
+  if (kind === 'ts') for (const m of stripComments(text, kind).matchAll(DECORATION_TITLE)) out.push(['native tooltip (title / setTooltip)', m[0].replace(/\s+/g, ' ')]);
   return out;
 }
 const allowed = (rel: string, line: string): Allowed | undefined => ALLOW.find((a) => a.file === rel && line.includes(a.pattern));
@@ -82,8 +84,8 @@ test('the allow-list is honest: every entry still matches a line (a stale entry 
   for (const a of ALLOW) assert.ok(a.reason.length > 25 && /held|drag|clears|never|not a/i.test(a.reason), `${a.file}: the reason says what makes it not a hover`);
 });
 test('CONTROL: the scan can fail (a synthetic file with each kind of hover is found; focus, active and a plain click are not)', () => {
-  const bad = `el.addEventListener('mouseenter', f);\nb.setAttribute('title', 'x');\nb:hover { color: red }\n<button title="Play">P</button>\nroot.onmouseover = f;\n`;
-  assert.deepEqual(findHover(bad, 'ts').map(([r]) => r), ['pointer-rest handler', 'native tooltip (title / setTooltip)', ':hover selector', 'native tooltip (title / setTooltip)', 'pointer-rest handler']);
+  const bad = `el.addEventListener('mouseenter', f);\nb.setAttribute('title', 'x');\nb:hover { color: red }\n<button title="Play">P</button>\nroot.onmouseover = f;\nDecoration.mark({ attributes: { title: 'x' } });\nDecoration.mark({\n  attributes: {\n    title: 'y',\n  },\n});\n`;
+  assert.deepEqual(findHover(bad, 'ts').map(([r]) => r), ['pointer-rest handler', 'native tooltip (title / setTooltip)', ':hover selector', 'native tooltip (title / setTooltip)', 'pointer-rest handler', 'native tooltip (title / setTooltip)', 'native tooltip (title / setTooltip)']);
   const good = `el.addEventListener('focus', f); el.addEventListener('click', f);\nb:focus-visible { outline: 1px solid } b:active { color: red }\n// mouseenter in a comment\n/* b:hover { } */`;
   assert.deepEqual(findHover(good, 'ts'), []);
   assert.deepEqual(findHover('b:active { x } /* b:hover */', 'css'), []);

@@ -23,7 +23,7 @@ const PENDING = 'The Description was edited. Click Forge to apply it.';
 const recipeOf = (t: string): string => /# Recipe\n+([\s\S]*?)\n+# Python/.exec(t)?.[1]?.trim() ?? '';
 const editDescription = (t: string, from: string, to: string): string => t.replace(/(# Description\n+[\s\S]*?)(# Recipe)/, (_m, d: string, tail: string) => d.replace(from, to) + tail);
 const editRecipe = (t: string, from: string, to: string): string => t.replace(/(# Recipe\n+[\s\S]*?)(# Python)/, (_m, d: string, tail: string) => d.replace(from, to) + tail);
-const forgeAction = (view: any) => (view.actions ?? []).find((a: any) => a.title === 'Forge');
+const forgeAction = (view: any) => (view.actions ?? []).find((a: any) => a.title === 'Forge this note');
 const strip = (leaf: any): { message: string; buttons: string[]; labels: string[] } => ({ message: leaf.view.contentEl.querySelector('.forge-description-message')?.textContent ?? '', buttons: [...leaf.view.contentEl.querySelectorAll('.forge-description-button')].map((b: any) => b.getAttribute('data-action') ?? ''), labels: [...leaf.view.contentEl.querySelectorAll('.forge-description-button')].map((b: any) => b.textContent ?? '') });
 
 async function composition(w: MusicTabsWorld) {
