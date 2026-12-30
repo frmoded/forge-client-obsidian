@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { Window } from 'happy-dom';
 
-import { undoThrough } from './test-support/page-undo-registry.ts';
+import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';
 import { audioStub } from './test-support/web-audio-stub.ts';
 
 const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), HTML = fs.readFileSync(path.join(VAULT, 'circle_of_fifths/resources/html/circle_to_score.html'), 'utf8');
@@ -40,8 +40,8 @@ test('1326.1 every name of every key over a one-beat bar fits the bar at 216, 24
 });
 
 test('1326.2 no harm: the new rules stand in blocks for frames under 280 px only, and the page before comes back byte for byte', () => {
-  const was = undoThrough(HTML, '1326'), css = (h: string): string => /<style>([\s\S]*?)<\/style>/.exec(h)![1]!; assert.notEqual(was, HTML);
-  const added = css(HTML).split('\n').filter((l) => !css(was).split('\n').includes(l)); assert.equal(added.length, 10, added.join('\n')); assert.match(added[0]!, /^  @media \(max-width: 279px\) \{/); assert.match(added.at(-1)!, /^  @media \(max-width: 240px\) \{/);
+  const now = undoTo(HTML, '1326'), was = undoThrough(HTML, '1326'), css = (h: string): string => /<style>([\s\S]*?)<\/style>/.exec(h)![1]!; assert.notEqual(was, now);
+  const added = css(now).split('\n').filter((l) => !css(was).split('\n').includes(l)); assert.equal(added.length, 10, added.join('\n')); assert.match(added[0]!, /^  @media \(max-width: 279px\) \{/); assert.match(added.at(-1)!, /^  @media \(max-width: 240px\) \{/);
   assert.ok(!/1326/.test(was)); assert.ok(was.includes('"lane long" : "lane"'));
 });
 

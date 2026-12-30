@@ -229,6 +229,22 @@
     t = out[i]; out[i] = out[to]; out[to] = t;
     return { bars: out, index: to };
   }
+  // 2026-12-30-1327: the bar at `i` taken out and put back as number `to` (the others keep their order): the new list and where the bar is now.
+  function csMoveTo(bars, i, to) {
+    var out = csCopy(bars);
+    if (i < 0 || i >= out.length || to < 0 || to >= out.length || to === i) return { bars: out, index: i };
+    out.splice(to, 0, out.splice(i, 1)[0]);
+    return { bars: out, index: to };
+  }
+  // Where bar `i` lands when it is let go at (x, y): `boxes` are the bars as they stand ({ left, right, top, bottom }, in order). The row is the nearest one; in it the bar goes before the first bar whose middle is right of the pointer, else to the row's end. { to, x, top, bottom }: its new number, and the line that shows the place (x is a bar's edge, side -1 before it, 1 after it).
+  function csDropAt(boxes, i, x, y) {
+    var off = function (b) { return y < b.top ? b.top - y : y > b.bottom ? y - b.bottom : 0; }, best = 0, row, before, gap, b;
+    boxes.forEach(function (c, n) { if (off(c) < off(boxes[best])) best = n; });
+    row = boxes.map(function (_, n) { return n; }).filter(function (n) { return Math.abs(boxes[n].top - boxes[best].top) < 2; });
+    before = row.filter(function (n) { return x < (boxes[n].left + boxes[n].right) / 2; });
+    gap = before.length ? before[0] : row[row.length - 1] + 1; b = boxes[before.length ? gap : gap - 1];
+    return { to: gap > i ? gap - 1 : gap, x: before.length ? b.left : b.right, side: before.length ? -1 : 1, top: b.top, bottom: b.bottom };
+  }
   // The board as plain data: its key, its tempo and its chords (the drums of the board are the page's own: CS_DRUM_BAR).
   function csBoardData(bars, key, tempo) { return { key: key.name, tempo_bpm: tempo, bars: bars.map(function (b) { return { chord: csChord(b.seat, key).symbol, beats: b.beats }; }) }; }
   // 2026-12-24-1280: COPY AS LANE. The board's key, tempo and chords as a chord lane (plain data, in a fenced block), read by the lane's own reader before it leaves: { ok, text }, or { ok, message }.
