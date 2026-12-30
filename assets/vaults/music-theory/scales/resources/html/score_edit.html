@@ -23,6 +23,8 @@
   .strip { display: flex; align-items: center; gap: 4px; height: 32px; } .strip span { flex: 0 0 76px; } .strip input { flex: 1 1 40px; min-width: 0; margin: 0; accent-color: var(--chosen); } .strip output { flex: 0 0 44px; text-align: right; white-space: nowrap; } .strip button { flex: 0 0 28px; padding: 4px 0; } .panel p { margin: 0; color: var(--muted); font-size: 12px; }
   .panel { border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px 0; margin: 0 0 4px; } .panel[hidden] { display: none; } .panel label { display: inline-flex; align-items: center; gap: 4px; } select { font: inherit; color: var(--ink); background: var(--btn); border: 1px solid var(--axis); border-radius: 6px; height: 30px; padding: 0 2px; max-width: 200px; } select:disabled { opacity: 0.5; } .dyn { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; }
   .status { display: flex; align-items: center; gap: 4px; margin: 4px 0; } .status #msg { flex: 1 1 0; min-width: 0; min-height: 36px; margin: 0; } #zoom { width: 54px; padding: 4px 0; } #paper { margin: 0 auto; } .paged #paper { padding: 3% 4%; border: 1px solid var(--axis); } .zoomed #sheet { overflow-x: auto; }          /* 1322b: the zoom is the width of the paper, the drawing on it stays the same */
+  /* 1332: a larger paper makes the box wider, up to the frame, and only then the box scrolls. Its content stays as wide as at 100% (--one), so the paper's per cent means what it says; the padding takes the rest, and the paper reaches over it (its margin in layOut), or the padding would scroll as an empty strip. */
+  body { container-type: inline-size; } .zoomed #sheet { --one: min(460px, 100cqw - 8px); --box: min(100cqw - 2px, var(--one) * var(--zoom) + 6px); width: var(--box); margin: 0 calc((var(--one) - var(--box)) / 2); padding-right: calc(var(--box) - var(--one) - 4px); }
   @media (max-width: 430px) { .status { flex-wrap: wrap; } .status #msg { flex-basis: 100%; min-height: 18px; } }
   @media (max-width: 250px) { .strip { flex-wrap: wrap; height: auto; margin-bottom: 4px; } .strip span { flex-basis: 100%; } .strip input { height: 28px; } }          /* no room for the name beside the slider */
   @media (max-width: 330px) { .status #msg { min-height: 36px; } }          /* what is chosen takes two lines there: the page must not jump */
@@ -1430,7 +1432,7 @@
   }
   // ==== score engraver END ========================================================================================================================
   var schedule = function (fn, ms) { return (window.__schedule || setTimeout)(fn, ms); };
-  var asked = seSplit(location.hash), time = /^(\d+)\/(\d+)$/.exec(String(asked.time)), state = edStart({ key: asked.key, tempo: asked.tempo, time: asked.time === undefined ? null : time ? { n: +time[1], d: +time[2] } : { n: asked.time, d: "?" } }), ctx = null, timers = [], playing = false, sheet = $("sheet"), drawn = [], own = [], part = [], sounding = [], kept = "null", alone = window.parent === window, desk = spDesk(), out = null, place = null, now = null, taps = [], view = { page: false, zoom: 100 }, ZOOMS = [50, 75, 100, 125, 150, 200, 300, 400], PAGE = 720;          // view: is it a page (PAGE wide: 100 staff spaces, as on A4), and how wide the paper is, in hundredths of the frame. desk: the switches and the mixer; place: where Play goes on (32nds), or null; now: { at, t }: the last step of the music and its time
+  var asked = seSplit(location.hash), time = /^(\d+)\/(\d+)$/.exec(String(asked.time)), state = edStart({ key: asked.key, tempo: asked.tempo, time: asked.time === undefined ? null : time ? { n: +time[1], d: +time[2] } : { n: asked.time, d: "?" } }), ctx = null, timers = [], playing = false, sheet = $("sheet"), drawn = [], own = [], part = [], sounding = [], kept = "null", alone = window.parent === window, desk = spDesk(), out = null, place = null, now = null, taps = [], view = { page: false, zoom: 100 }, PANELS = ["mixer", "palette", "props"], ZOOMS = [50, 75, 100, 125, 150, 200, 300, 400], PAGE = 720;          // view: is it a page (PAGE wide: 100 staff spaces, as on A4), and how wide the paper is, in hundredths of the frame. desk: the switches and the mixer; place: where Play goes on (32nds), or null; now: { at, t }: the last step of the music and its time
   if (!state.error && asked.clef !== undefined) state = edClefs(state, String(asked.clef).toLowerCase().split(","));
   if (state.error) { $("wrap").textContent = state.error; return; }
   if (!/Mac|iPhone|iPad/.test(navigator.platform || "")) Array.prototype.forEach.call(document.querySelectorAll(".cmd"), function (b) { b.textContent = b.textContent.replace("Cmd", "Ctrl").replace("Option", "Alt"); });
@@ -1445,9 +1447,9 @@
   }
   // How the drawing lies: in the frame's width, or on a page of its own. The zoom comes after that, so it changes no line.
   function layOut() {
-    var paper = $("paper"); paper.style.width = ""; $("wrap").classList.toggle("paged", view.page); $("wrap").classList.toggle("zoomed", view.zoom > 100); $("page").setAttribute("aria-pressed", String(view.page)); $("zoom").textContent = view.zoom + "%"; Array.prototype.forEach.call(document.querySelectorAll("[data-zoom]"), function (b) { b.disabled = view.zoom === ZOOMS[b.getAttribute("data-zoom") < 0 ? 0 : ZOOMS.length - 1]; });
+    var paper = $("paper"); paper.style.width = paper.style.marginRight = ""; $("wrap").classList.toggle("paged", view.page); $("wrap").classList.toggle("zoomed", view.zoom > 100); $("page").setAttribute("aria-pressed", String(view.page)); $("zoom").textContent = view.zoom + "%"; Array.prototype.forEach.call(document.querySelectorAll("[data-zoom]"), function (b) { b.disabled = view.zoom === ZOOMS[b.getAttribute("data-zoom") < 0 ? 0 : ZOOMS.length - 1]; });
     if (view.page) { ST.width = PAGE; Object.keys(SIZES).forEach(function (n) { STYLE[n] = SIZES[n]; }); sizeStaff(SIZES.px ? SIZES.px / 8 : SIZES.half); FIT = { half: 0, at: ST.half }; } else { if (ST.width === PAGE) { ST.width = 460; FIT = null; } fitStaff(); }
-    if (view.zoom !== 100) paper.style.width = view.zoom + "%";
+    sheet.style.setProperty("--zoom", view.zoom / 100); if (view.zoom !== 100) paper.style.width = view.zoom + "%"; if (view.zoom > 100) paper.style.marginRight = "calc(var(--one) - var(--box) + 4px)";
   }
   // What the eye is on: the line that plays, the cursor, what is chosen. On a page or with a zoom it is kept inside the frame.
   function eye() { return playing && $("playhead") || $("cursor") || sheet.querySelector(".choice"); }
@@ -1533,7 +1535,7 @@
     }
     list.forEach(function (k) { var row = box.querySelector("[data-strip=" + k + "]"), s = desk.strips[k]; row.querySelector("input").value = s.db; row.querySelector("output").textContent = spDb(s.db); Array.prototype.forEach.call(row.querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", String(s[b.getAttribute("data-do")])); }); });
   }
-  function mixer() { $("mixer").hidden = !$("mixer").hidden; panel(); }
+  function mixer() { $("mixer").hidden = !$("mixer").hidden; panel(); keep(); }
   // The palettes and the properties: what is chosen, or while writing the last note, and its bar. Every control does what a key does, or edSet.
   var KEYS = [["Cb", "Ab"], ["Gb", "Eb"], ["Db", "Bb"], ["Ab", "F"], ["Eb", "C"], ["Bb", "G"], ["F", "D"], ["C", "A"], ["G", "E"], ["D", "B"], ["A", "F#"], ["E", "C#"], ["B", "G#"], ["F#", "D#"], ["C#", "A#"]], SIGNS = { "-2": "𝄫", "-1": "♭", "0": "♮", "1": "♯", "2": "𝄪" };
   function controls(what) { return Array.prototype.slice.call(document.querySelectorAll('[data-set="' + what + '"]')); }
@@ -1551,7 +1553,7 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-hairpin]"), function (b) { b.disabled = !aim || state.on; b.setAttribute("aria-pressed", String(all("hairpin", b.getAttribute("data-hairpin")))); });
     Array.prototype.forEach.call(document.querySelectorAll("#palette [data-do]"), function (b) { var k = b.getAttribute("data-do"); b.disabled = !aim || state.low; b.setAttribute("aria-pressed", String(k === "slur" && state.on ? state.slur : all(k, true))); });
   }
-  function flap(id) { $(id).hidden = !$(id).hidden; choices(); }
+  function flap(id) { $(id).hidden = !$(id).hidden; choices(); keep(); }
   function press(e) { return act(edKey(state, e)); }
   function act(r) {
     if (!r) return false;
@@ -1559,13 +1561,17 @@
   }
   // The page's host (the plugin): it is told every change of the score, and gives the score back when the page is built again.
   function tell(m) { if (!alone) window.parent.postMessage(m, "*"); }
-  function keep() { var k = edPlain(state) ? null : edKeep(state), t; if (k && JSON.stringify(desk) !== JSON.stringify(spDesk())) k.desk = desk; if (k && (view.page || view.zoom !== 100)) k.view = view; t = JSON.stringify(k); if (t !== kept) { kept = t; tell({ type: "widget-state", key: "score", state: k }); } }
+  // 1332: the open panels, what is chosen while a panel is open (it shows it), and how far the box is scrolled are kept too, also for an empty score: the page is built again when the app goes from light to dark.
+  function keep() { var open = PANELS.filter(function (id) { return !$(id).hidden; }), k = edPlain(state) ? open.length ? { v: 1 } : null : edKeep(state), t; if (open.length) k.open = open; if (k && sheet.scrollLeft > 0) k.left = Math.round(sheet.scrollLeft); if (k && state.sel && open.length) k.sel = state.sel.slice(); if (k && JSON.stringify(desk) !== JSON.stringify(spDesk())) k.desk = desk; if (k && (view.page || view.zoom !== 100)) k.view = view; t = JSON.stringify(k); if (t !== kept) { kept = t; tell({ type: "widget-state", key: "score", state: k }); } }
   window.addEventListener("message", function (e) {
-    var m = e.data, was; if (alone || e.source !== window.parent || !m) return;
+    var m = e.data, was, fresh; if (alone || e.source !== window.parent || !m) return;
     if (m.type === "widget-file") { say(m.ok ? m.name + " is ready to save." : "The file could not be made.", true); return; }
-    if (m.type !== "widget-state" || m.key !== "score") return; $("files").hidden = m.files !== true; was = m.state && kept === "null" && edPlain(state) ? edBack(state, m.state) : null;          // what is written here already is never replaced
-    if (was) { state = was; desk = spDeskOf(m.state.desk); if (m.state.view) view = { page: m.state.view.page === true, zoom: ZOOMS.indexOf(m.state.view.zoom) < 0 ? 100 : m.state.view.zoom }; keep(); draw(); say("Your score is back.", true); }
+    if (m.type !== "widget-state" || m.key !== "score") return; $("files").hidden = m.files !== true; fresh = m.state && kept === "null" && edPlain(state); was = fresh ? edBack(state, m.state) : null;          // what is written here already is never replaced
+    if (fresh && Array.isArray(m.state.open)) PANELS.forEach(function (id) { if (m.state.open.indexOf(id) >= 0) $(id).hidden = false; });
+    if (fresh && !was && m.state.open) { desk = spDeskOf(m.state.desk); keep(); draw(); }
+    if (was) { state = was; if (Array.isArray(m.state.sel) && m.state.sel.length === 2 && m.state.sel.every(function (i) { return Number.isInteger(i) && i >= 0 && i < was.notes.length; })) state.sel = m.state.sel.slice(); desk = spDeskOf(m.state.desk); if (m.state.view) view = { page: m.state.view.page === true, zoom: ZOOMS.indexOf(m.state.view.zoom) < 0 ? 100 : m.state.view.zoom }; draw(); if (m.state.left > 0) sheet.scrollLeft = m.state.left; keep(); say("Your score is back.", true); }
   });
+  var scrolled = 0; sheet.addEventListener("scroll", function () { clearTimeout(scrolled); scrolled = setTimeout(keep, 200); });
   function save(kind) {
     var name = "score." + kind, data = edData(state), body = kind === "mid" ? new Uint8Array(sfMidi(data)) : sfXml(data), a; if (!alone) { tell({ type: "widget-file", name: name, body: body }); return; }
     a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([body])); a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000); say(name + " is ready to save.", true);

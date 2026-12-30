@@ -1149,8 +1149,10 @@
     // ---- drawing ----------------------------------------------------------------------------------------------------------------------------------
     // A mark sits BESIDE its seat's name, never over it (measured: no mark covers a name or a count): four places to a seat, the name's radius then the count's, on the right of the seat's axis then on the left; a fifth visit and later share a place (eight bars on one seat is a corner case).
     var MARK_PLACE = { major: { r: [128, 108], shift: 22 }, minor: { r: [80, 66], shift: 16 } };
+    // 1332: on seven seats of the inner ring those places reach under the name (B♭m, E♭m: the names of three signs): there each visit has its own [radius, shift], clear of every sign and with no less room to the neighbours' marks (measured).
+    var MARK_AT = { 0: [[80, 18], [80, -18], [66, 12], [66, -12]], 1: [[82, 18], [82, -17], [66, 12], [66, -16]], 4: [[80, 16], [80, -16], [62, 12], [66, -12]], 5: [[84, 20], [77, -19], [62, 12], [63, -14]], 6: [[82, 21], [88, -20], [64, 12], [65, -16]], 7: [[78, 19], [86, -17], [65, 12], [66, -16]], 11: [[82, 18], [80, -19], [66, 16], [66, -12]] };
     function markXY(seat, visit) {
-      var deg = seat.sector * 30, t = (deg - 90) * Math.PI / 180, slot = visit % 4, place = MARK_PLACE[seat.ring], shift = (slot % 2 === 0 ? 1 : -1) * place.shift, p = wheelXY(place.r[slot >> 1], deg);
+      var deg = seat.sector * 30, t = (deg - 90) * Math.PI / 180, slot = visit % 4, place = MARK_PLACE[seat.ring], own = seat.ring === "minor" && MARK_AT[seat.sector], shift = own ? own[slot][1] : (slot % 2 === 0 ? 1 : -1) * place.shift, p = wheelXY(own ? own[slot][0] : place.r[slot >> 1], deg);
       return { x: p.x - shift * Math.sin(t), y: p.y + shift * Math.cos(t) };
     }
     function drawWheel() {
