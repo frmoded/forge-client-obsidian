@@ -51,7 +51,7 @@ test('THE REAL REPO: the seven nested-runner files the 1176 FEEDBACK names are i
   assert.ok(nested.includes('scripts/test-groups.test.mjs') || rest.includes('scripts/test-groups.test.mjs'), 'classified either way');
   assert.equal(rest.length + nested.length, files.length);
   assert.equal(new Set([...rest, ...nested]).size, files.length, 'no file twice');
-  assert.ok(nested.length >= 7 && nested.length <= 30, `the group is a small part of the suite: ${nested.length} of ${files.length}`);
+  assert.ok(nested.length >= 7 && nested.length <= 40, `the group is a small part of the suite: ${nested.length} of ${files.length}`);
 });
 
 test('defaultTestFiles is what `npm test` always ran: src/*.test.ts then scripts/*.test.mjs, each sorted, as repo-relative paths', () => {

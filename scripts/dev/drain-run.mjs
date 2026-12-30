@@ -11,8 +11,9 @@ import { spawn, spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { capMinutesFor, descendantsOf, giveUpText, loadCaps, lockGiveUpText, lockHolderLine, lockPauseBudgetMin, lockWaitEvent, notCountedText, pauseLine, reasonLine, parsePsRows, retryLine, retryableReason, sleepJumpMs, sleepJumpThresholdMs, sleptLine } from './drain-run-core.mjs';
+import { capMinutesFor, descendantsOf, giveUpText, loadCaps, lockGiveUpText, lockHolderLine, lockPauseBudgetMin, lockWaitEvent, notCountedText, pauseLine, reasonLine, refusedRun, parsePsRows, retryLine, retryableReason, sleepJumpMs, sleepJumpThresholdMs, sleptLine } from './drain-run-core.mjs';
 import { clearStale } from './heavy-lock.mjs';
+import { beginWait, noteEvent } from '../mem-wait-state.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const num = (v, name) => { const n = Number(v); if (!(v !== '' && Number.isFinite(n) && n >= 0)) { console.error(`drain-run: ${name} needs a number of minutes (0 or more), got '${v}'`); process.exit(2); } return n; };
@@ -39,9 +40,13 @@ const sleepThresholdMs = sleepJumpThresholdMs(process.env);
 let lockPausedMs = 0;          // 2026-12-19-1207: every pause for the heavy lock of this invocation (all tries): the budget below bounds their sum
 const lockBudgetMs = lockPauseBudgetMin(retryMin) * 60000;
 
+// 2026-12-29-1322-1: with a retry budget the refusals of the guard are ONE wait of ours, from the first of them until a try gets started (or waits for the heavy lock instead); scripts/mem-notify.mjs tells the driver. Nothing here depends on it.
+let memWait = null, memSince = 0, memRun = {};
+const memWaitOver = () => { memWait?.end(); memWait = null; };
+
 function runOnce() {
   return new Promise((resolve) => {
-    const child = spawn(command[0], command.slice(1), { stdio: ['inherit', 'pipe', 'pipe'], detached: true, env: { ...process.env, FORGE_DRAIN_RUN: '1' } });   // its own process group: the cap kills every descendant
+    const child = spawn(command[0], command.slice(1), { stdio: ['inherit', 'pipe', 'pipe'], detached: true, env: { ...process.env, FORGE_DRAIN_RUN: '1', ...(retryMin > 0 ? { FORGE_MEM_WAIT_OWNER: String(process.pid) } : {}) } });   // its own process group: the cap kills every descendant
     let tail = '', killed = false;
     const keep = (b) => { tail = (tail + b.toString()).slice(-4000); };
     child.stdout.on('data', (b) => { keep(b); process.stdout.write(b); });
@@ -53,7 +58,7 @@ function runOnce() {
     const watch = (b) => {
       const text = b.toString();
       if (/waiting for (memory|the matrix start)/.test(text)) lastWait = clock.wall();
-      const ev = lockWaitEvent(text);
+      const ev = lockWaitEvent(text); if (ev === 'wait' || /^heavy-guard: .*: stops its whole tree over/m.test(text)) memWaitOver();
       if (ev === 'wait' && lockSince == null) lockSince = clock.wall(); else if (ev === 'over') endLockPause();
     };
     child.stdout.on('data', watch); child.stderr.on('data', watch);
@@ -109,10 +114,11 @@ for (;;) {
   tries++;
   const r = await runOnce();
   const why = r.killed ? null : retryableReason(r.code, r.tail);
-  if (!why || retryMin <= 0) process.exit(r.code);
+  if (!why || retryMin <= 0) { memWaitOver(); process.exit(r.code); }
+  if (r.code === 75) { const run = refusedRun(reasonLine(r.tail)); memRun = { ...run, what: run.what ?? path.basename(command[0]) }; if (memWait) memWait.refresh(run.compressorMb); else { memSince = Date.now(); memWait = beginWait({ ...memRun, kind: 'retry' }); } } else memWaitOver();
   reasons.push(`${why}: ${reasonLine(r.tail)}`);
   const usedMs = Date.now() - start;
-  if (usedMs + gapMs >= retryMin * 60000) { console.error(giveUpText({ tries, budgetMin: fmt(retryMin), reasons })); process.exit(r.code); }
+  if (usedMs + gapMs >= retryMin * 60000) { console.error(giveUpText({ tries, budgetMin: fmt(retryMin), reasons })); if (memWait) noteEvent({ type: 'refused', ...memRun, waitedMin: (Date.now() - memSince) / 60000 }); memWaitOver(); process.exit(r.code); }
   console.error(retryLine({ n: tries, why, last: reasonLine(r.tail), waitedS: Number((gapMs / 1000).toFixed(2)), usedMin: fmt(usedMs / 60000), budgetMin: fmt(retryMin) }));
   await sleep(gapMs);
 }

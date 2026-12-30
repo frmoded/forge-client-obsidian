@@ -21,6 +21,7 @@ import { acquireForProcess } from './heavy-lock.mjs';
 import { checkStart, guardWanted } from '../heavy-guard.mjs';
 import { createGuard, limitsFromEnv } from '../heavy-mem-core.mjs';
 import { readMachine as readHeavyMachine } from '../heavy-mem-read.mjs';
+import { beginWait, figures, noteEvent } from '../mem-wait-state.mjs';
 import { memBudgetMb, testHeapMb, testRssCapMb, capConcurrency, createMemoryGate, groupMbs, parsePs as parseRssPs, readSystemMemory } from './mem-core.mjs';
 import {
   capKilledFiles, firstFailure, parseChangedLines, isMutableSource, generateMutants, sample, parseHandList, resolveHand, applyMutant, capLoops, killedByLoopCap, killedByHeapCap, DEFAULT_MAX_LOOP, buildMap, selectTests, hashTexts, parseTapSummary,
@@ -355,7 +356,7 @@ export async function main(argv) {
     startRssWatchdog(testRssCapMb(process.env));
     memGate = createMemoryGate({
       read: async () => readSystemMemory(process.env), thresholdMb: Math.max(1536, Math.round(heapMb * 1.5)), pollMs: Number(process.env.FORGE_MEM_POLL_MS) || 2000,
-      sleep: (ms) => new Promise((r) => setTimeout(r, ms)), say: (line) => console.error(line),
+      sleep: (ms) => new Promise((r) => setTimeout(r, ms)), say: (line) => console.error(line), onPause: () => beginWait({ what: 'mutation pass', kind: 'pause' }),
     });
   }
   // 2026-10-31-1125: one heavy thing at a time ($TMPDIR/forge-heavy.lock, heavy-lock.mjs): a second heavy run waits and says who holds it. Not for --list (it runs nothing), and not inside a test run (NODE_TEST_CONTEXT: that run
@@ -365,7 +366,7 @@ export async function main(argv) {
   // together is its memory budget (at least 6 GB; FORGE_HEAVY_RSS_MB wins). Not for --list, not inside a test run, not under heavy-guard.sh.
   const guarding = !a.list && guardWanted(process.env);
   const passCapMb = Math.max(6144, budgetMb);
-  if (guarding) { const start = checkStart({ env: process.env, what: 'mutation pass', rssMb: passCapMb }); if (start.refuse) { console.error(start.text); return 75; } }
+  if (guarding) { const start = checkStart({ env: process.env, what: 'mutation pass', rssMb: passCapMb }); if (start.refuse) { console.error(start.text); noteEvent({ type: 'refused', what: 'mutation pass', ...figures(start.mem, start.limits.compressedRefuseMb) }); return 75; } }
   const texts = readTexts(root);
   const before = a.noVerify ? null : fingerprint(root);
   const { map, cached } = loadMap(root, texts);
@@ -431,7 +432,7 @@ export async function main(argv) {
   process.once('exit', killAll);                                           // any other way out of the process: no group outlives it
   if (guarding) {
     memGuard = createGuard({ readMem: () => readHeavyMachine(process.env), what: 'mutation pass', limits: limitsFromEnv(process.env, { rssMb: passCapMb }) });
-    guardStop = (hit) => { console.error(hit.text); killAll(); cleanup(); process.exit(76); };
+    guardStop = (hit) => { console.error(hit.text); noteEvent({ type: 'stopped', what: 'mutation pass', ...figures(readHeavyMachine(process.env), limitsFromEnv(process.env).compressedKillMb) }); killAll(); cleanup(); process.exit(76); };
   }
   process.once('uncaughtException', (e) => { console.error(e); killAll(); cleanup(); process.exit(1); });
   try {

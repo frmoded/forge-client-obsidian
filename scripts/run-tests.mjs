@@ -27,6 +27,7 @@ import { killTree as killWholeTree } from './dev/proc-tree.mjs';
 import { checkStart, guardWanted } from './heavy-guard.mjs';
 import { createGuard, limitsFromEnv } from './heavy-mem-core.mjs';
 import { readMachine as readHeavyMachine, readProcesses } from './heavy-mem-read.mjs';
+import { figures, noteEvent } from './mem-wait-state.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const DEFAULT_NESTED_TIMEOUT_S = 300;
@@ -168,6 +169,7 @@ export async function main(argv = process.argv.slice(2), { root = ROOT, out = pr
     clearInterval(guardTimer);
     err.write(`${hit.text}\n`);
     for (const c of live) killWholeTree(c.pid);
+    noteEvent({ type: 'stopped', what: 'npm test', ...figures(readHeavyMachine(process.env), memGuard.limits.compressedKillMb) });
     process.exit(76);
   }, memGuard.limits.pollMs);
   guardTimer?.unref();
@@ -228,7 +230,7 @@ if (isMain(import.meta.url)) {   // 2026-12-13-1147 C: real paths (a symlinked c
   let memGuard = null;
   if (guardWanted(process.env)) {
     const start = checkStart({ env: process.env, what: 'npm test' });
-    if (start.refuse) { console.error(start.text); process.exit(75); }
+    if (start.refuse) { console.error(start.text); noteEvent({ type: 'refused', what: 'npm test', ...figures(start.mem, start.limits.compressedRefuseMb) }); process.exit(75); }
     memGuard = createGuard({ readMem: () => readHeavyMachine(process.env), what: 'npm test', limits: limitsFromEnv(process.env) });
   }
   main(process.argv.slice(2), { memGuard }).then((code) => process.exit(code), (e) => { console.error('run-tests failed', e); process.exit(1); });

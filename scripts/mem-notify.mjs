@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+// 2026-12-29-1322-1 (the driver, 2026-12-29: "I want to be notified when mem is blocking development") - one short look, once a minute (launchd: scripts/install-mem-notify.sh): is a heavy job waiting for memory, was one refused or stopped? If so, a macOS notification.
+//   nothing waits, or a wait younger than 5 minutes: silent. At 5 minutes ONE notice, then a reminder every 30 minutes; when the wait is over ONE "memory is free again" (only when a notice was given). A refusal or a stop: at once, once.
+//   node scripts/mem-notify.mjs            the look        node scripts/mem-notify.mjs --demo     send ONE demo notification
+//   FORGE_NOTIFY_CMD <title> <text>        run this instead of osascript (the tests)
+// It reads: the waits (mem-wait-state.mjs), the machine and the process table (heavy-mem-read.mjs), and its own small memory beside the state file. It takes no lock, asks no guard and changes no limit: it has to work when the memory is over them.
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import { runAsEntry } from './dev/is-main.mjs';
+import { alsoRunning, limitsFromEnv, matrixStartFromEnv } from './heavy-mem-core.mjs';
+import { readMachine, readProcessesForNaming } from './heavy-mem-read.mjs';
+import { readWaits, takeEvents, waitFile } from './mem-wait-state.mjs';
+
+const MIN = 60_000, FIRST = 5 * MIN, AGAIN = 30 * MIN, TITLE = 'Forge: memory is blocking development', gb = (mb) => `${Number((mb / 1024).toFixed(1))} GB`, num = (n) => typeof n === 'number' && Number.isFinite(n), minutes = (ms) => { const n = Math.max(0, Math.round(ms / MIN)); return `${n} minute${n === 1 ? '' : 's'}`; };
+/** The limits as the guard has them: read from the guard's own functions, never copied. */
+export const limitsOfWatcher = (env = process.env) => ({ startMb: limitsFromEnv(env).compressedRefuseMb, stopMb: limitsFromEnv(env).compressedKillMb, matrixMb: matrixStartFromEnv(env).compressedMb });
+/** The three programs that hold the most memory, all processes of an application together. Apple's name for a virtual machine says nothing to a person; on this Mac it is the Claude app's. */
+export const topUsers = (rows, n = 3) => alsoRunning(rows, { minMb: 1 }).slice(0, n).map((g) => `${/^com\.apple\.Virtualization/.test(g.label) ? 'the Claude app\'s virtual machine' : g.label} ${gb(g.mb)}`);
+const level = (now, limit) => (num(now) ? `Compressed memory is ${gb(now)}${num(limit) ? `, limit ${gb(limit)}` : ''}. ` : ''), biggest = (users) => (users.length ? `Biggest: ${users.join(', ')}.` : '');
+
+/**
+ * What to say now, and what to remember (pure). `state`: null, or the episode: { since, what, lastNotice (null: none given yet) }. `stale`: a waiting process has gone without ending its wait: nothing resumed, so nothing is said.
+ */
+export function decide({ waits, events, state, users, now, compressorMb = null, stale = false }) {
+  const notices = [], told = new Set();
+  for (const e of events) {
+    const key = `${e.type} ${e.what}`; if (told.has(key)) continue; told.add(key);
+    notices.push({ title: TITLE, text: `${e.what} ${e.type === 'stopped' ? 'was stopped' : 'was not started'}${num(e.waitedMin) && e.waitedMin >= 1 ? ` after waiting ${minutes(e.waitedMin * MIN)}` : ''}. ${level(e.compressorMb, e.limitMb)}${biggest(users)}`.trim() });
+  }
+  const first = [...waits].sort((a, b) => a.since - b.since)[0];
+  if (!first) { if (state && state.lastNotice !== null && !events.length && !stale) notices.push({ title: 'Forge', text: `Memory is free again, ${state.what} resumed after ${minutes(now - state.since)}.` }); return { notices, state: null }; }
+  const s = state ? { ...state } : { since: first.since, what: first.what, lastNotice: null };
+  if (now - s.since >= FIRST && (s.lastNotice === null || now - s.lastNotice >= AGAIN)) { s.lastNotice = now; notices.push({ title: TITLE, text: `${first.what} has waited ${minutes(now - s.since)}. ${level(compressorMb ?? first.compressorMb, first.limitMb)}${biggest(users)}`.trim() }); }
+  return { notices, state: s };
+}
+
+/** Show it. The words go to osascript as arguments, so no quote in them can break the script. */
+export function notify({ title, text }, env = process.env) {
+  const r = env.FORGE_NOTIFY_CMD ? spawnSync(env.FORGE_NOTIFY_CMD, [title, text], { stdio: 'ignore', timeout: 10_000 })
+    : spawnSync('/usr/bin/osascript', ['-e', 'on run argv', '-e', 'display notification (item 2 of argv) with title (item 1 of argv) sound name "Glass"', '-e', 'end run', title, text], { stdio: 'ignore', timeout: 10_000 });
+  return r.status === 0;
+}
+
+export function watchOnce({ env = process.env, now = Date.now } = {}) {
+  const file = waitFile(env); if (!file) return []; const memory = `${file}.told`;
+  let state = null; try { state = JSON.parse(fs.readFileSync(memory, 'utf8')); } catch { /* no episode */ }
+  const { live, stale } = readWaits(env, { clean: true }), events = takeEvents(env); if (!live.length && !events.length && !state) return [];          // the usual minute: nothing more is read
+  const given = { waits: live, events, state, now: now(), stale: stale.length > 0 }, draft = decide({ ...given, users: [] }), out = draft.notices.length ? decide({ ...given, users: topUsers(readProcessesForNaming(env)), compressorMb: readMachine(env).compressedMb }) : draft;
+  if (out.state) { fs.writeFileSync(`${memory}.tmp`, JSON.stringify(out.state)); fs.renameSync(`${memory}.tmp`, memory); } else fs.rmSync(memory, { force: true });          // before the notice: a notice that fails is not repeated every minute
+  for (const n of out.notices) notify(n, env); return out.notices;
+}
+
+export function main(argv, env = process.env) {
+  if (argv.length === 0) { watchOnce({ env }); return 0; }
+  if (argv.length === 1 && argv[0] === '--demo') { const ok = notify({ title: TITLE, text: `This is a demo. Nothing is waiting. The start limit is ${gb(limitsOfWatcher(env).startMb)} of compressed memory.` }, env); console.log(ok ? 'demo sent' : 'the demo could not be sent'); return ok ? 0 : 1; }
+  console.error('usage: mem-notify.mjs [--demo]'); return 2;
+}
+runAsEntry(import.meta.url, 'mem-notify.mjs', async () => { process.exitCode = main(process.argv.slice(2)); });

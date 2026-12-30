@@ -29,6 +29,12 @@ export function reasonLine(tail) {
   return [...lines].reverse().find((l) => /memory pressure high|stopped by the memory guard|the Mac is on battery below|matrix start/.test(l)) ?? lines[lines.length - 1] ?? '';
 }
 
+/** 2026-12-29-1322-1: what a refusal line of the guard says: the run's name and the two figures in MB (null: the line has none). */
+export function refusedRun(line) {
+  const t = String(line ?? ''), m = /compressed memory (?:is )?(\d+) MB(?: is|,) over (?:the matrix start limit of )?(\d+) MB/.exec(t);
+  return { what: /, wait \(([^)]+)\)/.exec(t)?.[1] ?? (/matrix start/.test(t) ? 'the matrix' : null), compressorMb: m ? +m[1] : null, limitMb: m ? +m[2] : null };
+}
+
 const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
 
 export function retryLine({ n, why, last, waitedS, usedMin, budgetMin }) {

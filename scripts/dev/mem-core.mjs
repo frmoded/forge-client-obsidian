@@ -147,7 +147,7 @@ export function matrixFileConcurrency({ budgetMb, heapMb, legs, cores }) {
  * ONCE per pause on `say`, until there is. `sleep(ms)` is injected (the tests use a fake clock). It never rejects; `maxWaitMs` ends a pause that never lifts (a machine that is always short must not hang the run: the
  * run goes on and says so).
  */
-export function createMemoryGate({ read, thresholdMb, minFreePercent = 8, sleep, say = () => {}, pollMs = 2000, maxWaitMs = 10 * 60_000 }) {
+export function createMemoryGate({ read, thresholdMb, minFreePercent = 8, sleep, say = () => {}, pollMs = 2000, maxWaitMs = 10 * 60_000, onPause = () => null }) {          // onPause (1322-1): the pause is written down for mem-notify.mjs; it answers { refresh, end }
   const short = (r) => r.availableMb < thresholdMb || (r.freePercent !== null && r.freePercent !== undefined && r.freePercent < minFreePercent);
   const stats = { pauses: 0, waitedMs: 0, gaveUp: 0 };
   return {
@@ -157,8 +157,9 @@ export function createMemoryGate({ read, thresholdMb, minFreePercent = 8, sleep,
       if (!short(r)) return false;
       stats.pauses++;
       say(`mem-gate: paused, ${r.availableMb} MB available (need ${thresholdMb})${r.freePercent != null ? `, system free ${r.freePercent}%` : ''}: not starting new test processes until memory comes back`);
-      let waited = 0;
-      while (short(r) && waited < maxWaitMs) { await sleep(pollMs); waited += pollMs; r = await read(); }
+      let waited = 0; const pause = onPause();
+      while (short(r) && waited < maxWaitMs) { await sleep(pollMs); waited += pollMs; r = await read(); pause?.refresh(); }
+      pause?.end();
       stats.waitedMs += waited;
       if (short(r)) { stats.gaveUp++; say(`mem-gate: still short after ${Math.round(waited / 1000)} s; going on (the run is slower than it should be, not stuck)`); }
       else say(`mem-gate: resumed after ${Math.round(waited / 1000)} s (${r.availableMb} MB available)`);
