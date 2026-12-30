@@ -84,16 +84,17 @@ const wheelSha = (f: string, stripAug: boolean): { sha: string; viewBox: string;
   const aug = w.querySelectorAll('.seg.aug').length; if (stripAug) w.querySelectorAll('.seg.aug').forEach((g: any) => g.remove());
   return { sha: sha16(w.innerHTML), viewBox: w.getAttribute('viewBox'), aug };
 };
-test('1149 B: outerRing "off" (the default: the two other wheel exercises) draws exactly what it drew before: same viewBox, same markup, no augmented seat', () => {
+test('1149 B: outerRing "off" (the default: the signature-to-key exercise) draws exactly what it drew before: same viewBox, same markup, no augmented seat', () => {
   // 2026-12-14-1154 (deliberate): the counts page left this list: it draws the grey outer ring now (the driver's R3), like the middle-ring and inner-ring exercises; its wheel without that ring is still the pre-1149 wheel (below).
   // 2026-12-23-1234 (deliberate): the explorer left this list: it draws the grey outer ring now (the driver, 2026-12-22, "[5] add it"), like the progression pages after 1226; src/outer-ring-grey-1234.test.ts pins it (its wheel without the ring is the pre-1234 page, by the registry's undo).
-  for (const f of [EX2, EX3]) {
+  // 2026-12-29-1324 (deliberate): the neighbours exercise left this list: it draws the grey outer ring now (the driver: "add the outer circle to all the circle widgets"); it joined the list below.
+  for (const f of [EX2]) {
     const r = wheelSha(f, false); assert.equal(r.viewBox, '0 0 300 300', f); assert.equal(r.aug, 0, f); assert.equal(r.sha, OFF_WHEEL[f], `${f}: the wheel's markup is the pre-1149 markup, byte for byte`);
     const p = open(f); assert.equal(p.doc.getElementById('wheel').parentNode.getAttribute('style'), null, `${f}: the wheel's box is not restyled`);
   }
 });
-test('1149 B: outerRing "grey" (the middle-ring and inner-ring exercises, and from 1154 the counts page): the same wheel plus twelve pale seats outside it; no label, not tappable, not in the tab order, aria-hidden, no title, no aria-label', () => {
-  for (const f of [MIDDLE, INNER, COUNTS]) {
+test('1149 B: outerRing "grey" (the middle-ring and inner-ring exercises, from 1154 the counts page, from 1324 the neighbours exercise): the same wheel plus twelve pale seats outside it; no label, not tappable, not in the tab order, aria-hidden, no title, no aria-label', () => {
+  for (const f of [MIDDLE, INNER, COUNTS, EX3]) {
     const p = open(f); const w = p.doc.getElementById('wheel');
     assert.equal(w.getAttribute('viewBox'), '-24 -24 348 348', `${f}: the box grows by the ring`);
     const seats = [...w.querySelectorAll('.seg.aug')]; assert.equal(seats.length, 12, f);
@@ -104,7 +105,7 @@ test('1149 B: outerRing "grey" (the middle-ring and inner-ring exercises, and fr
     });
     const before = p.doc.body.innerHTML; seats.forEach((g: any) => p.click(g)); assert.equal(p.doc.body.innerHTML, before, `${f}: a press on a grey seat changes nothing`);
     seats.forEach((g: any) => p.keydown(g, 'Enter')); assert.equal(p.doc.body.innerHTML, before, `${f}: nor does Enter`);
-    assert.equal(p.count('#wheel [tabindex="0"]'), 1, `${f}: the ring's one tab stop is all the wheel has`);
+    assert.equal(p.count('#wheel [tabindex="0"]'), f === EX3 ? 2 : 1, `${f}: the grey ring adds no tab stop: one for the ring that is asked (neighbours: one for each of its two rings, as before)`);
     assert.equal(p.doc.getElementById('wheel').parentNode.getAttribute('style'), 'max-width: 348px;', `${f}: the box is as wide as the grown drawing, so the wheel keeps its own size (44 px seats at 360)`);
     const q = wheelSha(f, true); assert.equal(q.aug, 12);
     assert.equal(q.sha, OFF_WHEEL[f], `${f}: without the grey ring the wheel is the pre-1149 wheel, byte for byte`);

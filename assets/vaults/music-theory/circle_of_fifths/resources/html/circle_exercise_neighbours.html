@@ -67,6 +67,8 @@
   #board { margin: 1px 0 0; min-height: 18px; font-size: 12px; color: var(--muted); white-space: nowrap; }
   #board b { color: var(--ink); }
   .seg.lit text.count { fill: var(--ink); }   /* 2026-12-18-1196: the count on the marked seat: muted ink on the dark highlight was 2.95 to 1 */
+  .seg.aug path { fill: #F1ECF7; stroke: #CFC5DD; }   /* 2026-12-29-1324: the outer ring (the augmented chords) is only a picture here, as in the explorer */
+  .seg.aug.grey { pointer-events: none; cursor: default; }
 </style>
 </head>
 <body>
@@ -465,7 +467,7 @@
     };
   }
   // ==== circle wheel END ===========================================================================================================================
-  var seatNames = wheelSeatNames($("wheel")); var segs = buildWheel($("wheel"), { labelOf: seatNames.labelOf, counts: true, onPick: function (ring, k) { var r = n3Tap(state, k); if (r.event === "ignored") return; state = r.state; if (r.first) scores = exTried(scores, level); if (r.event === "built") scores = exBuilt(scores, level); render(n3Announce(state, r.event)); } });
+  var seatNames = wheelSeatNames($("wheel")); var segs = buildWheel($("wheel"), { labelOf: seatNames.labelOf, counts: true, outerRing: "grey", onPick: function (ring, k) { var r = n3Tap(state, k); if (r.event === "ignored") return; state = r.state; if (r.first) scores = exTried(scores, level); if (r.event === "built") scores = exBuilt(scores, level); render(n3Announce(state, r.event)); } }); delete segs.aug;
   // 2026-12-20-1224: the one rule for what a seat says (exSeatWords in the exercise core): words, both spellings at six
   Object.keys(segs).forEach(function (r) { segs[r].forEach(function (g, k) { seatNames.say(g, exSeatWords(r, k) + (r === "major" ? (segs.major[k].querySelector("text.count") ? ", " + exSeatCountWords(k) : "") : "")); }); });
   function render(announce) {
@@ -536,6 +538,7 @@
   .node[aria-expanded="true"] .ring { background: #F8C54B; }
   body .fig-cap .t { color: var(--ink); }
   body .fig-cap .l { color: var(--muted); }
+  .seg.aug path { fill: #2D2638; stroke: #5B5070; }   /* 2026-12-23-1234: the grey ring */
 }
 </style>
 </body>

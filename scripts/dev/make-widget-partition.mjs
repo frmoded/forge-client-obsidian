@@ -152,6 +152,8 @@ export function partition(vault) {
 }
 
 if (isMain(import.meta.url)) {
+  const unknown = process.argv.slice(2).filter((a, n, all) => !['--vault', '--check'].includes(a) && all[n - 1] !== '--vault');          // 2026-12-29-1324: `--help` once wrote 32 notes into the vault: an argument that is not known writes nothing
+  if (unknown.length || process.argv.at(-1) === '--vault') { console.error(`usage: node scripts/dev/make-widget-partition.mjs [--vault <vault>] [--check]${unknown.length ? `   (not known: ${unknown.join(' ')})` : ''}`); process.exit(2); }
   const args = process.argv.slice(2), i = args.indexOf('--vault'), root = (i < 0 ? '~/projects/music-theory' : args[i + 1]).replace(/^~(?=$|\/)/, os.homedir()), vault = readVault(root), files = partition(vault), areas = plan(vault);
   const dir = path.join(root, FOLDER), old = fs.existsSync(dir) ? walk(root, FOLDER) : [], differ = Object.keys(files).filter((f) => !old.includes(f) || fs.readFileSync(path.join(root, f), 'utf8') !== files[f]), extra = old.filter((f) => !(f in files));
   for (const a of areas) console.log(`${a.says}: ${a.entries.length} widgets, ${a.entries.reduce((n, e) => n + e.picks.length, 0)} pages`);

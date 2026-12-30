@@ -1,2 +1,2 @@
-  var seatNames = wheelSeatNames($("wheel")); var segs = buildWheel($("wheel"), { labelOf: seatNames.labelOf, counts: true, onPick: function (ring, k) { state = rgCopy(state, { picks: hdPick(state.picks, k) }); mode = "pick"; render(hdAnnounce(state, "pick")); } });
+  var seatNames = wheelSeatNames($("wheel")); var segs = buildWheel($("wheel"), { labelOf: seatNames.labelOf, counts: true, outerRing: "grey", onPick: function (ring, k) { state = rgCopy(state, { picks: hdPick(state.picks, k) }); mode = "pick"; render(hdAnnounce(state, "pick")); } }); delete segs.aug;
   function marked() { return mode === "A" ? state.q.a : mode === "B" ? state.q.b : state.picks; }

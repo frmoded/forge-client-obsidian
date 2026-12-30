@@ -70,7 +70,7 @@ const NAMES = ['C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'D♭', 'A♭', 'E♭', 'B�
 const SIGNED = (i, alt) => i === 6 ? (alt ? -6 : 6) : i < 6 ? i : i - 12;
 const SECTOR_OF = (name) => NAMES.indexOf(name) >= 0 ? NAMES.indexOf(name) : name === 'G♭' ? 6 : -1;
 const verdict = {}, numbers = { heights: {} };
-const EMBED_1194 = { circle_exercise_neighbours: 509, circle_exercise_hear_distance: 654, circle_exercise_key_to_signature: 284, circle_exercise_signature_to_key: 597 };   // the notes' embed numbers (content + the plugin's 4 px, 1194): the frame of every state must fit
+const EMBED_1194 = { circle_exercise_neighbours: 557, circle_exercise_hear_distance: 702, circle_exercise_key_to_signature: 284, circle_exercise_signature_to_key: 597 };   // the notes' embed numbers (content + the plugin's 4 px, 1194): the frame of every state must fit 2026-12-29-1324: neighbours 509 to 557, hear the distance 654 to 702 (the outer ring, 48 px)
 const keyRandom = (i, alt) => i === 6 ? [(6.5) / 12, alt ? 0.25 : 0.75] : [(i + 0.5) / 12];
 for (const f of ['circle_of_fifths', 'circle_exercise_key_to_signature', 'circle_exercise_signature_to_key', 'circle_exercise_neighbours', 'circle_exercise_outer_ring', 'circle_exercise_inner_ring', 'circle_exercise_signature_counts', 'circle_exercise_hear_distance'].filter((x) => !only || only.split(',').some((o) => x.includes(o)))) {
   numbers.heights[f] = {};

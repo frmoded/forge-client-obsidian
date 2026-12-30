@@ -1,5 +1,6 @@
 // 2026-12-24-1274 - the widget partition (scripts/dev/make-widget-partition.mjs): every page once, at most six widgets a note, the teaching notes' heights, links that resolve. The bundled vault is what ships, so it is the vault read here.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -166,4 +167,13 @@ test('the notes in the vault are what the script writes, but for the lines the w
   const plain = (s) => embeds(s).map((e) => `${e.page}#${e.hash}`), heights = (s) => embeds(s).map((e) => +e.height);
   assert.deepEqual(vault.written && Object.keys(vault.written).sort(), Object.keys(files).sort(), 'no note of the old groups is left');
   for (const [f, text] of Object.entries(files)) { const note = fs.readFileSync(path.join(VAULT, f), 'utf8'), h = heights(text); assert.deepEqual(plain(note), plain(text), f); heights(note).forEach((n, i) => assert.ok(Math.abs(n - h[i]) <= 30, `${f}: ${n} against ${h[i]}`)); }
+});
+
+test('2026-12-29-1324: an argument the script does not know (`--help`) writes nothing, also not into its default vault; the ones it knows still work', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'partition-1324-')), root = path.join(home, 'projects/music-theory'), script = fileURLToPath(new URL('./dev/make-widget-partition.mjs', import.meta.url)), run = (...args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', env: { ...process.env, HOME: home } });
+  try {
+    fs.mkdirSync(root, { recursive: true }); fs.writeFileSync(path.join(root, 'captions.json'), '{}');
+    for (const args of [['--help'], ['--vualt', root], [root], ['--check', '--dry-run'], ['--vault']]) { const r = run(...args); assert.equal(r.status, 2, args.join(' ')); assert.match(r.stderr, /^usage: /); assert.ok(!fs.existsSync(path.join(root, FOLDER)), args.join(' ')); }
+    assert.equal(run('--check').status, 1); assert.ok(!fs.existsSync(path.join(root, FOLDER)), '--check only looks'); assert.equal(run('--vault', root).status, 0); assert.ok(fs.existsSync(path.join(root, FOLDER)), 'CONTROL: a real run writes');
+  } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });

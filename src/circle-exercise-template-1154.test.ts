@@ -66,7 +66,7 @@ test('1154.2: the template\'s structure: every slot and block known, a file per 
     assert.ok(rec.frame === undefined || rec.frame in frames, `${rec.file}: a known frame`);
     const files = fs.readdirSync(path.join(T, 'exercise', rec.ask!)).sort();
     assert.deepEqual(files, Object.values(EXERCISE_SLOTS).sort() as string[], `${rec.ask}: its folder holds the file of every slot, and no other`);
-    assert.ok(Object.keys(rec).every((k) => ['file', 'template', 'ask', 'frame', 'title'].includes(k)), `${rec.file}: a cfg key nothing uses`);
+    assert.ok(Object.keys(rec).every((k) => ['file', 'template', 'ask', 'frame', 'title', 'grey'].includes(k)), `${rec.file}: a cfg key nothing uses`);          // 2026-12-29-1324: `grey` brings the dark look of the outer ring
   }
 });
 

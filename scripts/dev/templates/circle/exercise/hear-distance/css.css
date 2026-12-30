@@ -13,3 +13,5 @@
   .pair button + button { margin-left: 4px; }
   #result { min-height: 52px; margin: 3px 0 0; font-size: 12px; line-height: 16px; color: var(--ink); }
   .seg.lit text.count, .seg.sounding text.count { fill: var(--ink); }   /* 2026-12-18-1196: the count on a marked or sounding seat: muted ink on the dark highlight was 2.95 to 1, on the sounding green 2.8 to 1 */
+  .seg.aug path { fill: #F1ECF7; stroke: #CFC5DD; }   /* 2026-12-29-1324: the outer ring (the augmented chords) is only a picture here, as in the explorer */
+  .seg.aug.grey { pointer-events: none; cursor: default; }
