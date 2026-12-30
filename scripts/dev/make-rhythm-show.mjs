@@ -70,6 +70,8 @@ const START = `  // --- the line, and Reset ------------------------------------
 /** The page's text. Pure apart from reading the box and the locked score's template (the reader of a line's settings). */
 export function buildRhythmShow(vaultRoot) {
   let h = fs.readFileSync(path.join(vaultRoot, RHYTHM_BOX_FILE), 'utf8');
+  // 1331: the box's dark look stays in the box: this page has one of its own (OWN_CSS)
+  h = h.replace(/  \/\* 2026-12-30-1331: the dark look \*\/\n  @media \(prefers-color-scheme: dark\) \{\n(?: {4}.*\n)+  \}\n/, '');
   // the box's comments speak of the plugin and of the drains; they stay in the box
   h = h.replace(/<style>[\s\S]*?<\/style>/, (s) => s.replace(/[ \t]*\/\*[\s\S]*?\*\//g, '').replace(/\n\s*\n/g, '\n')).replace(/<script>[\s\S]*<\/script>/, (s) => s.replace(/^[ \t]*\/\/.*\n/gm, '').replace(/[ \t]{2,}\/\/ .*$/gm, ''));
   const once = (a, b) => { if (h.split(a).length !== 2) throw new Error(`rhythm_box.html: "${a.trim().slice(0, 70)}" stands ${h.split(a).length - 1} times`); h = h.replace(a, () => b); };
