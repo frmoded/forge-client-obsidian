@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { heartbeatFile } from './cc-life.mjs';
 import { status as heavyLock } from './dev/heavy-lock.mjs';
 import { runAsEntry } from './dev/is-main.mjs';
 import { notify } from './mem-notify.mjs';
@@ -32,7 +33,7 @@ export function decide({ prompts, oldest, life, busy, state, now }) {
   return { notices, state: { ...next, told: null, from: null } };
 }
 
-export const heartbeatFile = (env = process.env) => env.FORGE_CC_HEARTBEAT_FILE || path.join(env.TMPDIR || os.tmpdir(), 'forge-cc-heartbeat.json');
+export { heartbeatFile };
 const written = (file) => { try { return fs.statSync(file).mtimeMs; } catch { return null; } };
 export function lastLife(env = process.env) {
   let beat = null; try { beat = JSON.parse(fs.readFileSync(heartbeatFile(env), 'utf8')); } catch { return null; }

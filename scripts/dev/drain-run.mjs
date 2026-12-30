@@ -13,7 +13,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { capMinutesFor, descendantsOf, giveUpText, loadCaps, lockGiveUpText, lockHolderLine, lockPauseBudgetMin, lockWaitEvent, notCountedText, pauseLine, reasonLine, refusedRun, parsePsRows, retryLine, retryableReason, sleepJumpMs, sleepJumpThresholdMs, sleptLine } from './drain-run-core.mjs';
 import { clearStale } from './heavy-lock.mjs';
+import { renewBeat } from '../cc-life.mjs';
+import { readProcesses } from '../heavy-mem-read.mjs';
 import { beginWait, noteEvent } from '../mem-wait-state.mjs';
+import { chainOf, commandOf } from '../mem-wait-who.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const num = (v, name) => { const n = Number(v); if (!(v !== '' && Number.isFinite(n) && n >= 0)) { console.error(`drain-run: ${name} needs a number of minutes (0 or more), got '${v}'`); process.exit(2); } return n; };
@@ -43,6 +46,10 @@ const lockBudgetMs = lockPauseBudgetMin(retryMin) * 60000;
 // 2026-12-29-1322-1: with a retry budget the refusals of the guard are ONE wait of ours, from the first of them until a try gets started (or waits for the heavy lock instead); scripts/mem-notify.mjs tells the driver. Nothing here depends on it.
 let memWait = null, memSince = 0, memRun = {};
 const memWaitOver = () => { memWait?.end(); memWait = null; };
+
+// 2026-12-30-1334-1: while a job of CC's runs (or waits), its heartbeat is renewed, at its start and once a minute (FORGE_CC_LIFE_S: seconds): a long job is a sign of life for the watcher of the queue and for forge-core. The chain above this process is read once.
+let chain = null; const above = () => (chain ??= chainOf(process.pid, readProcesses()).map((r) => r.pid));
+const alive = () => renewBeat({ job: commandOf(process.argv) ?? path.basename(command[0]), above }); alive(); setInterval(alive, Number(process.env.FORGE_CC_LIFE_S ?? 60) * 1000).unref();
 
 function runOnce() {
   return new Promise((resolve) => {
