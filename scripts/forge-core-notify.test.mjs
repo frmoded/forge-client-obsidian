@@ -11,7 +11,7 @@ const HERE = path.dirname(new URL(import.meta.url).pathname), MIN = 60_000, T0 =
 const CC = 'messages/pending/to-forge-core/from-cc/', QA = 'messages/pending/to-forge-core/from-ccqa/', SAY = 'Say go in the forge-core chat.';
 function machine({ counter = 0 } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'core-notify-')), root = path.join(dir, 'bootstrap'), out = path.join(dir, 'said.txt'), cmd = path.join(dir, 'notify.sh');
-  for (const d of [CC, QA, 'prompts/feedback', 'test-reports']) fs.mkdirSync(path.join(root, d), { recursive: true });
+  for (const d of [CC, QA, 'prompts/feedback', 'test-reports', 'loop']) fs.mkdirSync(path.join(root, d), { recursive: true }); fs.writeFileSync(path.join(root, 'loop/status-line.off'), '');          // 1331-1: the status line has its own tests (forge-core-status.test.mjs)
   fs.writeFileSync(cmd, `#!/bin/sh\nprintf '%s|%s\\n' "$1" "$2" >> '${out}'\n`, { mode: 0o755 });
   const env = { ...process.env, FORGE_CORE_BOOTSTRAP: root, FORGE_CORE_TOLD_FILE: path.join(dir, 'told.json'), FORGE_NOTIFY_CMD: cmd };
   const write = (name, min, text = 'x') => { const f = path.join(root, name); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); fs.utimesSync(f, (T0 + min * MIN) / 1000, (T0 + min * MIN) / 1000); return f; };
