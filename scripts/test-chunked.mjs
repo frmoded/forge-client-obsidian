@@ -86,19 +86,30 @@ export function chunkCommand(i, files, concurrency) {
   return ['bash', [GUARD, '--wait-minutes', '30', '--what', `test-chunk-${i + 1}`, '--', 'node', RUNNER, `--test-concurrency=${concurrency}`, NESTED_WITH_POOL, ...files]];
 }
 
-/** Run one command, its output into `log`; resolves { code, ms, output }. */
-function runToLog([cmd, args], log, cwd) {
+/** 2026-12-31-1353: what the guard says BEFORE a chunk starts (it waits for memory or for the heavy lock; it starts) is said here too: scripts/dev/drain-run.mjs stands its clock still while it reads these lines, and a chunk's output goes into its log only.
+ * `take(text)` in pieces as they come; after the guard's start line nothing is passed on: what a test prints is not the guard's word. */
+export function guardVoice(say) {
+  let rest = '', over = false;
+  return (text) => {
+    if (over) return;
+    const lines = (rest + text).split('\n'); rest = lines.pop();
+    for (const l of lines) { const starts = /^heavy-guard: .*: stops its whole tree over/.test(l); if (starts || /^\s*(?:waiting for memory: |heavy-lock: (?:waiting|acquired after|gave up)\b)/.test(l)) say(l); if (starts) { over = true; return; } }
+  };
+}
+
+/** Run one command, its output into `log`, the guard's own words before the start to `say` too; resolves { code, ms, output }. */
+function runToLog([cmd, args], log, cwd, say) {
   return new Promise((resolve) => {
-    const t0 = Date.now(), fd = fs.openSync(log, 'w'); let output = '';
+    const t0 = Date.now(), fd = fs.openSync(log, 'w'); let output = ''; const voice = guardVoice(say);
     const c = spawn(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
-    const take = (b) => { output += b; fs.writeSync(fd, b); };
+    const take = (b) => { output += b; fs.writeSync(fd, b); voice(b.toString()); };
     c.stdout.on('data', take); c.stderr.on('data', take);
     c.on('close', (code, sig) => { fs.closeSync(fd); resolve({ code: code ?? (sig ? 128 : 1), ms: Date.now() - t0, output }); });
   });
 }
 
 /** Run every chunk one after the other with `run(command, log)`; print a line per chunk (and a failing chunk's ✖ lines), then the totals. Returns the exit code. */
-export async function main(argv = process.argv.slice(2), { root = ROOT, out = process.stdout, run = (c, log) => runToLog(c, log, root), files = defaultTestFiles(root), now = () => new Date() } = {}) {
+export async function main(argv = process.argv.slice(2), { root = ROOT, out = process.stdout, run = (c, log) => runToLog(c, log, root, (l) => out.write(`    ${l.trim()}\n`)), files = defaultTestFiles(root), now = () => new Date() } = {}) {
   let opt; try { opt = parseArgs(argv); } catch (e) { out.write(`✖ ${e.message}\n`); return 2; }
   let chunks; try { chunks = chunkFiles(files, opt.chunk); } catch (e) { out.write(`✖ ${e.message}\n`); return 2; }
   const logs = opt.logs ?? path.join(os.homedir(), '.forge-mem-evidence', 'test-chunked', now().toISOString().replace(/[:.]/g, '-'));

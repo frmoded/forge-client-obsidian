@@ -77,6 +77,16 @@ export function lockGiveUpText({ budgetMin, last }) {
   return `drain-run: gave up after ${budgetMin} minutes of waiting for the heavy lock (${oneLine(last)}). The run was stopped with its whole process group; nothing of it ran. Nothing else is wrong that this wrapper can see; ask the driver ONE question that says what was tried: who holds the heavy lock (the line above), and whether to wait longer (a bigger --retry-min) or to stop that holder.`;
 }
 
+/** 2026-12-31-1353: the same for memory: all waits for memory of one invocation together, bounded by the same budget (a suite has many chunks, and the guard of each may wait 30 minutes). */
+export function memoryGiveUpText({ budgetMin, last }) {
+  return `drain-run: gave up after ${budgetMin} minutes of waiting for memory (${oneLine(last)}). The run was stopped with its whole process group. Nothing else is wrong that this wrapper can see; ask the driver ONE question that says what was tried: whether to close something that uses memory, or to wait longer (a bigger --retry-min). No limit was changed.`;
+}
+
+/** The last "waiting for ..." line of a run's output, else ''. */
+export function memoryWaitLine(tail) {
+  return String(tail ?? '').split('\n').map((l) => l.trim()).filter((l) => /waiting for (?:memory|the matrix start)/.test(l)).at(-1) ?? '';
+}
+
 /** The line of a run's output that names the lock holder (the last "heavy-lock: waiting" line), else ''. */
 export function lockHolderLine(tail) {
   const lines = String(tail ?? '').split('\n').map((l) => l.trim()).filter((l) => /^heavy-lock: waiting\b/.test(l));

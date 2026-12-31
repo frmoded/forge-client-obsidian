@@ -6,12 +6,13 @@
 //           until N minutes have passed since the first start (a drain uses 45); then it stops with the last exit code and ONE paragraph that says what was tried: the drain asks the driver that one question. An ordinary failure is never retried.
 //           The cap counts RUNNING time: while the guard or the matrix prints a "waiting for memory" / "waiting for the matrix start" line the clock stands still (90 s after each line), so a legitimate start wait is never killed.
 //           2026-12-19-1207: it also stands still while the run waits for the HEAVY LOCK (another session's run holds it): from the guard's `heavy-lock: waiting` line to its `heavy-lock: acquired after N s` line; the wrapper logs "drain-run: cap paused N s: heavy lock". Such pauses are bounded by the retry budget (--retry-min, 45; 45 without it), all pauses together: then the run is stopped, ONE paragraph asks the driver ONE question, exit 78.
+//           2026-12-31-1353: scripts/test-chunked.mjs passes on what the guard of each chunk says before it starts, so a wait inside a chunk stands the clock still too; the waits for memory are bounded by the same budget, all together: then the run is stopped, ONE paragraph, exit 75.
 //   It changes NO limit: it reads exit codes and the last lines of output only (a test pins that no limit name appears in it).  Exit codes: the command's own; 77 = killed at the cap; 78 = gave up waiting for the heavy lock; 2 usage; 127 the command could not start.
 import { spawn, spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { capMinutesFor, descendantsOf, giveUpText, loadCaps, lockGiveUpText, lockHolderLine, lockPauseBudgetMin, lockWaitEvent, notCountedText, pauseLine, reasonLine, refusedRun, parsePsRows, retryLine, retryableReason, sleepJumpMs, sleepJumpThresholdMs, sleptLine } from './drain-run-core.mjs';
+import { capMinutesFor, descendantsOf, giveUpText, loadCaps, lockGiveUpText, lockHolderLine, lockPauseBudgetMin, lockWaitEvent, memoryGiveUpText, memoryWaitLine, notCountedText, pauseLine, reasonLine, refusedRun, parsePsRows, retryLine, retryableReason, sleepJumpMs, sleepJumpThresholdMs, sleptLine } from './drain-run-core.mjs';
 import { clearStale } from './heavy-lock.mjs';
 import { renewBeat } from '../cc-life.mjs';
 import { readProcesses } from '../heavy-mem-read.mjs';
@@ -41,6 +42,7 @@ const clock = process.env.FORGE_DRAIN_CLOCK ? (await import(pathToFileURL(path.r
 const sleepThresholdMs = sleepJumpThresholdMs(process.env);
 
 let lockPausedMs = 0;          // 2026-12-19-1207: every pause for the heavy lock of this invocation (all tries): the budget below bounds their sum
+let memPausedMs = 0;           // 2026-12-31-1353: the same for the waits for memory
 const lockBudgetMs = lockPauseBudgetMin(retryMin) * 60000;
 
 // 2026-12-29-1322-1: with a retry budget the refusals of the guard are ONE wait of ours, from the first of them until a try gets started (or waits for the heavy lock instead); scripts/mem-notify.mjs tells the driver. Nothing here depends on it.
@@ -65,7 +67,7 @@ function runOnce() {
     const watch = (b) => {
       const text = b.toString();
       if (/waiting for (memory|the matrix start)/.test(text)) lastWait = clock.wall();
-      const ev = lockWaitEvent(text); if (ev === 'wait' || /^heavy-guard: .*: stops its whole tree over/m.test(text)) memWaitOver();
+      const ev = lockWaitEvent(text); const starts = /^\s*heavy-guard: .*: stops its whole tree over/m.test(text); if (starts) lastWait = 0; if (ev === 'wait' || starts) memWaitOver();
       if (ev === 'wait' && lockSince == null) lockSince = clock.wall(); else if (ev === 'over') endLockPause();
     };
     child.stdout.on('data', watch); child.stderr.on('data', watch);
@@ -97,11 +99,16 @@ function runOnce() {
       // 2026-12-22-1230: a tick that comes minutes late is the Mac having slept: those minutes are not running time (the pause budget below still counts the wall clock, as before)
       const slept = sleepJumpMs(dtWall, tickMs, sleepThresholdMs), dt = dtWall - slept;
       if (slept > 0) { sleptMs += slept; console.error(sleptLine(slept)); }
-      if (lockSince != null) { lockMs += dt; lockPausedMs += dtWall; } else if (now - lastWait >= windowMs) ran += dt;
+      if (lockSince != null) { lockMs += dt; lockPausedMs += dtWall; } else if (now - lastWait >= windowMs) ran += dt; else memPausedMs += dtWall;
       if (lockSince != null && lockPausedMs >= lockBudgetMs) {          // a pause that never ends: the same budget as the silent retry, then ONE question
         killed = true; clearInterval(timer);
         console.error(lockGiveUpText({ budgetMin: fmt(lockPauseBudgetMin(retryMin)), last: lockHolderLine(tail) }));
         await stop(); resolve({ code: 78, tail, killed: true }); return;
+      }
+      if (lockSince == null && now - lastWait < windowMs && memPausedMs >= lockBudgetMs) {          // 1353: a wait for memory that never ends
+        killed = true; clearInterval(timer);
+        console.error(memoryGiveUpText({ budgetMin: fmt(lockPauseBudgetMin(retryMin)), last: memoryWaitLine(tail) })); noteEvent({ type: 'refused', ...memRun, what: memRun.what ?? path.basename(command[0]), waitedMin: memPausedMs / 60000 });
+        await stop(); resolve({ code: 75, tail, killed: true }); return;
       }
       if (ran < capMs) return;
       killed = true; clearInterval(timer);
