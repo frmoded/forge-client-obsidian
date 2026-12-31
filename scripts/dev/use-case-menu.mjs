@@ -11,7 +11,7 @@ export function withUseCases(html, uses) {
   var HASH = use || (typeof location === "undefined" ? "" : location.hash), MENU = /^(?!.*[#&]locked).*[#&]menu\\b/.exec(HASH) && document.querySelector(".wrap").cloneNode(true);  // 1315
 `, end = `
   if (MENU) {
-    $("sr").parentNode.insertAdjacentHTML("afterbegin", '<div class="row">Use case <select id="use">${uses.map(([v, name]) => `<option value="${v}">${name}</option>`).join('')}</select></div>');
+    $("sr").parentNode.insertAdjacentHTML("afterbegin", '<div class="row">Use case <select id="use" style="max-width: 100%">${uses.map(([v, name]) => `<option value="${v}">${name}</option>`).join('')}</select></div>');
     var useMenu = $("use"); useMenu.value = (/\\w+=\\w+/.exec(HASH) || [useMenu.value])[0];
     useMenu.onchange = function () { stopTimers(); if (ctx) ctx.close(); fitStaff = function () {}; $("sr").parentNode.replaceWith(MENU); run("#" + useMenu.value + "&menu"); };
   }`;

@@ -1431,7 +1431,7 @@
   menu();
   function menu() {
     if (!MENU) return;
-    $("sr").parentNode.insertAdjacentHTML("afterbegin", '<div class="row">Use case <select id="use"><option value="">Major and minor keys</option><option value="ring=diminished">With the diminished chords</option><option value="exercise=sharps_flats">Exercise: add the sharps and flats</option><option value="exercise=inner_ring">Exercise: build the inner ring</option><option value="exercise=middle_ring">Exercise: build the middle ring</option><option value="exercise=outer_ring">Exercise: build the outer ring</option></select></div>');
+    $("sr").parentNode.insertAdjacentHTML("afterbegin", '<div class="row">Use case <select id="use" style="max-width: 100%"><option value="">Major and minor keys</option><option value="ring=diminished">With the diminished chords</option><option value="exercise=sharps_flats">Exercise: add the sharps and flats</option><option value="exercise=inner_ring">Exercise: build the inner ring</option><option value="exercise=middle_ring">Exercise: build the middle ring</option><option value="exercise=outer_ring">Exercise: build the outer ring</option></select></div>');
     var useMenu = $("use"); useMenu.value = (/\w+=\w+/.exec(HASH) || [useMenu.value])[0];
     useMenu.onchange = function () { stopTimers(); if (ctx) ctx.close(); fitStaff = function () {}; $("sr").parentNode.replaceWith(MENU); run("#" + useMenu.value + "&menu"); };
   }

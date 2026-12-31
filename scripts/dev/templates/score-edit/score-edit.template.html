@@ -98,10 +98,11 @@
     Array.prototype.forEach.call(document.querySelectorAll(".group [data-key]"), function (b) { var k = b.getAttribute("data-key"); b.setAttribute("aria-pressed", String(state.on && (k === "." ? state.dot > 0 : ED_LENGTHS[k] ? ED_LENGTHS[k] === state.base : state.sign === { "+": 1, "=": 0, "-": -1 }[k]))); });
   }
   // How the drawing lies: in the frame's width, or on a page of its own. The zoom comes after that, so it changes no line.
+  // 1351: the box keeps its place. The zoom comes off the paper to measure the staff; then there is nothing to scroll, and the browser puts the box to 0.
   function layOut() {
-    var paper = $("paper"); paper.style.width = paper.style.marginRight = ""; $("wrap").classList.toggle("paged", view.page); $("wrap").classList.toggle("zoomed", view.zoom > 100); $("page").setAttribute("aria-pressed", String(view.page)); $("zoom").textContent = view.zoom + "%"; Array.prototype.forEach.call(document.querySelectorAll("[data-zoom]"), function (b) { b.disabled = view.zoom === ZOOMS[b.getAttribute("data-zoom") < 0 ? 0 : ZOOMS.length - 1]; });
+    var paper = $("paper"), left = sheet.scrollLeft; paper.style.width = paper.style.marginRight = ""; $("wrap").classList.toggle("paged", view.page); $("wrap").classList.toggle("zoomed", view.zoom > 100); $("page").setAttribute("aria-pressed", String(view.page)); $("zoom").textContent = view.zoom + "%"; Array.prototype.forEach.call(document.querySelectorAll("[data-zoom]"), function (b) { b.disabled = view.zoom === ZOOMS[b.getAttribute("data-zoom") < 0 ? 0 : ZOOMS.length - 1]; });
     if (view.page) { ST.width = PAGE; Object.keys(SIZES).forEach(function (n) { STYLE[n] = SIZES[n]; }); sizeStaff(SIZES.px ? SIZES.px / 8 : SIZES.half); FIT = { half: 0, at: ST.half }; } else { if (ST.width === PAGE) { ST.width = 460; FIT = null; } fitStaff(); }
-    sheet.style.setProperty("--zoom", view.zoom / 100); if (view.zoom !== 100) paper.style.width = view.zoom + "%"; if (view.zoom > 100) paper.style.marginRight = "calc(var(--one) - var(--box) + 4px)";
+    sheet.style.setProperty("--zoom", view.zoom / 100); if (view.zoom !== 100) paper.style.width = view.zoom + "%"; if (view.zoom > 100) paper.style.marginRight = "calc(var(--one) - var(--box) + 4px)"; if (left > 0) sheet.scrollLeft = left;
   }
   // What the eye is on: the line that plays, the cursor, what is chosen. On a page or with a zoom it is kept inside the frame.
   function eye() { return playing && $("playhead") || $("cursor") || sheet.querySelector(".choice"); }

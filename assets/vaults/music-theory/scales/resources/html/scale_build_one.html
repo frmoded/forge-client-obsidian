@@ -739,7 +739,7 @@
   $("reset").addEventListener("click", function () { stopTimers(); completed = {}; kept = {}; state = null; render("Count cleared. Pick a tonic."); });         // clears the count and the build on screen
   render();
   if (MENU) {
-    $("sr").parentNode.insertAdjacentHTML("afterbegin", '<div class="row">Use case <select id="use"><option value="scale=major">Major</option><option value="scale=natural_minor">Natural minor</option></select></div>');
+    $("sr").parentNode.insertAdjacentHTML("afterbegin", '<div class="row">Use case <select id="use" style="max-width: 100%"><option value="scale=major">Major</option><option value="scale=natural_minor">Natural minor</option></select></div>');
     var useMenu = $("use"); useMenu.value = (/\w+=\w+/.exec(HASH) || [useMenu.value])[0];
     useMenu.onchange = function () { stopTimers(); if (ctx) ctx.close(); fitStaff = function () {}; $("sr").parentNode.replaceWith(MENU); run("#" + useMenu.value + "&menu"); };
   }

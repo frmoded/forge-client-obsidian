@@ -770,7 +770,7 @@
   })(ht);
   fresh(false);
   if (MENU) {
-    $("sr").parentNode.insertAdjacentHTML("afterbegin", '<div class="row">Use case <select id="use"><option value="scales=modes_and_minor">Modes and minor scales</option><option value="scales=other">Pentatonic, blues, other</option><option value="scales=common">Common scales</option><option value="scales=all">All 17 scales</option></select></div>');
+    $("sr").parentNode.insertAdjacentHTML("afterbegin", '<div class="row">Use case <select id="use" style="max-width: 100%"><option value="scales=modes_and_minor">Modes and minor scales</option><option value="scales=other">Pentatonic, blues, other</option><option value="scales=common">Common scales</option><option value="scales=all">All 17 scales</option></select></div>');
     var useMenu = $("use"); useMenu.value = (/\w+=\w+/.exec(HASH) || [useMenu.value])[0];
     useMenu.onchange = function () { stopTimers(); if (ctx) ctx.close(); fitStaff = function () {}; $("sr").parentNode.replaceWith(MENU); run("#" + useMenu.value + "&menu"); };
   }
