@@ -95,6 +95,10 @@
     "title": "Ear exercise: triads",
     "line": "A three-note chord sounds and the lowest note is lit; find the other two"
   },
+  "music_instruments/resources/html/instruments.html#instrument=lute": {
+    "title": "Lute fretboard",
+    "line": "Click positions to hold them, then play them; change the tuning and watch the frets stay straight or become a zigzag"
+  },
   "music_instruments/resources/html/instruments.html#instrument=piano&hold=C3,C4": {
     "title": "Piano keyboard",
     "line": "Click keys from C3 to C5 to hold them, then play them together, up or down; the menu changes the tuning"
@@ -150,10 +154,6 @@
   "music_instruments/resources/html/interval_widget.html#tab=explore&steps": {
     "title": "Whole steps and half steps",
     "line": "Click two keys to see the gap between them"
-  },
-  "music_instruments/resources/html/lute_fretboard.html": {
-    "title": "Lute fretboard",
-    "line": "Click positions to hold them and play them together, up or down; change the tuning and watch the frets stay straight or break into a zigzag"
   },
   "music_instruments/resources/html/monochord.html": {
     "title": "Monochord",

@@ -670,7 +670,7 @@ test('board sizes: the board is drawn at the column\'s width, never narrower tha
 });
 
 // ---- the caption (drawn by the host from captions.json) ---------------------------------------------------------------------------------------------------------------------------------------
-test('captions.json has an entry for instruments.html in the same shape and style as the three old entries (title + line, no final full stop), and the old entries are still there', () => {
+test('captions.json has an entry for instruments.html in the same shape and style as the three old entries (title + line, no final full stop), and the old entries are gone with their pages', () => {
   const caps = JSON.parse(vaultText('captions.json'));
   const mine = caps[`${HTML_DIR}/instruments.html`];
   assert.ok(mine, 'an entry for instruments.html');
@@ -678,9 +678,9 @@ test('captions.json has an entry for instruments.html in the same shape and styl
   assert.ok(typeof mine.title === 'string' && mine.title.length > 0 && typeof mine.line === 'string' && mine.line.length > 20);
   assert.doesNotMatch(mine.line, /[.!?]$/, 'no final full stop');
   assert.doesNotMatch(mine.line, /\s$|^\s/);
-  // 2026-12-29-1320 (deliberate): the guitar and piano pages are retired and their entries gone; the lute page keeps its own (it stands in two notes)
-  for (const f of [OLD.guitar, OLD.piano]) assert.equal(caps[`${HTML_DIR}/${f}`], undefined, f);
-  const e = caps[`${HTML_DIR}/${OLD.lute}`]; assert.deepEqual(Object.keys(e).sort(), ['line', 'title']); assert.doesNotMatch(e.line, /[.!?]$/);
+  // 2026-12-29-1320 (deliberate): the guitar and piano pages are retired and their entries gone; 2026-12-31-1350 (deliberate): the lute page's too, its title is the key of its line
+  for (const f of Object.values(OLD)) assert.equal(caps[`${HTML_DIR}/${f}`], undefined, f);
+  const e = caps[`${HTML_DIR}/instruments.html#instrument=lute`]; assert.deepEqual(Object.keys(e).sort(), ['line', 'title']); assert.doesNotMatch(e.line, /[.!?]$/);
 });
 
 test('the old widgets are untouched by this step: the guitar and lute files and the piano still carry their own scripts (nothing was moved out of them), and no bundled gadget other than the new one names the state protocol', () => {

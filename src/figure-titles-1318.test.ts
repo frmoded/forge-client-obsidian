@@ -32,7 +32,7 @@ test('1318: every key without settings gives what it gave before, whatever setti
 // [the page's line without what is common to all, title]: the titles of the old pages
 const T: Record<string, [string, string][]> = {
   'circle_of_fifths/resources/html/wheel_show.html': [['key=C&chords=I,ii,iii,IV,V,vi,vii°', 'The seven chords of C major on the wheel']],          // 2026-12-29-1319 (deliberate): a figure that had no caption at all
-  'music_instruments/resources/html/instruments.html': [['instrument=piano&hold=C3,C4', 'Piano keyboard'], ['exercise=ear_sequence', 'Ear exercise: one after the other'], ['exercise=ear_together', 'Ear exercise: both at once'], ['exercise=ear_triads', 'Ear exercise: triads']],
+  'music_instruments/resources/html/instruments.html': [['instrument=piano&hold=C3,C4', 'Piano keyboard'], ['instrument=lute', 'Lute fretboard'], ['exercise=ear_sequence', 'Ear exercise: one after the other'], ['exercise=ear_together', 'Ear exercise: both at once'], ['exercise=ear_triads', 'Ear exercise: triads']],
   'scales/resources/html/scale_build_one.html': [['scale=major', 'Exercise: major scales'], ['scale=natural_minor', 'Exercise: natural minor'], ['scale=major&menu', 'Exercise: build a scale']],
   'scales/resources/html/scale_build_chosen.html': [['scales=modes_and_minor', 'Exercise: modes and minor scales'], ['scales=other', 'Exercise: pentatonic, blues and more'], ['scales=common', 'Exercise: build any scale'], ['scales=all', 'Exercise: build any scale'], ['scales=modes_and_minor&menu', 'Exercise: build a chosen scale']],
   'music_instruments/resources/html/interval_widget.html': [['tab=explore&steps', 'Whole steps and half steps']], 'circle_of_fifths/resources/html/circle_of_fifths.html': [['ring=diminished', 'The circle of fifths with the diminished chords'], ['exercise=sharps_flats', 'Exercise: add the sharps and flats'], ['exercise=inner_ring', 'Exercise: build the inner ring'], ['exercise=middle_ring', 'Exercise: build the middle ring'], ['exercise=outer_ring', 'Exercise: build the outer ring']],
@@ -48,8 +48,8 @@ test('1318: the titles: each merged page with its settings has the title its old
 
 /** 2026-12-29-1320 (deliberate): two showroom figures whose settings are no page of their own: the wheel with its menu has the plain page's title, and the picture of C major has a caption in its block. */
 const PLAIN = ['#menu', '#locked&key=C'];
-test('1318: the 63 figures (28 until 1319, 30 with 1322, 49 with 1323, 57 with 1337, 63 with 1347: the widget notes show each use as a variant) of the notes that show a merged page have a title and a line, one key each', () => {
-  const pages = new Set(WITH.map((k) => k.split('#')[0])), shown = blocks.filter((b) => pages.has(b.path!) && b.hash && !PLAIN.includes(b.hash) && !/[#&]dev$/.test(b.hash)); assert.equal(shown.length, 63);
+test('1318: the 66 figures (28 until 1319, 30 with 1322, 49 with 1323, 57 with 1337, 63 with 1347, 66 with 1350: the widget notes show each use as a variant) of the notes that show a merged page have a title and a line, one key each', () => {
+  const pages = new Set(WITH.map((k) => k.split('#')[0])), shown = blocks.filter((b) => pages.has(b.path!) && b.hash && !PLAIN.includes(b.hash) && !/[#&]dev$/.test(b.hash)); assert.equal(shown.length, 66);
   for (const b of shown) {
     const name = `${b.note}: ${b.path}${b.hash}`, cap = captionFor(captions, b.path!, LIB, b.hash); assert.ok(cap, name); assert.notDeepEqual(cap, file[b.path!], `${name}: not the title of the plain page`);
     const settings = b.hash!.slice(1).split('&').map(decodeURIComponent), fits = WITH.filter((k) => k.startsWith(`${b.path}#`)).map((k) => k.split('#')[1]!.split('&')).filter((k) => k.every((s) => settings.includes(s))), most = Math.max(...fits.map((k) => k.length)); assert.equal(fits.filter((k) => k.length === most).length, 1, `${name}: one key fits best`);

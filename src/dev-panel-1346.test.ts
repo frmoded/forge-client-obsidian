@@ -82,5 +82,5 @@ test('1346: write in a field and press "Copy the line" at once: the press is not
 });
 test('1346: in the vault only the example of each of these widgets has `dev`: one box in its note, no lesson', () => {
   const seen: string[] = []; for (const f of walk().filter((x) => x.endsWith('.md'))) for (const m of read(f).matchAll(/^(?:> ?)?([^\s#`|]+\.html)#(\S*)$/gm)) if (m[2]!.split('&').includes('dev')) { assert.match(f, /^widgets\//); assert.ok(m[0].startsWith('> '), f); seen.push(m[1]!); }
-  assert.deepEqual(seen.sort(), [...PAGES].sort()); assert.equal(walk('widgets').filter((f) => f !== 'widgets/all widgets.md').length, 23);
+  assert.deepEqual(seen.sort(), [...PAGES].sort()); assert.equal(walk('widgets').filter((f) => f !== 'widgets/all widgets.md').length, 22);
 });

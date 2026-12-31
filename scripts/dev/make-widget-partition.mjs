@@ -128,7 +128,7 @@ const front = (says) => ['---', `description: ${JSON.stringify(says)}`, '---'];
 /** 1346: how much higher a page is with its folded Settings line (dev-panel.mjs). */
 export const PANEL_LINE = 28;
 /** 1347: a note that took in the note of another widget may be longer by the rows and the boxes that came with it. */
-const LONGER = { 'instruments widget': 12 };
+const LONGER = { 'instruments widget': 20 };          // 1347: 12, the ear exercises; 1350: 8 more, the lute
 const NO_SETTINGS = 'This widget has no settings: it always opens the same way.';
 /** The title of the first box a note has. */
 const titleOf = (text) => /^> \[!example\]- (.+)$/m.exec(text ?? '')?.[1];

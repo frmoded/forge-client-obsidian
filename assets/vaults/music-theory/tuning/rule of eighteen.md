@@ -9,7 +9,7 @@ See [[the problem with frets]] for why this was even a fight worth having: a fre
 17/18 ≈ 1.0588 sits astonishingly close to the true equal-tempered semitone, 2^(1/12) ≈ 1.0595 — a rational stand-in for an irrational number, arrived at decades before anyone could name what it was approximating. Below is a full six-course lute, fretted this way by default. Switch the dropdown between Rule of Eighteen and Equal and listen for the two to sound almost, but not quite, identical.
 
 ```html-embed
-music_instruments/resources/html/lute_fretboard.html
+music_instruments/resources/html/instruments.html#locked&instrument=lute
 494
 ```
 

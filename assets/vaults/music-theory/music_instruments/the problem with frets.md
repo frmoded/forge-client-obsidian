@@ -69,7 +69,7 @@ A straight fret only works because Equal temperament and the [[rule of eighteen|
 Move the dropdown below through all four systems and watch the fret stay straight, then break into a zigzag — that zigzag is the problem, made visible.
 
 ```html-embed
-music_instruments/resources/html/lute_fretboard.html
+music_instruments/resources/html/instruments.html#locked&instrument=lute
 494
 ```
 

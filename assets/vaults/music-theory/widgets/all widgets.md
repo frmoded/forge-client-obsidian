@@ -3,7 +3,7 @@ description: "Every widget of this vault, one note each, area by area."
 ---
 Every widget of this vault, live, area by area. No lessons here: each one links to the note that teaches it.
 
-There are 23 widgets (counted 2026-12-31).
+There are 22 widgets (counted 2026-12-31).
 
 ## Common widgets
 
@@ -68,7 +68,6 @@ There are 23 widgets (counted 2026-12-31).
 
 ### Instruments
 
-- [[lute fretboard widget]]
 - [[monochord widget]]
 
 ## Count log
@@ -80,3 +79,4 @@ There are 23 widgets (counted 2026-12-31).
 | 2026-12-30 | 27 | 30 to 27: the three ring exercises became settings of the circle of fifths widget (1336) |
 | 2026-12-31 | 26 | 27 to 26: the interval ear trainer became three exercises of the instruments widget (1347) |
 | 2026-12-31 | 23 | 26 to 23: three exercises of the circle left: key to signature, signature to key, neighbours (1348) |
+| 2026-12-31 | 22 | 23 to 22: the lute fretboard became the instruments widget with the lute (1350) |

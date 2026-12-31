@@ -285,7 +285,7 @@
      "name": "tuning",
      "values": "`equal`, `pythagorean`, `meantone`, `well`; the lute also `roe`",
      "without": "the first of the instrument",
-     "does": "the tuning it opens with",
+     "does": "the tuning it opens with; on the lute and the mandolin each fret is then a straight bar or a zigzag",
      "try": [
       "instrument=piano&tuning=equal",
       "instrument=piano&tuning=meantone"

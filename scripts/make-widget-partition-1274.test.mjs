@@ -35,7 +35,7 @@ test('every page that is not a demo stands in exactly one note, and no demo in a
 test('1323: one widget a note, at most 80 lines, one bare placeholder for the sentence', () => {
   const fresh = partition({ ...vault, written: {} }); assert.equal(MOST_LINES, 80); assert.equal(Object.keys(fresh).length, plan({ ...vault, written: {} }).flatMap((a) => a.entries).length + 1); assert.ok(Object.keys(fresh).length >= 20, `${Object.keys(fresh).length}`);
   for (const [note, text] of Object.entries({ ...files, ...fresh })) {
-    assert.ok(text.split('\n').length - 1 <= MOST_LINES + (/&dev$|#dev$/m.test(text) ? 8 : 0) + (note === 'widgets/common/instruments widget.md' ? 12 : 0), `${note}: ${text.split('\n').length - 1} lines`); assert.doesNotMatch(text, /^(> )?\*[^*]/m, `${note} has an italic line`); assert.doesNotMatch(text, /^# /m, `${note} repeats its title`); assert.doesNotMatch(text, /\n\n\n/, note);
+    assert.ok(text.split('\n').length - 1 <= MOST_LINES + (/&dev$|#dev$/m.test(text) ? 8 : 0) + (note === 'widgets/common/instruments widget.md' ? 20 : 0), `${note}: ${text.split('\n').length - 1} lines`); assert.doesNotMatch(text, /^(> )?\*[^*]/m, `${note} has an italic line`); assert.doesNotMatch(text, /^# /m, `${note} repeats its title`); assert.doesNotMatch(text, /\n\n\n/, note);
   }
   for (const [note, text] of Object.entries(fresh)) if (note !== INDEX) { assert.equal(text.split('\n').filter((l) => l === PURPOSE).length, 1, note); assert.match(note, / widget\.md$/); assert.equal(text.split(/^## /m)[0].match(/^```html-embed$/gm).length, 1, `${note}: the widget at the top`); }
 });

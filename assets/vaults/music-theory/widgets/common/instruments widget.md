@@ -10,7 +10,7 @@ music_instruments/resources/html/instruments.html
 524
 ```
 
-Taught in [[fretted instruments]], [[piano]], [[pitch]], [[equal temperament]], [[meantone]], [[pythagorean tuning]], [[well temperament]], [[hearing intervals]].
+Taught in [[fretted instruments]], [[piano]], [[pitch]], [[equal temperament]], [[meantone]], [[pythagorean tuning]], [[well temperament]], [[hearing intervals]], [[the problem with frets]], [[rule of eighteen]].
 
 ## Settings
 
@@ -20,7 +20,7 @@ They stand after the `#` in the first line of the block, with `&` between them.
 |---|---|---|---|
 | `instrument` | `guitar`, `lute`, `mandolin`, `piano` | the last one used | the instrument it opens with; `hold`, `tuning`, `example` and `locked` need it |
 | `hold` | notes, like `C4,E4,G4` | nothing held | the notes held at the start |
-| `tuning` | `equal`, `pythagorean`, `meantone`, `well`; the lute also `roe` | the first of the instrument | the tuning it opens with |
+| `tuning` | `equal`, `pythagorean`, `meantone`, `well`; the lute also `roe` | the first of the instrument | the tuning it opens with; on the lute and the mandolin each fret is then a straight bar or a zigzag |
 | `example` | `scale`, `fifth`, `triad`, `wolf`, `fifth_e_b`, `fifth_d_a` | no example | piano only, instead of `hold`: the keys of a tuning lesson |
 | `locked` | on | off | that instrument alone, with no switch |
 | `exercise` | `ear_sequence` | the instruments | two notes sound one after the other, the first is lit, and you find the second, up or down |
@@ -89,6 +89,13 @@ They stand after the `#` in the first line of the block, with `&` between them.
 > 248
 > ```
 > Used in [[hearing intervals]].
+
+> [!example]- Lute fretboard
+> ```html-embed
+> music_instruments/resources/html/instruments.html#locked&instrument=lute
+> 494
+> ```
+> Used in [[the problem with frets]], [[rule of eighteen]].
 
 > [!example]- With its Settings panel
 > ```html-embed

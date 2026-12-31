@@ -22,7 +22,7 @@ test('1348: the lesson has one exercise, hear the distance, at its height, and i
   const lesson = read(LESSON), hub = read('circle_of_fifths/Circle of fifths.md').split('\n').find((l) => l.includes('[[practicing the circle]]'))!;
   assert.deepEqual(embeds(LESSON), [`${DIR}circle_exercise_hear_distance.html`]); assert.match(lesson, /circle_exercise_hear_distance\.html\n702\n/);
   for (const text of [lesson, hub]) { assert.doesNotMatch(text, /\bfour\b|exercises|to signature|signature to|neighbours|next-door|sharps or flats/i); assert.match(text, /\bdistance\b|how far apart/i); }
-  assert.match(read('widgets/all widgets.md'), /^There are 23 widgets \(counted 2026-12-31\)\.$/m); assert.equal(WIDGET_NOTES.length, 23);
+  assert.match(read('widgets/all widgets.md'), /^There are 22 widgets \(counted 2026-12-31\)\.$/m); assert.equal(WIDGET_NOTES.length, 22);
 });
 
 test('1348: nothing dangles: every page stands in a note, every widget note shows a page that is there, every caption and every setting is of a file that is there', () => {
