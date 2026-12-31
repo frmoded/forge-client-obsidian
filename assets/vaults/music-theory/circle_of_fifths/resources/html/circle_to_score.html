@@ -1159,6 +1159,9 @@
       var bars = shown(), seen = {}, pos = [], i;
       while (lineLayer.firstChild) lineLayer.removeChild(lineLayer.firstChild); while (markLayer.firstChild) markLayer.removeChild(markLayer.firstChild);
       bars.forEach(function (b, n) { var s = b.seat.ring + b.seat.sector, v = seen[s] || 0; seen[s] = v + 1; pos.push(markXY(b.seat, v)); });
+      // 1339: two neighbouring chords can put their dots on one spot by the line between them, so that a number is hidden. The later dot goes to a place of its own seat that no visit of this path takes; every other dot stays.
+      function hidden(p, n) { return pos.some(function (q, i) { return i < n && Math.sqrt((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y)) < 12; }); }
+      bars.forEach(function (b, n) { if (!hidden(pos[n], n)) return; for (var v = 3; v >= seen[b.seat.ring + b.seat.sector]; v--) { var p = markXY(b.seat, v); if (!hidden(p, n) && !pos.some(function (q) { return q.x === p.x && q.y === p.y; })) { pos[n] = p; return; } } });
       for (i = 1; i < bars.length; i++) {
         var a = pos[i - 1], b = pos[i], dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy);
         if (len < MARK_R * 2 + 6) continue;

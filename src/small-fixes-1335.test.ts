@@ -9,7 +9,7 @@ import { Window } from 'happy-dom';
 import { buildRhythmShow, RHYTHM_SHOW_FILE } from '../scripts/dev/make-rhythm-show.mjs';
 import { noteWithName, takenNoteMessage } from './note-name-rules-core.ts';
 import { bundleRealPlugin, type RealPlugin } from './test-support/bundle-real-plugin.ts';
-import { undoThrough } from './test-support/page-undo-registry.ts';
+import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';
 import { loadRealOnload } from './test-support/real-onload.ts';
 import { audioStub } from './test-support/web-audio-stub.ts';
 
@@ -55,7 +55,7 @@ test('1335.2 the rhythm page, cut from the box, is the page of before: the same 
   const show = read(RHYTHM_SHOW_FILE); assert.equal(show, buildRhythmShow(VAULT)); assert.equal(show.split('repeat(var(--steps), minmax(0, 1fr))').length, 3, 'each rule once'); assert.doesNotMatch(show, /620px/);
 });
 test('1335.2 the score editor: one rule for a frame under 216 px, where a row of joined buttons may break; from 216 px on the page is the one of before', () => {
-  const now = read(EDITOR), was = undoThrough(now, '1335'), rules = now.split('\n').filter((l) => !was.split('\n').includes(l)); assert.equal(rules.length, 1); assert.match(rules[0]!, /^  @media \(max-width: 215px\) \{ \.group \{ flex-wrap: wrap; /); assert.equal(now.replace(`${rules[0]}\n`, ''), was);
+  const now = undoTo(read(EDITOR), '1335'), was = undoThrough(now, '1335'), rules = now.split('\n').filter((l) => !was.split('\n').includes(l)); assert.equal(rules.length, 1); assert.match(rules[0]!, /^  @media \(max-width: 215px\) \{ \.group \{ flex-wrap: wrap; /); assert.equal(now.replace(`${rules[0]}\n`, ''), was);
 });
 test('1335 the registry takes the four pages back to the ones of 1334', () => {
   for (const f of [PIANO, BOX, RHYTHM_SHOW_FILE, EDITOR]) { const was = undoThrough(read(f), '1335'); assert.notEqual(was, read(f), f); assert.doesNotMatch(was, /1335/, f); }

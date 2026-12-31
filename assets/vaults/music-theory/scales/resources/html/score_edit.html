@@ -1455,18 +1455,24 @@
   // What the eye is on: the line that plays, the cursor, what is chosen. On a page or with a zoom it is kept inside the frame.
   function eye() { return playing && $("playhead") || $("cursor") || sheet.querySelector(".choice"); }
   function see() {
-    var e = eye(), r, s; if (!e || !view.page && view.zoom === 100) return; r = e.getBoundingClientRect(); s = sheet.getBoundingClientRect(); if (r.left < s.left + 8) sheet.scrollLeft -= s.left + 24 - r.left; else if (r.right > s.right - 8) sheet.scrollLeft += r.right - s.right + 24;
+    var e = eye(), at = sheet.scrollLeft, r, s; if (!e || !view.page && view.zoom === 100) return; r = e.getBoundingClientRect(); s = sheet.getBoundingClientRect(); if (r.left < s.left + 8) sheet.scrollLeft -= s.left + 24 - r.left; else if (r.right > s.right - 8) sheet.scrollLeft += r.right - s.right + 24;
+    if (sheet.scrollLeft !== at) { put = sheet.scrollLeft; hand = false; }
     if (!playing && document.documentElement.scrollHeight > window.innerHeight && (r.top < 0 || r.bottom > window.innerHeight)) window.scrollTo(0, Math.max(0, r.top + window.scrollY - 24));
   }
-  // Another zoom: the cursor stays where it is on the screen, as far as the paper goes; with no cursor the middle of what is seen.
+  // 1339: where the box stands in page view when no person scrolled it: at its left edge, or as far as the note that is written needs. `put` is where the page left it; anywhere else a person did it, and it stays theirs until it is at the left edge again.
+  var put = 0, hand = false;
+  function ours() { if (sheet.scrollLeft <= 0) hand = false; else if (Math.abs(sheet.scrollLeft - Math.min(put, sheet.scrollWidth - sheet.clientWidth)) > 1) hand = true; return !hand && !playing; }
+  function rest() { sheet.scrollLeft = 0; see(); put = sheet.scrollLeft; }
+  // Another zoom: in page view the box stands as above. In free view, scrolled by a person, or while it plays: the cursor stays where it is on the screen, as far as the paper goes; with no cursor the middle of what is seen.
   function zoomTo(z) {
     if (z === view.zoom) { say(z === 100 ? "The zoom is 100%." : z < 100 ? "This is the smallest zoom." : "This is the largest zoom.", true); return; }
-    var e = eye(), was = e && e.getBoundingClientRect(), wide = sheet.clientWidth, mid = (sheet.scrollLeft + wide / 2) / sheet.scrollWidth, now; view.zoom = z; draw(); e = eye();
+    var mine = ours(), e = eye(), was = e && e.getBoundingClientRect(), wide = sheet.clientWidth, mid = (sheet.scrollLeft + wide / 2) / sheet.scrollWidth, now; view.zoom = z; draw(); e = eye();
     if (e && was) { now = e.getBoundingClientRect(); sheet.scrollLeft += (now.left + now.right - was.left - was.right) / 2; window.scrollBy(0, (now.top + now.bottom - was.top - was.bottom) / 2); see(); } else sheet.scrollLeft = mid * sheet.scrollWidth - wide / 2;
+    if (mine) { if (view.page) rest(); else put = sheet.scrollLeft; }
     keep(); say("Zoom " + z + "%.", true);
   }
   function zoomBy(way) { var i = ZOOMS.indexOf(view.zoom) + way; zoomTo(ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i))]); }
-  function turnPage() { view.page = !view.page; draw(); keep(); say(view.page ? "Page view: the lines of a printed page." : "The lines fit the frame.", true); }
+  function turnPage() { var mine = ours(); view.page = !view.page; draw(); if (mine && view.page) rest(); keep(); say(view.page ? "Page view: the lines of a printed page." : "The lines fit the frame.", true); }
   // The cursor stands where the next note goes; what is chosen has a box on each line it is on, and its notes the colour of the choice; the free place after the last note has a box too.
   function box(at, from, to, attrs) { var u = 2 * ST.half; attrs.x = from.toFixed(2); attrs.width = (to - from).toFixed(2); attrs.y = (-1.2 * u).toFixed(2); attrs.height = (6.4 * u).toFixed(2); attrs.rx = (0.3 * u).toFixed(2); at.system.insertBefore(el("rect", attrs), at.system.firstChild); }
   function mark(place) {
@@ -1572,6 +1578,7 @@
     if (fresh && !was && m.state.open) { desk = spDeskOf(m.state.desk); keep(); draw(); }
     if (was) { state = was; if (Array.isArray(m.state.sel) && m.state.sel.length === 2 && m.state.sel.every(function (i) { return Number.isInteger(i) && i >= 0 && i < was.notes.length; })) state.sel = m.state.sel.slice(); desk = spDeskOf(m.state.desk); if (m.state.view) view = { page: m.state.view.page === true, zoom: ZOOMS.indexOf(m.state.view.zoom) < 0 ? 100 : m.state.view.zoom }; draw(); if (m.state.left > 0) sheet.scrollLeft = m.state.left; keep(); say("Your score is back.", true); }
   });
+  var across = window.innerWidth; window.addEventListener("resize", function () { if (window.innerWidth === across) return; across = window.innerWidth; if (view.page && ours()) rest(); });          // 1339: the plugin gives the frame its width after the page has drawn
   var scrolled = 0; sheet.addEventListener("scroll", function () { clearTimeout(scrolled); scrolled = setTimeout(keep, 200); });
   function save(kind) {
     var name = "score." + kind, data = edData(state), body = kind === "mid" ? new Uint8Array(sfMidi(data)) : sfXml(data), a; if (!alone) { tell({ type: "widget-file", name: name, body: body }); return; }

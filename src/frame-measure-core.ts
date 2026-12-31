@@ -56,14 +56,16 @@ export function frameMeasureScript(): string {
   // only the box itself was, and its spans kept their text's width (the free progression gadget's hidden mark names at x = 1919..2033 made its frame the column's width).
   function clips(cs) { return (!!cs.overflow && cs.overflow !== 'visible') || (!!cs.overflowX && cs.overflowX !== 'visible') || (!!cs.overflowY && cs.overflowY !== 'visible') || (!!cs.clip && cs.clip !== 'auto') || (!!cs.clipPath && cs.clipPath !== 'none'); }
   function box() {
-    var L = 1e9, R = -1e9, B = 0, els = document.body ? document.body.querySelectorAll('*') : [], hiders = [];
+    var L = 1e9, R = -1e9, B = 0, els = document.body ? document.body.querySelectorAll('*') : [], hiders = [], rolled = [];
     for (var i = 0; i < els.length; i++) {
       var e = els[i], tag = e.tagName; if (/^(SCRIPT|STYLE|LINK|META|TEMPLATE|NOSCRIPT)$/.test(tag)) continue;
       if (e.closest && e.closest('svg') && String(tag).toLowerCase() !== 'svg') continue;
       var inside = false; for (var k = 0; k < hiders.length; k++) if (hiders[k].contains(e)) { inside = true; break; } if (inside) continue;
       var cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') continue;
       var r = e.getBoundingClientRect(); if (r.width <= 2 || r.height <= 2) { if (clips(cs)) hiders.push(e); continue; }
-      if (r.left < L) L = r.left; if (r.right > R) R = r.right; if (r.bottom > B) B = r.bottom;
+      // 2026-12-30-1339: what lies in a box that is scrolled sideways counts as if the box stood at its left edge: the frame's width may not depend on where the box stands (the score editor's enlarged paper stood 120 px to the right, so its frame stayed 120 px too narrow)
+      var dx = 0; for (var q = 0; q < rolled.length; q++) if (rolled[q].contains(e)) dx += rolled[q].scrollLeft; if (e.scrollLeft > 0) rolled.push(e);
+      if (r.left + dx < L) L = r.left + dx; if (r.right + dx > R) R = r.right + dx; if (r.bottom > B) B = r.bottom;
     }
     if (L > R) { L = 0; R = document.documentElement.clientWidth || 0; B = 0; }
     return { l: Math.max(0, Math.round(L)), r: Math.round(R), b: Math.ceil(B), vw: document.documentElement.clientWidth || Math.round(R) };
