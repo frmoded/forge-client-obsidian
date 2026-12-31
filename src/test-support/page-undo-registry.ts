@@ -132,3 +132,4 @@ register('1333', 1333, (await import('./undo-1333.ts')).undo1333);          // t
 register('1335', 1335, (await import('./undo-1335.ts')).undo1335);          // the piano (instruments.html) and the rhythm box's grid (rhythm_box.html, rhythm_show.html) fit their frame; the score editor (score_edit.html) fits a callout of 158 px
 register('1336', 1336, (await import('./undo-1336.ts')).undo1336);          // the three exercises that build a ring, on the wheel (circle_of_fifths.html#exercise=inner_ring, middle_ring, outer_ring)
 register('1339', 1339, (await import('./undo-1339.ts')).undo1339);          // page view in the score editor (score_edit.html) stands at its left edge after a zoom; two dots of the Time board (circle_to_score.html) never share a spot
+register('1341', 1341, (await import('./undo-1341.ts')).undo1341);          // free view in the score editor (score_edit.html) stands at its left edge after a zoom too
