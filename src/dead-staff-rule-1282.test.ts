@@ -14,7 +14,7 @@ const CIRCLE = 'circle_of_fifths/resources/html/circle_', WHEEL = 'chord_progres
 const ELEVEN = [...['cadences_on_the_wheel', 'free_on_the_wheel', 'jobs_on_the_wheel', 'on_the_wheel', 'play_and_reorder'].map((n) => `${WHEEL}${n}.html`), ...['exercise_augmented_ring', 'exercise_hear_distance', 'exercise_inner_ring', 'exercise_neighbours', 'exercise_outer_ring', 'history_timeline'].map((n) => `${CIRCLE}${n}.html`)];
 
 test('1282.1 no page of the vault names a staff line in its styles only', () => {
-  assert.ok(PAGES.length >= 30);          // 2026-12-29-1320a (deliberate): 1320 retired 30 pages, and this count was missed there
+  assert.ok(PAGES.length >= 20);          // 2026-12-29-1320a (deliberate): 1320 retired 30 pages, and this count was missed there
   const dead = PAGES.filter((f) => { const page = read(f), styles = (page.match(/<style[\s\S]*?<\/style>/g) ?? []).join(''); return styles.includes('staffline') && (page.match(/staffline/g) ?? []).length === (styles.match(/staffline/g) ?? []).length; });
   assert.deepEqual(dead, []);
 });

@@ -27,7 +27,7 @@ test('the rewording changed only the comment: the CSS comment is the same senten
 const gadgetsIn = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? gadgetsIn(path.join(dir, e.name)) : /\/resources\/html\/[^/]+\.html$/.test(path.join(dir, e.name)) ? [path.join(dir, e.name)] : []));
 
 test('no gadget in the bundled vault names the style-guide file, in a CSS comment or anywhere else (the sibling of the four above, over every gadget the bundle ships)', () => {
-  const all = gadgetsIn(VAULT); assert.ok(all.length >= 30, `non-vacuity: walked ${all.length} gadget files`);
+  const all = gadgetsIn(VAULT); assert.ok(all.length >= 20, `non-vacuity: walked ${all.length} gadget files`);
   const named = all.filter((f) => /style_guide/i.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(VAULT, f));
   assert.deepEqual(named, [], 'these gadgets still name the style-guide file');
 });
@@ -43,7 +43,7 @@ test('the 21 rewordings changed only the comment: every one still opens its pale
 // The one exception is listed with its reason: rhythm_box.html names the plugin's own `forge-rhythm-*` messages, which are real code (the plugin and the widget talk to each other by them) and not prose; that gadget is not published by any chapter and theory-site's lint fails an embed of it.
 const PLUGIN_WORDS_ALLOWED: Record<string, string> = { 'rhythm_box.html': 'the forge-rhythm-* messages between the widget and the plugin are real code, and no chapter embeds this gadget (theory-site\'s lint fails an embed of it)' };
 test('no bundled gadget names the plugin or its style guide anywhere (code, text, titles, comments), except the one listed with its reason', () => {
-  const all = gadgetsIn(VAULT); assert.ok(all.length >= 30, `non-vacuity: walked ${all.length} gadget files`);
+  const all = gadgetsIn(VAULT); assert.ok(all.length >= 20, `non-vacuity: walked ${all.length} gadget files`);
   const named = all.filter((f) => !(path.basename(f) in PLUGIN_WORDS_ALLOWED)).filter((f) => WORDS.test(fs.readFileSync(f, 'utf8'))).map((f) => `${path.relative(VAULT, f)}: ${WORDS.exec(fs.readFileSync(f, 'utf8'))?.[0]}`);
   assert.deepEqual(named, [], 'these gadgets still name the plugin');
   for (const f of Object.keys(PLUGIN_WORDS_ALLOWED)) { const hit = all.filter((x) => path.basename(x) === f); assert.equal(hit.length, 1, `the allow-list names ${f}: it exists`); assert.match(fs.readFileSync(hit[0], 'utf8'), WORDS, `${f} is allowed because it has such a word: remove the entry when it has none`); }

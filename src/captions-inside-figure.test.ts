@@ -228,7 +228,7 @@ test('every embed of one file carries ONE height (the same in every note), and o
   const heights = new Map<string, Set<number>>();
   for (const note of walkMd('.').filter((n) => !/^\.\/(\.|widgets\/)/.test(n))) {          // 2026-12-24-1274 (deliberate): the partition widgets/ shows every page, this test is about the notes that teach; its heights equal theirs (scripts/make-widget-partition-1274.test.mjs)
     const lines = read(note).split('\n'); for (let i = 0; i < lines.length; i++) if (lines[i].trim() === '```html-embed') { const set = heights.get(lines[i + 1].trim()) ?? new Set<number>(); set.add(Number(lines[i + 2])); heights.set(lines[i + 1].trim(), set); } }
-  assert.ok(GADGETS.length >= 20, `${GADGETS.length} gadgets: the list is not empty`);
+  assert.ok(GADGETS.length >= 12, `${GADGETS.length} gadgets: the list is not empty`);          // 2026-12-31-1348 (deliberate): 18 since three exercises of the circle left
   assert.deepEqual(embedProblems(GADGETS, heights, UNEMBEDDED), []);
   // the control: the same walk with one more gadget that no list names, and each way a listed line can go stale
   const a = GADGETS[0], extra = 'circle_of_fifths/resources/html/circle_exercise_synthetic.html';

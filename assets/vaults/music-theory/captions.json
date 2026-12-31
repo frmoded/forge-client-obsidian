@@ -27,18 +27,6 @@
     "title": "Exercise: hear the distance",
     "line": "Tap two keys to hear how close they sound, then pick the closer of two pairs"
   },
-  "circle_of_fifths/resources/html/circle_exercise_key_to_signature.html": {
-    "title": "Exercise: key to signature",
-    "line": "Given a key, tap how many sharps or flats it has, then tap its notes on the staff"
-  },
-  "circle_of_fifths/resources/html/circle_exercise_neighbours.html": {
-    "title": "Exercise: neighbours",
-    "line": "Given a key, tap its two neighbours and its opposite key on the wheel"
-  },
-  "circle_of_fifths/resources/html/circle_exercise_signature_to_key.html": {
-    "title": "Exercise: signature to key",
-    "line": "Given a signature on the staff, tap its major key and its relative minor on the wheel"
-  },
   "circle_of_fifths/resources/html/circle_history_timeline.html": {
     "title": "History of the circle",
     "line": "Tap a date to read more. The spacing is not to scale"

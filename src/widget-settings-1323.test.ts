@@ -36,5 +36,5 @@ test('1323: every setting in an embed line of the vault is in the list, and ever
 });
 test('1323: no page reads its line and is not in the list: `look`, the drawing style, is the only setting of the others', () => {
   const reads = FILES.filter((f) => f.endsWith('.html')).filter((f) => fs.readFileSync(path.join(VAULT, f), 'utf8').split('\n').some((l) => /location\.hash/.test(l) && !/\blook=/.test(l))); assert.deepEqual(reads.sort(), PAGES.map(([p]) => p).sort());
-  const looks = FILES.filter((f) => f.endsWith('.html') && /\[#&\]look=/.test(fs.readFileSync(path.join(VAULT, f), 'utf8'))); assert.equal(looks.length, 14); assert.equal(SETTINGS.everywhere[0].name, 'look'); const differ = looks.filter((f) => seen(f, '') !== seen(f, 'look=classic')); assert.ok(differ.length >= 8, `${differ.length}: the others draw their staff only after a press`);
+  const looks = FILES.filter((f) => f.endsWith('.html') && /\[#&\]look=/.test(fs.readFileSync(path.join(VAULT, f), 'utf8'))); assert.equal(looks.length, 12); assert.equal(SETTINGS.everywhere[0].name, 'look'); const differ = looks.filter((f) => seen(f, '') !== seen(f, 'look=classic')); assert.ok(differ.length >= 8, `${differ.length}: the others draw their staff only after a press`);
 });

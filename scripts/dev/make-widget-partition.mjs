@@ -54,7 +54,7 @@ export const NAMES = {
   score_edit: 'score widget',          // the driver's name (2026-12-28)
   scale_ear_name_the_scale: 'name the scale widget', scale_write_the_scale: 'write the scale widget', interval_widget: 'interval widget', tune_shifter: 'tune shifter widget', triad_page: 'triad widget', chords_of_a_key: 'chords of a key widget', rhythm_show: 'written rhythm widget',
   circle_exercise_augmented_ring: 'build the outer ring widget', circle_exercise_inner_ring: 'build the inner ring widget', circle_exercise_outer_ring: 'build the middle ring widget', circle_exercise_signature_counts: 'add the sharps and flats widget',
-  circle_exercise_hear_distance: 'hear the distance widget', circle_exercise_key_to_signature: 'key to signature widget', circle_exercise_neighbours: 'circle neighbours widget', circle_exercise_signature_to_key: 'signature to key widget', circle_to_score: 'draw a progression widget',
+  circle_exercise_hear_distance: 'hear the distance widget', circle_to_score: 'draw a progression widget',
 };
 /** The areas in reading order: name, the heading in the index, which pages (the first area that takes a page keeps it). */
 export const AREAS = [

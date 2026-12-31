@@ -13,8 +13,8 @@ const ROOT = path.resolve(import.meta.dirname, '..'), VAULT = path.join(ROOT, 'a
 const walk = (dir = ''): string[] => fs.readdirSync(path.join(VAULT, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.posix.join(dir, e.name)) : [path.posix.join(dir, e.name)]));
 const FILES = walk(), NAMES = RETIRED.map((p) => path.basename(p));
 
-test('1320: the vault has none of the 37 pages (30 of 1320, 4 of 1337, 3 of 1347), no note names one, and no key of captions.json does', () => {
-  assert.equal(RETIRED.length, 37); assert.equal(new Set(NAMES).size, 37); assert.deepEqual(FILES.filter((f) => NAMES.includes(path.basename(f))), []);
+test('1320: the vault has none of the 40 pages (30 of 1320, 4 of 1337, 3 of 1347, 3 of 1348), no note names one, and no key of captions.json does', () => {
+  assert.equal(RETIRED.length, 40); assert.equal(new Set(NAMES).size, 40); assert.deepEqual(FILES.filter((f) => NAMES.includes(path.basename(f))), []);
   const notes = FILES.filter((f) => f.endsWith('.md')); assert.ok(notes.length > 100, `${notes.length} notes`);
   assert.deepEqual(notes.flatMap((n) => [...read(n).matchAll(/([A-Za-z0-9_]+\.html)/g)].filter((m) => NAMES.includes(m[1]!)).map((m) => `${n}: ${m[1]}`)), []);
   const keys = Object.keys(JSON.parse(read('captions.json'))).map((k) => k.split('#')[0]!); assert.ok(keys.length > 60); assert.deepEqual(keys.filter((k) => !FILES.includes(k)), [], 'every key names a file that is there');
@@ -22,7 +22,7 @@ test('1320: the vault has none of the 37 pages (30 of 1320, 4 of 1337, 3 of 1347
 
 test('1320: every page of the vault stands in a note', () => {
   const shown = new Set(FILES.filter((f) => f.endsWith('.md')).flatMap((n) => [...read(n).matchAll(/^(?:> ?)?([^\s#`]+\.html)(?:#\S*)?$/gm)].map((m) => m[1]!)));
-  const pages = FILES.filter((f) => f.endsWith('.html')); assert.equal(pages.length, 30); assert.deepEqual(pages.filter((p) => !shown.has(p)), []);
+  const pages = FILES.filter((f) => f.endsWith('.html')); assert.equal(pages.length, 27); assert.deepEqual(pages.filter((p) => !shown.has(p)), []);
 });
 
 test('1320: each has its kept copy, which a test reads in its place; any other page is read where it is', () => {
@@ -53,7 +53,8 @@ test('2026-12-30-1338: a developer script finds the area of a page by its name, 
 
 test('2026-12-30-1338: the exercises the figures measure opens are pages of the bundle, each use with its line in captions.json, and the four that fill the wheel are among them', () => {
   const bundle = path.resolve('assets/vaults/music-theory'), captions = JSON.parse(fs.readFileSync(path.join(bundle, 'captions.json'), 'utf8')), line = /^const EXERCISES = .*$/m.exec(fs.readFileSync('scripts/dev/measure-figures-1132.mjs', 'utf8'))![0];
-  const named = [...line.matchAll(/'([^']+\.html)(#[^']*)?', \d+\]/g)].map((m) => ({ page: m[1], use: m[1] + (m[2] ?? '') })); assert.equal(named.length, 8);
+  const named = [...line.matchAll(/'([^']+\.html)(#[^']*)?', \d+\]/g)].map((m) => ({ page: m[1], use: m[1] + (m[2] ?? '') })); assert.equal(named.length, 5);          // 2026-12-31-1348 (deliberate): 8 until three exercises of the circle left
+ 
   for (const { page, use } of named) { assert.ok(fs.existsSync(path.join(bundle, page)), `${page} is not in the bundle`); assert.ok(captions[use], `${use} has no line in captions.json`); }
   assert.deepEqual(named.filter((n) => n.use.includes('#')).map((n) => n.use.split('=')[1]).sort(), ['inner_ring', 'middle_ring', 'outer_ring', 'sharps_flats']);
 });

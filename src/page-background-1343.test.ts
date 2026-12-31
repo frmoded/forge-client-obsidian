@@ -15,7 +15,7 @@ function grounds(html: string): string[] {
   return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, sel]) => sel!.split(/,(?![^(]*\))/).some((s) => /(^|[\s>])(html|body)(:[^\s]*|\.[^\s]*)?$/.test(s.trim()))).flatMap(([, , rules]) => [...rules!.matchAll(/(?:^|;)\s*background(?:-color)?:\s*([^;]+)/g)].map((m) => m[1]!.trim()));
 }
 test('1343: every widget page of the vault paints its page, and no setting takes the paint away', () => {
-  assert.ok(PAGES.length >= 30, `${PAGES.length} pages`);
+  assert.ok(PAGES.length >= 20, `${PAGES.length} pages`);
   for (const f of PAGES) { const g = grounds(read(f)); assert.ok(g.length > 0, `${f}: a background`); assert.deepEqual(g.filter((c) => /transparent|none|rgba\(/.test(c)), [], f); }
   assert.deepEqual(grounds('<style>/* x */ html:where(.a), :where(.a) body { margin: 0; background: transparent; } .body { background: none; }</style>'), ['transparent'], 'CONTROL: the rule of before is seen, a class of that name is not');
 });

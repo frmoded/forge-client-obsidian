@@ -20,11 +20,13 @@ import { gadgetSha } from './test-support/gadget-shas.ts';
 import { accessibleName } from './test-support/accessible-name.ts';   // 2026-12-17-1179: a seat's name is the hidden span it points at: the tests that read a seat's label read its NAME
 import { staffName } from './test-support/staff-names-1251.ts';   // 2026-12-23-1251 (deliberate): the staff's name is a hidden text it points at, no longer an aria-label; the words are the same
 
+import { pagePath } from '../scripts/dev/retired-pages.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const VAULT = path.join(ROOT, 'assets/vaults/music-theory');
 const DIR = path.join(VAULT, 'circle_of_fifths/resources/html');
 const EXPLORER = 'circle_of_fifths.html', EX1 = 'circle_exercise_key_to_signature.html', EX2 = 'circle_exercise_signature_to_key.html', EX3 = 'circle_exercise_neighbours.html';
 const FILES = [EXPLORER, EX1, EX2, EX3], EXERCISES = [EX1, EX2, EX3];
+const kept = (f: string): string => pagePath(path.join(DIR, f));          // 1348: the three exercises are retired, their kept copies are read
 const same = (a: unknown, b: unknown, m?: string): void => assert.equal(JSON.stringify(a), JSON.stringify(b), m);
 // 2026-11-23-1025 - the three RING exercises (circle_exercise_outer_ring, _inner_ring, _signature_counts) are tested from what the generator writes into a scratch vault (the Scales player and the vault's captions.json copied in): they exist in the live vault first and reach the plugin's bundle with the
 // wizard's sync, and a test that needs them must not wait for that. The last tests of this file pin that any copy of them in the bundle or in the live vault equals the generator's output.
@@ -39,7 +41,7 @@ function generatedDir(): string {
 }
 // 2026-11-25-1041: the explorer (it lost its two step buttons) and the new `hear the distance` gadget are read from the generator's output too, for the same reason: they exist in the live vault first and reach the bundle with the driver's sync.
 const HEAR = 'circle_exercise_hear_distance.html';
-const read = (f: string): string => fs.readFileSync(path.join(RING_FILES.includes(f) || f === EXPLORER || f === HEAR ? generatedDir() : DIR, f), 'utf8');
+const read = (f: string): string => fs.readFileSync(RING_FILES.includes(f) || f === EXPLORER || f === HEAR ? path.join(generatedDir(), f) : kept(f), 'utf8');
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
 const block = (h: string, name: string): string => { const a = h.indexOf(`  // ==== ${name} BEGIN`), e = h.indexOf(`  // ==== ${name} END`); assert.ok(a > 0 && e > a, `no "${name}" block`); return h.slice(a, h.indexOf('\n', e) + 1); };
 const player = fs.readFileSync(path.join(VAULT, 'scales/resources/html/scale_player.html'), 'utf8');
@@ -317,7 +319,7 @@ test('the generator writes the ring files, the explorer and the new gadget exact
     if (what === 'the bundle' && f === EXPLORER && shaOf(have) === OLD_EXPLORER_SHA) continue;                 // not synced yet
     assert.equal(have.toString('utf8'), read(f), `${what}: ${f} differs from the generator's output`);
   }
-  for (const f of [EX1, EX2, EX3]) assert.equal(fs.readFileSync(path.join(generatedDir(), f), 'utf8'), fs.readFileSync(path.join(DIR, f), 'utf8'), `${f}: the three older exercises are what they were`);
+  for (const f of [EX1, EX2, EX3]) assert.equal(fs.readFileSync(path.join(generatedDir(), f), 'utf8'), fs.readFileSync(kept(f), 'utf8'), `${f}: the three older exercises are what they were`);
 });
 
 // 2026-11-24-1038: the four older circle gadgets are byte for byte what they were before the ring exercises lost their levels (their SHA-256, taken from the files of 0.11.131): this drain touches only the three ring files.

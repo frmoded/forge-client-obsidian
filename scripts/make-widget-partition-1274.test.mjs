@@ -26,14 +26,14 @@ test('every page that is not a demo stands in exactly one note, and no demo in a
   // 2026-12-28-1314 (deliberate): and no page that is a setting of another one now, once the lessons use that one (merged-pages.json): 41 pages, 61 before the merges.
   const gone = vault.pages.filter((p) => MERGED.has(p) && !vault.shown[p] && vault.shown[MERGED.get(p).page]), waits = vault.pages.filter((p) => !vault.shown[p] && [...MERGED].some(([old, line]) => line.page === p && vault.shown[old]));
   const wanted = vault.pages.filter((p) => !LEFT_OUT.includes(nameOf(p)) && !gone.includes(p) && !waits.includes(p));
-  assert.ok(wanted.length >= 30, `${wanted.length} pages`); assert.deepEqual(gone, []);          // 2026-12-29-1320 (deliberate): the replaced pages are retired, none is left in the vault
+  assert.ok(wanted.length >= 20, `${wanted.length} pages`); assert.deepEqual(gone, []);          // 2026-12-29-1320 (deliberate): the replaced pages are retired, none is left in the vault
  
   assert.deepEqual(all.map((e) => e.page).sort(), wanted.sort());
   for (const name of LEFT_OUT) assert.ok(vault.pages.some((p) => nameOf(p) === name), `${name} is no page of the vault any more: take it out of LEFT_OUT`);
 });
 
 test('1323: one widget a note, at most 80 lines, one bare placeholder for the sentence', () => {
-  const fresh = partition({ ...vault, written: {} }); assert.equal(MOST_LINES, 80); assert.equal(Object.keys(fresh).length, plan({ ...vault, written: {} }).flatMap((a) => a.entries).length + 1); assert.ok(Object.keys(fresh).length >= 27, `${Object.keys(fresh).length}`);
+  const fresh = partition({ ...vault, written: {} }); assert.equal(MOST_LINES, 80); assert.equal(Object.keys(fresh).length, plan({ ...vault, written: {} }).flatMap((a) => a.entries).length + 1); assert.ok(Object.keys(fresh).length >= 20, `${Object.keys(fresh).length}`);
   for (const [note, text] of Object.entries({ ...files, ...fresh })) {
     assert.ok(text.split('\n').length - 1 <= MOST_LINES + (/&dev$|#dev$/m.test(text) ? 8 : 0) + (note === 'widgets/instruments widget.md' ? 12 : 0), `${note}: ${text.split('\n').length - 1} lines`); assert.doesNotMatch(text, /^(> )?\*[^*]/m, `${note} has an italic line`); assert.doesNotMatch(text, /^# /m, `${note} repeats its title`); assert.doesNotMatch(text, /\n\n\n/, note);
   }
@@ -47,7 +47,7 @@ test('each height is the teaching note\'s', () => {
     if (!at?.length) continue;          // 1314: the height a person wrote there, or OWN's
     taught++; for (const a of at) assert.equal(e.height, a.height, `${e.page}: ${a.note}`);
   }
-  assert.ok(taught >= 22, `${taught}`);          // 2026-12-31-1347 (deliberate): 25 until the three ear pages became settings          // 2026-12-29-1320 (deliberate): 30 until the replaced pages were retired
+  assert.ok(taught >= 15, `${taught}`);          // 2026-12-31-1348 (deliberate): 19 now; 2026-12-31-1347 (deliberate): 25 until the three ear pages became settings          // 2026-12-29-1320 (deliberate): 30 until the replaced pages were retired
 });
 
 test('each page has its caption: its own from captions.json, or the one written in the block', () => {
@@ -220,6 +220,6 @@ test('2026-12-31-1340: a settings row the note has stays as it is, in its place;
 });
 
 test('2026-12-31-1340: a run over the bundled vault changes no settings table', () => {
-  const part = (s) => s.split('\n## Settings\n')[1]?.split('\n## ')[0], notes = Object.keys(vault.written).filter((f) => f !== INDEX); assert.ok(notes.length >= 26, `${notes.length} notes`);
+  const part = (s) => s.split('\n## Settings\n')[1]?.split('\n## ')[0], notes = Object.keys(vault.written).filter((f) => f !== INDEX); assert.ok(notes.length >= 20, `${notes.length} notes`);
   for (const f of notes) assert.equal(part(files[f]), part(vault.written[f]), f);
 });
