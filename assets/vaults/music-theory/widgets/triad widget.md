@@ -25,6 +25,7 @@ They stand after the `#` in the first line of the block, with `&` between them.
 | `kind` | `major`, `minor`, `diminished`, `augmented` | `minor` | on Kinds: the kind it opens with |
 | `scale` | `major`, `dorian`, `phrygian`, `lydian`, `mixolydian`, `minor`, `locrian`, `harmonic`, `melodic` | `major` | on Scale and Degree: the scale it opens with |
 | `degree` | `1` to `7` | `2` | on Degree: the note of the scale it starts on |
+| `dev` | on | off | a folded line Settings under the widget: a control for each setting, and the line to copy |
 
 ## Variants
 
@@ -69,3 +70,10 @@ They stand after the `#` in the first line of the block, with `&` between them.
 > 453
 > ```
 > Used in [[naming triads]].
+
+> [!example]- With its Settings panel
+> ```html-embed
+> triads/resources/html/triad_page.html#tab=scale&dev
+> 586
+> ```
+> Open Settings under the widget. Each change there changes the widget and the line to copy into a note.

@@ -26,6 +26,7 @@ They stand after the `#` in the first line of the block, with `&` between them.
 | `jobs` | on | off | with a key and `chords`: colours the seats by their job |
 | `ending` | on | off | with `chords`: the last arrow is heavy |
 | `play` | on | off | a Play button |
+| `dev` | on | off | a folded line Settings under the widget: a control for each setting, and the line to copy |
 
 ## Variants
 
@@ -35,3 +36,10 @@ They stand after the `#` in the first line of the block, with `&` between them.
 > 396
 > ```
 > Used in [[the three jobs of a chord]].
+
+> [!example]- With its Settings panel
+> ```html-embed
+> circle_of_fifths/resources/html/wheel_show.html#locked&key=C&dev
+> 384
+> ```
+> Open Settings under the widget. Each change there changes the widget and the line to copy into a note.

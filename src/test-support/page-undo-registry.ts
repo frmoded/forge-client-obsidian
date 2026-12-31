@@ -134,3 +134,4 @@ register('1336', 1336, (await import('./undo-1336.ts')).undo1336);          // t
 register('1339', 1339, (await import('./undo-1339.ts')).undo1339);          // page view in the score editor (score_edit.html) stands at its left edge after a zoom; two dots of the Time board (circle_to_score.html) never share a spot
 register('1341', 1341, (await import('./undo-1341.ts')).undo1341);          // free view in the score editor (score_edit.html) stands at its left edge after a zoom too
 register('1343', 1343, (await import('./undo-1343.ts')).undo1343);          // the four exercises on the wheel (circle_of_fifths.html#exercise=...) keep the page's own background
+register('1346', 1346, (await import('./undo-1346.ts')).undo1346);          // the Settings panel, for a line with `dev`, of the eleven pages with settings

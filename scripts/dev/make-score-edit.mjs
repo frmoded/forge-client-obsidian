@@ -7,6 +7,7 @@ import path from 'node:path';
 import { playerBlocks, scoreViewTemplate, spellingTemplate, withGeneratedHeader } from './gadget-template-core.mjs';
 import { isMain } from './is-main.mjs';
 import { drumVoices } from './make-score-show.mjs';
+import { withDevPanel } from './dev-panel.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const SCRIPT = 'scripts/dev/make-score-edit.mjs', TEMPLATE = 'scripts/dev/templates/score-edit/score-edit.template.html';
@@ -24,7 +25,7 @@ export function buildScoreEdit(vaultRoot) {
     .replace('@@SCORE_READER@@', () => part('reader')).replace('@@SCORE_ENGRAVER@@', () => part('engraver'))
     .replace('@@DRUM_VOICES@@', () => drumVoices(vaultRoot)).replace('@@SCORE_PLAY@@', () => fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/score-edit/score-edit-play.js'), 'utf8').replace(/\n$/, '')).replace('@@SPLIT@@', () => split()).replace('@@SCORE_FILES@@', () => fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/score-edit/score-edit-files.js'), 'utf8').replace(/\n$/, '')).replace('@@EDIT_CORE@@', () => fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/score-edit/score-edit-core.js'), 'utf8').replace(/\n$/, ''));
   if (/@@\w+@@/.test(out)) throw new Error('score_edit.html: a placeholder is left');
-  return withGeneratedHeader(out, SCRIPT, TEMPLATE);
+  return withDevPanel(withGeneratedHeader(out, SCRIPT, TEMPLATE), SCORE_EDIT_FILE);
 }
 if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);

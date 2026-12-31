@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { cut, withGeneratedHeader } from './gadget-template-core.mjs';
 import { isMain } from './is-main.mjs';
+import { withDevPanel } from './dev-panel.mjs';
 
 const SCRIPT = 'scripts/dev/make-rhythm-show.mjs', ROOT = path.resolve(import.meta.dirname, '../..');
 export const RHYTHM_BOX_FILE = 'music_instruments/resources/html/rhythm_box.html', RHYTHM_SHOW_FILE = 'music_instruments/resources/html/rhythm_show.html';
@@ -90,7 +91,7 @@ export function buildRhythmShow(vaultRoot) {
   const loaded = cut(h, '  function showLoaded(state) {', '  function showStatus(').trimEnd().replace('    dismissConfirm();\n', '').replace(/^    Array\.prototype\.forEach\.call\(document\.querySelectorAll\("\.banks button"\).*\n/m, '');
   const at = h.indexOf('  var hostNote = ""'); if (at < 0) throw new Error('rhythm_box.html: the host part is not where it was'); h = h.slice(0, at) + START.replace('@@SHOW_LOADED@@', () => loaded);
   const left = /hostWindow|hostLoaded|hostMode|postToHost|askConfirm|dismissConfirm|pendingConfirm|announcePlaying|currentKit|kitPick|cleanKits|\.banks|@@/.exec(h); if (left) throw new Error(`rhythm_show.html: "${left[0]}" is left`);
-  return withGeneratedHeader(h.replace(/\n{3,}/g, '\n\n'), SCRIPT, RHYTHM_BOX_FILE);
+  return withDevPanel(withGeneratedHeader(h.replace(/\n{3,}/g, '\n\n'), SCRIPT, RHYTHM_BOX_FILE), RHYTHM_SHOW_FILE);
 }
 const T_SCORE = 'scripts/dev/templates/score-show/score-show.template.html';
 if (isMain(import.meta.url)) {

@@ -32,6 +32,7 @@ They stand after the `#` in the first line of the block, with `&` between them.
 | `drums` | `kick`, `snare`, `hihat`, `r`, with lengths | no drums | the drum staff |
 | `changes` | a bar and what changes, like `3:D,5:3/4,7:bass` | no change | another key, time or clef from a bar on |
 | `play` | on | off | a Play button |
+| `dev` | on | off | a folded line Settings under the widget: a control for each setting, and the line to copy |
 
 ## Variants
 
@@ -74,3 +75,10 @@ They stand after the `#` in the first line of the block, with `&` between them.
 > caption: A breve fills one bar of 4/2
 > ```
 > Used in [[rhythm score notation]].
+
+> [!example]- With its Settings panel
+> ```html-embed
+> scales/resources/html/score_show.html#locked&key=C&scale=major&dev
+> 108
+> ```
+> Open Settings under the widget. Each change there changes the widget and the line to copy into a note.

@@ -117,6 +117,8 @@ const teaches = (p, link, was = '') => { const at = was.indexOf(`\n${p.page}`) <
   return p.taught.length ? `Taught in ${p.taught.map(link).map((l, i) => [l, place(l), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(([l]) => l).join(', ')}.` : 'No note teaches this one yet.'; };
 const front = (says) => ['---', `description: ${JSON.stringify(says)}`, '---'];
 
+/** 1346: how much higher a page is with its folded Settings line (dev-panel.mjs). */
+export const PANEL_LINE = 28;
 const NO_SETTINGS = 'This widget has no settings: it always opens the same way.';
 /** The title of the first box a note has. */
 const titleOf = (text) => /^> \[!example\]- (.+)$/m.exec(text ?? '')?.[1];
@@ -164,9 +166,11 @@ export function partition(vault, tell = () => {}) {
     const settings = at && settingsTable(at, before); for (const row of settings?.own ?? []) tell(`${e.note}: a settings row only the note has, kept: ${row}`);
     if (at) out.push('', '## Settings', '', 'They stand after the `#` in the first line of the block, with `&` between them.', '', ...settings.lines); else out.push('', '## Settings', '', NO_SETTINGS);          // 1330: every note has both sections, as the wizard wrote them (task 487)
     const boxes = [...others.map((p) => box(titled(p), p, teaches(p, link, before))), ...uses.map((u) => box(titled(u), u, `Used in ${list(u.notes)}${u.more.length ? `; with other ${u.hash.includes('notes=') ? 'notes' : 'values'} in ${list(u.more)}` : ''}.`))];
+    const bar = at?.settings.some((x) => x.name === 'dev') && { page: first.page, hash: `${first.hash || '#'}${first.hash ? '&' : ''}dev`, height: first.height + PANEL_LINE, caption: null, title: 'With its Settings panel' };          // 1346: the only line with `dev` in the vault; no lesson has one
     if (!boxes.length) boxes.push(box(titleOf(before) ?? first.title, first, first.taught.length ? `Used in ${list(first.taught)}.` : teaches(first, link)));          // one use: the widget itself, under the title a person gave it
+    if (bar) boxes.push(box(titled(bar), bar, 'Open Settings under the widget. Each change there changes the widget and the line to copy into a note.'));
     out.push('', '## Variants', ...boxes.flatMap((b) => ['', ...b]));
-    files[file] = `${out.join('\n')}\n`; const n = files[file].split('\n').length - 1; if (n > MOST_LINES) throw new Error(`${e.note}: ${n} lines, at most ${MOST_LINES}; put uses together with "ways" or "shapes" in widget-settings.json`);
+    files[file] = `${out.join('\n')}\n`; const n = files[file].split('\n').length - 1; const most = MOST_LINES + (bar ? 8 : 0); if (n > most) throw new Error(`${e.note}: ${n} lines, at most ${most}; put uses together with "ways" or "shapes" in widget-settings.json`);
   }
   const was = vault.written?.[INDEX]?.replace(/^---\n[^]*?\n---\n/, '').split(/^## |^- \[\[/m)[0].trim();
   files[INDEX] = `${[...front('Every widget of this vault, one note each, area by area.'), was || 'Every widget of this vault, live, area by area. No lessons here: each one links to the note that teaches it.', ...areas.flatMap((a) => ['', `## ${a.says}`, '', ...a.entries.map((e) => `- [[${e.note}]]`)])].join('\n')}\n${/\n## Count log\n[^]*$/.exec(vault.written?.[INDEX] ?? '')?.[0] ?? ''}`;          // 1330: the log of the count is a person's

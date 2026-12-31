@@ -11,6 +11,7 @@ import { playerBlocks, withGeneratedHeader } from './gadget-template-core.mjs';
 import { isMain } from './is-main.mjs';
 import { TRIAD_FILES, buildTriadGadget } from './make-triad-gadgets.mjs';
 import { TRIAD_MODES, TRIAD_PLAYER_PAGES, buildTriadSettings } from './make-triad-player.mjs';
+import { withDevPanel } from './dev-panel.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..'), T = 'scripts/dev/templates/triads/triad-tabs.js';
 export const TRIAD_PAGE = 'triads/resources/html/triad_page.html';
@@ -152,7 +153,7 @@ ${fs.readFileSync(path.join(ROOT, T), 'utf8').replace(/\n$/, '').replace('@@TABS
 </body>
 </html>
 `;
-  return withGeneratedHeader(html, 'scripts/dev/make-triad-page.mjs', T);
+  return withDevPanel(withGeneratedHeader(html, 'scripts/dev/make-triad-page.mjs', T), TRIAD_PAGE);
 }
 if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);

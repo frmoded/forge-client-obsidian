@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { cut, optional, playerBlocks, withGeneratedHeader, withSpelling } from './gadget-template-core.mjs';
 import { isMain } from './is-main.mjs';
+import { withDevPanel } from './dev-panel.mjs';
 
 const SCRIPT = 'scripts/dev/make-wheel-show.mjs', T = 'scripts/dev/templates', TEMPLATE = `${T}/wheel-show/wheel-show.template.html`, ROOT = path.resolve(import.meta.dirname, '../..');
 export const WHEEL_SHOW_FILE = 'circle_of_fifths/resources/html/wheel_show.html';
@@ -29,7 +30,7 @@ export function buildWheelShow(vaultRoot) {
   };
   const out = withSpelling(rd('wheel-show/wheel-show.template.html').replace(/@@(\w+)@@/g, (all, name) => { if (!parts[name]) throw new Error(`wheel_show.html: no part ${all}`); return parts[name](); }));
   if (/@@\w+@@|<!-- \w+ (BEGIN|END) -->/.test(out)) throw new Error('wheel_show.html: a placeholder is left');
-  return withGeneratedHeader(`${out}\n`, SCRIPT, TEMPLATE);
+  return withDevPanel(withGeneratedHeader(`${out}\n`, SCRIPT, TEMPLATE), WHEEL_SHOW_FILE);
 }
 if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);

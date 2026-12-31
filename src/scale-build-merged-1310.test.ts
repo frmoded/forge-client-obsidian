@@ -19,7 +19,7 @@ function open(html: string, hash = ''): any {
   const stub = audioStub(); (stub.Ctx.prototype as any).close = () => {}; win.AudioContext = stub.Ctx; win.Float32Array = Float32Array; win.__schedule = () => 1; win.setTimeout = () => 1; win.__earRandom = rng(1310);
   win.document.write(html.replace(/<script>[\s\S]*?<\/script>/, '')); win.eval(/<script>([\s\S]*?)<\/script>/.exec(html)![1]!); return { win, d: win.document, errors, stub, html };
 }
-const seen = (p: any): string => p.d.body.innerHTML, heard = (p: any): string => p.stub.all.map((hz: number, i: number) => `${hz.toFixed(4)}@${p.stub.allTimes[i]}`).join(' ');
+const seen = (p: any): string => p.d.body.innerHTML.replace(/<script data-settings-panel[^>]*>[\s\S]*?<\/script>\n?/, ''), heard = (p: any): string => p.stub.all.map((hz: number, i: number) => `${hz.toFixed(4)}@${p.stub.allTimes[i]}`).join(' ');
 const PAIRS: [string, string, string, number][] = [['scale_build_major', 'scale_build_one', '#scale=major', 1], ['scale_build_natural_minor', 'scale_build_one', '#scale=natural_minor', 1], ['scale_build_modes_and_minor', 'scale_build_chosen', '#scales=modes_and_minor', 10], ['scale_build_other_scales', 'scale_build_chosen', '#scales=other', 6], ['scale_ear_build_the_scale', 'scale_build_chosen', '#scales=common', 7]];
 for (const [old, page, hash, count] of PAIRS) test(`1310: ${old} is ${page}.html${hash}: the same page after every press, the same sounds`, () => {
   const a = open(read(old)), b = open(read(page), hash), both = (f: (p: any) => void, what: string): void => { f(a); f(b); assert.equal(seen(b), seen(a), what); }; assert.deepEqual([a.errors, b.errors], [[], []]); assert.equal(seen(b), seen(a), 'as it opens');

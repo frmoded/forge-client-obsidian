@@ -23,6 +23,7 @@ They stand after the `#` in the first line of the block, with `&` between them.
 | `tuning` | `equal`, `pythagorean`, `meantone`, `well`; the lute also `roe` | the first of the instrument | the tuning it opens with |
 | `example` | `scale`, `fifth`, `triad`, `wolf`, `fifth_e_b`, `fifth_d_a` | no example | piano only, instead of `hold`: the keys of a tuning lesson |
 | `locked` | on | off | that instrument alone, with no switch |
+| `dev` | on | off | a folded line Settings under the widget: a control for each setting, and the line to copy |
 
 ## Variants
 
@@ -64,3 +65,10 @@ They stand after the `#` in the first line of the block, with `&` between them.
 > caption: The white keys C3 to C4 are held and tuned to Werckmeister III; press Play ascending and listen
 > ```
 > Used in [[well temperament]].
+
+> [!example]- With its Settings panel
+> ```html-embed
+> music_instruments/resources/html/instruments.html#dev
+> 552
+> ```
+> Open Settings under the widget. Each change there changes the widget and the line to copy into a note.

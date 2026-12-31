@@ -12,6 +12,7 @@ import { EXERCISE, withExercise } from './wheel-with-exercise.mjs';
 import { RINGS, RING_USES, withRings } from './wheel-with-rings.mjs';
 import { isMain } from './is-main.mjs';
 import { writePage } from './retired-pages.mjs';
+import { withDevPanel } from './dev-panel.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const T = path.join(ROOT, 'scripts/dev/templates/circle');
@@ -119,7 +120,7 @@ export function buildCircleGadget(vaultRoot, f) {
   const menued = f.rings ? withUseCases(out.replace('.exec(location.hash), DIM = ', '.exec(HASH), DIM = '), [['', 'Major and minor keys'], ['ring=diminished', 'With the diminished chords'], [EXERCISE, 'Exercise: add the sharps and flats'], ...RING_USES]) : out;          // 2026-12-28-1315
   const pageOf = (ask) => buildCircleGadget(vaultRoot, CIRCLE_FILES.find((c) => c.ask === ask));
   const page = f.rings ? withRings(withExercise(menued, pageOf('signature-counts')), RINGS.map((r) => pageOf(r.ask))) : menued;          // 2026-12-30-1333 and 1336: the exercises are settings of the wheel
-  return withGeneratedHeader(withoutDeadStaffRule(page), CIRCLE_SCRIPT, `scripts/dev/templates/circle/${f.template}`);
+  return withDevPanel(withGeneratedHeader(withoutDeadStaffRule(page), CIRCLE_SCRIPT, `scripts/dev/templates/circle/${f.template}`), `circle_of_fifths/resources/html/${f.file}`);
 }
 if (isMain(import.meta.url)) {   // 2026-12-10-1141: importing this file writes nothing; running it writes the files
   const args = process.argv.slice(2);

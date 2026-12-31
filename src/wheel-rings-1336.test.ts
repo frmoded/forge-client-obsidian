@@ -20,7 +20,7 @@ function open(html: string, hash = ''): any {
   const stub = audioStub(); (stub.Ctx.prototype as any).close = () => {}; win.AudioContext = stub.Ctx; win.Float32Array = Float32Array; win.__schedule = () => 1; let n = 7; win.__earRandom = () => { n = (n * 48271) % 2147483647; return n / 2147483647; };
   win.document.write(html.replace(/<script>[\s\S]*?<\/script>/, '')); win.eval(/<script>([\s\S]*?)<\/script>/.exec(html)![1]!); return { win, d: win.document, errors };
 }
-const seen = (p: any): string => p.d.body.innerHTML.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/\n+/g, '\n'), $ = (p: any, s: string): any => p.d.querySelector(s), nth = (p: any, s: string, i: number): any => p.d.querySelectorAll(s)[i];
+const seen = (p: any): string => p.d.body.innerHTML.replace(/<script data-settings-panel[^>]*>[\s\S]*?<\/script>\n?/, '').replace(/<style>[\s\S]*?<\/style>/g, '').replace(/\n+/g, '\n'), $ = (p: any, s: string): any => p.d.querySelector(s), nth = (p: any, s: string, i: number): any => p.d.querySelectorAll(s)[i];
 const tap = (p: any, e: any): void => { assert.ok(e, 'there is something to tap'); e.dispatchEvent(new p.win.MouseEvent('click', { bubbles: true })); }, key = (p: any, e: any, k: string): void => { e.dispatchEvent(new p.win.KeyboardEvent('keydown', { key: k, bubbles: true })); };
 /** The old page and the setting, side by side: every step on both, and both the same after it. */
 function pair(name: string): { b: any; both: (what: string, f: (p: any) => void) => void } {

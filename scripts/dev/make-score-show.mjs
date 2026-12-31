@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { playerBlocks, scoreViewTemplate, spellingTemplate, withGeneratedHeader } from './gadget-template-core.mjs';
 import { isMain } from './is-main.mjs';
+import { withDevPanel } from './dev-panel.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const SCRIPT = 'scripts/dev/make-score-show.mjs', TEMPLATE = 'scripts/dev/templates/score-show/score-show.template.html';
@@ -22,7 +23,7 @@ export function buildScoreShow(vaultRoot) {
     .replace('@@PRELUDE@@', () => prelude()).replace('@@SCALE_CORE@@', () => block('scale core')).replace('@@SPELLING@@', () => spellingTemplate()).replace('@@PIANO_VOICE@@', () => block('piano voice')).replace('@@SCALE_VIEW@@', () => scoreViewTemplate())
     .replace('@@DRUM_VOICES@@', () => drumVoices(vaultRoot)).replace('@@SCORE_READER@@', () => part('reader')).replace('@@SCORE_ENGRAVER@@', () => part('engraver'));   // 1288: a score with lengths, only on this page
   if (/@@\w+@@/.test(out)) throw new Error('score_show.html: a placeholder is left');
-  return withGeneratedHeader(out, SCRIPT, TEMPLATE);
+  return withDevPanel(withGeneratedHeader(out, SCRIPT, TEMPLATE), SCORE_SHOW_FILE);
 }
 if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);

@@ -20,7 +20,7 @@ function open(html: string, hash = ''): any {
   win.document.write(html.replace(/<script>[\s\S]*?<\/script>/, '')); win.eval(/<script>([\s\S]*?)<\/script>/.exec(html)![1]!); return { win, d: win.document, errors, stub };
 }
 /** The page without its styles, and without the empty span list of the ring that is not there. */
-const seen = (p: any): string => p.d.body.innerHTML.replace(/<style>[\s\S]*?<\/style>/g, '').replace('<div id="dimwords" class="sr"></div>', '').replace(/\n+/g, '\n'), heard = (p: any): string => p.stub.all.map((hz: number, i: number) => `${hz.toFixed(4)}@${p.stub.allTimes[i]}`).join(' ');
+const seen = (p: any): string => p.d.body.innerHTML.replace(/<script data-settings-panel[^>]*>[\s\S]*?<\/script>\n?/, '').replace(/<style>[\s\S]*?<\/style>/g, '').replace('<div id="dimwords" class="sr"></div>', '').replace(/\n+/g, '\n'), heard = (p: any): string => p.stub.all.map((hz: number, i: number) => `${hz.toFixed(4)}@${p.stub.allTimes[i]}`).join(' ');
 const PRESSES: [string, (p: any, e: any) => void][] = [['click', (p, e) => e.dispatchEvent(new p.win.MouseEvent('click', { bubbles: true }))], ['Enter', (p, e) => e.dispatchEvent(new p.win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))], ['ArrowRight', (p, e) => e.dispatchEvent(new p.win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))]];
 function together(a: any, b: any, seats: number): void {
   assert.deepEqual([a.errors, b.errors], [[], []]); assert.equal(seen(b), seen(a), 'as it opens'); assert.equal(b.d.querySelectorAll('.seg[role="button"]').length, seats);

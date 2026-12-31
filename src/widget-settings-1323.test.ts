@@ -5,6 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { Window } from 'happy-dom';
 import { SETTINGS, namesOf, unlisted } from '../scripts/dev/make-widget-partition.mjs';
+import { runPage } from './test-support/run-page-1346.ts';
 import { audioStub } from './test-support/web-audio-stub.ts';
 
 const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), PAGES = Object.entries(SETTINGS.pages as Record<string, any>);
@@ -14,7 +15,7 @@ const lines = FILES.filter((f) => f.endsWith('.md')).flatMap((note) => [...fs.re
 function seen(page: string, line: string): string {
   const html = fs.readFileSync(path.join(VAULT, page), 'utf8'), errors: string[] = [], win: any = new Window({ url: `http://localhost/${line ? `#${line}` : ''}` }); win.addEventListener('error', (e: any) => errors.push(String(e.message ?? e)));
   const stub = audioStub(); (stub.Ctx.prototype as any).close = () => {}; win.AudioContext = stub.Ctx; win.Float32Array = Float32Array; win.__schedule = () => 1; win.setTimeout = () => 1; win.setInterval = () => 1; win.requestAnimationFrame = () => 1; let z = 7; win.Math.random = win.__earRandom = () => { z = (z * 16807) % 2147483647; return z / 2147483647; };
-  win.document.write(html.replace(/<script>[\s\S]*?<\/script>/g, '')); for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) win.eval(m[1]!); assert.deepEqual(errors, [], `${page}#${line}`);
+  runPage(win, html); assert.deepEqual(errors, [], `${page}#${line}`);
   const d = win.document, look = d.body.innerHTML + [...d.querySelectorAll('select, input')].map((s: any) => `${s.id}=${s.value}`).join(' '); const play = [...d.querySelectorAll('button')].find((b: any) => /play/i.test(`${b.textContent} ${b.getAttribute('aria-label') ?? ''} ${b.id}`) && !b.disabled) as any; play?.click();
   const out = `${look}\n${stub.all.map((hz, i) => `${hz.toFixed(2)}@${stub.allTimes[i]!.toFixed(4)}`).join(' ')}`; win.happyDOM.abort?.(); return out;
 }

@@ -22,6 +22,7 @@ They stand after the `#` in the first line of the block, with `&` between them.
 | `scale` | `major`, `natural_minor` | `major` | the scale to build |
 | `menu` | on | off | a list to choose the scale |
 | `locked` | on | off | no list, even with `menu` |
+| `dev` | on | off | a folded line Settings under the widget: a control for each setting, and the line to copy |
 
 ## Variants
 
@@ -40,3 +41,10 @@ They stand after the `#` in the first line of the block, with `&` between them.
 > caption: Pick a tonic, tap the scale's keys and watch the staff fill in; Play plays it; finished scales stay on the shelf
 > ```
 > Used in [[what a scale is (the major scale)]].
+
+> [!example]- With its Settings panel
+> ```html-embed
+> scales/resources/html/scale_build_one.html#scale=major&menu&dev
+> 578
+> ```
+> Open Settings under the widget. Each change there changes the widget and the line to copy into a note.

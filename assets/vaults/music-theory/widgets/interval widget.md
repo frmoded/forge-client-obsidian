@@ -22,6 +22,7 @@ They stand after the `#` in the first line of the block, with `&` between them.
 | `tab` | `explore`, `chart`, `trainer`, `shift` | `explore` | the tab it opens on |
 | `locked` | on | off | that tab alone, with no tab row |
 | `steps` | on | off | with `tab=explore&locked`: counts whole and half steps too |
+| `dev` | on | off | a folded line Settings under the widget: a control for each setting, and the line to copy |
 
 ## Variants
 
@@ -31,3 +32,10 @@ They stand after the `#` in the first line of the block, with `&` between them.
 > 319
 > ```
 > Used in [[interval notation and jargon]].
+
+> [!example]- With its Settings panel
+> ```html-embed
+> music_instruments/resources/html/interval_widget.html#dev
+> 732
+> ```
+> Open Settings under the widget. Each change there changes the widget and the line to copy into a note.

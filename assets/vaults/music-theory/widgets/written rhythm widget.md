@@ -25,6 +25,7 @@ They stand after the `#` in the first line of the block, with `&` between them.
 | `swing` | 0 to 100 | `0` | how late the off-beats come, in percent |
 | `view` | `grid`, `circle` | `grid` | rows of steps, or a circle |
 | `locked` | on | off | the rhythm as it is: nothing to change, only Play |
+| `dev` | on | off | a folded line Settings under the widget: a control for each setting, and the line to copy |
 
 ## Variants
 
@@ -62,3 +63,10 @@ They stand after the `#` in the first line of the block, with `&` between them.
 > 302
 > ```
 > Used in [[tha_dhi_gi_na_thom]].
+
+> [!example]- With its Settings panel
+> ```html-embed
+> music_instruments/resources/html/rhythm_show.html#meter=4/4&tempo=100&kick=x...|..x.|....|x...&dev
+> 274
+> ```
+> Open Settings under the widget. Each change there changes the widget and the line to copy into a note.

@@ -29,6 +29,7 @@ They stand after the `#` in the first line of the block, with `&` between them.
 | `time` | like `3/4` or `6/8` | `4/4` | its time signature |
 | `tempo` | 40 to 240 | `100` | its tempo |
 | `clef` | `treble`, `bass`, `alto`, `tenor`; two for two staves | `treble` | its clefs |
+| `dev` | on | off | a folded line Settings under the widget: a control for each setting, and the line to copy |
 
 ## Variants
 
@@ -39,3 +40,10 @@ They stand after the `#` in the first line of the block, with `&` between them.
 > caption: Write a melody with the keyboard, repair it, put chords over it and drums under it, and play it
 > ```
 > No note teaches this one yet.
+
+> [!example]- With its Settings panel
+> ```html-embed
+> scales/resources/html/score_edit.html#dev
+> 722
+> ```
+> Open Settings under the widget. Each change there changes the widget and the line to copy into a note.

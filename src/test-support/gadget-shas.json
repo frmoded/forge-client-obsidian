@@ -2,8 +2,8 @@
   "doc": "SHA-256 of every generated gadget of the circle family and of the seven staff pages that carry no generator header (1209). whole = the file as committed; minusHeader = the file without the generator header line. Move it with: node scripts/dev/update-gadget-shas.mjs (one command per step; commit this file). Read it with src/test-support/gadget-shas.ts.",
   "files": {
     "chord/resources/html/chord_explorer.html": {
-      "whole": "7480c243b30f7131ecf16832b828193b40f37bbc4491b40ddc8b78098d0ba887",
-      "minusHeader": "6da361a89403449226723cf7e25a23dcca3f4aa85a9a0e6e1922caaf1432749f"
+      "whole": "21d36d81e322f35f811b6ab12510ec929a72b2e6ec7ea11d666c228e980e4cd7",
+      "minusHeader": "14b36a232cc06c6d077294635b592c45146e023dc4196ed2d2aa788a12582193"
     },
     "chord_progressions/resources/html/chords_of_a_key.html": {
       "whole": "3c84e9bbbe2dcaddd22c08b68322dd348bb4cdc7c31e7d6d3dabbc6b12fbf360",
@@ -66,8 +66,8 @@
       "minusHeader": "5335735eef834c4eeaf8eb41cc9ef631d6627d724f579633117a3b52ee3886ed"
     },
     "circle_of_fifths/resources/html/circle_of_fifths.html": {
-      "whole": "4582c85d2fe9ed013f8fd6dd03c56ee2fb2fc17cc8d97920e632bbeacb30b674",
-      "minusHeader": "4ed11afcbd58a12ab7dbbd117ec9316ede3a90ce8fec1998642dbdb6f8dd1406"
+      "whole": "01a63e6797cf8ab90bd1b6b39399db80267472d4eb9cb5363b96d541f547ca1a",
+      "minusHeader": "0064d5b9a1f0aa717be1717393896d21dc9bfa76d179f07652844b7140400d52"
     },
     "circle_of_fifths/resources/html/circle_of_fifths_with_diminished.html": {
       "whole": "09a2da700155c5d9cabb0e36ec20d0e4de093cadfdee713c9965212be507114f",
@@ -78,12 +78,12 @@
       "minusHeader": "16059eef6bd804006ca5ca82497f6803148987c72b9a4bff11eaeff6653679e8"
     },
     "circle_of_fifths/resources/html/wheel_show.html": {
-      "whole": "7e2fbbcc3d163c7d5d3f2040aca3d4a8787be1bbd4fb150b6e734cabfc4016e4",
-      "minusHeader": "da0b002bb7beffd9305b81a1703e0d529e994b66a07e8dc7a5ddbc213e004f5e"
+      "whole": "21ea98d68ca49ed073f32afc1622655b437ce9a7d72753b00ff96bb399c8607b",
+      "minusHeader": "b3ac43ae9b9b21c0708c71eff9b88b8474b985ef0428f70258d4964d42378cf7"
     },
     "music_instruments/resources/html/rhythm_show.html": {
-      "whole": "32b4e07824a0cb3839e7614a14c38d2fb7a4541e63a7fa100845aab43b943029",
-      "minusHeader": "4a5df7a57f5fbe1cb47081d51f7e2d5a122dcb7cef2a492cb4793e5503ee02c8"
+      "whole": "8b69b266c5bdd663ddd05a137d4c4cb7d08fa168bf2b29c2b9282be911a6e8a9",
+      "minusHeader": "6f1941729454bc4174d2bd243969eac20cbc701b457f1fff9ecbac94fe9286da"
     },
     "music_instruments/resources/html/tune_shifter.html": {
       "whole": "9480a8165171b5a62f5281a27df52ab8235a44f4a4c3242078d76e2219638953",
@@ -118,8 +118,8 @@
       "minusHeader": "5aa270b94cc2e02e4b8e7195155c34da63b91b727bccab71c4cb668e9790d434"
     },
     "scales/resources/html/score_show.html": {
-      "whole": "e95c0f672f6e6131264b969c5998f6852255a0ed80ebf3b0401ed470e2e428ef",
-      "minusHeader": "9576efb98132d2e0f5c8dff979239e6b52f707cf4cde4d261702abba21e2c540"
+      "whole": "242cae67e27aba6ce0bf3f5eb95ad8622d74057f86fdb9dd3ea6fcb4ef6d0c0b",
+      "minusHeader": "59e50f5b0202b70e4b1cdaa1f0b26412a9a8a693cf5bfe2f313f5c13d3b866e8"
     },
     "triads/resources/html/triad_build_a_triad.html": {
       "whole": "90a1cc54d25888ec3625ac07cc6db89e23396908466a08b3872e2d2b1f59d0f7",

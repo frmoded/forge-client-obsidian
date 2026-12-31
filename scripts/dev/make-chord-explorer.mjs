@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { cut, optional, playerBlocks, scoreViewTemplate, spellingTemplate, withGeneratedHeader } from './gadget-template-core.mjs';
 import { isMain } from './is-main.mjs';
+import { withDevPanel } from './dev-panel.mjs';
 
 const SCRIPT = 'scripts/dev/make-chord-explorer.mjs', T = 'scripts/dev/templates', TEMPLATE = `${T}/chord-explorer/chord-explorer.template.html`, ROOT = path.resolve(import.meta.dirname, '../..');
 export const CHORD_EXPLORER_FILE = 'chord/resources/html/chord_explorer.html';
@@ -20,7 +21,7 @@ export function buildChordExplorer(vaultRoot) {
   };
   const out = rd('chord-explorer/chord-explorer.template.html').replace(/@@(\w+)@@/g, (all, name) => { if (!parts[name]) throw new Error(`chord_explorer.html: no part ${all}`); return parts[name](); });
   if (/@@\w+@@|<!-- \w+ (BEGIN|END) -->/.test(out)) throw new Error('chord_explorer.html: a placeholder is left');
-  return withGeneratedHeader(out, SCRIPT, TEMPLATE);
+  return withDevPanel(withGeneratedHeader(out, SCRIPT, TEMPLATE), CHORD_EXPLORER_FILE);
 }
 if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);

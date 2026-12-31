@@ -97,6 +97,16 @@
       "chord=major&key=C",
       "chord=major&key=C&guitar"
      ]
+    },
+    {
+     "name": "dev",
+     "values": "on",
+     "without": "off",
+     "does": "a folded line Settings under the widget: a control for each setting, and the line to copy",
+     "try": [
+      "key=C",
+      "key=C&dev"
+     ]
     }
    ]
   },
@@ -147,6 +157,16 @@
      "try": [
       "menu",
       "menu&locked"
+     ]
+    },
+    {
+     "name": "dev",
+     "values": "on",
+     "without": "off",
+     "does": "a folded line Settings under the widget: a control for each setting, and the line to copy",
+     "try": [
+      "",
+      "dev"
      ]
     }
    ]
@@ -222,6 +242,16 @@
       "locked&key=C&chords=I,IV,V",
       "locked&key=C&chords=I,IV,V&play"
      ]
+    },
+    {
+     "name": "dev",
+     "values": "on",
+     "without": "off",
+     "does": "a folded line Settings under the widget: a control for each setting, and the line to copy",
+     "try": [
+      "locked&key=C",
+      "locked&key=C&dev"
+     ]
     }
    ]
   },
@@ -279,6 +309,16 @@
       "instrument=piano",
       "instrument=piano&locked"
      ]
+    },
+    {
+     "name": "dev",
+     "values": "on",
+     "without": "off",
+     "does": "a folded line Settings under the widget: a control for each setting, and the line to copy",
+     "try": [
+      "",
+      "dev"
+     ]
     }
    ]
   },
@@ -315,6 +355,16 @@
      "try": [
       "tab=explore&locked",
       "tab=explore&locked&steps"
+     ]
+    },
+    {
+     "name": "dev",
+     "values": "on",
+     "without": "off",
+     "does": "a folded line Settings under the widget: a control for each setting, and the line to copy",
+     "try": [
+      "",
+      "dev"
      ]
     }
    ]
@@ -416,6 +466,16 @@
       "kick=x...x...x...x...",
       "kick=x...x...x...x...&locked"
      ]
+    },
+    {
+     "name": "dev",
+     "values": "on",
+     "without": "off",
+     "does": "a folded line Settings under the widget: a control for each setting, and the line to copy",
+     "try": [
+      "meter=3/4&kick=x...x...x...",
+      "meter=3/4&kick=x...x...x...&dev"
+     ]
     }
    ]
   },
@@ -453,6 +513,16 @@
       "scale=major&menu",
       "scale=major&menu&locked"
      ]
+    },
+    {
+     "name": "dev",
+     "values": "on",
+     "without": "off",
+     "does": "a folded line Settings under the widget: a control for each setting, and the line to copy",
+     "try": [
+      "",
+      "dev"
+     ]
     }
    ]
   },
@@ -489,6 +559,16 @@
      "try": [
       "scales=other&menu",
       "scales=other&menu&locked"
+     ]
+    },
+    {
+     "name": "dev",
+     "values": "on",
+     "without": "off",
+     "does": "a folded line Settings under the widget: a control for each setting, and the line to copy",
+     "try": [
+      "",
+      "dev"
      ]
     }
    ]
@@ -667,6 +747,16 @@
       "locked&notes=C4",
       "locked&notes=C4&play"
      ]
+    },
+    {
+     "name": "dev",
+     "values": "on",
+     "without": "off",
+     "does": "a folded line Settings under the widget: a control for each setting, and the line to copy",
+     "try": [
+      "locked&key=C&scale=major",
+      "locked&key=C&scale=major&dev"
+     ]
     }
    ]
   },
@@ -710,6 +800,16 @@
      "try": [
       "",
       "clef=bass"
+     ]
+    },
+    {
+     "name": "dev",
+     "values": "on",
+     "without": "off",
+     "does": "a folded line Settings under the widget: a control for each setting, and the line to copy",
+     "try": [
+      "",
+      "dev"
      ]
     }
    ]
@@ -777,6 +877,16 @@
      "try": [
       "tab=degree",
       "tab=degree&degree=5"
+     ]
+    },
+    {
+     "name": "dev",
+     "values": "on",
+     "without": "off",
+     "does": "a folded line Settings under the widget: a control for each setting, and the line to copy",
+     "try": [
+      "",
+      "dev"
      ]
     }
    ]

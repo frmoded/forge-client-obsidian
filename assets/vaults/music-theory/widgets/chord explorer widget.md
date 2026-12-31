@@ -26,6 +26,7 @@ They stand after the `#` in the first line of the block, with `&` between them.
 | `scale` | `major`, `dorian`, `phrygian`, `lydian`, `mixolydian`, `minor`, `locrian`, `harmonic`, `melodic` | `major` | the scale it opens with, for `free` and `triad` |
 | `diatonic` | on | off | with `free`: the seven chords of the key and a 7ths button |
 | `guitar` | on | off | with `chord`: the guitar neck too |
+| `dev` | on | off | a folded line Settings under the widget: a control for each setting, and the line to copy |
 
 ## Variants
 
@@ -56,3 +57,10 @@ They stand after the `#` in the first line of the block, with `&` between them.
 > 334
 > ```
 > Used in [[triad]].
+
+> [!example]- With its Settings panel
+> ```html-embed
+> chord/resources/html/chord_explorer.html#free&key=C&scale=major&diatonic&dev
+> 420
+> ```
+> Open Settings under the widget. Each change there changes the widget and the line to copy into a note.

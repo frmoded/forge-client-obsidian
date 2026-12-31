@@ -25,6 +25,7 @@ They stand after the `#` in the first line of the block, with `&` between them.
 | `exercise` | `inner_ring` | no exercise | you fill the inner ring: the relative minor of every major key |
 | `exercise` | `middle_ring` | no exercise | you fill the middle ring: the major keys, seven half steps at a time |
 | `exercise` | `outer_ring` | no exercise | you fill the outer ring: notes four half steps apart, joined into augmented triangles |
+| `dev` | on | off | a folded line Settings under the widget: a control for each setting, and the line to copy |
 
 ## Variants
 
@@ -71,3 +72,10 @@ They stand after the `#` in the first line of the block, with `&` between them.
 > 430
 > ```
 > Used in [[building the outer ring of the circle]].
+
+> [!example]- With its Settings panel
+> ```html-embed
+> circle_of_fifths/resources/html/circle_of_fifths.html#menu&dev
+> 760
+> ```
+> Open Settings under the widget. Each change there changes the widget and the line to copy into a note.

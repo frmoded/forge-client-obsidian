@@ -22,6 +22,7 @@ They stand after the `#` in the first line of the block, with `&` between them.
 | `scales` | `modes_and_minor`, `other`, `common`, `all` | `modes_and_minor` | the set of scales to choose from |
 | `menu` | on | off | a list to choose the set |
 | `locked` | on | off | no list, even with `menu` |
+| `dev` | on | off | a folded line Settings under the widget: a control for each setting, and the line to copy |
 
 ## Variants
 
@@ -48,3 +49,10 @@ They stand after the `#` in the first line of the block, with `&` between them.
 > caption: Pick a tonic and a scale, tap its keys and watch the staff fill in; Play plays it; finished scales stay on the shelf
 > ```
 > Used in [[other scales]].
+
+> [!example]- With its Settings panel
+> ```html-embed
+> scales/resources/html/scale_build_chosen.html#scales=modes_and_minor&menu&dev
+> 770
+> ```
+> Open Settings under the widget. Each change there changes the widget and the line to copy into a note.

@@ -20,7 +20,7 @@ function open(html: string, hash = ''): any {
   const stub = audioStub(); (stub.Ctx.prototype as any).close = () => {}; win.AudioContext = stub.Ctx; win.Float32Array = Float32Array; win.__schedule = () => 1;
   win.document.write(html.replace(/<script>[\s\S]*?<\/script>/, '')); win.eval(/<script>([\s\S]*?)<\/script>/.exec(html)![1]!); return { win, d: win.document, errors, stub };
 }
-const seen = (p: any): string => p.d.body.innerHTML.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/\n+/g, '\n'), score = (p: any): string => p.d.getElementById('staff').outerHTML, seat = (p: any, k: number): any => p.d.querySelectorAll('.seg.major')[k], tap = (p: any, e: any): void => { e.dispatchEvent(new p.win.MouseEvent('click', { bubbles: true })); }, key = (p: any, e: any, k: string): void => { e.dispatchEvent(new p.win.KeyboardEvent('keydown', { key: k, bubbles: true })); };
+const seen = (p: any): string => p.d.body.innerHTML.replace(/<script data-settings-panel[^>]*>[\s\S]*?<\/script>/, '').replace(/<style>[\s\S]*?<\/style>/g, '').replace(/\n+/g, '\n'), score = (p: any): string => p.d.getElementById('staff').outerHTML, seat = (p: any, k: number): any => p.d.querySelectorAll('.seg.major')[k], tap = (p: any, e: any): void => { e.dispatchEvent(new p.win.MouseEvent('click', { bubbles: true })); }, key = (p: any, e: any, k: string): void => { e.dispatchEvent(new p.win.KeyboardEvent('keydown', { key: k, bubbles: true })); };
 /** The signed count of sector k, clockwise from C: 0 to 6 sharps, then 5 to 1 flats. */
 const COUNT = [0, 1, 2, 3, 4, 5, 6, -5, -4, -3, -2, -1], button = (n: number): string => `count-${n < 0 ? `f${-n}` : n > 0 ? `s${n}` : '0'}`;
 
