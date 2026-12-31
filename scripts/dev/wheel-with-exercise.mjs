@@ -12,7 +12,9 @@ export const only = (line, on) => {
   const m = /^(\s*)([^{]+?)( \{.*)$/.exec(line); if (!m) throw new Error(`wheel-with-exercise: not a rule in one line: ${line.slice(0, 80)}`);
   return m[1] + m[2].split(', ').map((s) => s === 'html' ? `html:where(${on})` : `:where(${on}) ${s}`).join(', ') + m[3].replace(/\s*\/\*.*?\*\/\s*$/, '');
 };
-export const css = (h) => between(h, '<style>\n', '</style>', 'style').split('\n').slice(0, -1);
+/** 1343: the exercises' own pages let what is behind the frame show (ring.css), for a caption inside the page (1129); since 1132 the caption is outside the frame, so as settings they keep the wheel's own background. */
+const CLEAR = '  html, body { background: transparent; }';
+export const css = (h) => between(h, '<style>\n', '</style>', 'style').split('\n').slice(0, -1).filter((l) => l !== CLEAR);
 const RED_FOCUS = '  .seg:focus path { stroke: var(--accent); stroke-width: 3; }\n', LINE = '-'.repeat(20);
 /** `page`: the wheel with its menu of use cases; `ex`: the exercise's own page. */
 export function withExercise(page, ex) {

@@ -21,7 +21,7 @@ Now start on G with the same recipe. Everything fits until the seventh note: the
 
 ```html-embed
 scales/resources/html/score_show.html#locked&notes=G4,A4,B4,C5,D5,E5,F%235,G5&play
-111
+113
 caption: G major, from G to G: one sharp
 ```
 
