@@ -481,6 +481,8 @@
     a = document.createElement("a"); a.id = "onwheel"; a.textContent = "Hear it on the wheel"; row.appendChild(a);
     a.href = "wheel_show.html#locked&play&key=" + key.replace("♯", "%23").replace("♭", "b") + "&chords=" + numerals.join(",").replace("°", "o");
   }
+  // 1354: the wheel opens in this page's frame, so the link says which page it goes back to (`settings`: the line it opens with).
+  function wayBack(settings) { var a = $("onwheel"); if (a) a.setAttribute("href", a.getAttribute("href") + "&back=" + encodeURIComponent(location.pathname.replace(/^.*\//, "") + settings)); }
   function drawNeck(t) {                                                                             // drawn only on a page with an Instrument dropdown
     var n = $("neck"), tuning = TP_TUNINGS[S.instrument]; while (n.firstChild) n.removeChild(n.firstChild); if (!tuning) return;
     var x0 = 24, fw = (332 - x0 - 2) / TP_FRETS, gap = tuning.length === 4 ? 17 : 12, top = (78 - gap * (tuning.length - 1)) / 2, pcs = t.notes.map(function (q) { return q.pc; });
@@ -512,6 +514,7 @@
     })(tpTriad(sc, d));
     if ($("keyline")) $("keyline").textContent = spNameText(S.tonic) + " " + scName + ": " + sc.map(spNameText).join(" ");
     wheelLink($("keyline"), S.scale === "major" ? spNameText(S.tonic) : "", sc.map(function (n, d) { return tpNumeral(tpTriad(sc, d)); }));
+    wayBack("");
     marks();
   }
   function fillTonics() {

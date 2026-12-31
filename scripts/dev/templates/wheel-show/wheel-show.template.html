@@ -13,6 +13,7 @@
   .wrap { position: relative; } .wheelbox { max-width: 348px; margin: 0 auto; }
   svg { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; -webkit-user-select: none; }
   button { display: block; margin: 6px auto 0; font: inherit; color: var(--ink); background: var(--btn); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 12px; height: 30px; cursor: pointer; }
+  .row { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 6px; } .row button { margin: 0; } #back { color: var(--ink); font-size: 12px; }
   button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
   .legend { display: flex; justify-content: center; gap: 14px; margin: 6px 0 0; font-size: 12px; line-height: 17px; } .legend span { display: inline-flex; align-items: center; gap: 5px; }
   .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -117,6 +118,9 @@
   if (shown.chords) drawChords(); else lightKey();
   if (settings.play) { var b = document.createElement("button"); b.type = "button"; b.id = "play"; b.textContent = "▶ Play"; b.addEventListener("click", play); $("wrap").appendChild(b);
     document.querySelector(".wheelbox").style.maxWidth = "min(348px, calc(100vh - 44px))"; }          // 1298: in a frame lower than wheel and button (a lane page's, which the link opens this page in) the wheel is smaller, so that Play is in sight
+  // 1354: a page whose link opened the wheel in its own frame says so with `back`: a link to that page beside Play. Only a page beside this one, and only at a web address.
+  if (settings.play && /^[\w-]+\.html(#[\w=&-]*)?$/.test(settings.back) && /^https?:$/.test(location.protocol)) { var r = document.createElement("div"), a = document.createElement("a"); r.className = "row"; a.id = "back"; a.textContent = "Back to the chords"; a.href = settings.back;
+    $("wrap").appendChild(r); r.appendChild(b); r.appendChild(a); }
 })();
 </script>
 </body>

@@ -54,7 +54,7 @@ function build(vaultRoot, file, page) {
     .replace('@@SCALE_VIEW@@', () => block('scale view'))
     .replace('@@WHEEL_LINK@@', () => fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/wheel-link.js'), 'utf8').replace(/\n$/, ''));                          // 2026-12-25-1298: only the page with the seven chords has it
   if (/@@\w+@@/.test(out)) throw new Error(`${file}: a placeholder is left`);
-  return withGeneratedHeader(out, SCRIPT, TEMPLATE);
+  return withGeneratedHeader(out.includes('<!-- back BEGIN -->') ? optional(out, 'back', true) : out, SCRIPT, TEMPLATE);
 }
 if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);

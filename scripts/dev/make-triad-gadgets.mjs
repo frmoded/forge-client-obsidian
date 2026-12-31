@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { readCaptions, withCaption } from './apply-captions.mjs';
-import { playerBlocks, withGeneratedHeader, withSpelling } from './gadget-template-core.mjs';   // 2026-12-10-1141: the one generator core (player blocks, header)
+import { optional, playerBlocks, withGeneratedHeader, withSpelling } from './gadget-template-core.mjs';   // 2026-12-10-1141: the one generator core (player blocks, header)
 import { isMain } from './is-main.mjs';
 import { RETIRED, writePage } from './retired-pages.mjs';
 
@@ -26,7 +26,7 @@ export const TRIAD_FILES = [
 ];
 const CIRCLE = path.join(ROOT, 'scripts/dev/templates/circle');
 /** The gadget's text from its template: the piano voice of the Scales player in, the caption of captions.json in. Pure apart from reading the two inputs. */
-export function buildTriadGadget(vaultRoot, f) {
+export function buildTriadGadget(vaultRoot, f, { back = false } = {}) {          // back: the wheel's link back (1354), for the Triad widget; the retired page of its own stays as it was
   const player = fs.readFileSync(path.join(vaultRoot, 'scales/resources/html/scale_player.html'), 'utf8');
   const { block: blockOf, prelude } = playerBlocks(player);
   // 2026-12-03-1091: the staff exercises also take the Scales player's prelude, scale core and scale view, and the circle exercises' circle core and staff block (scripts/dev/templates/circle), as make-circle-gadgets.mjs copies them
@@ -40,7 +40,7 @@ export function buildTriadGadget(vaultRoot, f) {
     .replace('@@CIRCLE_CORE@@', () => circle('circle-core.js'))
     .replace('@@WHEEL_LINK@@', () => fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/wheel-link.js'), 'utf8').replace(/\n$/, ''))                          // 2026-12-25-1298: only the page with the chord lane has it
     .replace('@@TRIAD_EAR_CORE@@', () => earCore());                                              // 2026-12-03-1092: "Play and name the triad"'s spelling core, byte for byte
-  const filled = withSpelling(filled0);                                                           // 2026-12-19-1218: the spelling block right after the scale core, or before the triad ear core where there is none
+  const filled = withSpelling(filled0.includes('<!-- back BEGIN -->') ? optional(filled0, 'back', back) : filled0);                                                           // 2026-12-19-1218: the spelling block right after the scale core, or before the triad ear core where there is none
   if (/@@\w+@@/.test(filled)) throw new Error(`${f.file}: a placeholder is left`);
   const captions = readCaptions(vaultRoot); if (!captions[f.file] && !RETIRED.includes(f.file)) throw new Error(`captions.json has no entry for ${f.file}`);
   return withGeneratedHeader(withCaption(vaultRoot, f.file, filled, captions), TRIAD_SCRIPT, `scripts/dev/templates/triads/${f.template}`);   // 1141: the header line after the doctype

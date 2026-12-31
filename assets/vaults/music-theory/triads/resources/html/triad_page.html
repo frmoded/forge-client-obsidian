@@ -1016,6 +1016,8 @@
       a = document.createElement("a"); a.id = "onwheel"; a.textContent = "Hear it on the wheel"; row.appendChild(a);
       a.href = "wheel_show.html#locked&play&key=" + key.replace("♯", "%23").replace("♭", "b") + "&chords=" + numerals.join(",").replace("°", "o");
     }
+    // 1354: the wheel opens in this page's frame, so the link says which page it goes back to (`settings`: the line it opens with).
+    function wayBack(settings) { var a = $("onwheel"); if (a) a.setAttribute("href", a.getAttribute("href") + "&back=" + encodeURIComponent(location.pathname.replace(/^.*\//, "") + settings)); }
     function drawChords() {
       var sigCount = state.key ? ciSignature(state.key.sector, state.key.alt).length : 0;
       if (state.key) signature(ciSignature(state.key.sector, state.key.alt), "Treble staff: the seven triads of " + ciKeyWords(state.key.sector, state.key.alt) + ", under its key signature"); else { base(); nameIt(staff, "staff-name", "Treble staff"); }      // 2026-12-24-1254: also when a new level empties the staff, not only on opening
@@ -1031,6 +1033,7 @@
         if (state.done[d] || state.phase === "answered") named.push({ x: x, symbol: t.name, numeral: t.numeral, role: state.done[d] ? "" : "shown", words: t.numeral + ", " + t.words });
       });
       wheelLink($("hint"), state.key ? ciName(state.key.sector, state.key.alt) : "", named.map(function (c) { return c.numeral; }));
+      wayBack("#tab=key" + (/[#&]locked\b/.test(location.hash) ? "&locked" : ""));
       lane(named, "both", named.length ? "Under the staff: " + named.map(function (c) { return c.words; }).join("; ") : "");
     }
     function renderAnswers() {

@@ -137,3 +137,4 @@ register('1343', 1343, (await import('./undo-1343.ts')).undo1343);          // t
 register('1346', 1346, (await import('./undo-1346.ts')).undo1346);          // the Settings panel, for a line with `dev`, of the eleven pages with settings
 register('1347', 1347, (await import('./undo-1347.ts')).undo1347);          // the interval ear trainer, three exercises of the instruments page (instruments.html#exercise=ear_sequence, ear_together, ear_triads)
 register('1351', 1351, (await import('./undo-1351.ts')).undo1351);          // the score editor (score_edit.html) keeps a hand scroll through a drawing in free view; the list "Use case" of the wheel (circle_of_fifths.html#menu) fits a narrow frame
+register('1354', 1354, (await import('./undo-1354.ts')).undo1354);          // "Hear it on the wheel" (chords_of_a_key.html, triad_page.html) and the wheel it opens (wheel_show.html): a link back

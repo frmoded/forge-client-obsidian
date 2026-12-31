@@ -25,11 +25,12 @@ function open(html: string, hash = ''): any {
   win.document.write(html.replace(/<script>[\s\S]*?<\/script>/, '')); win.eval(/<script>([\s\S]*?)<\/script>/.exec(html)![1]!); return { win, d: win.document, errors, stub, closed: () => closed };
 }
 /** What a tab shows: every thing that has an id, by its name, whatever row it stands in. 2026-12-29-1323a (deliberate): the six tabs share one skeleton, so the rows, the height of the keys and the place of the staff in its drawing are the skeleton's (src/triad-tabs-1323a.test.ts);
+ *  2026-12-31-1354 (deliberate): the link to the wheel also says where the wheel goes back to (`back`), which the old page did not.
  *  on the staff a height is counted from its bottom line. Everything else is the old page's, letter by letter. */
 const ROWS = ['controls', 'top', 'text', 'inst', 'plays'], seen = (p: any): string => [...p.d.querySelectorAll('.wrap [id]')].filter((n: any) => !ROWS.includes(n.id)).map((n: any) => {
   const zero = Number(p.d.querySelector('#staff .staffline')?.getAttribute('y1') ?? 0), low = (v: string): string => (Number(v) - zero).toFixed(2); if (n.id === 'strip') return n.outerHTML.replace(/ (?:height|viewBox)="[^"]*"/g, '');
   return n.id === 'staff' || n.closest('#staff') ? n.outerHTML.replace(/ viewBox="[^"]*"/, '').replace(/ (y|cy|y1|y2)="([^"]*)"/g, (_: string, a: string, v: string) => ` ${a}="${low(v)}"`).replace(/translate\(([^ )]+) ([^)]+)\)/g, (_: string, x: string, y: string) => `translate(${x} ${low(y)})`) : n.outerHTML;
-}).sort().join('\n').replace(/>\s+</g, '><'), heard = (p: any): string => p.stub.all.map((hz: number, i: number) => `${hz.toFixed(4)}@${p.stub.allTimes[i]}`).join(' ');
+}).sort().join('\n').replace(/>\s+</g, '><').replace(/&amp;back=[^"]*/g, ''), heard = (p: any): string => p.stub.all.map((hz: number, i: number) => `${hz.toFixed(4)}@${p.stub.allTimes[i]}`).join(' ');
 /** The same button or chord on the other page: by its id, or by its place in the box that has one. */
 const nameOf = (n: any): string => n.id || `${n.closest('[id]').id}/${[...n.parentNode.children].indexOf(n)}`, twin = (p: any, sel: string, n: any): any => [...p.d.querySelectorAll(sel)].find((x: any) => nameOf(x) === nameOf(n));
 const change = (p: any, id: string, i: number): void => { const s = p.d.getElementById(id); s.value = s.options[i].value; s.dispatchEvent(new p.win.Event('change', { bubbles: true })); };

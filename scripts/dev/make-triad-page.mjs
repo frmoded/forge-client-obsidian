@@ -96,7 +96,7 @@ export function ownStyle(lines) {
 }
 const inner = (s, by) => s.split('\n').map((l) => (l ? by + l : l)).join('\n');
 export function buildTriadPage(vaultRoot) {
-  const view = playerBlocks('').block('scale view'), gadget = (file) => buildTriadGadget(vaultRoot, TRIAD_FILES.find((f) => f.file === file));
+  const view = playerBlocks('').block('scale view'), gadget = (file) => buildTriadGadget(vaultRoot, TRIAD_FILES.find((f) => f.file === file), { back: true });
   const P = [parts('triad', buildTriadSettings(vaultRoot), view), ...['key', 'build', 'ear'].map((id) => parts(id, gadget(TRIAD_TABS[id][1]), view))];
   const blocks = Object.assign({}, ...P.map((p) => p.blocks));
   // the settings of the triad tab are read where its page part starts

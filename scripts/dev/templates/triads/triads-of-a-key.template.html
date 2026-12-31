@@ -169,6 +169,9 @@
       if (state.done[d] || state.phase === "answered") named.push({ x: x, symbol: t.name, numeral: t.numeral, role: state.done[d] ? "" : "shown", words: t.numeral + ", " + t.words });
     });
     wheelLink($("hint"), state.key ? ciName(state.key.sector, state.key.alt) : "", named.map(function (c) { return c.numeral; }));
+<!-- back BEGIN -->
+    wayBack("#tab=key" + (/[#&]locked\b/.test(location.hash) ? "&locked" : ""));
+<!-- back END -->
     lane(named, "both", named.length ? "Under the staff: " + named.map(function (c) { return c.words; }).join("; ") : "");
   }
   function renderAnswers() {

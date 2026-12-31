@@ -4,3 +4,7 @@
     a = document.createElement("a"); a.id = "onwheel"; a.textContent = "Hear it on the wheel"; row.appendChild(a);
     a.href = "wheel_show.html#locked&play&key=" + key.replace("♯", "%23").replace("♭", "b") + "&chords=" + numerals.join(",").replace("°", "o");
   }
+<!-- back BEGIN -->
+  // 1354: the wheel opens in this page's frame, so the link says which page it goes back to (`settings`: the line it opens with).
+  function wayBack(settings) { var a = $("onwheel"); if (a) a.setAttribute("href", a.getAttribute("href") + "&back=" + encodeURIComponent(location.pathname.replace(/^.*\//, "") + settings)); }
+<!-- back END -->
