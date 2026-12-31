@@ -5989,8 +5989,8 @@ export default class ForgePlugin extends Plugin {
       this.fileTaskFailed('maybePreviewDataSnippet', file, e, () => console.error('maybePreviewDataSnippet: could not read data snippet for preview', e));
       return;
     }
-    // 2026-12-30-1336-1: in a score-first vault a phrase (or a kit, an arrangement, a cell ...) is no JSON to preview: it showed a red "Invalid JSON" over whatever the panel held. Nothing is drawn, nothing is cleared.
-    if (contentType === 'json' && messageDelivery.isScoreFirst() && !isPlainDataBody(content)) return;
+    // 2026-12-30-1336-1, in every vault since 2026-12-31-1345: a phrase (or a kit, an arrangement, a cell ...) and a note of headings are no JSON to preview: they showed a red "Invalid JSON" over whatever the panel held. Nothing is drawn, nothing is cleared.
+    if (contentType === 'json' && !isPlainDataBody(content)) return;
     const body = extractDataBody(content);
 
     try {
