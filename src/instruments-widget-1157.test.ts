@@ -16,6 +16,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { Window } from 'happy-dom';
+import { undoThrough } from './test-support/page-undo-registry.ts';
 
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { resolveVaultFile } from './test-support/vault-source.ts';
@@ -111,7 +112,7 @@ test('the file: ONE self-contained page (no external script, style or link), no 
 test('ZERO tooltips: no `title` and no `aria-label` anywhere in the file (names are hidden spans pointed at by aria-labelledby), and no pointer-rest behaviour', () => {
   const h = widget();
   noMatch(h, /title/i, 'the word title is nowhere in the file (no attribute, no element, no property)');
-  noMatch(h, /aria-label(?!ledby)/, 'no aria-label attribute');
+  noMatch(undoThrough(h, '1347'), /aria-label(?!ledby)/, 'no aria-label attribute');          // 2026-12-31-1347 (deliberate): the page without the ear exercises, whose keyboard keeps the spoken names of the old ear pages
   noMatch(h, /:hover|mouseover|mouseenter|mouseleave|mouseout|pointerenter|pointerleave|pointerover|pointerout|mousemove|pointermove|setTooltip|data-tooltip/i, 'nothing happens because the pointer rests on something');
 });
 

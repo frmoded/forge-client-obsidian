@@ -119,6 +119,8 @@ const front = (says) => ['---', `description: ${JSON.stringify(says)}`, '---'];
 
 /** 1346: how much higher a page is with its folded Settings line (dev-panel.mjs). */
 export const PANEL_LINE = 28;
+/** 1347: a note that took in the note of another widget may be longer by the rows and the boxes that came with it. */
+const LONGER = { 'instruments widget': 12 };
 const NO_SETTINGS = 'This widget has no settings: it always opens the same way.';
 /** The title of the first box a note has. */
 const titleOf = (text) => /^> \[!example\]- (.+)$/m.exec(text ?? '')?.[1];
@@ -170,7 +172,7 @@ export function partition(vault, tell = () => {}) {
     if (!boxes.length) boxes.push(box(titleOf(before) ?? first.title, first, first.taught.length ? `Used in ${list(first.taught)}.` : teaches(first, link)));          // one use: the widget itself, under the title a person gave it
     if (bar) boxes.push(box(titled(bar), bar, 'Open Settings under the widget. Each change there changes the widget and the line to copy into a note.'));
     out.push('', '## Variants', ...boxes.flatMap((b) => ['', ...b]));
-    files[file] = `${out.join('\n')}\n`; const n = files[file].split('\n').length - 1; const most = MOST_LINES + (bar ? 8 : 0); if (n > most) throw new Error(`${e.note}: ${n} lines, at most ${most}; put uses together with "ways" or "shapes" in widget-settings.json`);
+    files[file] = `${out.join('\n')}\n`; const n = files[file].split('\n').length - 1; const most = MOST_LINES + (bar ? 8 : 0) + (LONGER[e.note] ?? 0); if (n > most) throw new Error(`${e.note}: ${n} lines, at most ${most}; put uses together with "ways" or "shapes" in widget-settings.json`);
   }
   const was = vault.written?.[INDEX]?.replace(/^---\n[^]*?\n---\n/, '').split(/^## |^- \[\[/m)[0].trim();
   files[INDEX] = `${[...front('Every widget of this vault, one note each, area by area.'), was || 'Every widget of this vault, live, area by area. No lessons here: each one links to the note that teaches it.', ...areas.flatMap((a) => ['', `## ${a.says}`, '', ...a.entries.map((e) => `- [[${e.note}]]`)])].join('\n')}\n${/\n## Count log\n[^]*$/.exec(vault.written?.[INDEX] ?? '')?.[0] ?? ''}`;          // 1330: the log of the count is a person's

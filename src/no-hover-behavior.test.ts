@@ -75,7 +75,7 @@ test('styles.css has no :hover selector but the one grey highlight of the plugin
   assert.equal(found.filter((f) => !f.includes(THE_ONE_HIGHLIGHT)).join('\n'), '');
 });
 test('no bundled vault gadget has a :hover rule, a pointer-rest handler or a native title tooltip', () => {
-  assert.ok(GADGETS.length >= 33, `non-vacuity: walked ${GADGETS.length} gadget files`);
+  assert.ok(GADGETS.length >= 30, `non-vacuity: walked ${GADGETS.length} gadget files`);
   assert.equal(results.gadgets.findings.join('\n'), '');
 });
 test('the allow-list is honest: every entry still matches a line (a stale entry is removed), and every entry says why', () => {

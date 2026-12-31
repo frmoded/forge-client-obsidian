@@ -49,6 +49,10 @@ export const RETIRED = [
   'circle_of_fifths/resources/html/circle_exercise_inner_ring.html',
   'circle_of_fifths/resources/html/circle_exercise_outer_ring.html',
   'circle_of_fifths/resources/html/circle_exercise_augmented_ring.html',
+  // the interval ear trainer (1347): instruments.html#exercise=ear_sequence, ear_together, ear_triads
+  'music_instruments/resources/html/interval_ear_one_after_the_other.html',
+  'music_instruments/resources/html/interval_ear_both_at_once.html',
+  'music_instruments/resources/html/interval_ear_triads.html',
 ];
 /** The same as full paths under a vault root, for a test that walks a vault and holds for them too. */
 export const retiredIn = (root) => RETIRED.map((p) => path.join(root, p));

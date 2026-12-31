@@ -9,10 +9,11 @@ import { Window } from 'happy-dom';
 
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { coreFailures, pureOf, seeded } from './test-support/interval-ear-core-checks.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';          // 1347: the three pages are kept copies; instruments.html holds the same logic (ear-exercises-1347.test.ts)
 
 const DIR = path.resolve(import.meta.dirname, '../assets/vaults/music-theory/music_instruments/resources/html');
 const FILES = [['interval_ear_one_after_the_other.html', 1], ['interval_ear_both_at_once.html', 2], ['interval_ear_triads.html', 3]] as const;
-const read = (f: string): string => fs.readFileSync(path.join(DIR, f), 'utf8');
+const read = (f: string): string => fs.readFileSync(pagePath(path.join(DIR, f)), 'utf8');
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
 const same = (got: unknown, want: unknown, why = ''): void => assert.equal(JSON.stringify(got), JSON.stringify(want), why);   // the pure core runs in a vm realm: compare by value, not by prototype
 const NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];

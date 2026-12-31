@@ -13,6 +13,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { Window } from 'happy-dom';
+import { undoThrough } from './test-support/page-undo-registry.ts';
 
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { resolveVaultFile } from './test-support/vault-source.ts';
@@ -237,7 +238,7 @@ test('(g) the other widgets are untouched: the plucked block and the piano block
 });
 
 test('zero tooltips and the same accessibility as before: no title, no aria-label in the page; every position still has its hidden "string 3, fret 5" name', () => {
-  const html = widget();
+  const html = undoThrough(widget(), '1347');          // 2026-12-31-1347 (deliberate): the page without the ear exercises, whose keyboard keeps the spoken names of the old ear pages
   assert.doesNotMatch(html, /<[a-z][^>]*\stitle\s*=/i);
   assert.doesNotMatch(html, /aria-label\s*=/);
   const p = openPage();

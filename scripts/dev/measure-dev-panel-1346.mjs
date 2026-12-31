@@ -17,8 +17,9 @@ const verdicts = {}, numbers = {}; countVerdicts(() => verdicts);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? path.resolve(process.argv[i + 1].replace(/^~/, os.homedir())) : d; };
 const NOW = arg('--vault', path.join(ROOT, 'assets/vaults/music-theory')), BEFORE = arg('--before', null), OUT = arg('--out', path.join(os.homedir(), '.forge-mem-evidence/1346/m')); if (!BEFORE) { console.error('--before <the vault as it was> is needed'); process.exit(2); } fs.mkdirSync(OUT, { recursive: true });
 const LIST = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/dev/widget-settings.json'), 'utf8')).pages, PAGES = Object.keys(LIST), short = (p) => path.basename(p.split('#')[0], '.html');
-const notes = fs.readdirSync(NOW, { recursive: true }).filter((f) => !f.startsWith('.') && f.endsWith('.md')).map((f) => fs.readFileSync(path.join(NOW, f), 'utf8')).join('\n'), lines = [...new Set([...notes.matchAll(/^(?:> ?)*([\w/-]+\.html(?:#\S*)?)$/gm)].map((m) => m[1]).filter((a) => PAGES.includes(a.split('#')[0])))];
-const DEV = lines.filter((l) => /[#&]dev$/.test(l)), ASKED = lines.filter((l) => !DEV.includes(l)), without = (l) => l.replace(/[#&]dev$/, ''), WIDTHS = [360, 500, 700], SCHEMES = ['light', 'dark'];
+const linesOf = (vault) => [...new Set([...fs.readdirSync(vault, { recursive: true }).filter((f) => !f.startsWith('.') && f.endsWith('.md')).map((f) => fs.readFileSync(path.join(vault, f), 'utf8')).join('\n').matchAll(/^(?:> ?)*([\w/-]+\.html(?:#\S*)?)$/gm)].map((m) => m[1]).filter((a) => PAGES.includes(a.split('#')[0])))], lines = linesOf(NOW), OLDER = linesOf(BEFORE);
+const DEV = lines.filter((l) => /[#&]dev$/.test(l)), ASKED = lines.filter((l) => !DEV.includes(l) && OLDER.includes(l)), ADDED = lines.filter((l) => !DEV.includes(l) && !OLDER.includes(l)),          // 1347: a line that is new since `before` has no picture to compare with
+  without = (l) => l.replace(/[#&]dev$/, ''), WIDTHS = [360, 500, 700], SCHEMES = ['light', 'dark'];
 
 const p = await openPage({ dir: '/', width: 760, height: 1400, pageHtml: '<!doctype html><title>plain</title><body style="margin:0"></body>' });
 await p.send('Page.addScriptToEvaluateOnNewDocument', { source: '{ let s = 7; Math.random = window.__earRandom = () => (s = (s * 16807) % 2147483647) / 2147483647; }' });
@@ -32,7 +33,7 @@ const shot = async (width, height, name) => { const b = (await p.send('Page.capt
 const wait = async (js, what) => { for (let i = 0; i < 80; i++) { try { if (await inside(js)) return; } catch { /* between two pages */ } await sleep(50); } throw new Error(`waited 4 s for ${what}`); };
 const errors = [];
 try {
-  numbers.lines = ASKED.length; numbers.devLines = DEV.length; verdicts.eachPageHasItsExample = DEV.length === PAGES.length && ASKED.length >= 60;
+  numbers.lines = ASKED.length; numbers.added = ADDED; numbers.devLines = DEV.length; verdicts.eachPageHasItsExample = DEV.length === PAGES.length && ASKED.length >= 60;
   // 1
   const moved = []; let pictures = 0;
   for (const s of SCHEMES) { await scheme(s); for (const width of WIDTHS) for (const asked of ASKED) { await mount(BEFORE, asked, width); const a = [await room(), await shot(width, HIGH)]; await mount(NOW, asked, width); const b = [await room(), await shot(width, HIGH)]; pictures++; if (a[0] !== b[0] || a[1] !== b[1] || (await inside('!!panel'))) moved.push(`${asked}@${width}_${s} ${a[0]} -> ${b[0]}`); } }

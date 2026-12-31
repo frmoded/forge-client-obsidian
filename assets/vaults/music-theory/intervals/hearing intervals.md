@@ -12,21 +12,21 @@ Each game has an easy, medium and hard level: 5, 3 or 1 tries per question, and 
 One after the other: you hear two notes in turn, the first is lit, and you find the second, up or down.
 
 ```html-embed
-music_instruments/resources/html/interval_ear_one_after_the_other.html
+music_instruments/resources/html/instruments.html#exercise=ear_sequence
 261
 ```
 
 Both at once: two notes sound together, the lower is lit, and you find the higher.
 
 ```html-embed
-music_instruments/resources/html/interval_ear_both_at_once.html
+music_instruments/resources/html/instruments.html#exercise=ear_together
 261
 ```
 
 Three at once: a triad sounds, the lowest note is lit, and you find the other two.
 
 ```html-embed
-music_instruments/resources/html/interval_ear_triads.html
+music_instruments/resources/html/instruments.html#exercise=ear_triads
 248
 ```
 

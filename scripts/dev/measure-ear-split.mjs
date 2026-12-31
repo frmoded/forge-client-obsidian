@@ -23,7 +23,7 @@ const INSTRUMENT = `<script>(function () {
   window.addEventListener('message', function (e) { if (e.data && e.data.q) { var r; try { r = (0, eval)(e.data.q); } catch (x) { r = 'ERR ' + x; } parent.postMessage({ a: e.data.id, r: r }, '*'); } });
 })();</script>
 `;
-async function mount(file, width) {
+async function mount(file, width, hash = '') {
   const served = fs.readFileSync(path.join(VAULT, file), 'utf8').replace('<script>', INSTRUMENT + '<script>');
   const host = `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff">
 <iframe id="f" sandbox="allow-scripts" style="width:${width}px;height:700px;border:0;display:block"></iframe>
@@ -31,7 +31,7 @@ async function mount(file, width) {
   window.__hz = []; window.__t = []; window.__err = []; window.__ans = {}; var n = 0;
   window.addEventListener('message', function (e) { var d = e.data || {}; if (d.hz !== undefined) { window.__hz.push(+d.hz.toFixed(2)); window.__t.push(+d.t); } if (d.err) window.__err.push(d.err); if (d.a) window.__ans[d.a] = d.r; });
   window.probe = function (q) { var id = ++n; document.getElementById('f').contentWindow.postMessage({ q: q, id: id }, '*'); return new Promise(function (ok) { var t = setInterval(function () { if (id in window.__ans) { clearInterval(t); ok(window.__ans[id]); } }, 10); }); };
-  document.getElementById('f').src = URL.createObjectURL(new Blob([${JSON.stringify(served).replace(/</g, '\\u003c')}], { type: 'text/html' }));
+  document.getElementById('f').src = URL.createObjectURL(new Blob([${JSON.stringify(served).replace(/</g, '\\u003c')}], { type: 'text/html' })) + ${JSON.stringify(hash)};
 </script>`;
   const page = await openPage({ dir: VAULT, width: width + 20, height: 760, pageHtml: host });
   await sleep(700);
@@ -58,9 +58,9 @@ const setHeight = (g, h) => g.page.ev(`document.getElementById('f').style.height
 const noScroll = (g) => g.probe('document.documentElement.scrollHeight - document.documentElement.clientHeight');
 const status = (g) => g.probe(`JSON.stringify({ first: [].map.call(document.querySelectorAll('.key.first, .key.tonic'), function (k) { return +k.getAttribute('data-midi'); }), right: document.querySelectorAll('.key.right').length, wrong: document.querySelectorAll('.key.wrong').length, reveal: document.querySelectorAll('.key.reveal').length, hint: document.getElementById('hint').textContent, counter: document.getElementById('counter').textContent, board: document.getElementById('board').textContent, sr: document.getElementById('sr').textContent, pressed: ['easy', 'medium', 'hard'].filter(function (l) { return document.getElementById('level-' + l).getAttribute('aria-pressed') === 'true'; })[0], games: !!document.getElementById('games'), answers: [].map.call(document.querySelectorAll('#answers button'), function (b) { return b.getAttribute('data-scale'); }) })`).then(JSON.parse);
 const FILES = [
-  { file: 'music_instruments/resources/html/interval_ear_one_after_the_other.html', kind: 'interval', game: 1 },
-  { file: 'music_instruments/resources/html/interval_ear_both_at_once.html', kind: 'interval', game: 2 },
-  { file: 'music_instruments/resources/html/interval_ear_triads.html', kind: 'interval', game: 3 },
+  { file: 'music_instruments/resources/html/instruments.html', hash: '#exercise=ear_sequence', name: 'ear_sequence', kind: 'interval', game: 1 },          // 1347
+  { file: 'music_instruments/resources/html/instruments.html', hash: '#exercise=ear_together', name: 'ear_together', kind: 'interval', game: 2 },          // 1347
+  { file: 'music_instruments/resources/html/instruments.html', hash: '#exercise=ear_triads', name: 'ear_triads', kind: 'interval', game: 3 },          // 1347
   { file: 'scales/resources/html/scale_ear_name_the_scale.html', kind: 'name', game: 1 },
 
   // 2026-11-17-2003: the scale BUILD widgets are exercises now: scripts/dev/measure-scale-exercises.mjs measures them
@@ -69,10 +69,10 @@ const ATT = (f, level) => ({ easy: 5, medium: 3, hard: 1 }[level] + (f.kind === 
 const word = (n) => `${n} ${n === 1 ? 'attempt' : 'attempts'} left`;
 const only = arg('--only', '');
 const all = {};
-for (const f of FILES.filter((x) => !only || x.file.includes(only))) {
-  const name = path.basename(f.file, '.html'); all[name] = {};
+for (const f of FILES.filter((x) => !only || (x.name ?? x.file).includes(only))) {
+  const name = f.name ?? path.basename(f.file, '.html'); all[name] = {};
   for (const width of [800, 360]) {
-    const g = await mount(f.file, width); const hs = new Set();
+    const g = await mount(f.file, width, f.hash); const hs = new Set();
     const sample = async (label) => { const h = await g.height(); hs.add(h); await setHeight(g, h); const sc = await noScroll(g); await setHeight(g, 700); if (sc > 0) verdict[`${name}${width}_${label}_verticalScroll`] = false; if ((await g.overflow()) > 0) verdict[`${name}${width}_${label}_horizontalScroll`] = false; return h; };
     try {
       let s = await status(g);

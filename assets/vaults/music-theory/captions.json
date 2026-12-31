@@ -95,6 +95,18 @@
     "title": "Instruments",
     "line": "Pick an instrument, click positions to hold them and play them together, up or down; your choices are remembered"
   },
+  "music_instruments/resources/html/instruments.html#exercise=ear_sequence": {
+    "title": "Ear exercise: one after the other",
+    "line": "Two notes sound in turn and the first is lit; find the second on the keyboard"
+  },
+  "music_instruments/resources/html/instruments.html#exercise=ear_together": {
+    "title": "Ear exercise: both at once",
+    "line": "Two notes sound together and the lower one is lit; find the higher one"
+  },
+  "music_instruments/resources/html/instruments.html#exercise=ear_triads": {
+    "title": "Ear exercise: triads",
+    "line": "A three-note chord sounds and the lowest note is lit; find the other two"
+  },
   "music_instruments/resources/html/instruments.html#instrument=piano&hold=C3,C4": {
     "title": "Piano keyboard",
     "line": "Click keys from C3 to C5 to hold them, then play them together, up or down; the menu changes the tuning"
@@ -146,18 +158,6 @@
   "music_instruments/resources/html/instruments.html#instrument=piano&tuning=well&example=scale": {
     "title": "C to C in well temperament",
     "line": "The white keys C3 to C4 are held and tuned to Werckmeister III; press Play ascending and listen"
-  },
-  "music_instruments/resources/html/interval_ear_both_at_once.html": {
-    "title": "Ear exercise: both at once",
-    "line": "Two notes sound together and the lower one is lit; find the higher one"
-  },
-  "music_instruments/resources/html/interval_ear_one_after_the_other.html": {
-    "title": "Ear exercise: one after the other",
-    "line": "Two notes sound in turn and the first is lit; find the second on the keyboard"
-  },
-  "music_instruments/resources/html/interval_ear_triads.html": {
-    "title": "Ear exercise: triads",
-    "line": "A three-note chord sounds and the lowest note is lit; find the other two"
   },
   "music_instruments/resources/html/interval_widget.html#tab=explore&steps": {
     "title": "Whole steps and half steps",

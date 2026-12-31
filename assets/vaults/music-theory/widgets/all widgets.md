@@ -3,7 +3,7 @@ description: "Every widget of this vault, one note each, area by area."
 ---
 Every widget of this vault, live, area by area. No lessons here: each one links to the note that teaches it.
 
-There are 27 widgets (counted 2026-12-30).
+There are 26 widgets (counted 2026-12-31).
 
 ## Scales
 
@@ -20,7 +20,6 @@ There are 27 widgets (counted 2026-12-30).
 
 ## Intervals
 
-- [[interval ear trainer widget]]
 - [[interval widget]]
 - [[tune shifter widget]]
 
@@ -66,3 +65,4 @@ There are 27 widgets (counted 2026-12-30).
 | 2026-12-30 | 31 | first count |
 | 2026-12-30 | 30 | 31 to 30: the sharps and flats exercise became a setting of the circle of fifths widget (1333) |
 | 2026-12-30 | 27 | 30 to 27: the three ring exercises became settings of the circle of fifths widget (1336) |
+| 2026-12-31 | 26 | 27 to 26: the interval ear trainer became three exercises of the instruments widget (1347) |

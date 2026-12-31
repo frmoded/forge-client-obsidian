@@ -175,7 +175,7 @@ const OTHER_WIDGET_SHA256: Record<string, string> = {
 test('P3: every OTHER html widget of the vault (those beside rhythm_box.html; 1293: two demos deleted, the piano lab moved out) is byte for byte what it was before 0996 (sha-256); a new or removed widget is a deliberate move of this table', { skip }, () => {
   const dir = path.dirname(WIDGET_FILE as string);
   const have = fs.readdirSync(dir).filter((n) => n.endsWith('.html') && n !== 'rhythm_box.html').sort();
-  const gone = Object.keys(OTHER_WIDGET_SHA256).filter((n) => RETIRED.includes(`music_instruments/resources/html/${n}`)); assert.equal(gone.length, 5);          // 2026-12-29-1320 (deliberate): five are retired; their kept copies are held to the same table
+  const gone = Object.keys(OTHER_WIDGET_SHA256).filter((n) => RETIRED.includes(`music_instruments/resources/html/${n}`)); assert.equal(gone.length, 8);          // 2026-12-29-1320 (deliberate): five are retired (1347: and the three ear pages); their kept copies are held to the same table
   assert.deepEqual([...have, ...gone].sort(), Object.keys(OTHER_WIDGET_SHA256).sort(), 'the same set of widgets');
   const LIVE = ['rhythm_show.html', 'tune_shifter.html'];          // 2026-12-30-1331 (deliberate): the hashes written out above are of the pages before their dark look (undo-1331.ts gives them); these two are read from the table of today's pages
   for (const n of [...have, ...gone]) {

@@ -257,14 +257,15 @@
   },
   "music_instruments/resources/html/instruments.html": {
    "ways": [
-    "tuning"
+    "tuning",
+    "exercise"
    ],
    "settings": [
     {
      "name": "instrument",
      "values": "`guitar`, `lute`, `mandolin`, `piano`",
      "without": "the last one used",
-     "does": "the instrument it opens with; the other settings need it",
+     "does": "the instrument it opens with; `hold`, `tuning`, `example` and `locked` need it",
      "try": [
       "instrument=guitar",
       "instrument=lute"
@@ -308,6 +309,18 @@
      "try": [
       "instrument=piano",
       "instrument=piano&locked"
+     ]
+    },
+    {
+     "name": "exercise",
+     "values": "`ear_sequence`, `ear_together`, `ear_triads`",
+     "without": "the instruments",
+     "does": "an ear exercise on the piano in place of the instruments: find the second of two notes, the higher of two notes, or the two upper notes of three",
+     "try": [
+      "",
+      "exercise=ear_sequence",
+      "exercise=ear_together",
+      "exercise=ear_triads"
      ]
     },
     {

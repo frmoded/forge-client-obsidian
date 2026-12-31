@@ -49,11 +49,12 @@ export function darkBlock(page) {
 /** The page with the block as the last thing of its <style>. */
 export function withDark(html, page) {
   if (!OWN[page]) return html;
-  const bare = html.replace(KNOWN, ''), at = bare.indexOf('</style>'); if (at < 0 || bare.indexOf('</style>', at + 1) >= 0) throw new Error(`${page}: one <style> is expected`);
+  const end = html.indexOf('</style>'); if (end < 0 || html.slice(end).replace(/<style data-ear [^]*?<\/style>/, '').indexOf('</style>', 1) >= 0) throw new Error(`${page}: one <style> is expected`);
+  const bare = html.slice(0, end).replace(KNOWN, '') + html.slice(end), at = bare.indexOf('</style>');          // 1347: the first <style> only; the look of the ear exercises (<style data-ear>) has its own dark rules
   const start = bare.lastIndexOf('\n', at) + 1; return bare.slice(0, start) + darkBlock(page) + bare.slice(start);
 }
 if (isMain(import.meta.url)) {
   const i = process.argv.indexOf('--vault'), root = (i < 0 ? '~/projects/music-theory' : process.argv[i + 1]).replace(/^~(?=$|\/)/, os.homedir()); let n = 0;
-  for (const page of Object.keys(OWN)) { const f = path.join(root, page), was = fs.readFileSync(f, 'utf8'), now = withDark(was, page); if (now !== was) { fs.writeFileSync(f, now); n++; } }
+  for (const page of Object.keys(OWN)) { const f = path.join(root, page); if (!fs.existsSync(f)) continue; const was = fs.readFileSync(f, 'utf8'), now = withDark(was, page); if (now !== was) { fs.writeFileSync(f, now); n++; } }
   console.log(`dark style: ${n} of ${Object.keys(OWN).length} pages written`);
 }
