@@ -20,9 +20,9 @@ async function frame(is) {
   throw new Error(`no frame on show: ${is}`);
 }
 const CASES = [
-  { note: 'widgets/locked score widget.md', page: 'scale show', is: 'scales/resources/html/score_show.html', type: ['key', 'G'], pick: ['scale', 'natural_minor'], tick: null },
-  { note: 'widgets/triad widget.md', is: 'triads/resources/html/triad_page.html', type: ['key', 'E'], pick: ['tab', 'key'], tick: 'locked' },
-  { note: 'widgets/instruments widget.md', is: 'music_instruments/resources/html/instruments.html', type: ['hold', 'C4,E4,G4'], pick: ['instrument', 'piano'], tick: null },
+  { note: 'widgets/common/locked score widget.md', page: 'scale show', is: 'scales/resources/html/score_show.html', type: ['key', 'G'], pick: ['scale', 'natural_minor'], tick: null },
+  { note: 'widgets/mt only/triad widget.md', is: 'triads/resources/html/triad_page.html', type: ['key', 'E'], pick: ['tab', 'key'], tick: 'locked' },
+  { note: 'widgets/common/instruments widget.md', is: 'music_instruments/resources/html/instruments.html', type: ['hold', 'C4,E4,G4'], pick: ['instrument', 'piano'], tick: null },
 ];
 const o = await openObsidian({ vault: VAULT, dir: path.join(OUT, 'settings'), width: 1300, height: 1300 });
 const WIDGET = `(function () { var b = document.body.cloneNode(true), p = b.querySelector('#dev-panel'); if (p) p.remove(); [].forEach.call(b.querySelectorAll('script, style'), function (e) { e.remove(); }); return b.innerHTML.replace(/\\s+/g, ' ').trim() + [].map.call(document.querySelectorAll('select, input, button'), function (e) { return e.closest('#dev-panel') ? '' : e.id + '=' + (e.value || '') + (e.disabled ? 'x' : ''); }).join(' ').trim(); })()`;

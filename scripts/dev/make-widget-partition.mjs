@@ -56,6 +56,14 @@ export const NAMES = {
   circle_exercise_augmented_ring: 'build the outer ring widget', circle_exercise_inner_ring: 'build the inner ring widget', circle_exercise_outer_ring: 'build the middle ring widget', circle_exercise_signature_counts: 'add the sharps and flats widget',
   circle_exercise_hear_distance: 'hear the distance widget', circle_to_score: 'draw a progression widget',
 };
+/** 1349 (driver): the two folders of the notes, and the heading of each in the index. */
+export const GROUPS = [['common', 'Common widgets'], ['mt only', 'MT only widgets']];
+/** The widgets that are not restricted to the theory vault: another vault or the plugin itself uses the page, or the line in the note brings its own music. Any other widget is `mt only`. Only for a note that is not there yet: one that is stays in the folder it is in, so a person can move it, and the index follows. */
+export const COMMON = new Set([
+  'draw a progression widget', 'write the scale widget',                                        // the workbench of music-playground shows them
+  'score widget', 'rhythm box widget',                                                          // the plugin has code for these pages: it keeps and saves a score, and edits the bars of a song vault
+  'instruments widget', 'locked score widget', 'written rhythm widget', 'locked wheel widget', 'chord explorer widget',          // the notes, the beats, the chords or the key come from the line
+]);
 /** The areas in reading order: name, the heading in the index, which pages (the first area that takes a page keeps it). */
 export const AREAS = [
   ['scale widgets', 'Scales', /^scales\/(?!.*\/score_edit\.html$)/],
@@ -101,7 +109,7 @@ export function plan({ pages, captions, shown, written }) {
       const lessons = [...new Set(at.map((a) => a.note))], pick = { page, title, height, hash: here.hash, caption: is ? is.caption : captions[page] ? null : own.caption ?? null, taught: lessons }, there = family && entries.find((e) => e.family === family);
       if (there) there.picks.push(pick); else entries.push({ family, title: family ?? title, picks: [pick] });
     }
-    for (const e of entries) { e.note = nameFor(e); const has = new Set([...now.keys()].reverse()), at = (p) => { const i = [...has].indexOf(p.page); return i < 0 ? has.size : i; }; e.picks.sort((a, b) => at(a) - at(b)); }          // the pages of one widget: in the order a person gave them
+    for (const e of entries) { e.note = nameFor(e); e.group = GROUPS.map(([g]) => g).find((g) => written?.[`${FOLDER}/${g}/${e.note}.md`] !== undefined) ?? (COMMON.has(e.note) ? 'common' : 'mt only'); const has = new Set([...now.keys()].reverse()), at = (p) => { const i = [...has].indexOf(p.page); return i < 0 ? has.size : i; }; e.picks.sort((a, b) => at(a) - at(b)); }          // the pages of one widget: in the order a person gave them
     const place = (e) => { const i = index.indexOf(e.note); return i < 0 ? index.length : i; };          // the widgets of an area: in the order of the index; a new one goes to the end
     if (entries.length) out.push({ area, says, entries: entries.map((e, i) => [e, place(e), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(([e]) => e) });
   }
@@ -160,7 +168,7 @@ export function settingsTable(at, before) {
 export function partition(vault, tell = () => {}) {
   const link = linker(vault.notes), areas = plan(vault), files = {}, list = (notes) => notes.map(link).join(', ');
   for (const a of areas) for (const e of a.entries) {
-    const file = `${FOLDER}/${e.note}.md`, before = vault.written?.[file], [first, ...others] = e.picks, at = SETTINGS.pages[first.page], uses = variants(vault, first.page, first.hash);
+    const file = `${FOLDER}/${e.group}/${e.note}.md`, before = vault.written?.[file], [first, ...others] = e.picks, at = SETTINGS.pages[first.page], uses = variants(vault, first.page, first.hash);
     const was = [...(before ?? '').matchAll(/^> \[!example\]- (.+)\n> ```html-embed\n> ([^\s#]+)(#\S*)?$/gm)].map((m) => ({ title: m[1], page: m[2], hash: m[3] ?? '' })), place = (u) => { const i = was.findIndex((w) => sameLine(w, u)); return i < 0 ? was.length : i; }; uses.sort((x, y) => place(x) - place(y));          // 1337: the order of the uses is a person's too; a new one comes last
     const titled = (u) => (was.find((w) => sameLine(w, u)) ?? was.find((w) => w.page === u.page && wayOf(u.page, w.hash) === wayOf(u.page, u.hash)))?.title ?? u.title;          // 1338: and so is the title of a box; a new box takes its title from captions.json
     if (at && others.length) throw new Error(`${e.note}: a widget of several pages whose first page takes settings: make them two widgets`);
@@ -175,7 +183,7 @@ export function partition(vault, tell = () => {}) {
     files[file] = `${out.join('\n')}\n`; const n = files[file].split('\n').length - 1; const most = MOST_LINES + (bar ? 8 : 0) + (LONGER[e.note] ?? 0); if (n > most) throw new Error(`${e.note}: ${n} lines, at most ${most}; put uses together with "ways" or "shapes" in widget-settings.json`);
   }
   const was = vault.written?.[INDEX]?.replace(/^---\n[^]*?\n---\n/, '').split(/^## |^- \[\[/m)[0].trim();
-  files[INDEX] = `${[...front('Every widget of this vault, one note each, area by area.'), was || 'Every widget of this vault, live, area by area. No lessons here: each one links to the note that teaches it.', ...areas.flatMap((a) => ['', `## ${a.says}`, '', ...a.entries.map((e) => `- [[${e.note}]]`)])].join('\n')}\n${/\n## Count log\n[^]*$/.exec(vault.written?.[INDEX] ?? '')?.[0] ?? ''}`;          // 1330: the log of the count is a person's
+  files[INDEX] = `${[...front('Every widget of this vault, one note each, area by area.'), was || 'Every widget of this vault, live, area by area. No lessons here: each one links to the note that teaches it.', ...GROUPS.flatMap(([group, says]) => { const of = areas.map((a) => [a.says, a.entries.filter((e) => e.group === group)]).filter(([, l]) => l.length); return of.length ? ['', `## ${says}`, ...of.flatMap(([area, l]) => ['', `### ${area}`, '', ...l.map((e) => `- [[${e.note}]]`)])] : []; })].join('\n')}\n${/\n## Count log\n[^]*$/.exec(vault.written?.[INDEX] ?? '')?.[0] ?? ''}`;          // 1330: the log of the count is a person's
   return files;
 }
 

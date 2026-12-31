@@ -65,6 +65,6 @@ test('1347: without the setting the page is the one of before', () => {
 });
 test('1347: the Settings panel offers the exercises; the lesson and the widget note show the three at the old heights', () => {
   assert.deepEqual(panelSettings('music_instruments/resources/html/instruments.html').find((s: unknown[]) => s[0] === 'exercise'), ['exercise', 'one', 'the instruments', ['ear_sequence', 'ear_together', 'ear_triads']]); assert.equal(typeof controlOf, 'function');
-  for (const [note, up] of [['intervals/hearing intervals.md', ''], ['widgets/instruments widget.md', '> ']] as const) { const t = fs.readFileSync(path.join(VAULT, note), 'utf8'); for (const [n, h] of [['ear_sequence', 261], ['ear_together', 261], ['ear_triads', 248]] as const) assert.equal(t.split(`\n${up}music_instruments/resources/html/instruments.html#exercise=${n}\n${up}${h}\n`).length, 2, `${note} ${n}`); }
+  for (const [note, up] of [['intervals/hearing intervals.md', ''], ['widgets/common/instruments widget.md', '> ']] as const) { const t = fs.readFileSync(path.join(VAULT, note), 'utf8'); for (const [n, h] of [['ear_sequence', 261], ['ear_together', 261], ['ear_triads', 248]] as const) assert.equal(t.split(`\n${up}music_instruments/resources/html/instruments.html#exercise=${n}\n${up}${h}\n`).length, 2, `${note} ${n}`); }
   assert.equal(fs.existsSync(path.join(VAULT, 'widgets/interval ear trainer widget.md')), false); assert.match(fs.readFileSync(path.join(VAULT, 'widgets/all widgets.md'), 'utf8'), /There are \d+ widgets/);
 });

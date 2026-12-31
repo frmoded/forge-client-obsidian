@@ -42,7 +42,7 @@ try {
     f.close();
   };
   await show('intervals/hearing intervals.md'); for (const e of EXERCISES) await play('lesson', e, 'lesson');
-  await show('widgets/instruments widget.md'); await o.ev(`(function () { [].forEach.call(document.querySelectorAll('.workspace-leaf.mod-active .callout-title'), function (t) { if (/Ear exercise: triads/.test(t.textContent)) { t.scrollIntoView({ block: 'start' }); t.click(); } }); })(), 1`); await sleep(900); await play('widget note', EXERCISES[2], 'note');
+  await show('widgets/common/instruments widget.md'); await o.ev(`(function () { [].forEach.call(document.querySelectorAll('.workspace-leaf.mod-active .callout-title'), function (t) { if (/Ear exercise: triads/.test(t.textContent)) { t.scrollIntoView({ block: 'start' }); t.click(); } }); })(), 1`); await sleep(900); await play('widget note', EXERCISES[2], 'note');
   const all = JSON.parse(await o.ev('JSON.stringify(window.__faults)')), NOTICE = 'ResizeObserver loop completed with undelivered notifications.', host = all.filter((x) => x !== NOTICE);          // the browser's own notice when a box with a frame opens; the build before 1347 gives it too (17 of 30 openings, 23 of 30 with 1347)
   say('no console error in Obsidian or in a frame', !host.length && !faults.length, { host, faults, notices: all.length - host.length });
 } catch (e) { say('no error', false, String(e.stack ?? e)); console.error(e); } finally { await o.close(); }

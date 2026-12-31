@@ -5,53 +5,69 @@ Every widget of this vault, live, area by area. No lessons here: each one links 
 
 There are 23 widgets (counted 2026-12-31).
 
-## Scales
+## Common widgets
+
+### Scales
+
+- [[write the scale widget]]
+- [[locked score widget]]
+
+### Writing a score
+
+- [[score widget]]
+
+### Circle of fifths: practice, a wheel that writes a score, and a wheel as a picture
+
+- [[draw a progression widget]]
+- [[locked wheel widget]]
+
+### Triads and chords
+
+- [[chord explorer widget]]
+
+### Rhythm
+
+- [[rhythm box widget]]
+- [[written rhythm widget]]
+
+### Instruments
+
+- [[instruments widget]]
+
+## MT only widgets
+
+### Scales
 
 - [[build one scale widget]]
 - [[build a chosen scale widget]]
 - [[name the scale widget]]
 - [[scale player widget]]
-- [[write the scale widget]]
-- [[locked score widget]]
 
-## Writing a score
-
-- [[score widget]]
-
-## Intervals
+### Intervals
 
 - [[interval widget]]
 - [[tune shifter widget]]
 
-## Circle of fifths: the wheel and how to build it
+### Circle of fifths: the wheel and how to build it
 
 - [[history of the circle widget]]
 - [[circle of fifths widget]]
 
-## Circle of fifths: practice, a wheel that writes a score, and a wheel as a picture
+### Circle of fifths: practice, a wheel that writes a score, and a wheel as a picture
 
 - [[hear the distance widget]]
-- [[draw a progression widget]]
-- [[locked wheel widget]]
 
-## Triads and chords
+### Triads and chords
 
-- [[chord explorer widget]]
 - [[triad widget]]
 
-## Chord progressions
+### Chord progressions
 
 - [[chords of a key widget]]
 - [[progression wheel widget]]
 
-## Rhythm
+### Instruments
 
-- [[rhythm box widget]]
-- [[written rhythm widget]]
-
-## Instruments
-
-- [[instruments widget]]
 - [[lute fretboard widget]]
 - [[monochord widget]]
 

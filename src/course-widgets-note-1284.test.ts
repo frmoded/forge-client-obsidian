@@ -13,7 +13,7 @@ const vault = (body: string | null) => { const v = { reads: 0, exists: async (p:
 test('1284.1 the shipped course: every note of widgets/ takes part, no other note does', async () => {
   const dir = path.join(ROOT, 'assets/vaults/music-theory'), notes = (fs.readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith('.md')), yes: string[] = [];
   for (const n of notes) if (await isCourseWidgetsNote(vault(COURSE), n)) yes.push(n);
-  assert.deepEqual(yes.sort(), fs.readdirSync(path.join(dir, 'widgets')).map((f) => `widgets/${f}`).sort()); assert.ok(yes.length >= 9 && notes.length > 100);
+  assert.deepEqual(yes.sort(), (fs.readdirSync(path.join(dir, 'widgets'), { recursive: true, encoding: 'utf8' }) as string[]).filter((f) => f.endsWith('.md')).map((f) => `widgets/${f}`).sort()); assert.ok(yes.length >= 9 && notes.length > 100);
 });
 
 test('1284.2 any other vault: the tutorial, music-core, a vault with no forge.toml, a copy of the course in a subfolder: not even its widgets/ notes', async () => {
