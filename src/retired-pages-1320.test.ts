@@ -43,3 +43,17 @@ test('1320: the plucked sound of the triad pages comes from the Instruments widg
   const block = of('instruments.html'); assert.ok(block.length > 2000, `${block.length}`); assert.equal(block, of('guitar_fretboard.html')); assert.ok(read('triads/resources/html/triad_page.html').includes(block));
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'scripts/dev/make-triad-player.mjs'), 'utf8'), /guitar_fretboard\.html/);
 });
+
+test('2026-12-30-1338: a developer script finds the area of a page by its name, also when the page is retired; a name nobody knows throws', async () => {
+  const { areaOf } = await import('../scripts/dev/retired-pages.mjs'), bundle = path.resolve('assets/vaults/music-theory');
+  for (const p of RETIRED) assert.equal(areaOf(bundle, path.basename(p, '.html')), p.split('/')[0], p);
+  assert.equal(areaOf(bundle, 'circle_of_fifths'), 'circle_of_fifths'); assert.throws(() => areaOf(bundle, 'no_such_page'), /no_such_page/);
+  assert.doesNotMatch(fs.readFileSync('scripts/dev/measure-spelling-1218.mjs', 'utf8'), /const dirOf =/, 'the spelling measure asks areaOf');
+});
+
+test('2026-12-30-1338: the exercises the figures measure opens are pages of the bundle, each use with its line in captions.json, and the four that fill the wheel are among them', () => {
+  const bundle = path.resolve('assets/vaults/music-theory'), captions = JSON.parse(fs.readFileSync(path.join(bundle, 'captions.json'), 'utf8')), line = /^const EXERCISES = .*$/m.exec(fs.readFileSync('scripts/dev/measure-figures-1132.mjs', 'utf8'))![0];
+  const named = [...line.matchAll(/'([^']+\.html)(#[^']*)?', \d+\]/g)].map((m) => ({ page: m[1], use: m[1] + (m[2] ?? '') })); assert.equal(named.length, 8);
+  for (const { page, use } of named) { assert.ok(fs.existsSync(path.join(bundle, page)), `${page} is not in the bundle`); assert.ok(captions[use], `${use} has no line in captions.json`); }
+  assert.deepEqual(named.filter((n) => n.use.includes('#')).map((n) => n.use.split('=')[1]).sort(), ['inner_ring', 'middle_ring', 'outer_ring', 'sharps_flats']);
+});

@@ -192,3 +192,16 @@ test('2026-12-30-1337: every exercise of the wheel is a use of its own, and the 
   assert.deepEqual(order(now), ['sharps_flats', 'inner_ring', 'middle_ring', 'outer_ring']); assert.deepEqual(order(partition({ ...vault, written: { ...vault.written, [wheel]: swapped } })[wheel]), ['outer_ring', 'middle_ring', 'inner_ring', 'sharps_flats']);
   assert.ok(at);
 });
+
+test('2026-12-30-1338: the title a person gave a box stays, whatever captions.json says; a box that is new takes its title from there', () => {
+  const wheel = Object.keys(files).find((f) => /circle of fifths widget\.md$/.test(f)), titles = (text) => Object.fromEntries([...text.matchAll(/^> \[!example\]- (.+)\n> ```html-embed\n> \S+?(#\S*)?$/gm)].map((m) => [m[2] ?? '', m[1]]));
+  const fresh = partition({ ...vault, written: {} })[wheel], hand = { '#exercise=sharps_flats': 'Count the sharps and flats', '#exercise=inner_ring': 'Build the inner ring', '#exercise=middle_ring': 'Build the middle ring', '#exercise=outer_ring': 'Build the outer ring' };
+  let edited = fresh; for (const [hash, title] of Object.entries(hand)) edited = edited.replace(`- ${titles(fresh)[hash]}\n`, `- ${title}\n`);
+  assert.notEqual(edited, fresh, 'CONTROL: the titles by hand are other ones'); const again = partition({ ...vault, written: { [wheel]: edited } })[wheel];
+  assert.deepEqual(titles(again), { ...titles(fresh), ...hand }); assert.equal(partition({ ...vault, written: { [wheel]: again } })[wheel], again, 'a second run changes nothing');
+  const gone = edited.replace(/> \[!example\]- Build the outer ring\n(?:> .*\n)*/, ''); assert.equal(titles(partition({ ...vault, written: { [wheel]: gone } })[wheel])['#exercise=outer_ring'], titles(fresh)['#exercise=outer_ring'], 'a box that is not there yet');
+  // a widget of several pages: the boxes of its other pages too
+  const at = `${FOLDER}/chord progressions on the circle widget.md`, several = Object.entries(files).find(([f, t]) => f !== INDEX && new Set([...t.matchAll(/^(?:> )?(\S+\.html)/gm)].map((m) => m[1])).size > 1);
+  assert.ok(several, `CONTROL: a note with several pages (${at} or another)`); const [note, text] = several, one = /^> \[!example\]- (.+)$/m.exec(text)[1], named = text.replace(`- ${one}\n`, '- A name by hand\n');
+  assert.match(partition({ ...vault, written: { ...vault.written, [note]: named } })[note], /^> \[!example\]- A name by hand$/m);
+});

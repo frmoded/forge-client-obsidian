@@ -83,7 +83,7 @@ for (const p of PAGES) {
         verdict[`${t}_noGlyphInAnyName`] = a.names.every((n) => !/[♯♭]/.test(n.name));
         const six = a.names.find((n, i) => a.seats[i].ring === 'major' && a.seats[i].k === '6');
         verdict[`${t}_sixthNamesBothOrIsASlot`] = !!six && (/F sharp major or G flat major/.test(six.name) || /^Empty slot/.test(six.name));
-        verdict[`${t}_everySeatHasAName`] = a.names.length === a.seats.length && (p.free ? a.names.every((n) => n.name.length > 0) : a.names.filter((n) => n.name.length === 0).length === b.names.filter((n) => n.name.length === 0).length);   // the free page's 24 seats had no name before and all have one now; elsewhere a seat that is no control and says nothing (the outer ring's empty slots) stays so
+        verdict[`${t}_everySeatHasAName`] = a.names.length === a.seats.length && (p.free ? a.names.every((n, i) => n.name.length > 0 || a.seats[i].ring === 'aug') && a.names.filter((n) => n.name.length > 0).length === 24 : a.names.filter((n) => n.name.length === 0).length === b.names.filter((n) => n.name.length === 0).length);   // the free page's 24 seats had no name before and all have one now, and its grey outer ring (1226) is a picture with none (2026-12-30-1338); elsewhere a seat that is no control and says nothing (the outer ring's empty slots) stays so
         if (key === 'light-first' && width === 700 || key === 'light-first' && width === 360) {
           a.seats.forEach((s, i) => { if (b.names[i].name !== a.names[i].name) table.push({ page: short, width, ring: s.ring, k: s.k, before: b.names[i].name, after: a.names[i].name, roleBefore: b.names[i].role, roleAfter: a.names[i].role }); });
         }

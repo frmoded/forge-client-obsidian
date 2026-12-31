@@ -12,7 +12,7 @@
 // mounted on a content element that is still empty and the tab then builds its Beat Box (`contentEl.empty()` takes the composer's body and panel out); `again` = the tab builds its content a second time with the composer on it.
 // VERDICTS, per order, size (width x height of the pane) and theme (tag: <order>_<W>x<H>_<theme>): `after` at 360 / 800 / 1100 wide x 800 high, 360 / 800 / 1100 x 500 (short), 800 x 1200 (tall), light, and 360 / 800 / 1100 x 800 dark; `during` and `again` at 360 / 800 / 1100 x 800 and 800 x 500, light.
 //   tab_*
-//     beatBoxIframeVisible_<tag>    the iframe is in the document, display is not none, visibility visible, its height is at least 300 px (the bar has four rows: the page is about 340 px tall at 800 px) and it is wider than 150 px
+//     beatBoxIframeVisible_<tag>    the iframe is in the document, display is not none, visibility visible, it is wider than 150 px, and all 64 cells of the four rows and Play lie inside it (2026-12-30-1338: it wanted 300 px of height until then; since 9 December the frame is as tall as its page, 258 px at 800 px and 460 px at 360 px)
 //     beatBoxPageDrew_<tag>         the page inside the iframe drew its 4 x 16 grid (the harness probe in the page answers: the sandboxed iframe's DOM is not readable from outside) and the iframe has a height
 //     beatBoxNotClipped_<tag>       the iframe is as tall as the page inside it (auto-height applied)
 //     scoreVisible_<tag>            the Score area is in the tab, above the Beat Box, with a height
@@ -20,7 +20,8 @@
 //     composerBelowBeatBox_<tag>    stacked layout (a pane under 900 px): the composer panel starts at or below the bottom of the scrolling body that holds the Beat Box; wide layout (900 px up, the panel on the LEFT by design): beside it, no overlap
 //     noOverlap_<tag>               the composer panel and the visible part of the iframe do not intersect
 //     iframeNotFloating_<tag>       the iframe is a child of `.forge-chat-body` and the composer is there
-//     scrollsInsideBody_<tag>       (short stacked panes) the body scrolls (scrollHeight > clientHeight), the iframe's bottom can be scrolled into the body's box, and `.view-content` itself does not scroll; reachableInBody_<tag> (short wide panes): the same, where the body may simply fit
+//     reachableInBody_<tag>         (short panes) the iframe's bottom can be brought into the body's box and `.view-content` itself does not scroll: by scrolling the body when the Beat Box ends below it, and without when it fits (2026-12-30-1338: 800 x 500 fits since 9 December)
+//     scrollsInsideBody_<tag>       (360 x 500, where the page is 460 px tall) and the body does scroll there
 //   click_*  (REAL mouse events through CDP, at the boxes the page's probe reports, after a real hit test (document.elementFromPoint) says the iframe is what is under that point)
 //     gridCellHitTests_<tag>        the point of a grid cell hits the iframe (nothing overlays it)
 //     gridCellClickWritesALine_<tag> one real click on a grid cell: the bar's note gained one line (one write): the click reached the widget, the widget posted, the tab appended through the list
@@ -52,7 +53,7 @@ const widgetJson = JSON.stringify(fs.readFileSync(widgetFile, 'utf8')).replace(/
 const fixtures = fs.readFileSync(path.join(ROOT, 'src/test-support/bar-list-fixtures.ts'), 'utf8');
 const barLiteral = /"bar_001": ("(?:[^"\\]|\\.)*")/.exec(fixtures);
 if (!barLiteral) { console.error('bar_001 is not in src/test-support/bar-list-fixtures.ts'); process.exit(2); }
-// the bar of the real vault is a two-channel groove; a real bar often has more rows, and the Beat Box is as tall as its rows: the measure uses FOUR channels (kick, snare, hi-hat, claves) so that "at least 300 px" is a fair floor
+// the bar of the real vault is a two-channel groove; a real bar often has more rows, and the Beat Box is as tall as its rows: the measure uses FOUR channels (kick, snare, hi-hat, claves)
 const fourChannels = JSON.parse(barLiteral[1]).replace(/"channels": \{[\s\S]*?\n  \}/, () => '"channels": {\n    "kick": [true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false],\n    "snare": [false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false],\n    "hihat": [true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false],\n    "claves": [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]\n  }');
 if (!/"claves"/.test(fourChannels)) { console.error('the four-channel bar could not be built from the fixture'); process.exit(2); }
 const barJson = JSON.stringify(fourChannels).replace(/<\/script/gi, '<\\/script');
@@ -298,11 +299,13 @@ const widgetDrew = async (ms = 8000) => { const t0 = Date.now(); while (Date.now
 const inside = (r, outer, t = 1.5) => !!r && !!outer && r.left >= outer.left - t && r.right <= outer.right + t && r.top >= outer.top - t && r.bottom <= outer.bottom + t;
 const overlaps = (a, b) => !!a && !!b && a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
 const visiblePart = (r, clip) => (r && clip ? { left: Math.max(r.left, clip.left), right: Math.min(r.right, clip.right), top: Math.max(r.top, clip.top), bottom: Math.min(r.bottom, clip.bottom) } : null);
-const iframeShown = (g) => !!g && !!g.iframe && g.iframeCs.display !== 'none' && g.iframeCs.visibility === 'visible' && g.iframe.h >= 300 && g.iframe.w > 150;
+/** every cell of the four rows, and Play, inside the frame's own box (the page's boxes come in the coordinates of the tab) */
+const rowsInFrame = (g, r) => { const all = r ? [...Object.values(r.cells), r.ids.bPlay] : []; return all.length === 4 * 16 + 1 && all.every((c) => !!c && c.w > 0 && c.h > 0 && inside({ left: c.x - c.w / 2, right: c.x + c.w / 2, top: c.y - c.h / 2, bottom: c.y + c.h / 2 }, g.iframe)); };
+const iframeShown = (g, r) => !!g && !!g.iframe && g.iframeCs.display !== 'none' && g.iframeCs.visibility === 'visible' && g.iframe.w > 150 && rowsInFrame(g, r);
 const argList = (name) => { const v = arg(name, null); return v ? v.split(',') : null; };
 
 function iframeVerdicts(tag, g, r) {
-  verdict[`beatBoxIframeVisible_${tag}`] = iframeShown(g);
+  verdict[`beatBoxIframeVisible_${tag}`] = iframeShown(g, r);
   verdict[`beatBoxPageDrew_${tag}`] = r !== null && r.steps >= 4 * 16 && !!g.iframe && g.iframe.h > 0;
   verdict[`beatBoxNotClipped_${tag}`] = r !== null && !!g.iframe && g.iframe.h >= r.bodyH - 2;          // the iframe is as tall as the page inside it (auto-height applied)
 }
@@ -341,13 +344,14 @@ for (const { order, sizes } of ORDERS) {
     verdict[`noOverlap_${tag}`] = !!g.panel && !!g.iframe && !overlaps(g.panel, shown);
     verdict[`iframeNotFloating_${tag}`] = g.iframeInBody === true && g.composer === true;
     if (sz.h <= 500) {
-      // too short for the Score and the Beat Box: in the stacked layout the body scrolls; the Beat Box (down to its last pixel) can be brought into the body's box, and the tab itself does not scroll
+      // a short pane: the Beat Box (down to its last pixel) can be brought into the body's box, by scrolling the body when it ends below it, and the tab itself does not scroll
       const room = !!g.bodyScroll && g.bodyScroll.sh > g.bodyScroll.ch + 1;
       await ev("scrollBodyTo('end')"); await sleep(120);
       const g2 = await ev('geom()');
       const reach = !!g2.iframe && !!g2.body && g2.iframe.bottom <= g2.body.bottom + 1.5 && g.viewScroll.sh <= g.viewScroll.ch + 1;
-      if (!wide) verdict[`scrollsInsideBody_${tag}`] = room && reach && g2.bodyScroll.top > 0;
-      else verdict[`reachableInBody_${tag}`] = reach && (room ? g2.bodyScroll.top > 0 : true);      // the wide layout's body is the whole pane height: it may simply fit
+      const below = !!g.iframe && !!g.body && g.iframe.bottom > g.body.bottom + 1.5;
+      verdict[`reachableInBody_${tag}`] = reach && (room ? g2.bodyScroll.top > 0 : !below);
+      if (sz.w === 360) verdict[`scrollsInsideBody_${tag}`] = below && room && g2.bodyScroll.top > 0;
     }
     // ---- real clicks on the widget (scrolled into view first) -----------------------------------------------------------------------------------------------------------------------------------------------------
     await ev("scrollBodyTo('iframe')"); await sleep(150);
@@ -400,12 +404,12 @@ if (!onlyOrders) {
   verdict['headerHasTheTwoButtons'] = g.buttons.includes('list-music') && g.buttons.includes('braces') && first === true && second === true && asked === 'forge-rhythm-score,markdown';
   // "back": Obsidian builds a fresh Beat Box tab of the same note
   await ev(`mount(${JSON.stringify(WITH_COMPOSER)})`); const rb = await widgetDrew(); const gb = await ev('geom()');
-  verdict['backToBeatBoxShowsIt'] = rb !== null && iframeShown(gb) && gb.composer === true;
+  verdict['backToBeatBoxShowsIt'] = rb !== null && iframeShown(gb, rb) && gb.composer === true;
   // a flip across the 900 px line with the tab open
-  await setViewport(1100, 800); await sleep(600); const wideG = await ev('geom()');
-  await setViewport(800, 800); await sleep(600); const narrowG = await ev('geom()');
+  await setViewport(1100, 800); await sleep(600); const wideG = await ev('geom()'), wideR = await rects();
+  await setViewport(800, 800); await sleep(600); const narrowG = await ev('geom()'), narrowR = await rects();
   numbers['flip'] = { wide: wideG.hostClass, narrow: narrowG.hostClass };
-  verdict['flipKeepsBeatBox'] = iframeShown(wideG) && iframeShown(narrowG) && /forge-chat-wide/.test(wideG.hostClass) && /forge-chat-stacked/.test(narrowG.hostClass);
+  verdict['flipKeepsBeatBox'] = iframeShown(wideG, wideR) && iframeShown(narrowG, narrowR) && /forge-chat-wide/.test(wideG.hostClass) && /forge-chat-stacked/.test(narrowG.hostClass);
 }
 
 p.close();

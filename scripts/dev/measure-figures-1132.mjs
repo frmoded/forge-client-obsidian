@@ -35,7 +35,9 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const walk = (dir, base = dir, acc = []) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const f = path.join(dir, e.name); if (e.isDirectory()) walk(f, base, acc); else acc.push(path.relative(base, f)); } return acc; };
 const FILES = walk(BUNDLE).filter((f) => !f.startsWith('.')); const GADGETS = FILES.filter((f) => /\/resources\/html\/[^/]+\.html$/.test(f)).sort();
-const EXERCISES = [['circle_of_fifths/resources/html/circle_exercise_outer_ring.html', 506], ['circle_of_fifths/resources/html/circle_exercise_inner_ring.html', 551], ['circle_of_fifths/resources/html/circle_exercise_signature_counts.html', 555], ['circle_of_fifths/resources/html/circle_exercise_augmented_ring.html', 520], ['circle_of_fifths/resources/html/circle_exercise_signature_to_key.html', 600], ['circle_of_fifths/resources/html/circle_exercise_neighbours.html', 600], ['circle_of_fifths/resources/html/circle_exercise_key_to_signature.html', 600], ['circle_of_fifths/resources/html/circle_exercise_hear_distance.html', 600]];   // 2026-12-14-1154: the two level exercises are measured as the rings are (first open and after a resize, every width, both themes); no note embeds them, 600 is the hint the sweep always gave them   // 2026-12-14-1149: the augmented ring is in no note yet; 520 is the hint a note would declare (the wizard's embed), the measure shows what it should be
+const EXERCISES = [['circle_of_fifths/resources/html/circle_of_fifths.html#exercise=middle_ring', 472], ['circle_of_fifths/resources/html/circle_of_fifths.html#exercise=inner_ring', 472], ['circle_of_fifths/resources/html/circle_of_fifths.html#exercise=sharps_flats', 487], ['circle_of_fifths/resources/html/circle_of_fifths.html#exercise=outer_ring', 430], ['circle_of_fifths/resources/html/circle_exercise_signature_to_key.html', 600], ['circle_of_fifths/resources/html/circle_exercise_neighbours.html', 600], ['circle_of_fifths/resources/html/circle_exercise_key_to_signature.html', 600], ['circle_of_fifths/resources/html/circle_exercise_hear_distance.html', 600]];   // 2026-12-14-1154: the two level exercises are measured as the rings are (first open and after a resize, every width, both themes); no note embeds them, 600 is the hint the sweep always gave them   // 2026-12-30-1338: the four exercises that fill the wheel are settings of the wheel since 1333 and 1336, their pages are retired (1337; the old outer_ring page is the MIDDLE ring, the old augmented_ring page the OUTER one); the hints are the heights their lessons declare
+/** A name for a verdict: the page, or the value of `#exercise=`. */
+const nameOf = (file) => file.split('#exercise=')[1] ?? path.basename(file, '.html');
 
 // ---- the plugin's own modules, bundled -------------------------------------------------------------------------------------------------------------------------------------------------------
 const stubs = { name: 'stubs', setup(b) {
@@ -148,7 +150,7 @@ const embedHeights = {};
   const settleNow = async () => { let prev = await frameH(); for (let i = 0; i < 20; i++) { await sleep(300); const cur = await frameH(); if (cur !== null && prev !== null && Math.abs(cur - prev) <= 0.5) return cur; prev = cur; } return prev; };
   await J('window.setTheme(false)'); await J('window.setMusic(true)');
   for (const [file, hint] of EXERCISES) {
-    const name = path.basename(file, '.html'); embedHeights[name] = { hint, fresh: {}, first: {} };
+    const name = nameOf(file); embedHeights[name] = { hint, fresh: {}, first: {} };
     for (const col of [700, 500, 360]) {
       await J(`window.setColumn(${col})`);
       await J(`window.renderEmbed(${JSON.stringify(file)}, ${hint}, null).then(function () { return 1; })`);
@@ -165,8 +167,8 @@ const embedHeights = {};
   fs.writeFileSync(path.join(OUT, 'embed-heights-1147.json'), JSON.stringify(embedHeights, null, 1));
   if (process.argv.includes('--heights-only')) { const ns = Object.keys(verdicts); console.log(`${ns.length - bad} of ${ns.length} verdicts true (heights only)`); page.close(); process.exit(bad === 0 ? 0 : 1); }
 }
-for (const [file, declared] of EXERCISES) for (const dark of [false, true]) for (const col of [700, 600, 500, 400, 360, 328]) rows.push(await embedCase(path.basename(file, '.html'), file, declared, col, dark));
-if (SWEEP) for (const file of GADGETS) { if (EXERCISES.some(([f]) => f === file)) continue; for (const col of [700, 400, 328]) rows.push(await embedCase(path.basename(file, '.html'), file, 600, col, false)); }
+for (const [file, declared] of EXERCISES) for (const dark of [false, true]) for (const col of [700, 600, 500, 400, 360, 328]) rows.push(await embedCase(nameOf(file), file, declared, col, dark));
+if (SWEEP) for (const file of GADGETS) { if (EXERCISES.some(([f]) => f === file)) continue; for (const col of [700, 400, 328]) rows.push(await embedCase(nameOf(file), file, 600, col, false)); }
 // the block's own caption line replaces the line
 { const r = await embedCase('ownLine', EXERCISES[0][0], 506, 700, false, 'caption: Say each key out loud before you click.'); const m = await J('window.measureEmbed()'); v('ownCaptionLineReplacesTheLine', /Say each key out loud before you click\./.test(m.capText ?? '') && !/Twelve|Pick/.test('') && m.cap.h > 0, { text: m.capText }); rows.push(r); }
 // a theme change rebuilds the frame (new blob, the script again): the figure still follows its content
@@ -206,7 +208,7 @@ await J('window.setTheme(true)'); await J('window.setColumn(640)'); await J(`win
 { const fm = finishMeasure({ tag: 'figures', verdict: verdicts, numbers: {}, errors: probeErrors }); for (const k of fm.reds) { bad++; detail[k] = 'a probe of the embed frame answered ERR'; console.log('FAIL', k); } }          // 2026-12-19-1208: numbers are kept in rows/detail, with legitimate nulls (a figure without a caption); the sentinel scan has nothing to add here
 fs.writeFileSync(path.join(OUT, 'figures.json'), JSON.stringify({ verdicts, detail, rows, imgRows, exercises: EXERCISES, appCss: fs.existsSync(APP_CSS) ? APP_CSS : null }, null, 1));
 const names = Object.keys(verdicts); console.log(`${names.length - bad} of ${names.length} verdicts true`);
-console.log('exercise heights (declared in the note -> measured frame, column 700 light):'); for (const r of rows.filter((x) => EXERCISES.some(([f]) => f === x.file) && x.col === 700 && !x.dark)) console.log(`  ${path.basename(r.file)}: ${r.declared} -> ${Math.round(r.frameH)} (content bottom ${Math.round(r.bottom)}, content width ${Math.round(r.contentW)}, frame width ${Math.round(r.frameW)})`);
+console.log('exercise heights (declared in the note -> measured frame, column 700 light):'); for (const r of rows.filter((x) => EXERCISES.some(([f]) => f === x.file) && x.col === 700 && !x.dark)) console.log(`  ${nameOf(r.file)}: ${r.declared} -> ${Math.round(r.frameH)} (content bottom ${Math.round(r.bottom)}, content width ${Math.round(r.contentW)}, frame width ${Math.round(r.frameW)})`);
 console.log(`gadgets in the library with NO captions.json entry (embedded, they get no caption): ${UNCAPTIONED.length}\n  ${UNCAPTIONED.join('\n  ')}`); fs.writeFileSync(path.join(OUT, 'uncaptioned-gadgets.txt'), UNCAPTIONED.join('\n') + '\n');
 page.close();
 process.exit(bad === 0 ? 0 : 1);

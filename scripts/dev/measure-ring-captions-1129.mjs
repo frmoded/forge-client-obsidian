@@ -44,7 +44,7 @@ const seededRandom = (seed) => `<script>window.__earRandom = (function (a) { ret
  * 2026-12-13-1147 A.4: the worst-state embed height (the tallest of the quiet, wrong-tap and finished states) of each circle exercise at 360, 500 and 700 px, as the plugin shows it today (music-theory 0.11.182, light and dark alike); a measure that only
  * checked its own invariants passed 684 verdicts while every embed of 1146's first build was 16 to 160 px taller. A deliberate change of height moves THIS table in the same commit, said so. Recorded with the default seed.
  */
-const RECORDED_WORST = { outer_ring: { 360: 492, 500: 466, 700: 466 }, inner_ring: { 360: 510, 500: 484, 700: 484 }, signature_counts: { 360: 524, 500: 493, 700: 493 } };
+const RECORDED_WORST = { outer_ring: { 360: 492, 500: 466, 700: 466 }, inner_ring: { 360: 510, 500: 484, 700: 484 }, signature_counts: { 360: 524, 500: 477, 700: 477 } };          // 2026-12-30-1338: signature_counts 493 became 477 with 1286 (a staff 16 px lower)
 /**
  * 2026-12-19-1215 (driver, 2026-12-18, "[6] accept recommendation", the 1211 finding): the table above was 444/418, 462/436, 476/445 until 0.11.182. Prompts 1149 (the outer ring and the inner ring) and 1154 (the signature counts, driver's R3) made the wheel box
  * the viewBox size, 300 + 2 x the 24 px pad = 348 px, and the three embeds 48 px taller on purpose; neither named this measure in its proof list, so the table was not moved with them (found by a bisect of real-Chrome runs in 1211). Re-recorded at music-theory 6c0965c (0.11.212), default seed.

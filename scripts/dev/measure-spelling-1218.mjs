@@ -13,7 +13,7 @@ import { openPage, sleep } from './cdp.mjs';
 import { countVerdicts } from './verdict-count.mjs';
 import { finishMeasure, trackProbe } from './probe-errors-core.mjs';
 import { SPELLING_DUMP } from './spelling-dump-1218.mjs';
-import { pagePath } from './retired-pages.mjs';
+import { areaOf, pagePath } from './retired-pages.mjs';
 const probeErrors = [];
 countVerdicts(() => verdict);
 
@@ -33,7 +33,6 @@ const ALL = ['progression_cadences_on_the_wheel', 'progression_free_on_the_wheel
   'circle_exercise_augmented_ring', 'circle_exercise_hear_distance', 'circle_exercise_inner_ring', 'circle_exercise_key_to_signature', 'circle_exercise_neighbours', 'circle_exercise_outer_ring', 'circle_exercise_signature_counts', 'circle_exercise_signature_to_key', 'circle_of_fifths', 'circle_of_fifths_with_diminished',
   'scale_build_major', 'scale_build_modes_and_minor', 'scale_build_natural_minor', 'scale_build_other_scales', 'scale_ear_build_the_scale', 'scale_ear_name_the_scale', 'scale_player', 'triad_build_a_triad', 'triad_build_the_triads_of_a_key', 'triad_ear_name_the_triad'];
 const NAMES = (arg('--pages', null)?.split(',')) ?? ALL;
-const dirOf = (name) => { for (const d of fs.readdirSync(VAULT)) if (fs.existsSync(path.join(VAULT, d, 'resources/html', name + '.html'))) return d; throw new Error(`${name}: not in ${VAULT}`); };
 const HOST = { light: '#DCE6F5', dark: '#2B1F45' };
 const INSTRUMENT = `<script>(function () {
   window.addEventListener('error', function (e) { parent.postMessage({ err: String(e.message) }, '*'); });
@@ -43,7 +42,7 @@ const INSTRUMENT = `<script>(function () {
 const seededRandom = (seed) => `<script>window.__earRandom = (function (a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })(${seed}); if (${MATH}) Math.random = window.__earRandom;</script>
 `;
 async function mount(name, width, scheme) {
-  let html = fs.readFileSync(pagePath(path.join(VAULT, dirOf(name), 'resources/html', name + '.html')), 'utf8');
+  let html = fs.readFileSync(pagePath(path.join(VAULT, areaOf(VAULT, name), 'resources/html', name + '.html')), 'utf8');
   const m = /<script>([\s\S]*?)<\/script>/.exec(html); const tail = m[1].lastIndexOf('})();'); if (tail < 0) throw new Error(`${name}: the page script does not end with })();`);
   html = html.replace(m[0], '<script>' + m[1].slice(0, tail) + SPELLING_DUMP + m[1].slice(tail) + '</script>');   // the dump runs INSIDE the page's closure (as in happy-dom) and leaves window.__spelling
   const served = html.replace('<script>', INSTRUMENT + seededRandom(SEED) + '<script>');

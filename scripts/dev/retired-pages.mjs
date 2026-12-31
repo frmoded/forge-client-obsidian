@@ -54,6 +54,11 @@ export const RETIRED = [
 export const retiredIn = (root) => RETIRED.map((p) => path.join(root, p));
 const NAMES = new Set(RETIRED.map((p) => path.posix.basename(p)));
 export const pagePath = (p) => (NAMES.has(path.basename(p)) && !fs.existsSync(p) ? path.join(REMOVED_DIR, path.basename(p)) : p);
+/** The area (the folder) of a page named without its path: where it is under `root`, or where it was when it is retired. 1338: for a measure that lists its pages by name. */
+export const areaOf = (root, name) => {
+  const has = (dir) => fs.existsSync(path.join(root, dir, 'resources/html', `${name}.html`)), area = fs.readdirSync(root).find(has) ?? RETIRED.find((p) => path.posix.basename(p) === `${name}.html`)?.split('/')[0];
+  if (!area) throw new Error(`${name}: not in ${root}, and no retired page`); return area;
+};
 /** For a test that finds a page with resolveVaultFile: `resolveVaultFile(...) ?? retiredFile(rel)`. */
 export const retiredFile = (rel) => (RETIRED.includes(rel) ? { path: path.join(REMOVED_DIR, path.basename(rel)) } : null);
 export const outPath = (root, rel) => (RETIRED.includes(rel) && fs.existsSync(path.join(root, 'forge.toml')) ? path.join(REMOVED_DIR, path.basename(rel)) : path.join(root, rel));
