@@ -118,7 +118,8 @@ test('1323: every line of a lesson stands in its widget\'s note: as the widget a
   assert.ok(n >= 85, `${n} lines`);
 });
 test('1323: a note has the settings table exactly when its page is in widget-settings.json, a row for each setting, and no sound of `look`', () => {
-  let n = 0; for (const e of all) { const at = SETTINGS.pages[e.page], rows = files[e.note].match(/^\| `.*$/gm) ?? []; assert.equal(rows.length, at?.settings.length ?? 0, e.note); assert.equal(files[e.note].includes('This widget has no settings: it always opens the same way.'), !at, e.note); assert.doesNotMatch(files[e.note], /`look`/); for (const [i, r] of rows.entries()) { assert.ok(r.startsWith(`| \`${at.settings[i].name}\``)); assert.equal(r.split(/(?<!\\)\|/).length, 6, r); } if (at) n++; }
+  // 1340 (deliberate): the rows are the note's own now, so a setting may have several and they stand in the note's order
+  let n = 0; for (const e of all) { const at = SETTINGS.pages[e.page], rows = files[e.note].match(/^\| `.*$/gm) ?? []; const names = new Set(rows.map((r) => /^\| `([^`]+)`/.exec(r)[1])); if (!at) assert.equal(rows.length, 0, e.note); for (const x of at?.settings ?? []) assert.ok(names.has(x.name), `${e.note}: ${x.name}`); assert.equal(files[e.note].includes('This widget has no settings: it always opens the same way.'), !at, e.note); assert.doesNotMatch(files[e.note], /`look`/); for (const r of rows) assert.equal(r.split(/(?<!\\)\|/).length, 6, r); if (at) n++; }
   assert.equal(n, Object.keys(SETTINGS.pages).length);
 });
 
@@ -204,4 +205,20 @@ test('2026-12-30-1338: the title a person gave a box stays, whatever captions.js
   const at = `${FOLDER}/chord progressions on the circle widget.md`, several = Object.entries(files).find(([f, t]) => f !== INDEX && new Set([...t.matchAll(/^(?:> )?(\S+\.html)/gm)].map((m) => m[1])).size > 1);
   assert.ok(several, `CONTROL: a note with several pages (${at} or another)`); const [note, text] = several, one = /^> \[!example\]- (.+)$/m.exec(text)[1], named = text.replace(`- ${one}\n`, '- A name by hand\n');
   assert.match(partition({ ...vault, written: { ...vault.written, [note]: named } })[note], /^> \[!example\]- A name by hand$/m);
+});
+
+test('2026-12-31-1340: a settings row the note has stays as it is, in its place; the data only adds what the note does not have, and a row only the note has is named', () => {
+  const wheel = Object.keys(files).find((f) => /circle of fifths widget\.md$/.test(f)), rows = (text) => text.split('\n## Settings\n')[1].split('\n## ')[0].split('\n').filter((l) => l.startsWith('|')).slice(2), first = (text) => rows(text).map((r) => r.split('|').slice(1, 3).map((c) => c.trim()).join(' '));
+  const fresh = partition({ ...vault, written: {} })[wheel], put = (list) => fresh.replace(rows(fresh).join('\n'), list.join('\n')), run = (text) => { const own = []; return { text: partition({ ...vault, written: { [wheel]: text } }, (l) => own.push(l))[wheel], own }; };
+  const menu = '| `menu` | on | off | a list by hand |', hand = ['sharps_flats', 'inner_ring', 'middle_ring', 'outer_ring'].map((x) => `| \`exercise\` | \`${x}\` | no exercise | by hand: ${x} |`), ring = rows(fresh).find((r) => r.startsWith('| `ring`')), locked = rows(fresh).find((r) => r.startsWith('| `locked`'));
+  assert.equal(rows(fresh).length, 4, 'CONTROL: the data has one row for the four exercises'); assert.ok(ring && locked);
+  const edited = put([menu, ring, locked, ...hand]); assert.deepEqual(run(edited), { text: edited, own: [] }, 'the rows of the wizard: nothing replaced, nothing added, the order stays');
+  assert.deepEqual(rows(run(put([menu, ring, locked, ...hand.slice(0, 3)])).text).slice(3, 7).map((r) => r.split('|')[2].trim()), ['`sharps_flats`', '`inner_ring`', '`middle_ring`', '`outer_ring`'], 'only the value that is missing is added, after the last row of its setting');
+  assert.deepEqual(first(run(put([locked, menu])).text), ['`locked` on', '`menu` on', '`ring` `diminished`', '`exercise` `sharps_flats`, `inner_ring`, `middle_ring` or `outer_ring`'], 'settings the note does not have come at the end');
+  const mine = '| `colour` | a \\| b | grey | by hand |', kept = run(put([mine, menu, ring, locked, ...hand])); assert.equal(rows(kept.text)[0], mine); assert.equal(kept.own.length, 1); assert.ok(kept.own[0].includes(mine)); assert.equal(run(kept.text).text, kept.text, 'a second run changes nothing');
+});
+
+test('2026-12-31-1340: a run over the bundled vault changes no settings table', () => {
+  const part = (s) => s.split('\n## Settings\n')[1]?.split('\n## ')[0], notes = Object.keys(vault.written).filter((f) => f !== INDEX); assert.ok(notes.length >= 27, `${notes.length} notes`);
+  for (const f of notes) assert.equal(part(files[f]), part(vault.written[f]), f);
 });

@@ -136,10 +136,24 @@ export function variants(vault, page, shownHash) {
   });
 }
 const cell = (t) => t.replace(/\|/g, '\\|'), box = (title, p, last) => [`> [!example]- ${title}`, ...embed(p).map((l) => `> ${l}`), `> ${last}`];
-const table = (at) => ['| setting | values | without it | what it does |', '|---|---|---|---|', ...at.settings.map((x) => `| ${[x.name, ...(at.also?.[x.name] ?? [])].map((n) => `\`${n}\``).join(', ')} | ${cell(x.values)} | ${cell(x.without)} | ${cell(x.does)} |`)];
+const HEAD = ['| setting | values | without it | what it does |', '|---|---|---|---|'], cellsOf = (row) => row.split(/(?<!\\)\|/).slice(1, -1).map((c) => c.trim());
+/** 1340: the table of the settings. A row is known by its first two cells; a row the note has stays as it is, in its place, and the data only adds what the note does not have, after the last row of the same setting. A data row that lists several values (`a`, `b` or `c`) is there when the note has them in rows of their own; of a part, only the missing values are added. `own`: the rows the data does not know. */
+export function settingsTable(at, before) {
+  const data = at.settings.map((x) => ({ name: [x.name, ...(at.also?.[x.name] ?? [])].map((n) => `\`${n}\``).join(', '), values: cell(x.values), rest: `${cell(x.without)} | ${cell(x.does)}` })), line = (d, values = d.values) => `| ${d.name} | ${values} | ${d.rest} |`;
+  const part = /\n## Settings\n([^]*?)(?=\n## |$)/.exec(before ?? '')?.[1] ?? '', rows = part.split('\n').filter((l) => l.startsWith('|')).slice(2), listed = (values) => (/^`[^`]+`(?:(?:, | or |, or | and )`[^`]+`)*$/.test(values) ? values.match(/`[^`]+`/g) : [values]);
+  if (!rows.length) return { lines: [...HEAD, ...data.map((d) => line(d))], own: [] };
+  const out = [...rows], known = new Set(), names = (row) => cellsOf(row)[0];
+  for (const d of data) {
+    const wanted = listed(d.values), same = rows.filter((r) => names(r) === d.name), whole = same.filter((r) => cellsOf(r)[1] === d.values), parts = same.filter((r) => listed(cellsOf(r)[1]).every((v) => wanted.includes(v)));
+    for (const r of whole.length ? whole : parts) known.add(r);
+    const missing = whole.length ? [] : wanted.filter((v) => !parts.some((r) => listed(cellsOf(r)[1]).includes(v))); if (!missing.length) continue;
+    const last = out.findLastIndex((r) => names(r) === d.name), row = line(d, missing.length === wanted.length ? d.values : missing.join(', ')); out.splice(last < 0 ? out.length : last + 1, 0, row);
+  }
+  return { lines: [...HEAD, ...out], own: rows.filter((r) => !known.has(r)) };
+}
 
 /** The files of the partition: { 'widgets/….md': text }. What a person wrote there stays; the pages, heights, links, tables and lists are made again. */
-export function partition(vault) {
+export function partition(vault, tell = () => {}) {
   const link = linker(vault.notes), areas = plan(vault), files = {}, list = (notes) => notes.map(link).join(', ');
   for (const a of areas) for (const e of a.entries) {
     const file = `${FOLDER}/${e.note}.md`, before = vault.written?.[file], [first, ...others] = e.picks, at = SETTINGS.pages[first.page], uses = variants(vault, first.page, first.hash);
@@ -147,7 +161,8 @@ export function partition(vault) {
     const titled = (u) => (was.find((w) => sameLine(w, u)) ?? was.find((w) => w.page === u.page && wayOf(u.page, w.hash) === wayOf(u.page, u.hash)))?.title ?? u.title;          // 1338: and so is the title of a box; a new box takes its title from captions.json
     if (at && others.length) throw new Error(`${e.note}: a widget of several pages whose first page takes settings: make them two widgets`);
     const out = [...front(`The ${e.note}, live${at ? `, with its settings${uses.length ? ' and the ways the lessons use it' : ''}` : ''}.`), (before && above(before)) || `Back to [[all widgets]].\n\n${PURPOSE}`, '', ...embed(first), '', teaches(first, link, before)];
-    if (at) out.push('', '## Settings', '', 'They stand after the `#` in the first line of the block, with `&` between them.', '', ...table(at)); else out.push('', '## Settings', '', NO_SETTINGS);          // 1330: every note has both sections, as the wizard wrote them (task 487)
+    const settings = at && settingsTable(at, before); for (const row of settings?.own ?? []) tell(`${e.note}: a settings row only the note has, kept: ${row}`);
+    if (at) out.push('', '## Settings', '', 'They stand after the `#` in the first line of the block, with `&` between them.', '', ...settings.lines); else out.push('', '## Settings', '', NO_SETTINGS);          // 1330: every note has both sections, as the wizard wrote them (task 487)
     const boxes = [...others.map((p) => box(titled(p), p, teaches(p, link, before))), ...uses.map((u) => box(titled(u), u, `Used in ${list(u.notes)}${u.more.length ? `; with other ${u.hash.includes('notes=') ? 'notes' : 'values'} in ${list(u.more)}` : ''}.`))];
     if (!boxes.length) boxes.push(box(titleOf(before) ?? first.title, first, first.taught.length ? `Used in ${list(first.taught)}.` : teaches(first, link)));          // one use: the widget itself, under the title a person gave it
     out.push('', '## Variants', ...boxes.flatMap((b) => ['', ...b]));
@@ -161,9 +176,10 @@ export function partition(vault) {
 if (isMain(import.meta.url)) {
   const unknown = process.argv.slice(2).filter((a, n, all) => !['--vault', '--check'].includes(a) && all[n - 1] !== '--vault');          // 2026-12-29-1324: `--help` once wrote 32 notes into the vault: an argument that is not known writes nothing
   if (unknown.length || process.argv.at(-1) === '--vault') { console.error(`usage: node scripts/dev/make-widget-partition.mjs [--vault <vault>] [--check]${unknown.length ? `   (not known: ${unknown.join(' ')})` : ''}`); process.exit(2); }
-  const args = process.argv.slice(2), i = args.indexOf('--vault'), root = (i < 0 ? '~/projects/music-theory' : args[i + 1]).replace(/^~(?=$|\/)/, os.homedir()), vault = readVault(root), files = partition(vault), areas = plan(vault);
+  const args = process.argv.slice(2), i = args.indexOf('--vault'), root = (i < 0 ? '~/projects/music-theory' : args[i + 1]).replace(/^~(?=$|\/)/, os.homedir()), vault = readVault(root), own = [], files = partition(vault, (l) => own.push(l)), areas = plan(vault);
   const dir = path.join(root, FOLDER), old = fs.existsSync(dir) ? walk(root, FOLDER) : [], differ = Object.keys(files).filter((f) => !old.includes(f) || fs.readFileSync(path.join(root, f), 'utf8') !== files[f]), extra = old.filter((f) => !(f in files));
   for (const a of areas) console.log(`${a.says}: ${a.entries.length} widgets, ${a.entries.reduce((n, e) => n + e.picks.length, 0)} pages`);
+  for (const l of own) console.log(l);
   if (extra.length) console.log(`not written by this script, left alone: ${extra.join(', ')}`);
   if (args.includes('--check')) { console.log(differ.length ? `differs: ${differ.join(', ')}` : 'up to date'); process.exit(differ.length ? 1 : 0); }
   fs.mkdirSync(dir, { recursive: true }); for (const f of differ) fs.writeFileSync(path.join(root, f), files[f]); console.log(`${differ.length} of ${Object.keys(files).length} notes written`);
