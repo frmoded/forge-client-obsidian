@@ -13,8 +13,9 @@ import { buildWheelShow, WHEEL_SHOW_FILE } from '../scripts/dev/make-wheel-show.
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
 import { nameOf, openPage } from './test-support/staff-names-1251.ts';
 import { audioStub } from './test-support/web-audio-stub.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';          // 1356: the five pages are kept copies; progression_wheel.html holds the same engine (progression-wheel-page-1356.test.ts)
 
-const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), read = (p: string): string => fs.readFileSync(path.join(VAULT, p), 'utf8');
+const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), read = (p: string): string => fs.readFileSync(pagePath(path.join(VAULT, p)), 'utf8');
 const PAGE = buildWheelShow(VAULT), script = /<script>([\s\S]*?)<\/script>/.exec(PAGE)![1]!, g: any = pureOf(script), BODY = /<body>([\s\S]*?)<script>/.exec(PAGE)![1]!;
 const W: any = new Window({ url: 'http://localhost/wheel_show.html' });          // one window for every state, as in score-show-1268.test.ts
 function show(hash: string, audio?: any): { win: any; d: any; timers: [() => void, number][] } {

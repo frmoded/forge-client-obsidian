@@ -11,9 +11,10 @@ import { audioStub } from './test-support/web-audio-stub.ts';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
 import { PROGRESSION_FILE, buildProgressionGadget } from '../scripts/dev/make-progression-gadget.mjs';
 import { accessibleName } from './test-support/accessible-name.ts';   // 2026-12-17-1179: a seat's name is the hidden span it points at: the test reads the NAME
+import { pagePath } from '../scripts/dev/retired-pages.mjs';          // 1356: the five pages are kept copies; progression_wheel.html holds the same engine (progression-wheel-page-1356.test.ts)
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
-const read = (): string => fs.readFileSync(path.join(BUNDLE, PROGRESSION_FILE), 'utf8');
+const read = (): string => fs.readFileSync(pagePath(path.join(BUNDLE, PROGRESSION_FILE)), 'utf8');
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
 const g = (): any => pureOf(scriptOf(read()));
 const plain = (x: unknown): any => JSON.parse(JSON.stringify(x));

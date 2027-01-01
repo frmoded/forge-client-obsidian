@@ -10,7 +10,7 @@ A progression doesn't need a key. Any chords in any order make one: C, Eâ™­, Bâ™
 On the wheel every chord is a seat: the middle ring is major, the inner ring is minor. Drag a numbered mark to any seat, type chord symbols such as C Am F G, or press Random, then press Play.
 
 ```html-embed
-chord_progressions/resources/html/progression_free_on_the_wheel.html
+chord_progressions/resources/html/progression_wheel.html#mode=free
 508
 ```
 
@@ -27,7 +27,7 @@ The order is the music. A progression leaves home and comes back, or doesn't, an
 Play I V vi IV, then drag the numbers into vi IV I V (or pick it from the list) and play it again. Press Random for a new one made of the key's chords, and play that.
 
 ```html-embed
-chord_progressions/resources/html/progression_play_and_reorder.html
+chord_progressions/resources/html/progression_wheel.html#mode=play_and_reorder
 553
 ```
 

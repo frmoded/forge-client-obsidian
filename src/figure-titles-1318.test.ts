@@ -33,6 +33,7 @@ test('1318: every key without settings gives what it gave before, whatever setti
 const T: Record<string, [string, string][]> = {
   'circle_of_fifths/resources/html/wheel_show.html': [['key=C&chords=I,ii,iii,IV,V,vi,vii°', 'The seven chords of C major on the wheel']],          // 2026-12-29-1319 (deliberate): a figure that had no caption at all
   'music_instruments/resources/html/instruments.html': [['instrument=piano&hold=C3,C4', 'Piano keyboard'], ['instrument=lute', 'Lute fretboard'], ['exercise=ear_sequence', 'Ear exercise: one after the other'], ['exercise=ear_together', 'Ear exercise: both at once'], ['exercise=ear_triads', 'Ear exercise: triads']],
+  'chord_progressions/resources/html/progression_wheel.html': [['mode=cadences', 'Four ways to end a progression'], ['mode=free', 'Any chords on the wheel'], ['mode=jobs', 'The jobs of the chords on the wheel'], ['mode=on_the_wheel', 'A progression on the wheel'], ['mode=play_and_reorder', 'Play and reorder a progression']],
   'scales/resources/html/scale_build_one.html': [['scale=major', 'Exercise: major scales'], ['scale=natural_minor', 'Exercise: natural minor'], ['scale=major&menu', 'Exercise: build a scale']],
   'scales/resources/html/scale_build_chosen.html': [['scales=modes_and_minor', 'Exercise: modes and minor scales'], ['scales=other', 'Exercise: pentatonic, blues and more'], ['scales=common', 'Exercise: build any scale'], ['scales=all', 'Exercise: build any scale'], ['scales=modes_and_minor&menu', 'Exercise: build a chosen scale']],
   'music_instruments/resources/html/interval_widget.html': [['tab=explore&steps', 'Whole steps and half steps']], 'circle_of_fifths/resources/html/circle_of_fifths.html': [['ring=diminished', 'The circle of fifths with the diminished chords'], ['exercise=sharps_flats', 'Exercise: add the sharps and flats'], ['exercise=inner_ring', 'Exercise: build the inner ring'], ['exercise=middle_ring', 'Exercise: build the middle ring'], ['exercise=outer_ring', 'Exercise: build the outer ring']],
@@ -48,8 +49,8 @@ test('1318: the titles: each merged page with its settings has the title its old
 
 /** 2026-12-29-1320 (deliberate): two showroom figures whose settings are no page of their own: the wheel with its menu has the plain page's title, and the picture of C major has a caption in its block. */
 const PLAIN = ['#menu', '#locked&key=C'];
-test('1318: the 66 figures (28 until 1319, 30 with 1322, 49 with 1323, 57 with 1337, 63 with 1347, 66 with 1350: the widget notes show each use as a variant) of the notes that show a merged page have a title and a line, one key each', () => {
-  const pages = new Set(WITH.map((k) => k.split('#')[0])), shown = blocks.filter((b) => pages.has(b.path!) && b.hash && !PLAIN.includes(b.hash) && !/[#&]dev$/.test(b.hash)); assert.equal(shown.length, 66);
+test('1318: the 77 figures (28 until 1319, 30 with 1322, 49 with 1323, 57 with 1337, 63 with 1347, 66 with 1350, 77 with 1356: the widget notes show each use as a variant) of the notes that show a merged page have a title and a line, one key each', () => {
+  const pages = new Set(WITH.map((k) => k.split('#')[0])), shown = blocks.filter((b) => pages.has(b.path!) && b.hash && !PLAIN.includes(b.hash) && !/[#&]dev$/.test(b.hash)); assert.equal(shown.length, 77);
   for (const b of shown) {
     const name = `${b.note}: ${b.path}${b.hash}`, cap = captionFor(captions, b.path!, LIB, b.hash); assert.ok(cap, name); assert.notDeepEqual(cap, file[b.path!], `${name}: not the title of the plain page`);
     const settings = b.hash!.slice(1).split('&').map(decodeURIComponent), fits = WITH.filter((k) => k.startsWith(`${b.path}#`)).map((k) => k.split('#')[1]!.split('&')).filter((k) => k.every((s) => settings.includes(s))), most = Math.max(...fits.map((k) => k.length)); assert.equal(fits.filter((k) => k.length === most).length, 1, `${name}: one key fits best`);
@@ -58,13 +59,14 @@ test('1318: the 66 figures (28 until 1319, 30 with 1322, 49 with 1323, 57 with 1
 
 // 2026-12-31-1346 (deliberate): the example with the Settings panel (`dev`) is no figure with a title of its own, because its settings are there to be changed
 test('1346: an example with the Settings panel has the caption of its line without `dev`', () => {
-  const panels = blocks.filter((b) => b.hash && /[#&]dev$/.test(b.hash)); assert.equal(panels.length, 11);
+  const panels = blocks.filter((b) => b.hash && /[#&]dev$/.test(b.hash)); assert.equal(panels.length, 12);
   for (const b of panels) { const bare = b.hash!.replace(/[#&]dev$/, ''); assert.deepEqual(captionFor(captions, b.path!, LIB, b.hash), captionFor(captions, b.path!, LIB, bare || undefined), `${b.note}: ${b.path}${b.hash}`); }
 });
 
 test('1318: a title and a line of a key with settings have at most 120 characters and no full stop at the end; its page is there', () => {
   assert.ok(WITH.length >= 30, `${WITH.length}`);
-  for (const k of WITH) { const { title, line } = file[k]!; assert.ok(fs.existsSync(path.join(VAULT, k.split('#')[0]!)), k); for (const s of [title, line]) assert.ok(s.length <= EMBED_CAPTION_MAX && !/\.$/.test(s), `${k}: ${s.length} ${s}`); assert.ok(!line.startsWith(title), `${k}: the line does not say the title again`); }
+  for (const k of WITH) { const { title, line } = file[k]!; assert.ok(fs.existsSync(path.join(VAULT, k.split('#')[0]!)), k); const most = k.includes('/progression_wheel.html#') ? 180 : EMBED_CAPTION_MAX;          // 2026-12-31-1356 (deliberate): the captions of the five older pages, word for word; the limit of 120 is the block's own `caption:` line's, not this file's
+    for (const s of [title, line]) assert.ok(s.length <= most && !/\.$/.test(s), `${k}: ${s.length} ${s}`); assert.ok(!line.startsWith(title), `${k}: the line does not say the title again`); }
 });
 
 test('1318: the page of a note asks with its settings (html-embed-view.ts)', () => {

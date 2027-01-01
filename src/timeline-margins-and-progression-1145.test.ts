@@ -10,9 +10,10 @@ import { test } from 'node:test';
 import { Window } from 'happy-dom';
 
 import { audioStub } from './test-support/web-audio-stub.ts';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';          // 1356: the five pages are kept copies; progression_wheel.html holds the same engine (progression-wheel-page-1356.test.ts)
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
-const read = (f: string): string => fs.readFileSync(path.join(BUNDLE, f), 'utf8');
+const read = (f: string): string => fs.readFileSync(pagePath(path.join(BUNDLE, f)), 'utf8');
 const TIMELINE = 'circle_of_fifths/resources/html/circle_history_timeline.html';
 const DIR = 'chord_progressions/resources/html/';
 const MOVES_FILES = [DIR + 'progression_on_the_wheel.html', DIR + 'progression_jobs_on_the_wheel.html'];

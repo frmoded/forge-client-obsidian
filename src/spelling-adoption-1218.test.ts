@@ -78,7 +78,7 @@ test('1218.1 the spelling block is in the 25 pages that spell, once, equal to th
   // 2026-12-24-1268: the locked score (score_show, make-score-show.mjs) is the third: the same block once, right after the scale core.
   // 2026-12-24-1277: the locked wheel (wheel_show, make-wheel-show.mjs) is the fourth: the same block once, right after the scale core.
   // 2026-12-25-1300: the score editor (score_edit, make-score-edit.mjs) is the fifth: the same block once, right after the scale core.
-  const LATER = ['circle_to_score', 'scale_write_the_scale', 'score_show', 'wheel_show', 'score_edit', 'scale_build_one', 'scale_build_chosen'];          // 2026-12-28-1310: the last two are the merged scale-building pages (make-scale-exercises.mjs)
+  const LATER = ['circle_to_score', 'scale_write_the_scale', 'score_show', 'wheel_show', 'score_edit', 'scale_build_one', 'scale_build_chosen', 'progression_wheel'];          // 2026-12-31-1356: the last one is the five progression pages in one (make-progression-gadget.mjs); 2026-12-28-1310: the last two are the merged scale-building pages (make-scale-exercises.mjs)
   for (const n of LATER) { const h = pageOf(n); assert.equal(h.split('// ==== spelling BEGIN').length, 2, `${n}: the spelling block once`); assert.equal(regionOf(h, 'spelling'), TEMPLATE, `${n}: the block is the template`); assert.equal(h.indexOf('\n', h.indexOf('  // ==== scale core END')) + 1, h.indexOf('  // ==== spelling BEGIN'), `${n}: right after the scale core`); }
   // 2026-12-23-1243: the four pages of the triad and chord player (make-triad-player.mjs) carry the same block once, before their own core; they have no scale core.
   // 2026-12-24-1278: the chord explorer (chord_explorer, make-chord-explorer.mjs) carries both blocks in the same order.

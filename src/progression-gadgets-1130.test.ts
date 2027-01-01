@@ -12,13 +12,14 @@ import { audioStub } from './test-support/web-audio-stub.ts';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
 import { PROGRESSION_FILES as ALL_PROGRESSION_FILES, PROGRESSION_GADGETS, buildProgressionGadget } from '../scripts/dev/make-progression-gadget.mjs';
 import { accessibleName } from './test-support/accessible-name.ts';   // 2026-12-17-1179: a seat's or mark's name is the hidden span it points at: these tests read the NAME
+import { pagePath } from '../scripts/dev/retired-pages.mjs';          // 1356: the five pages are kept copies; progression_wheel.html holds the same engine (progression-wheel-page-1356.test.ts)
 // 2026-12-10-1139 (deliberate): the generator also writes a fifth, FREE variant (no key; src/progression-free-1139.test.ts pins it). Every line of this file is about the KEY variants, so it reads the four of them.
 const PROGRESSION_FILES = ALL_PROGRESSION_FILES.filter((f: string) => (PROGRESSION_GADGETS[f].cfg.scope ?? 'key') === 'key');
 
 const BUNDLE = process.env.PROG_TEST_BUNDLE ?? path.resolve(import.meta.dirname, '../assets/vaults/music-theory');         // a test of the test: PROG_TEST_BUNDLE=<an older bundle> must make these red
 const DIR = 'chord_progressions/resources/html/';
 const [ON_WHEEL, JOBS, REORDER, CADENCES] = [DIR + 'progression_on_the_wheel.html', DIR + 'progression_jobs_on_the_wheel.html', DIR + 'progression_play_and_reorder.html', DIR + 'progression_cadences_on_the_wheel.html'];
-const read = (f: string): string => fs.readFileSync(path.join(BUNDLE, f), 'utf8');
+const read = (f: string): string => fs.readFileSync(pagePath(path.join(BUNDLE, f)), 'utf8');
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
 const g = (f: string = ON_WHEEL): any => pureOf(scriptOf(read(f)));
 const plain = (x: unknown): any => JSON.parse(JSON.stringify(x));

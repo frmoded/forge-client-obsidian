@@ -26,7 +26,7 @@ Then the listening task. Three rounds, no peeking until you've said your answer 
 3. Now play ii V I. Three chords, same question.
 
 ```html-embed
-chord_progressions/resources/html/progression_on_the_wheel.html
+chord_progressions/resources/html/progression_wheel.html#mode=on_the_wheel
 828
 caption: Try it: pick I vi IV V, then ii V I, press Play, and say major or minor for each chord.
 ```

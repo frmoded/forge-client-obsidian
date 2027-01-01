@@ -59,6 +59,12 @@ export const RETIRED = [
   'circle_of_fifths/resources/html/circle_exercise_neighbours.html',
   // the lute alone (1350): instruments.html#locked&instrument=lute
   'music_instruments/resources/html/lute_fretboard.html',
+  // the progression wheel (1356): progression_wheel.html#mode=on_the_wheel, jobs, play_and_reorder, cadences, free
+  'chord_progressions/resources/html/progression_on_the_wheel.html',
+  'chord_progressions/resources/html/progression_jobs_on_the_wheel.html',
+  'chord_progressions/resources/html/progression_play_and_reorder.html',
+  'chord_progressions/resources/html/progression_cadences_on_the_wheel.html',
+  'chord_progressions/resources/html/progression_free_on_the_wheel.html',
 ];
 /** The same as full paths under a vault root, for a test that walks a vault and holds for them too. */
 export const retiredIn = (root) => RETIRED.map((p) => path.join(root, p));

@@ -15,6 +15,7 @@ const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory')
 const WHEELS: Record<string, 'grey' | 'on' | 'none'> = {
   [`${C}circle_of_fifths.html`]: 'grey', [`${C}circle_to_score.html`]: 'grey', [`${C}wheel_show.html`]: 'grey', [`${C}circle_exercise_outer_ring.html`]: 'grey', [`${C}circle_exercise_inner_ring.html`]: 'grey', [`${C}circle_exercise_signature_counts.html`]: 'grey', [`${C}circle_exercise_augmented_ring.html`]: 'on',
   [`${C}circle_exercise_neighbours.html`]: 'grey', [`${C}circle_exercise_hear_distance.html`]: 'grey', [`${C}circle_exercise_signature_to_key.html`]: 'none',
+  [`${P}progression_wheel.html`]: 'grey',          // 2026-12-31-1356: the five below are its modes, and kept copies
   [`${P}progression_on_the_wheel.html`]: 'grey', [`${P}progression_jobs_on_the_wheel.html`]: 'grey', [`${P}progression_cadences_on_the_wheel.html`]: 'grey', [`${P}progression_play_and_reorder.html`]: 'grey', [`${P}progression_free_on_the_wheel.html`]: 'grey',
 };
 const NEW = [`${C}circle_exercise_neighbours.html`, `${C}circle_exercise_hear_distance.html`], tabs = (d: any): number => [...d.querySelectorAll('[tabindex]')].filter((e: any) => +e.getAttribute('tabindex') >= 0).length;

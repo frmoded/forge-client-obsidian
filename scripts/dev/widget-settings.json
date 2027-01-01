@@ -110,6 +110,36 @@
     }
    ]
   },
+  "chord_progressions/resources/html/progression_wheel.html": {
+   "ways": [
+    "mode"
+   ],
+   "settings": [
+    {
+     "name": "mode",
+     "values": "`on_the_wheel`, `jobs`, `play_and_reorder`, `cadences` or `free`",
+     "without": "`on_the_wheel`",
+     "does": "what the wheel is for: a path by fifths, the three jobs, putting chords in another order, four ways to end, or any chords with no key",
+     "try": [
+      "mode=on_the_wheel",
+      "mode=jobs",
+      "mode=play_and_reorder",
+      "mode=cadences",
+      "mode=free"
+     ]
+    },
+    {
+     "name": "dev",
+     "values": "on",
+     "without": "off",
+     "does": "a folded line Settings under the widget: a control for each setting, and the line to copy",
+     "try": [
+      "",
+      "dev"
+     ]
+    }
+   ]
+  },
   "circle_of_fifths/resources/html/circle_of_fifths.html": {
    "ways": [
     "ring",

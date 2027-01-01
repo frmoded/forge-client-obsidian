@@ -21,7 +21,7 @@ Here are all four, in C major:
 - I IV V vi: deceptive.
 
 ```html-embed
-chord_progressions/resources/html/progression_cadences_on_the_wheel.html
+chord_progressions/resources/html/progression_wheel.html#mode=cadences
 642
 ```
 

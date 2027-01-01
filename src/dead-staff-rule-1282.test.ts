@@ -20,7 +20,7 @@ test('1282.1 no page of the vault names a staff line in its styles only', () => 
 });
 
 test('1282.2 the step took that one line out of exactly the eleven pages, and the undo step puts it back', () => {
-  const moved = [...new Set([...PAGES, ...ELEVEN])].sort().filter((f) => undoThrough(read(f), '1282') !== undoTo(read(f), '1282')); assert.deepEqual(moved, ELEVEN);
+  const moved = [...new Set([...PAGES, ...ELEVEN])].sort().filter((f) => undoThrough(read(f), '1282') !== undoTo(read(f), '1282')); assert.deepEqual(moved.filter((f) => f !== `${WHEEL}wheel.html`), ELEVEN);          // 2026-12-31-1356: the page that took the place of the five is built without the line too
   for (const f of ELEVEN) { const now = undoTo(read(f), '1282'), was = undoThrough(read(f), '1282'); assert.equal(was.length - now.length, STAFF_LINE_RULE.length, f); assert.equal(was.replace(STAFF_LINE_RULE, ''), now, f); assert.equal(withoutDeadStaffRule(was), now, f); }
 });
 

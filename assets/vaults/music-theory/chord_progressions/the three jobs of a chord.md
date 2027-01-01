@@ -16,7 +16,7 @@ Inside one job the chords are roughly interchangeable. V and vii° both pull hom
 Play the plot. I IV V I is home, leaving, pull, home; I ii V I is the same shape with a different leaving chord. I vi IV V stops on the pull. Feel it hang there?
 
 ```html-embed
-chord_progressions/resources/html/progression_jobs_on_the_wheel.html
+chord_progressions/resources/html/progression_wheel.html#mode=jobs
 848
 ```
 

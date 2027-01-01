@@ -11,12 +11,13 @@ import { Window } from 'happy-dom';
 
 import { audioStub } from './test-support/web-audio-stub.ts';
 import { PROGRESSION_FILES, PROGRESSION_GADGETS } from '../scripts/dev/make-progression-gadget.mjs';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';          // 1356: the five pages are kept copies; progression_wheel.html holds the same engine (progression-wheel-page-1356.test.ts)
 
 const BUNDLE = path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const DIR = 'chord_progressions/resources/html/';
 const [ON_WHEEL, REORDER, FREE] = [DIR + 'progression_on_the_wheel.html', DIR + 'progression_play_and_reorder.html', DIR + 'progression_free_on_the_wheel.html'];
 const KEY_FILES: string[] = PROGRESSION_FILES.filter((f: string) => (PROGRESSION_GADGETS[f].cfg.scope ?? 'key') === 'key');
-const read = (f: string): string => fs.readFileSync(path.join(BUNDLE, f), 'utf8');
+const read = (f: string): string => fs.readFileSync(pagePath(path.join(BUNDLE, f)), 'utf8');
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
 
 function page(file: string, random?: () => number): { win: any; doc: any } {

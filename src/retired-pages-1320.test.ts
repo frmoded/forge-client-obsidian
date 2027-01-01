@@ -13,8 +13,8 @@ const ROOT = path.resolve(import.meta.dirname, '..'), VAULT = path.join(ROOT, 'a
 const walk = (dir = ''): string[] => fs.readdirSync(path.join(VAULT, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.posix.join(dir, e.name)) : [path.posix.join(dir, e.name)]));
 const FILES = walk(), NAMES = RETIRED.map((p) => path.basename(p));
 
-test('1320: the vault has none of the 41 pages (30 of 1320, 4 of 1337, 3 of 1347, 3 of 1348, 1 of 1350), no note names one, and no key of captions.json does', () => {
-  assert.equal(RETIRED.length, 41); assert.equal(new Set(NAMES).size, 41); assert.deepEqual(FILES.filter((f) => NAMES.includes(path.basename(f))), []);
+test('1320: the vault has none of the 46 pages (30 of 1320, 4 of 1337, 3 of 1347, 3 of 1348, 1 of 1350, 5 of 1356), no note names one, and no key of captions.json does', () => {
+  assert.equal(RETIRED.length, 46); assert.equal(new Set(NAMES).size, 46); assert.deepEqual(FILES.filter((f) => NAMES.includes(path.basename(f))), []);
   const notes = FILES.filter((f) => f.endsWith('.md')); assert.ok(notes.length > 100, `${notes.length} notes`);
   assert.deepEqual(notes.flatMap((n) => [...read(n).matchAll(/([A-Za-z0-9_]+\.html)/g)].filter((m) => NAMES.includes(m[1]!)).map((m) => `${n}: ${m[1]}`)), []);
   const keys = Object.keys(JSON.parse(read('captions.json'))).map((k) => k.split('#')[0]!); assert.ok(keys.length > 60); assert.deepEqual(keys.filter((k) => !FILES.includes(k)), [], 'every key names a file that is there');
@@ -22,7 +22,7 @@ test('1320: the vault has none of the 41 pages (30 of 1320, 4 of 1337, 3 of 1347
 
 test('1320: every page of the vault stands in a note', () => {
   const shown = new Set(FILES.filter((f) => f.endsWith('.md')).flatMap((n) => [...read(n).matchAll(/^(?:> ?)?([^\s#`]+\.html)(?:#\S*)?$/gm)].map((m) => m[1]!)));
-  const pages = FILES.filter((f) => f.endsWith('.html')); assert.equal(pages.length, 26); assert.deepEqual(pages.filter((p) => !shown.has(p)), []);
+  const pages = FILES.filter((f) => f.endsWith('.html')); assert.equal(pages.length, 22); assert.deepEqual(pages.filter((p) => !shown.has(p)), []);
 });
 
 test('1320: each has its kept copy, which a test reads in its place; any other page is read where it is', () => {
@@ -35,7 +35,7 @@ test('1320: a generator never writes one into a vault (a folder with a forge.tom
   try {
     assert.equal(outPath(dir, old), path.join(dir, old)); fs.writeFileSync(path.join(dir, 'forge.toml'), ''); assert.equal(outPath(dir, old), path.join(REMOVED_DIR, 'triad_kinds.html')); assert.equal(outPath(dir, live), path.join(dir, live));
   } finally { fs.rmSync(dir, { recursive: true }); }
-  for (const g of ['make-circle-gadgets', 'make-scale-exercises', 'make-triad-gadgets', 'make-triad-player']) assert.match(fs.readFileSync(path.join(ROOT, `scripts/dev/${g}.mjs`), 'utf8'), /writePage\(root, /, g);
+  for (const g of ['make-circle-gadgets', 'make-scale-exercises', 'make-triad-gadgets', 'make-triad-player', 'make-progression-gadget']) assert.match(fs.readFileSync(path.join(ROOT, `scripts/dev/${g}.mjs`), 'utf8'), /writePage\(root, /, g);
 });
 
 test('1320: the plucked sound of the triad pages comes from the Instruments widget: the block the guitar page had, byte for byte', () => {

@@ -123,11 +123,11 @@ test('SCHEDULING with every preset: nothing starts, stops or is automated before
 
 // ---- the block is the same in EVERY gadget of the vault that has one -----------------------------------------------------------------------------------------------------------
 function walk(dir: string): string[] { return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : e.name.endsWith('.html') ? [path.join(dir, e.name)] : [])); }
-test('THE BLOCK IS IDENTICAL IN EVERY GADGET THAT HAS ONE (the vault is walked, so a gadget added later is held to it): at least 22 gadgets, and the lab outside the vault (1293)', () => {
+test('THE BLOCK IS IDENTICAL IN EVERY GADGET THAT HAS ONE (the vault is walked, so a gadget added later is held to it): at least 18 gadgets, and the lab outside the vault (1293)', () => {
   const have = walk(VAULT).filter((f) => fs.readFileSync(f, 'utf8').includes(BEGIN));
   const want = blockOf(labHtml);
   assert.ok(want.length > 5000, 'non-vacuity: the whole block');
-  assert.ok(have.length >= 22, `${have.length} gadgets carry the piano voice`);          // 2026-12-31-1347 (deliberate): 25 until the three ear pages became settings of the instruments page
+  assert.ok(have.length >= 18, `${have.length} gadgets carry the piano voice`);          // 2026-12-31-1356 (deliberate): 22 until the five progression pages became one; 2026-12-31-1347 (deliberate): 25 until the three ear pages became settings of the instruments page
   assert.ok(!have.some((f) => path.basename(f) === 'piano_voice_lab.html'), 'the lab is not in the vault (1293)');
   for (const f of have) assert.equal(blockOf(fs.readFileSync(f, 'utf8')), want, `${path.relative(VAULT, f)} differs from the lab`);
   assert.doesNotMatch(want, /document|window/, 'the block is pure: no DOM');

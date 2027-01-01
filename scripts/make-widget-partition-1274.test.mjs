@@ -47,12 +47,12 @@ test('each height is the teaching note\'s', () => {
     if (!at?.length) continue;          // 1314: the height a person wrote there, or OWN's
     taught++; for (const a of at) assert.equal(e.height, a.height, `${e.page}: ${a.note}`);
   }
-  assert.ok(taught >= 15, `${taught}`);          // 2026-12-31-1348 (deliberate): 19 now; 2026-12-31-1347 (deliberate): 25 until the three ear pages became settings          // 2026-12-29-1320 (deliberate): 30 until the replaced pages were retired
+  assert.ok(taught >= 14, `${taught}`);          // 2026-12-31-1356 (deliberate): five progression pages are one; 2026-12-31-1348 (deliberate): 19 now; 2026-12-31-1347 (deliberate): 25 until the three ear pages became settings          // 2026-12-29-1320 (deliberate): 30 until the replaced pages were retired
 });
 
 test('each page has its caption: its own from captions.json, or the one written in the block', () => {
   // 1314: a page the wizard has pruned to may still wait for its caption: the two scale-building pages (the wizard's report 473)
-  for (const e of all) if (!/scale_build_(one|chosen)$/.test(nameOf(e.page))) assert.ok(vault.captions[e.page] || e.caption, e.page);
+  for (const e of all) if (!/scale_build_(one|chosen)$/.test(nameOf(e.page))) assert.ok(vault.captions[e.page] || vault.captions[`${e.page}#${e.hash}`] || e.caption, e.page);          // 1356: a page whose every use has its own caption: the key holds the setting
 });
 
 test('names have spaces, and every link finds one note', () => {
@@ -203,9 +203,12 @@ test('2026-12-30-1338: the title a person gave a box stays, whatever captions.js
   assert.deepEqual(titles(again), { ...titles(fresh), ...hand }); assert.equal(partition({ ...vault, written: { [wheel]: again } })[wheel], again, 'a second run changes nothing');
   const gone = edited.replace(/> \[!example\]- Build the outer ring\n(?:> .*\n)*/, ''); assert.equal(titles(partition({ ...vault, written: { [wheel]: gone } })[wheel])['#exercise=outer_ring'], titles(fresh)['#exercise=outer_ring'], 'a box that is not there yet');
   // a widget of several pages: the boxes of its other pages too
-  const at = `${FOLDER}/mt only/chord progressions on the circle widget.md`, several = Object.entries(files).find(([f, t]) => f !== INDEX && new Set([...t.matchAll(/^(?:> )?(\S+\.html)/gm)].map((m) => m[1])).size > 1);
-  assert.ok(several, `CONTROL: a note with several pages (${at} or another)`); const [note, text] = several, one = /^> \[!example\]- (.+)$/m.exec(text)[1], named = text.replace(`- ${one}\n`, '- A name by hand\n');
-  assert.match(partition({ ...vault, written: { ...vault.written, [note]: named } })[note], /^> \[!example\]- A name by hand$/m);
+  const set = ['equal', 'well'].map((n) => `music_instruments/resources/html/piano_keyboard_${n}_1356.html`);
+  // 2026-12-31-1356: no widget of the vault has several pages any more (the progression wheel was the last): two made-up ones of one family
+  const own = { ...vault, pages: [...vault.pages, ...set], shown: { ...vault.shown, ...Object.fromEntries(set.map((p) => [p, [{ note: vault.notes[0], height: 300 }]])) } };
+  const several = Object.entries(partition(own)).find(([f, t]) => f !== INDEX && new Set([...t.matchAll(/^(?:> )?(\S+\.html)/gm)].map((m) => m[1])).size > 1);
+  assert.ok(several, 'CONTROL: a note with several pages'); const [note, text] = several, one = /^> \[!example\]- (.+)$/m.exec(text)[1], named = text.replace(`- ${one}\n`, '- A name by hand\n');
+  assert.match(partition({ ...own, written: { ...vault.written, [note]: named } })[note], /^> \[!example\]- A name by hand$/m);
 });
 
 test('2026-12-31-1340: a settings row the note has stays as it is, in its place; the data only adds what the note does not have, and a row only the note has is named', () => {

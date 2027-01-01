@@ -29,6 +29,10 @@
       "whole": "6313082812317c0abfdde3f96e324b61da54ee2e89f869fdcaabf54eae19eede",
       "minusHeader": "fb825c5be47da1961de32e0c40829eb5fd0c5191fa152dcfbc5513b5454671f1"
     },
+    "chord_progressions/resources/html/progression_wheel.html": {
+      "whole": "ab5765f24814651f26b7c5cd87fb5edba8610e0b56c7d6584dd324e9b9f2b58d",
+      "minusHeader": "acb1a5385eff29b6ef2396b21af1baa4a2a6bda7e8e99afb754673c4b8f8620d"
+    },
     "circle_of_fifths/resources/html/circle_exercise_augmented_ring.html": {
       "whole": "ff7bce1e051e4a1edc937abd55c2dd7f3d8118b37329329d8635abf35684cc6d",
       "minusHeader": "cf37522400b91a3d2ba10bbddfaf79349cd74d3c6243ca724b842c5be668f59a"

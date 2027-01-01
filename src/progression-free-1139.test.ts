@@ -14,12 +14,13 @@ import { audioStub } from './test-support/web-audio-stub.ts';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
 import { gadgetSha } from './test-support/gadget-shas.ts';
 import { GENERATED_HEADER, PROGRESSION_FILES, PROGRESSION_GADGETS, buildProgressionGadget } from '../scripts/dev/make-progression-gadget.mjs';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';          // 1356: the five pages are kept copies; progression_wheel.html holds the same engine (progression-wheel-page-1356.test.ts)
 
 const BUNDLE = process.env.PROG_TEST_BUNDLE ?? path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const DIR = 'chord_progressions/resources/html/';
 const [ON_WHEEL, JOBS, REORDER, CADENCES, FREE] = ['progression_on_the_wheel', 'progression_jobs_on_the_wheel', 'progression_play_and_reorder', 'progression_cadences_on_the_wheel', 'progression_free_on_the_wheel'].map((n) => `${DIR}${n}.html`);
 const KEYED = [ON_WHEEL, JOBS, REORDER, CADENCES];
-const read = (f: string): string => fs.readFileSync(path.join(BUNDLE, f), 'utf8');
+const read = (f: string): string => fs.readFileSync(pagePath(path.join(BUNDLE, f)), 'utf8');
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
 const bodyOf = (h: string): string => /<body>([\s\S]*)<\/body>/.exec(h)![1];
 const sha = (s: string): string => crypto.createHash('sha256').update(s).digest('hex');
@@ -180,9 +181,10 @@ test('1139 A2: Play sounds the chords in order (a major or minor triad on each r
 
 test('1139 A2: the caption is the vault\'s (captions.json); the page carries none (1132: the plugin draws it under the frame), and the title is the caption\'s', () => {
   const caps = JSON.parse(fs.readFileSync(path.join(BUNDLE, 'captions.json'), 'utf8'));
-  assert.ok(caps[FREE] && caps[FREE].title && caps[FREE].line, 'captions.json has the free variant\'s title and line');
-  assert.equal(read(FREE).includes(caps[FREE].line), false, 'no caption baked in the page');
-  assert.match(read(FREE), new RegExp(`<title>${caps[FREE].title}</title>`));
+  const own = caps[`${DIR}progression_wheel.html#mode=free`];          // 2026-12-31-1356 (deliberate): the key of the page that took its place
+  assert.ok(own && own.title && own.line, 'captions.json has the free variant\'s title and line');
+  assert.equal(read(FREE).includes(own.line), false, 'no caption baked in the page');
+  assert.match(read(FREE), new RegExp(`<title>${own.title}</title>`));
 });
 
 test('1139 A2: the words of the free page: no aria-label and no title anywhere (zero tooltips: every name is a visible word or a hidden span by aria-labelledby), no emoji, no network, nothing stored; one dark block, the last style', () => {

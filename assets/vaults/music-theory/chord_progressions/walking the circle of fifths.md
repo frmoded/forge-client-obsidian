@@ -20,7 +20,7 @@ Every step falls a perfect fifth except one. F down to B is a diminished fifth, 
 Watch the walk instead of picturing it: every root, one arrow at a time, and the one long jump across. The widget's list has both walks, the short one and the long one.
 
 ```html-embed
-chord_progressions/resources/html/progression_on_the_wheel.html
+chord_progressions/resources/html/progression_wheel.html#mode=on_the_wheel
 828
 caption: Try it: drag a number onto another chord and the path changes, then press Play.
 ```

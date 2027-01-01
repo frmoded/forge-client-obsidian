@@ -29,7 +29,7 @@ function open(page: string, line: string) {
 const firstLine = (page: string): string => new RegExp(`^${page.replace(/[.]/g, '\\.')}(#\\S*)?$`, 'm').exec(walk('widgets').map((f) => read(f)).join('\n'))![1]?.slice(1) ?? '';
 
 test('1346: every page of the list has the panel as the list says it now, one program for all, and no other page has it', () => {
-  assert.equal(PAGES.length, 11); const programs = new Set<string>();
+  assert.equal(PAGES.length, 12); const programs = new Set<string>();
   for (const f of walk().filter((x) => x.endsWith('.html'))) { const html = read(f); if (!PAGES.includes(f)) { assert.ok(!html.includes('dev-panel'), f); continue; }
     assert.equal(withDevPanel(html, f), html, `${f}: run node scripts/dev/dev-panel.mjs --vault <vault>`); assert.equal(undo1346(html), withoutDevPanel(html)); assert.notEqual(undo1346(html), html); programs.add(/<script data-settings-panel>[^]*?<\/script>/.exec(html)![0].replace(/^ {2}var PAGE = .*$/m, '')); }
   assert.equal(programs.size, 1);

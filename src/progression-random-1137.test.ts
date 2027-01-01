@@ -14,6 +14,7 @@ import { audioStub } from './test-support/web-audio-stub.ts';
 import { pureOf } from './test-support/interval-ear-core-checks.ts';
 import { gadgetSha } from './test-support/gadget-shas.ts';
 import { GENERATED_HEADER, PROGRESSION_FILES as ALL_PROGRESSION_FILES, PROGRESSION_GADGETS, buildProgressionGadget } from '../scripts/dev/make-progression-gadget.mjs';
+import { pagePath } from '../scripts/dev/retired-pages.mjs';          // 1356: the five pages are kept copies; progression_wheel.html holds the same engine (progression-wheel-page-1356.test.ts)
 // 2026-12-10-1139 (deliberate): a fifth, FREE variant has its own Random (src/progression-free-1139.test.ts); this file is about the four KEY variants.
 const PROGRESSION_FILES = ALL_PROGRESSION_FILES.filter((f: string) => (PROGRESSION_GADGETS[f].cfg.scope ?? 'key') === 'key');
 /** 1139 (deliberate): every generated file starts with the one header line after the doctype; the pins below are of the file WITHOUT it (the bytes 1130 / 1132 / 1137 shipped). */
@@ -22,7 +23,7 @@ const unheaded = (h: string): string => h.replace(`${GENERATED_HEADER}\n`, '');
 const BUNDLE = process.env.PROG_TEST_BUNDLE ?? path.resolve(import.meta.dirname, '../assets/vaults/music-theory');
 const DIR = 'chord_progressions/resources/html/';
 const [ON_WHEEL, JOBS, REORDER, CADENCES] = [DIR + 'progression_on_the_wheel.html', DIR + 'progression_jobs_on_the_wheel.html', DIR + 'progression_play_and_reorder.html', DIR + 'progression_cadences_on_the_wheel.html'];
-const read = (f: string): string => fs.readFileSync(path.join(BUNDLE, f), 'utf8');
+const read = (f: string): string => fs.readFileSync(pagePath(path.join(BUNDLE, f)), 'utf8');
 const scriptOf = (h: string): string => /<script>([\s\S]*?)<\/script>/.exec(h)![1];
 const bodyOf = (h: string): string => h.slice(h.indexOf('<body>'), h.indexOf('<script>'));
 const sha = (s: string): string => crypto.createHash('sha256').update(s).digest('hex');
