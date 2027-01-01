@@ -11,7 +11,7 @@ import { matrixStartGate, startOrWait } from './heavy-guard.mjs';
 import { decide, limitsOfWatcher, topUsers, watchOnce } from './mem-notify.mjs';
 import { beginWait, eventFiles, noteEvent, readWaits, waitFile } from './mem-wait-state.mjs';
 
-const HERE = path.dirname(new URL(import.meta.url).pathname), MIN = 60_000, T0 = 1_800_000_000_000, gone = () => { const c = spawnSync('true'); return c.pid; };
+const HERE = path.dirname(new URL(import.meta.url).pathname), MIN = 60_000, T0 = new Date(2027, 0, 15, 9, 0).getTime(), gone = () => { const c = spawnSync('true'); return c.pid; };
 /** A scratch machine: its own state file, fake memory, fake process table and a notifier that writes down what it is given. */
 function machine(compressedMb = 9300) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mem-notify-')), out = path.join(dir, 'said.txt'), cmd = path.join(dir, 'notify.sh'); fs.writeFileSync(cmd, `#!/bin/sh\nprintf '%s|%s\\n' "$1" "$2" >> '${out}'\n`, { mode: 0o755 });
@@ -20,14 +20,14 @@ function machine(compressedMb = 9300) {
   const said = () => (fs.existsSync(out) ? fs.readFileSync(out, 'utf8').trim().split('\n').filter(Boolean) : []); return { dir, env, said, at: (min) => watchOnce({ env, now: () => T0 + min * MIN }), wait: (o = {}) => beginWait({ what: 'drain-matrix', kind: 'start', compressorMb: 9300, limitMb: 8192, env, now: () => T0, ...o }) };
 }
 
-test('1322-1: no wait is silent; 4 minutes is silent; 5 minutes gives one notice; the next minute none; 30 minutes later one reminder; the end one "free again"', () => {
+test('1322-1: no wait is silent; 4 minutes is silent; 5 minutes gives one notice; the next minute none (1359: nor 30 minutes later; a reminder after 3 hours); the end one "free again"', () => {
   const m = machine(); m.at(0); assert.deepEqual(m.said(), []); const w = m.wait(); m.at(1); m.at(4); m.at(4.9); assert.deepEqual(m.said(), []);
-  m.at(5); assert.equal(m.said().length, 1); m.at(6); m.at(34); assert.equal(m.said().length, 1); m.at(35); assert.equal(m.said().length, 2); m.at(36); m.at(64); assert.equal(m.said().length, 2); m.at(65); assert.equal(m.said().length, 3);
-  w.end(); m.at(70); assert.equal(m.said().length, 4); m.at(71); m.at(200); assert.equal(m.said().length, 4);
-  assert.match(m.said()[0], /^Forge: memory is blocking development\|/); assert.match(m.said()[0], /drain-matrix has waited 5 minutes/); assert.match(m.said()[0], /9\.1 GB.*limit 8 GB/); assert.match(m.said()[3], /memory is free again.*drain-matrix resumed after 70 minutes/i);
+  m.at(5); assert.equal(m.said().length, 1); m.at(6); m.at(35); m.at(65); m.at(184); assert.equal(m.said().length, 1); m.at(185); assert.equal(m.said().length, 2); m.at(186); m.at(364); assert.equal(m.said().length, 2); m.at(365); assert.equal(m.said().length, 3);
+  w.end(); m.at(370); assert.equal(m.said().length, 4); m.at(371); m.at(600); assert.equal(m.said().length, 4);
+  assert.match(m.said()[0], /^Forge: memory is blocking development\|/); assert.match(m.said()[0], /drain-matrix has waited 5 minutes/); assert.match(m.said()[0], /9\.1 GB.*limit 8 GB/); assert.match(m.said()[3], /memory is free again.*drain-matrix resumed after 370 minutes/i);
 });
-test('1322-1: the three biggest users are named by application: the virtual machine as the Claude app\'s, no fourth', () => {
-  const m = machine(); m.wait(); m.at(5); assert.match(m.said()[0], /Google Chrome 7\.6 GB, the Claude app's virtual machine 2\.9 GB, Obsidian 1\.4 GB/); assert.doesNotMatch(m.said()[0], /server\.js|node/);
+test('1322-1: the biggest users are named by application: the virtual machine as the Claude app\'s; three for a refusal, no fourth (1359: two for a wait)', () => {
+  const m = machine(); noteEvent({ type: 'refused', what: 'npm test', compressorMb: 7300, limitMb: 6144, env: m.env }); m.at(5); assert.match(m.said()[0], /Google Chrome 7\.6 GB, the Claude app's virtual machine 2\.9 GB, Obsidian 1\.4 GB/); assert.doesNotMatch(m.said()[0], /server\.js/);
   assert.deepEqual(topUsers([]), []);
 });
 test('1322-1: a wait that ends before five minutes says nothing at all, and the next one starts its own clock', () => {
@@ -94,4 +94,39 @@ test('1322-1: install writes the agent and loads it, uninstall takes it away, --
 });
 test('1322-1: decide is pure: the same input gives the same answer, and a machine that says no figure still gives a notice', () => {
   const w = [{ what: 'x', pid: 1, since: T0, kind: 'start', compressorMb: null, limitMb: 6144 }], a = decide({ waits: w, events: [], state: null, users: [], now: T0 + 5 * MIN }), b = decide({ waits: w, events: [], state: null, users: [], now: T0 + 5 * MIN }); assert.deepEqual(a, b); assert.equal(a.notices.length, 1); assert.doesNotMatch(a.notices[0].text, /null|NaN|undefined/);
+});
+
+// 2026-12-31-1359 (the driver, 2027-01-01: "got a forge notification on mem blocking, this is getting annoying")
+const local = (day, h, min = 0) => new Date(2027, 0, day, h, min).getTime(), HOUR = 60 * MIN, wait1 = (o = {}) => ({ id: 'a', what: 'x', pid: 1, since: T0, kind: 'start', compressorMb: 9300, limitMb: 8192, ...o });
+/** One look a minute over a stretch of time, as the Mac does it: [the time of each notice, its text]. */
+const stretch = (from, to, waitsAt, users = []) => { let state = null; const said = []; for (let now = from; now <= to; now += MIN) { const r = decide({ waits: waitsAt(now), events: [], state, users, now }); state = r.state; for (const n of r.notices) said.push([now, n.text]); } return said; };
+test('1359: a wait of a whole night and day: one notice at 5 minutes, reminders 3 hours apart, none between 22:30 and 08:00 local time', () => {
+  const at = (from, to) => stretch(from, to, () => [wait1({ since: from })]).map(([t]) => new Date(t).toTimeString().slice(0, 5));
+  assert.deepEqual(at(local(15, 13, 25), local(16, 14, 0)), ['13:30', '16:30', '19:30', '08:00', '11:00', '14:00'], '22:30 is the first silent minute, 08:00 the first that speaks');
+  assert.deepEqual(at(local(15, 13, 24), local(15, 23, 59)), ['13:29', '16:29', '19:29', '22:29']);
+  assert.deepEqual(at(local(15, 23, 0), local(16, 8, 30)), ['23:05', '08:00'], 'the first notice of a wait comes at night too; only reminders wait for the morning');
+});
+test('1359: "memory is free again" comes once, at night too, and only when a notice was given', () => {
+  const from = local(15, 22, 0), ends = (min) => stretch(from, from + 3 * HOUR, (now) => (now < from + min * MIN ? [wait1({ since: from })] : []));
+  const long = ends(60); assert.equal(long.length, 2); assert.match(long[1][1], /^Memory is free again, x resumed after 60 minutes/); assert.deepEqual(ends(4), []);
+});
+test('1359: a new wait is new: its own 5 minutes, its own minutes in the text, never the clock of the one before, also when it starts between two looks', () => {
+  const b0 = T0 + 30 * MIN, said = stretch(T0, T0 + 50 * MIN, (now) => (now < b0 ? [wait1()] : [wait1({ id: 'b', what: 'y', since: b0 })])); assert.deepEqual(said.map(([t]) => (t - T0) / MIN), [5, 35]);
+  assert.match(said[0][1], /^x has waited 5 minutes/); assert.match(said[1][1], /^y has waited 5 minutes/);
+  const quick = stretch(T0, T0 + 12 * MIN, (now) => [now < T0 + 4 * MIN ? wait1() : wait1({ id: 'b', what: 'y', since: T0 + 4 * MIN })]); assert.deepEqual(quick.map(([t]) => (t - T0) / MIN), [9]);
+  const m = machine(), w = m.wait(); m.at(5); w.end(); m.wait({ what: 'measure', now: () => T0 + 6 * MIN }); m.at(6); m.at(10); assert.equal(m.said().length, 1); m.at(11); assert.equal(m.said().length, 2); assert.match(m.said()[1], /measure has waited 5 minutes/);
+});
+test('1359: the notice says the cause and the fix: the top two programs by size and what to do; the title stays', () => {
+  const text = (...users) => { const r = decide({ waits: [wait1()], events: [], state: null, users, now: T0 + 5 * MIN }); assert.equal(r.notices[0].title, 'Forge: memory is blocking development'); return r.notices[0].text; };
+  assert.match(text('Google Chrome 5.6 GB', 'Obsidian 2.7 GB', 'Finder 1 GB'), /^x has waited 5 minutes\. Most memory: Google Chrome 5\.6 GB, Obsidian 2\.7 GB: quit them \(Cmd\+Q\); restart the Mac if it stays over the limit\./); assert.doesNotMatch(text('Google Chrome 5.6 GB', 'Obsidian 2.7 GB', 'Finder 1 GB'), /Finder/);
+  assert.match(text('Google Chrome 5.6 GB'), /Most memory: Google Chrome 5\.6 GB: quit it \(Cmd\+Q\); restart the Mac/); assert.match(text(), /minutes\. Quit large programs \(Cmd\+Q\); restart the Mac if it stays over the limit\./);
+  const m = machine(); m.wait(); m.at(5); assert.match(m.said()[0], /Most memory: Google Chrome 7\.6 GB, the Claude app's virtual machine 2\.9 GB: quit Google Chrome/);
+});
+test('1359: Claude is named with its size but nobody is told to quit it: that would end the run that waits', () => {
+  const text = (...users) => decide({ waits: [wait1()], events: [], state: null, users, now: T0 + 5 * MIN }).notices[0].text;
+  assert.match(text('Google Chrome 5.6 GB', 'Claude 2.7 GB'), /Most memory: Google Chrome 5\.6 GB, Claude 2\.7 GB: quit Google Chrome \(Cmd\+Q\), keep Claude open; restart the Mac if it stays over the limit\./);
+  assert.match(text('Claude 2.7 GB', 'the Claude app\'s virtual machine 2 GB'), /2 GB: keep Claude open; restart the Mac if it stays over the limit\./); assert.doesNotMatch(text('Claude 2.7 GB', 'claude 2 GB'), /quit/i);
+});
+test('1359: the memory file of the version before (no wait named in it) is read: the wait counts as new, nothing breaks', () => {
+  const m = machine(); m.wait(); fs.writeFileSync(`${m.env.FORGE_MEM_WAIT_FILE}.told`, JSON.stringify({ since: T0 - 400 * MIN, what: 'old', lastNotice: T0 - 60 * MIN })); m.at(4); assert.deepEqual(m.said(), []); m.at(5); assert.equal(m.said().length, 1); assert.match(m.said()[0], /has waited 5 minutes/);
 });

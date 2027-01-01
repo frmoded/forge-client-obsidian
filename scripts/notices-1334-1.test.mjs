@@ -50,7 +50,7 @@ function machine() {
 }
 test('1334-1: the notice says who and what: a wait, a refusal, and a stop that the wrapper tries again', () => {
   const m = machine(), by = { who: 'CC', command: 'bash scripts/drain-matrix.sh' }; const w = beginWait({ what: 'matrix-1334', kind: 'start', env: m.env, now: () => 0, by }); watchOnce({ env: m.env, now: () => 5 * 60_000 }); w.end();
-  assert.match(m.said()[0], /matrix-1334 has waited 5 minutes\. Started by CC: bash scripts\/drain-matrix\.sh\./);
+  assert.match(m.said()[0], /matrix-1334 has waited 5 minutes\. .*Started by CC: bash scripts\/drain-matrix\.sh\./);
   const n = machine(); noteEvent({ type: 'refused', what: 'demo', env: n.env, by: { who: 'Terminal', command: 'npm test' } }); noteEvent({ type: 'stopped', what: 'demo', env: { ...n.env, FORGE_MEM_WAIT_OWNER: '1' }, by }); watchOnce({ env: n.env }); assert.equal(n.said().length, 2);
   assert.match(n.said()[0], /demo was not started\. Started by Terminal: npm test\./); assert.doesNotMatch(n.said()[0], /by itself/); assert.match(n.said()[1], /demo was stopped\. It is tried again by itself\. Started by CC: bash scripts\/drain-matrix\.sh\./);
 });
