@@ -167,34 +167,6 @@
     "title": "One tune, different starting notes",
     "line": "The notes change; the gaps between them stay"
   },
-  "notes/resources/images/accidental.svg": {
-    "title": "Natural, sharp and flat",
-    "line": "Middle C, then C♯ and C♭: a sharp sign nudges the note up a semitone, a flat sign down"
-  },
-  "notes/resources/images/enharmonic.svg": {
-    "title": "C♯ and D♭",
-    "line": "Two names for the same sound, written side by side on the staff"
-  },
-  "notes/resources/images/fifths_score.svg": {
-    "title": "C and G",
-    "line": "Middle C and the G above it, a fifth apart on the staff"
-  },
-  "notes/resources/images/nice_score.svg": {
-    "title": "C and the C above",
-    "line": "Middle C and the C an octave above it on the staff"
-  },
-  "notes/resources/images/note_name.svg": {
-    "title": "The seven natural notes",
-    "line": "C D E F G A B in order from middle C on the staff"
-  },
-  "notes/resources/images/semitone_score.svg": {
-    "title": "C and C♯",
-    "line": "A semitone on the staff: C, then the same line with a sharp sign"
-  },
-  "notes/resources/images/ugly_score.svg": {
-    "title": "C and D♭",
-    "line": "C4 and D♭4, a single semitone apart, on the staff"
-  },
   "scales/resources/html/scale_build.html#scale=major": {
     "title": "Exercise: major scales",
     "line": "Pick a tonic, tap the scale's keys and watch the staff fill in; Play plays it; finished scales stay on the shelf"
@@ -238,18 +210,6 @@
   "scales/resources/html/scale_write_the_scale.html": {
     "title": "Exercise: write the scale",
     "line": "Given a scale, put its notes on the staff, one letter per note, each with its sharp or flat"
-  },
-  "scales/resources/images/c_major_scale.svg": {
-    "title": "C major",
-    "line": "The white keys from C to C, no sharps or flats"
-  },
-  "scales/resources/images/f_major_scale.svg": {
-    "title": "F major",
-    "line": "The same recipe from F; the fourth note is B♭"
-  },
-  "scales/resources/images/g_major_scale.svg": {
-    "title": "G major",
-    "line": "The same recipe from G; the seventh note is F♯"
   },
   "triads/resources/html/triad_page.html#tab=build": {
     "title": "Build a triad",

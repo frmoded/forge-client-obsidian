@@ -161,13 +161,11 @@ test('the figures: no .svg carries caption rows any more and each keeps its own 
   const player = read('scales/resources/html/scale_player.html'), block = (h: string): string => { const a = h.indexOf('  // ==== piano voice BEGIN'), e = h.indexOf('  // ==== piano voice END'); return h.slice(a, h.indexOf('\n', e)); };
   for (const f of ['scales/resources/html/scale_build_major.html', 'circle_of_fifths/resources/html/circle_of_fifths.html']) assert.equal(block(read(f)), block(player), `${f}: the piano voice block is byte-identical to the player's`);
 });
-test('the score figures of scales/ and intervals/ start at the same left offset (the C major figure had 8.5 units of blank space at its left; G and F had none)', () => {
-  const xs: Record<string, number> = {};
-  for (const d of ['scales/resources/images', 'intervals/resources/images']) { const dir = path.join(VAULT, d); if (!fs.existsSync(dir)) continue; for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.svg'))) xs[`${d}/${f}`] = C.parseSvgBox(read(`${d}/${f}`)).vb[0]; }
-  assert.ok(Object.keys(xs).length >= 3, JSON.stringify(xs)); const v = Object.values(xs); assert.ok(Math.max(...v) - Math.min(...v) <= 0.5, `the viewBox left edges: ${JSON.stringify(xs)}`);
-  const c = C.stripSvgCaption(read('scales/resources/images/c_major_scale.svg')), g = C.stripSvgCaption(read('scales/resources/images/g_major_scale.svg'));
-  assert.equal(C.parseSvgBox(c).vb[0], C.parseSvgBox(g).vb[0]); assert.equal(C.parseSvgBox(c).height, C.parseSvgBox(g).height, 'the same height');
-  assert.ok(Math.abs(C.pxPerUnit(c) - C.pxPerUnit(g)) < 0.01, 'the same scale: the staves are the same size');
+test('two pictures that a note shows as a pair start at the same left offset, with the same height and the same scale (2026-12-31-1358, deliberate: it read the C and G major scale pictures, which no note shows any more; now the loud and the soft wave of `loudness`)', () => {
+  const at = (n: string): string => `notes/resources/images/loudness_${n}.svg`, [a, b] = ['loud', 'soft'].map((n) => C.stripSvgCaption(read(at(n)))) as [string, string];
+  const shown = (fs.readdirSync(VAULT, { recursive: true, encoding: 'utf8' }) as string[]).filter((f) => f.endsWith('.md') && ['loud', 'soft'].every((n) => read(f).includes(`loudness_${n}.svg`))); assert.ok(shown.length >= 1, 'a note shows both'); assert.notEqual(a, b);
+  assert.equal(C.parseSvgBox(a).vb[0], C.parseSvgBox(b).vb[0]); assert.equal(C.parseSvgBox(a).height, C.parseSvgBox(b).height, 'the same height');
+  assert.ok(C.pxPerUnit(a) > 0); assert.ok(Math.abs(C.pxPerUnit(a) - C.pxPerUnit(b)) < 0.01, 'the same scale');
 });
 // ---- the notes -------------------------------------------------------------------------------------------------------------------------------------------------------------------
 type Fig = { note: string; line: number; figure: string; below: string | null; own: boolean };

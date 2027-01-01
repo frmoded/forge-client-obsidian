@@ -17,7 +17,7 @@ test('1320: the vault has none of the 48 pages (30 of 1320, 4 of 1337, 3 of 1347
   assert.equal(RETIRED.length, 48); assert.equal(new Set(NAMES).size, 48); assert.deepEqual(FILES.filter((f) => NAMES.includes(path.basename(f))), []);
   const notes = FILES.filter((f) => f.endsWith('.md')); assert.ok(notes.length > 100, `${notes.length} notes`);
   assert.deepEqual(notes.flatMap((n) => [...read(n).matchAll(/([A-Za-z0-9_]+\.html)/g)].filter((m) => NAMES.includes(m[1]!)).map((m) => `${n}: ${m[1]}`)), []);
-  const keys = Object.keys(JSON.parse(read('captions.json'))).map((k) => k.split('#')[0]!); assert.ok(keys.length > 60); assert.deepEqual(keys.filter((k) => !FILES.includes(k)), [], 'every key names a file that is there');
+  const keys = Object.keys(JSON.parse(read('captions.json'))).map((k) => k.split('#')[0]!); assert.ok(keys.length > 40, `${keys.length} keys (1358 took the ten of the leftover pictures)`); assert.deepEqual(keys.filter((k) => !FILES.includes(k)), [], 'every key names a file that is there');
 });
 
 test('1320: every page of the vault stands in a note', () => {
