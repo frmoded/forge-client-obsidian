@@ -22,7 +22,7 @@ const expand = (p) => p.replace(/^~(?=$|\/)/, os.homedir());
 const vault = expand(take('--vault')[0] ?? '~/projects/music-theory');
 const also = take('--also').map(expand);
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
-const templates = { full: fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/scale-exercise.template.html'), 'utf8'), simple: fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/scale-exercise-simple.template.html'), 'utf8') };
+const templates = { full: fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/scale-exercise.template.html'), 'utf8'), simple: fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/scale-exercise-simple.template.html'), 'utf8'), one: fs.readFileSync(path.join(ROOT, 'scripts/dev/templates/scale-build.template.html'), 'utf8') };
 const dir = (root) => path.join(root, 'scales/resources/html');
 const CAPTIONS = readCaptions(vault);                                                                                  // the caption inside the figure (2026-11-19-0940): the same block the apply-captions script writes
 // 2026-12-19-1209: the player's `scale view` region is GENERATED from scripts/dev/templates/score-view.js (the region between the page's own `// ==== scale view BEGIN` and `END` lines: never hand-edit it, edit the template and run this).
@@ -60,6 +60,12 @@ FILES.push(
   { file: 'scale_build_one.html', title: 'Exercise: build a scale', setting: 'scale', sets: { major: scalesOf('scale_build_major.html'), natural_minor: scalesOf('scale_build_natural_minor.html') }, uses: { major: 'Major', natural_minor: 'Natural minor' }, template: 'simple', countWrongTaps: false, showStepChips: false },
   { file: 'scale_build_chosen.html', title: 'Exercise: build a chosen scale', setting: 'scales', sets: { modes_and_minor: scalesOf('scale_build_modes_and_minor.html'), other: scalesOf('scale_build_other_scales.html'), common: scalesOf('scale_ear_build_the_scale.html'), all: [...new Set(['major', 'natural_minor', 'harmonic_minor', 'melodic_minor', ...scalesOf('scale_build_modes_and_minor.html'), ...scalesOf('scale_build_other_scales.html')])] }, uses: { modes_and_minor: 'Modes and minor scales', other: 'Pentatonic, blues, other', common: 'Common scales', all: 'All 17 scales' }, template: 'full' },
 );
+// 2026-12-31-1357: the ONE page, scale_build.html#scale=major, natural_minor or #scales=modes_and_minor, other, common, all, from its own template (two rules, one engine). The two pages of 1310 are retired, as the five before them: they are still built, as the standard it is held against.
+const [BUILD_ONE, BUILD_CHOSEN] = ['scale_build_one.html', 'scale_build_chosen.html'].map((n) => FILES.find((f) => f.file === n));
+FILES.push({ file: 'scale_build.html', title: 'Exercise: build a scale', one: BUILD_ONE, chosen: BUILD_CHOSEN, template: 'one' });
+/** [[the setting as the embed line has it, its name in the menu], ...] */
+const usesOf = (f) => (f.one ? [...usesOf(f.one), ...usesOf(f.chosen)] : Object.entries(f.uses ?? {}).map(([k, name]) => [`${f.setting}=${k}`, name]));
+const setsOf = (f) => `{${Object.entries(f.sets).map(([n, scales]) => ` ${n}: ${listOf(scales)}`).join(',')} }`;
 const listOf = (scales) => `[${scales.map((s) => JSON.stringify(s)).join(', ')}]`;
 /** The page's scales: a list, or the set its embed line names (the first when it names none; a set that is not there is one sentence in place of the page). */
 const scalesLine = (f) => {
@@ -71,7 +77,9 @@ const flag = (f, name) => { if (typeof f[name] !== 'boolean') throw new Error(`$
 const NARROW = '  @media (max-width: 279px) { #choose label { display: none; } }          /* 1312: the Random button stays inside a narrow frame */\n';
 const fill = (t, f) => t
   .replace(/  #choose label, #choose button \{[^\n]*\n/, (line) => (f.file === 'scale_build_chosen.html' ? line + NARROW : line))
+  .replace('@@NARROW@@', () => NARROW.trim())
   .replace('@@TITLE@@', () => f.title)
+  .replace('@@ONE@@', () => setsOf(f.one)).replace('@@CHOSEN@@', () => setsOf(f.chosen))
   .replace('@@SCALES@@', () => scalesLine(f))
   .replace('@@COUNT_WRONG_TAPS@@', () => flag(f, 'countWrongTaps'))                                                // only the simple template has the placeholder
   .replace('@@SHOW_STEP_CHIPS@@', () => flag(f, 'showStepChips'))
@@ -83,5 +91,5 @@ for (const root of [vault, ...also]) {
   fs.mkdirSync(dir(root), { recursive: true });
   if (root !== vault) fs.copyFileSync(path.join(dir(vault), 'scale_player.html'), path.join(dir(root), 'scale_player.html'));      // the player carries the shared view block: the copy must match
   if (root !== vault && ear !== null) fs.copyFileSync(path.join(dir(vault), 'scale_ear_name_the_scale.html'), path.join(dir(root), 'scale_ear_name_the_scale.html'));   // 1218: so does the ear page (scale core and spelling)
-  for (const f of FILES) { const out = withDevPanel(withCaption(vault, `scales/resources/html/${f.file}`, withSpelling(f.uses ? withUseCases(fill(templates[f.template], f), Object.entries(f.uses).map(([k, name]) => [`${f.setting}=${k}`, name])) : fill(templates[f.template], f)), CAPTIONS), `scales/resources/html/${f.file}`); if (/@@\w+@@/.test(out)) throw new Error(`${f.file}: a placeholder is left`); console.log(`wrote ${writePage(root, `scales/resources/html/${f.file}`, withDark(out, `scales/resources/html/${f.file}`))} (${out.length} bytes)`); }
+  for (const f of FILES) { const out = withDevPanel(withCaption(vault, `scales/resources/html/${f.file}`, withSpelling(usesOf(f).length ? withUseCases(fill(templates[f.template], f), usesOf(f)) : fill(templates[f.template], f)), CAPTIONS), `scales/resources/html/${f.file}`); if (/@@\w+@@/.test(out)) throw new Error(`${f.file}: a placeholder is left`); console.log(`wrote ${writePage(root, `scales/resources/html/${f.file}`, withDark(out, `scales/resources/html/${f.file}`))} (${out.length} bytes)`); }
 }

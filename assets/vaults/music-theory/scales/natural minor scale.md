@@ -28,7 +28,7 @@ To see any scale on a keyboard and a staff, use the player on [[Scales]].
 **W – H – W – W – H – W – W**
 
 ```html-embed
-scales/resources/html/scale_build_one.html#scale=natural_minor
+scales/resources/html/scale_build.html#scale=natural_minor
 594
 caption: Pick a tonic, tap the scale's keys and watch the staff fill in; Play plays it; finished scales stay on the shelf
 ```

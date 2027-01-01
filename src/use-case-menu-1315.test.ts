@@ -8,10 +8,11 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { Window } from 'happy-dom';
 
+import { pagePath } from '../scripts/dev/retired-pages.mjs';          // 1357: the two scale pages are read from their kept copies; the page that stands for them: scale-build-page-1357.test.ts
 import { undoThrough, undoTo } from './test-support/page-undo-registry.ts';
 import { audioStub } from './test-support/web-audio-stub.ts';
 
-const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), read = (f: string): string => fs.readFileSync(path.join(VAULT, f), 'utf8'), rng = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const VAULT = path.resolve(import.meta.dirname, '../assets/vaults/music-theory'), read = (f: string): string => fs.readFileSync(pagePath(path.join(VAULT, f)), 'utf8'), rng = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const PAGES: [string, [string, string][]][] = [
   ['scales/resources/html/scale_build_one.html', [['scale=major', 'Major'], ['scale=natural_minor', 'Natural minor']]],
   ['scales/resources/html/scale_build_chosen.html', [['scales=modes_and_minor', 'Modes and minor scales'], ['scales=other', 'Pentatonic, blues, other'], ['scales=common', 'Common scales'], ['scales=all', 'All 17 scales']]],

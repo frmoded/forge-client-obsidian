@@ -3,7 +3,7 @@ description: "Every widget of this vault, one note each, area by area."
 ---
 Every widget of this vault, live, area by area. No lessons here: each one links to the note that teaches it.
 
-There are 22 widgets (counted 2026-12-31).
+There are 21 widgets (counted 2026-12-31).
 
 ## Common widgets
 
@@ -38,8 +38,7 @@ There are 22 widgets (counted 2026-12-31).
 
 ### Scales
 
-- [[build one scale widget]]
-- [[build a chosen scale widget]]
+- [[build a scale widget]]
 - [[name the scale widget]]
 - [[scale player widget]]
 

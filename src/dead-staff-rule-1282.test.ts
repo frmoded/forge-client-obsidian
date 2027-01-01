@@ -26,5 +26,5 @@ test('1282.2 the step took that one line out of exactly the eleven pages, and th
 
 test('1282.3 a page that draws a staff keeps the rule, and a page without it comes back as it is', () => {
   const drawn = `<style>\n${STAFF_LINE_RULE}</style><script>line("staffline", 0)</script>`; assert.equal(withoutDeadStaffRule(drawn), drawn); const ledger = `<style>\n${STAFF_LINE_RULE}</style><script>line("ledger", 0)</script>`; assert.equal(withoutDeadStaffRule(ledger), ledger); assert.equal(withoutDeadStaffRule('<p>'), '<p>');
-  assert.ok(PAGES.filter((f) => read(f).includes(STAFF_LINE_RULE)).length >= 5, 'the pages of the circle and the triads that draw one still have it');
+  assert.ok(PAGES.filter((f) => read(f).includes(STAFF_LINE_RULE)).length >= 4, 'the pages that draw one still have it');          // 2026-12-31-1357 (deliberate): 5 until the two scale-building pages became one
 });

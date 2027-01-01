@@ -29,7 +29,7 @@ function open(page: string, line: string) {
 const firstLine = (page: string): string => new RegExp(`^${page.replace(/[.]/g, '\\.')}(#\\S*)?$`, 'm').exec(walk('widgets').map((f) => read(f)).join('\n'))![1]?.slice(1) ?? '';
 
 test('1346: every page of the list has the panel as the list says it now, one program for all, and no other page has it', () => {
-  assert.equal(PAGES.length, 12); const programs = new Set<string>();
+  assert.equal(PAGES.length, 11); const programs = new Set<string>();
   for (const f of walk().filter((x) => x.endsWith('.html'))) { const html = read(f); if (!PAGES.includes(f)) { assert.ok(!html.includes('dev-panel'), f); continue; }
     assert.equal(withDevPanel(html, f), html, `${f}: run node scripts/dev/dev-panel.mjs --vault <vault>`); assert.equal(undo1346(html), withoutDevPanel(html)); assert.notEqual(undo1346(html), html); programs.add(/<script data-settings-panel>[^]*?<\/script>/.exec(html)![0].replace(/^ {2}var PAGE = .*$/m, '')); }
   assert.equal(programs.size, 1);
@@ -69,7 +69,7 @@ test('1346: a setting of the line that has no row of its own (a rhythm row like 
   const p = open('music_instruments/resources/html/rhythm_show.html', 'meter=4/4&kick=x...|x...|x...|x...&snare=....|x...|....|x...&dev'); assert.equal(p.control('snare').value, '....|x...|....|x...');
 });
 test('1346: a choice in the page\'s own menu of uses (`menu`) is in the line and the controls of the panel too, which stays as open as it was', async () => {
-  for (const [page, line, use] of [['circle_of_fifths/resources/html/circle_of_fifths.html', 'menu', 'exercise=inner_ring'], ['scales/resources/html/scale_build_one.html', 'scale=major&menu', 'scale=natural_minor'], ['scales/resources/html/scale_build_chosen.html', 'scales=modes_and_minor&menu', 'scales=all']] as const) for (const stands of [true, false]) {
+  for (const [page, line, use] of [['circle_of_fifths/resources/html/circle_of_fifths.html', 'menu', 'exercise=inner_ring'], ['scales/resources/html/scale_build.html', 'scales=modes_and_minor&menu', 'scales=all']] as const) for (const stands of [true, false]) {
     const p = open(page, and(line)), menu = p.d.getElementById('use'); p.panel.open = stands; menu.value = use; menu.dispatchEvent(new p.win.Event('change', { bubbles: true })); const now = p.d.getElementById('dev-panel'), [name, value] = use.split('='), q = open(page, `${use}&menu`);
     assert.equal(p.d.querySelectorAll('#dev-panel').length, 1); assert.equal(now.querySelector('code').textContent, `${page}#${use}&menu`); assert.equal(now.querySelector(`[data-setting="${name}"]`).value, value); assert.equal(now.open, stands); assert.equal(p.anew(), 1, 'the page changes itself'); now.remove(); assert.equal(p.widget(), q.widget()); await rest();
   }
@@ -82,5 +82,5 @@ test('1346: write in a field and press "Copy the line" at once: the press is not
 });
 test('1346: in the vault only the example of each of these widgets has `dev`: one box in its note, no lesson', () => {
   const seen: string[] = []; for (const f of walk().filter((x) => x.endsWith('.md'))) for (const m of read(f).matchAll(/^(?:> ?)?([^\s#`|]+\.html)#(\S*)$/gm)) if (m[2]!.split('&').includes('dev')) { assert.match(f, /^widgets\//); assert.ok(m[0].startsWith('> '), f); seen.push(m[1]!); }
-  assert.deepEqual(seen.sort(), [...PAGES].sort()); assert.equal(walk('widgets').filter((f) => f !== 'widgets/all widgets.md').length, 22);
+  assert.deepEqual(seen.sort(), [...PAGES].sort()); assert.equal(walk('widgets').filter((f) => f !== 'widgets/all widgets.md').length, 21);
 });

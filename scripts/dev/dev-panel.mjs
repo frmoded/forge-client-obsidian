@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { isMain } from './is-main.mjs';
 
-const SETTINGS = JSON.parse(fs.readFileSync(new URL('./widget-settings.json', import.meta.url), 'utf8')).pages;
+const LIST = JSON.parse(fs.readFileSync(new URL('./widget-settings.json', import.meta.url), 'utf8')), SETTINGS = LIST.pages;
+const settingsOf = (page) => (SETTINGS[page] ?? LIST.retired[page])?.settings;          // 1357: a retired page that had the panel keeps it in its kept copy, byte for byte
 export const BEGIN = '<script data-settings-panel>/* 1346: only with `dev` in the line */', END = '</script>\n';
 /** The control a setting gets, from the words of the list: a tick box, a choice, a number, or a field. */
 export function controlOf({ name, values, without }) {
@@ -15,7 +16,7 @@ export function controlOf({ name, values, without }) {
   if (words.length && /^`[^`]+`(?:(?:,| or|; the lute also) `[^`]+`)*$/.test(values)) return [name, 'one', free, words];
   return [name, 'text', free];
 }
-export const panelSettings = (page) => (SETTINGS[page]?.settings ?? []).filter((s) => s.name !== 'dev').map(controlOf);
+export const panelSettings = (page) => (settingsOf(page) ?? []).filter((s) => s.name !== 'dev').map(controlOf);
 
 const PROGRAM = String.raw`
 (function () {
@@ -71,7 +72,7 @@ const PROGRAM = String.raw`
 export function withoutDevPanel(html) { const a = html.indexOf(BEGIN); return a < 0 ? html : html.slice(0, a) + html.slice(html.indexOf(END, a) + END.length); }
 /** The page with the panel's block as the list has it now, before everything else in its body; a page of no list comes back as it is. */
 export function withDevPanel(html, page) {
-  if (!SETTINGS[page]) return html;
+  if (!settingsOf(page)) return html;
   const bare = withoutDevPanel(html); if (bare.split('<body>\n').length !== 2) throw new Error(`${page}: no single <body> line`);
   return bare.replace('<body>\n', () => `<body>\n${BEGIN}` + PROGRAM.replace('(function () {\n', () => `(function () {\n  var PAGE = ${JSON.stringify(page)}, SETTINGS = ${JSON.stringify(panelSettings(page))};\n`) + END);
 }

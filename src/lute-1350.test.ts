@@ -27,7 +27,7 @@ const held = (p: any): number[] => p.all('.pt').flatMap((e: any, i: number) => (
 test('1350: the page and its widget note are gone; the lessons and the instruments note have the new line at the old height; one title for it', () => {
   assert.ok(RETIRED.includes(OLD)); assert.ok(!has(OLD)); const captions = JSON.parse(read('captions.json')); assert.ok(!(OLD in captions)); assert.equal(captions[`${NEW}#instrument=lute`]?.title, 'Lute fretboard');
   const notes = (fs.readdirSync(VAULT, { recursive: true, encoding: 'utf8' }) as string[]).filter((f) => f.endsWith('.md')); assert.deepEqual(notes.filter((f) => /lute_fretboard|lute fretboard widget/.test(f + read(f))), []);
-  for (const f of LESSONS) assert.ok(read(f).includes(`\`\`\`html-embed\n${NEW}${LINE}\n494\n\`\`\``), f); assert.ok(read('widgets/common/instruments widget.md').includes(`> [!example]- Lute fretboard\n> \`\`\`html-embed\n> ${NEW}${LINE}\n> 494\n`)); assert.match(read('widgets/all widgets.md'), /^There are 22 widgets \(counted 2026-12-31\)\.$/m);
+  for (const f of LESSONS) assert.ok(read(f).includes(`\`\`\`html-embed\n${NEW}${LINE}\n494\n\`\`\``), f); assert.ok(read('widgets/common/instruments widget.md').includes(`> [!example]- Lute fretboard\n> \`\`\`html-embed\n> ${NEW}${LINE}\n> 494\n`)); assert.match(read('widgets/all widgets.md'), /^There are 21 widgets \(counted 2026-12-31\)\.$/m);
 });
 
 test('1350: in every tuning system the frets stand where they stood, straight in two and a zigzag in three; the same words, the same sounds', () => {

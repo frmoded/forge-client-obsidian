@@ -45,7 +45,7 @@ export const OWN = {
 };
 /** Pages that are one widget with different settings: one entry, a pick per page. */
 export const VARIANTS = [
-  ['Build one scale', /^scale_build_(one|major|natural_minor)$/], ['Build a chosen scale', /^scale_(build_chosen|build_modes_and_minor|build_other_scales|ear_build_the_scale)$/],
+  ['Build a scale', /^scale_(build\w*|ear_build_the_scale)$/],
   ['Interval ear trainer', /^interval_ear_/], ['Circle of fifths', /^circle_of_fifths(_with_diminished)?$/], ['A triad from a scale', /^triad_from_a_scale(_by_degree)?$/], ['Progression wheel', /^progression_/],
   ['Tuning keyboard', /^(tuning_keyboard|piano_keyboard_(equal|meantone|pythagorean|well)\w*)$/],
 ];

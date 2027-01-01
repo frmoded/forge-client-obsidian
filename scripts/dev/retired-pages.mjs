@@ -65,6 +65,9 @@ export const RETIRED = [
   'chord_progressions/resources/html/progression_play_and_reorder.html',
   'chord_progressions/resources/html/progression_cadences_on_the_wheel.html',
   'chord_progressions/resources/html/progression_free_on_the_wheel.html',
+  // the two pages that build a scale (1357): scale_build.html#scale=..., #scales=...
+  'scales/resources/html/scale_build_one.html',
+  'scales/resources/html/scale_build_chosen.html',
 ];
 /** The same as full paths under a vault root, for a test that walks a vault and holds for them too. */
 export const retiredIn = (root) => RETIRED.map((p) => path.join(root, p));

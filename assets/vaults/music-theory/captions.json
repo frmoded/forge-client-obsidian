@@ -195,37 +195,37 @@
     "title": "C and D♭",
     "line": "C4 and D♭4, a single semitone apart, on the staff"
   },
-  "scales/resources/html/scale_build_chosen.html#scales=all": {
-    "title": "Exercise: build any scale",
-    "line": "Pick a tonic and a scale, tap its keys and watch the staff fill in; Play plays it; finished scales stay on the shelf"
-  },
-  "scales/resources/html/scale_build_chosen.html#scales=common": {
-    "title": "Exercise: build any scale",
-    "line": "Pick a tonic and a scale, tap its keys and watch the staff fill in; Play plays it; finished scales stay on the shelf"
-  },
-  "scales/resources/html/scale_build_chosen.html#scales=modes_and_minor": {
-    "title": "Exercise: modes and minor scales",
-    "line": "Pick a tonic and a scale, tap its keys and watch the staff fill in; Play plays it; finished scales stay on the shelf"
-  },
-  "scales/resources/html/scale_build_chosen.html#scales=modes_and_minor&menu": {
-    "title": "Exercise: build a chosen scale",
-    "line": "Pick a tonic and a scale, tap its keys and watch the staff fill in; Play plays it; finished scales stay on the shelf"
-  },
-  "scales/resources/html/scale_build_chosen.html#scales=other": {
-    "title": "Exercise: pentatonic, blues and more",
-    "line": "Pick a tonic and a scale, tap its keys and watch the staff fill in; Play plays it; finished scales stay on the shelf"
-  },
-  "scales/resources/html/scale_build_one.html#scale=major": {
+  "scales/resources/html/scale_build.html#scale=major": {
     "title": "Exercise: major scales",
     "line": "Pick a tonic, tap the scale's keys and watch the staff fill in; Play plays it; finished scales stay on the shelf"
   },
-  "scales/resources/html/scale_build_one.html#scale=major&menu": {
+  "scales/resources/html/scale_build.html#scale=major&menu": {
     "title": "Exercise: build a scale",
     "line": "Pick a tonic, tap the scale's keys and watch the staff fill in; Play plays it; finished scales stay on the shelf"
   },
-  "scales/resources/html/scale_build_one.html#scale=natural_minor": {
+  "scales/resources/html/scale_build.html#scale=natural_minor": {
     "title": "Exercise: natural minor",
     "line": "Pick a tonic, tap the scale's keys and watch the staff fill in; Play plays it; finished scales stay on the shelf"
+  },
+  "scales/resources/html/scale_build.html#scales=all": {
+    "title": "Exercise: build any scale",
+    "line": "Pick a tonic and a scale, tap its keys and watch the staff fill in; Play plays it; finished scales stay on the shelf"
+  },
+  "scales/resources/html/scale_build.html#scales=common": {
+    "title": "Exercise: build any scale",
+    "line": "Pick a tonic and a scale, tap its keys and watch the staff fill in; Play plays it; finished scales stay on the shelf"
+  },
+  "scales/resources/html/scale_build.html#scales=modes_and_minor": {
+    "title": "Exercise: modes and minor scales",
+    "line": "Pick a tonic and a scale, tap its keys and watch the staff fill in; Play plays it; finished scales stay on the shelf"
+  },
+  "scales/resources/html/scale_build.html#scales=modes_and_minor&menu": {
+    "title": "Exercise: build a scale",
+    "line": "Pick a tonic and a scale, tap its keys and watch the staff fill in; Play plays it; finished scales stay on the shelf"
+  },
+  "scales/resources/html/scale_build.html#scales=other": {
+    "title": "Exercise: pentatonic, blues and more",
+    "line": "Pick a tonic and a scale, tap its keys and watch the staff fill in; Play plays it; finished scales stay on the shelf"
   },
   "scales/resources/html/scale_ear_name_the_scale.html": {
     "title": "Ear exercise: name the scale",

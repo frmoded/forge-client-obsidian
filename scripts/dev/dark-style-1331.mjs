@@ -39,6 +39,7 @@ export const OWN = {
   'scales/resources/html/scale_ear_name_the_scale.html': ['--right: #7BC47F; --wrong: #FF6B6F;', `.switch ${PRESSED}`, '#answers button.wrong { background: #5A2A2E; } #answers button.right { background: #28503A; }', KEYS, lit('tonic'), MARKS],
   'scales/resources/html/scale_build_chosen.html': BUILD,
   'scales/resources/html/scale_build_one.html': BUILD,
+  'scales/resources/html/scale_build.html': BUILD,          // 1357: the two above in one
   'scales/resources/html/scale_player.html': ['--chip: #2C2C2C;', PRESSED, ...SCALE],
 };
 const TAIL = '  }\n', KNOWN = /  \/\* 2026-12-30-1331: the dark look \*\/\n  @media \(prefers-color-scheme: dark\) \{\n(?:    .*\n)+  \}\n/;

@@ -91,7 +91,7 @@ test('the word: "home note" is gone from the six files and from their captions: 
   }
   const caps = JSON.parse(fs.readFileSync(CAPTIONS, 'utf8'));
   // 2026-12-29-1320 (deliberate): the five build files are retired; the captions of the two pages that stand for them, one per setting, are held to the same words
-  const NOW = Object.keys(caps).filter((k) => /\/(scale_player|scale_build_one|scale_build_chosen)\.html/.test(k)); assert.equal(NOW.length, 9, NOW.join(', '));
+  const NOW = Object.keys(caps).filter((k) => /\/(scale_player|scale_build|scale_build_one|scale_build_chosen)\.html/.test(k)); assert.equal(NOW.length, 9, NOW.join(', '));
   for (const f of NOW) { const c = caps[f]; assert.ok(c, `${f}: a caption`); assert.doesNotMatch(`${c.title} ${c.line}`, HOME, `${f}: the caption says tonic`); assert.match(c.line, /\btonic\b/i, `${f}: the caption says tonic`); assert.doesNotMatch(c.line, /\.$/, `${f}: no final full stop`); }
 });
 

@@ -522,63 +522,27 @@
     }
    ]
   },
-  "scales/resources/html/scale_build_one.html": {
+  "scales/resources/html/scale_build.html": {
    "ways": [
-    "scale"
+    "scale",
+    "scales"
    ],
    "settings": [
     {
      "name": "scale",
      "values": "`major`, `natural_minor`",
      "without": "`major`",
-     "does": "the scale to build",
+     "does": "one scale to build, in any key; wrong taps are not counted",
      "try": [
       "scale=major",
       "scale=natural_minor"
      ]
     },
     {
-     "name": "menu",
-     "values": "on",
-     "without": "off",
-     "does": "a list to choose the scale",
-     "try": [
-      "scale=major",
-      "scale=major&menu"
-     ]
-    },
-    {
-     "name": "locked",
-     "values": "on",
-     "without": "off",
-     "does": "no list, even with `menu`",
-     "try": [
-      "scale=major&menu",
-      "scale=major&menu&locked"
-     ]
-    },
-    {
-     "name": "dev",
-     "values": "on",
-     "without": "off",
-     "does": "a folded line Settings under the widget: a control for each setting, and the line to copy",
-     "try": [
-      "",
-      "dev"
-     ]
-    }
-   ]
-  },
-  "scales/resources/html/scale_build_chosen.html": {
-   "ways": [
-    "scales"
-   ],
-   "settings": [
-    {
      "name": "scales",
      "values": "`modes_and_minor`, `other`, `common`, `all`",
-     "without": "`modes_and_minor`",
-     "does": "the set of scales to choose from",
+     "without": "one scale",
+     "does": "a list of scales to choose from, with three levels that count wrong taps and keep a score; it goes before `scale`",
      "try": [
       "scales=modes_and_minor",
       "scales=other"
@@ -588,7 +552,7 @@
      "name": "menu",
      "values": "on",
      "without": "off",
-     "does": "a list to choose the set",
+     "does": "a list to choose the scale or the set",
      "try": [
       "scales=other",
       "scales=other&menu"
@@ -600,8 +564,8 @@
      "without": "off",
      "does": "no list, even with `menu`",
      "try": [
-      "scales=other&menu",
-      "scales=other&menu&locked"
+      "scale=major&menu",
+      "scale=major&menu&locked"
      ]
     },
     {
@@ -920,6 +884,96 @@
      "try": [
       "tab=degree",
       "tab=degree&degree=5"
+     ]
+    },
+    {
+     "name": "dev",
+     "values": "on",
+     "without": "off",
+     "does": "a folded line Settings under the widget: a control for each setting, and the line to copy",
+     "try": [
+      "",
+      "dev"
+     ]
+    }
+   ]
+  }
+ },
+ "retired": {
+  "scales/resources/html/scale_build_one.html": {
+   "settings": [
+    {
+     "name": "scale",
+     "values": "`major`, `natural_minor`",
+     "without": "`major`",
+     "does": "the scale to build",
+     "try": [
+      "scale=major",
+      "scale=natural_minor"
+     ]
+    },
+    {
+     "name": "menu",
+     "values": "on",
+     "without": "off",
+     "does": "a list to choose the scale",
+     "try": [
+      "scale=major",
+      "scale=major&menu"
+     ]
+    },
+    {
+     "name": "locked",
+     "values": "on",
+     "without": "off",
+     "does": "no list, even with `menu`",
+     "try": [
+      "scale=major&menu",
+      "scale=major&menu&locked"
+     ]
+    },
+    {
+     "name": "dev",
+     "values": "on",
+     "without": "off",
+     "does": "a folded line Settings under the widget: a control for each setting, and the line to copy",
+     "try": [
+      "",
+      "dev"
+     ]
+    }
+   ]
+  },
+  "scales/resources/html/scale_build_chosen.html": {
+   "settings": [
+    {
+     "name": "scales",
+     "values": "`modes_and_minor`, `other`, `common`, `all`",
+     "without": "`modes_and_minor`",
+     "does": "the set of scales to choose from",
+     "try": [
+      "scales=modes_and_minor",
+      "scales=other"
+     ]
+    },
+    {
+     "name": "menu",
+     "values": "on",
+     "without": "off",
+     "does": "a list to choose the set",
+     "try": [
+      "scales=other",
+      "scales=other&menu"
+     ]
+    },
+    {
+     "name": "locked",
+     "values": "on",
+     "without": "off",
+     "does": "no list, even with `menu`",
+     "try": [
+      "scales=other&menu",
+      "scales=other&menu&locked"
      ]
     },
     {

@@ -6,7 +6,7 @@ This is the exercise that ties the chapter together: the same build exercise, bu
 You get a tonic and a scale name, or press Random, and you find the notes on the keys while the staff fills in. Easy, medium and hard allow 5, 3 or 1 wrong taps, and the score lives on the page until you reload. When an exercise ends you see the whole scale, its letters and its steps, and Play lets you hear it. Under the exercise a shelf shows the twelve tonics of the scale you got; each one you finish fills in.
 
 ```html-embed
-scales/resources/html/scale_build_chosen.html#scales=all
+scales/resources/html/scale_build.html#scales=all
 688
 caption: Pick a tonic and a scale, tap its keys and watch the staff fill in; Play plays it; finished scales stay on the shelf
 ```

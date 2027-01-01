@@ -51,8 +51,7 @@ test('each height is the teaching note\'s', () => {
 });
 
 test('each page has its caption: its own from captions.json, or the one written in the block', () => {
-  // 1314: a page the wizard has pruned to may still wait for its caption: the two scale-building pages (the wizard's report 473)
-  for (const e of all) if (!/scale_build_(one|chosen)$/.test(nameOf(e.page))) assert.ok(vault.captions[e.page] || vault.captions[`${e.page}#${e.hash}`] || e.caption, e.page);          // 1356: a page whose every use has its own caption: the key holds the setting
+  for (const e of all) assert.ok(vault.captions[e.page] || vault.captions[`${e.page}#${e.hash}`] || e.caption, e.page);          // 1356: a page whose every use has its own caption: the key holds the setting
 });
 
 test('names have spaces, and every link finds one note', () => {
